@@ -31,7 +31,6 @@ export const VERSION = 1;
 
 const EXACT_NOTE = 'Final price — your confirmation email will follow';
 const EXACT_UNAVAILABLE = 'Price unavailable — Purple Ruler will confirm cost';
-const CREDIT_SHORT = 'Not enough credits — Purple Ruler will confirm';
 const ccr = (n) => (n / 100).toFixed(2);
 
 /* 文案表:CT-056 §6.3 六键逐字 + §五 END_DATE_UNKNOWN 那句逐字;前五键按 v0.1.13 勘误 §四 逐字(tcLabel 待定字,先用契约稿);
@@ -40,7 +39,8 @@ const ccr = (n) => (n / 100).toFixed(2);
 export const COPY = Object.freeze({
   estimateNote: EXACT_NOTE,
   estimateUnavailable: EXACT_UNAVAILABLE,
-  creditShort: CREDIT_SHORT,
+  creditAfter: 'Your credit balance will be <n> after this extension.',   // PXR-CREDIT-FACE-CE(CT-056 v0.1.46 第三节):<n> = 后端 afterCcr;下一句 = 余额读不出
+  creditUnread: 'Credit balance can’t be read right now — you can still submit.',
   tcLabel: 'I agree to the Terms and Conditions',
   enterHint: 'To submit, select the "Request extension" button.',   // PXR-ENTER-HINT(编排者 2026-11-26 18:5xZ 定文案逐字)
   orderPlaced: 'Order <id> placed — confirmation email on its way',
@@ -128,7 +128,7 @@ const STYLE = '.pxr-body{padding:4px var(--pr2-pad) 14px}.pxr-list{list-style:no
   + '.pxr-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:8px 0;border-top:1px solid var(--pr2-line)}.pxr-row:first-child{border-top:0}'
   + '.pxr-who{display:flex;flex-direction:column;flex:1 1 140px;min-width:0}.pxr-who b{font-weight:500;font-size:13px;color:var(--pr2-ink-900);overflow-wrap:anywhere}'
   + '.pxr-prog{font-size:11.5px;color:var(--pr2-ink-500)}.pxr-note,.pxr-foot{margin:6px 0 0;font-size:12px;color:var(--pr2-ink-500)}.pxr-all{margin-top:6px}'
-  + '.pr2-estimate{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700)}.pr2-estimate[data-state=failed]{color:var(--pr2-red)}.pxr-amt{font-weight:600;color:var(--pr2-ink-900)}'
+  + '.pr2-estimate{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700)}.pr2-estimate[data-state=failed]{color:var(--pr2-red)}.pxr-amt{font-weight:600;color:var(--pr2-ink-900)}.pxr-crnote{display:block}'
   + '.pxr-tcw{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}.pxr-tc{display:flex;align-items:center;flex-wrap:wrap;min-height:var(--pr2-tap);font-size:13px;color:var(--pr2-ink-700)}.pxr-tc label{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap)}'
   + '.pxr-tclink{all:unset;cursor:pointer;min-height:var(--pr2-tap);display:inline-flex;align-items:center;margin-left:.3em;text-decoration:underline;color:var(--pr2-ink-900)}.pxr-tclink:focus-visible{outline:2px solid var(--pr2-brand);outline-offset:2px}'
   + '.pxr-tcbody b{display:block;margin-bottom:4px;font-size:13px;color:var(--pr2-ink-900)}.pxr-tcbody iframe{width:100%;height:320px;max-height:50vh;border:1px solid var(--pr2-line);border-radius:8px;background:#fff}.pr2-sheet-f .pxr-why{flex-basis:100%;margin:0}'
@@ -498,6 +498,16 @@ export function addonsOf(q) {
   return q.addonsOffered.filter((r) => addonRowOk(r) && !seen.has(r.addonId) && seen.add(r.addonId)).map((r) => ({ addonId: r.addonId, displayName: r.displayName, priceGbp: r.priceGbp, priceUnit: r.priceUnit }));
 }
 
+/* PXR-CREDIT-FACE-CE(CT-056 v0.1.45 第 3.1 节 ① + v0.1.46 第二节 / 2.1 节 ②):不是对象(含数组)⇒ none(英镑,契约第一行);两键恰都为 null ⇒ unread;
+   三个安全整数且结余 = 余额 − 需扣 ⇒ read;其余(缺键、半个 null、对不上)⇒ bad。缺键不当 null:两键检查只在 unread 行,read 行的安全整数检查本身挡住 undefined。 */
+const crFaceOf = (cr) => {
+  if (!isObj(cr)) return { k: 'none' };
+  const own = (k) => Object.prototype.hasOwnProperty.call(cr, k);
+  if (!(Number.isSafeInteger(cr.needCcr) && cr.needCcr > 0)) return { k: 'bad' };
+  if (own('balanceCcr') && own('afterCcr') && cr.balanceCcr === null && cr.afterCcr === null) return { k: 'unread', need: cr.needCcr };
+  if (Number.isSafeInteger(cr.balanceCcr) && Number.isSafeInteger(cr.afterCcr) && cr.afterCcr === cr.balanceCcr - cr.needCcr) return { k: 'read', need: cr.needCcr, bal: cr.balanceCcr, after: cr.afterCcr };
+  return { k: 'bad' };
+};
 /* res = { ok:true, data } | { ok:false, code }。exact 为真、三项 pence 是整数且相加自洽、credit 形状合才画金额(规格 §3.4 (f) 逐字)。 */
 export function estimateLine(dlg, res, kinds = FILL_KINDS, abRowsOk = true) {
   const q = res && res.ok === true && isObj(res.data) ? res.data : null;
@@ -514,14 +524,15 @@ export function estimateLine(dlg, res, kinds = FILL_KINDS, abRowsOk = true) {
   if (startOf(q) === null) return note(dlg, EXACT_UNAVAILABLE);   // v0.1.21 §六:earliestStartDate 键在但坏 ⇒ 同上
   if (![q.subtotalPence, q.vatPence, q.totalPence].every(Number.isInteger)) return note(dlg, EXACT_UNAVAILABLE);
   if (q.subtotalPence + q.vatPence !== q.totalPence) return note(dlg, EXACT_UNAVAILABLE);
-  const cr = isObj(q.credit) ? q.credit : null;
-  if (cr !== null && !(Number.isSafeInteger(cr.needCcr) && Number.isSafeInteger(cr.balanceCcr) && cr.needCcr > 0)) return note(dlg, EXACT_UNAVAILABLE);
-  if (cr !== null && cr.balanceCcr < cr.needCcr) return note(dlg, CREDIT_SHORT);
-  const amount = cr !== null ? `${ccr(cr.needCcr)} credits · balance after ${ccr(cr.balanceCcr - cr.needCcr)}` : `${gbp(q.subtotalPence)} + VAT ${gbp(q.vatPence)} = ${gbp(q.totalPence)}`;
+  const cf = crFaceOf(q.credit);
+  if (cf.k === 'bad') return note(dlg, EXACT_UNAVAILABLE);
+  const amount = cf.k === 'read' ? `${ccr(cf.need)} credits · balance ${ccr(cf.bal)}` : cf.k === 'unread' ? `${ccr(cf.need)} credits` : `${gbp(q.subtotalPence)} + VAT ${gbp(q.vatPence)} = ${gbp(q.totalPence)}`;
+  const crNote = cf.k === 'read' && cf.bal < cf.need ? COPY.creditAfter.replace('<n>', ccr(cf.after)) : cf.k === 'unread' ? COPY.creditUnread : '';
   const box = slot(dlg);
   box.setAttribute('data-state', 'shown');
   box.textContent = '';
   box.append(el('span', 'pxr-amt', amount), ` · ${EXACT_NOTE}`);
+  if (crNote) box.append(el('span', 'pxr-crnote', crNote));
   return true;
 }
 
@@ -619,7 +630,7 @@ const ymd = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof v === 'st
 const breakText = (b) => [typeof b.label === 'string' ? b.label : '', ymd(b.start) && ymd(b.end) ? `${ymd(b.start)} – ${ymd(b.end)}` : ''].filter(Boolean).join(' · ');
 
 /* ── 条款勾选(CT-056 v0.1.13 §四;tc 形状 v0.1.14)──────────────────────────────────────────────
-   「所见即所传」:屏上价行出了精确金额或 creditShort 那句,才算本次显示了精确报价;三个提交键只取自这份报价。
+   「所见即所传」:屏上价行出了精确金额(data-state=shown,含 credit 读得出 / 读不出两行)才算本次显示了精确报价;三个提交键只取自这份报价。
    tc 的 version / title / bodyHtml 任一不是非空串(v0.1.14 §二)⇒ 判不出条款 ⇒ 价行退 estimateUnavailable、不出勾选、不带三键(走人工路)。
    正文是运营在 CMS 写的 HTML,照报名页(course-enrolment render/terms.js _openTermsDialog)落进空权限 sandbox iframe 的 srcdoc:
    不转义(会打烂排版)、不 innerHTML(等于在弹窗里执行外部内容);srcdoc 走属性赋值。高度固定 px + max-height vh 封顶(Wix 内 vh 量外层)。
@@ -631,7 +642,8 @@ const tcOf = (q) => {
 };
 function pricedOf(dlg, q) {
   const box = dlg.querySelector('.pr2-estimate');
-  if (!box || !(box.getAttribute('data-state') === 'shown' || box.textContent === CREDIT_SHORT)) return null;
+  if (!box) return null;
+  if (box.getAttribute('data-state') !== 'shown') return null;
   const t = tcOf(q);
   if (!t) { note(dlg, EXACT_UNAVAILABLE); return null; }
   return { tc: t, keys: Object.assign({ tcVersion: t.version, expectedTotalPence: q.totalPence }, isObj(q.credit) ? { expectedNeedCcr: q.credit.needCcr } : {}) };
