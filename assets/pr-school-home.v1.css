@@ -1,0 +1,326 @@
+/* pr-school-home.v1.css —— school-home 页级样式表(ARCH-024 C1,2026-09-13)
+   出走理由:这 259 行原本住在 CE bundle 的模板串里,每行都吃 school-home 的 LOC 硬顶。
+   🔴 两条 :host 规则【故意】没有搬过来,仍留在 bundle 里(src/school-home/env.js 的 STYLE_BOOT):
+      `:host([data-css-pending]){visibility:hidden}` 是 FOUC 闸【自己】的那条规则 ——
+      它若住在本文件里,就要等本文件加载完才生效,而闸存在的全部意义正是挡住那一段等待。
+   🔴 本文件的说明性疤注释不写在这里:它们 35.6KB > 本文件 CSS 本体 20.2KB,而本表是
+      揭幕闸等的那张【渲染阻塞表】。全文逐字存 docs/CSS-school-home-scars.md(tracked)。
+   层叠:pr-design-v2.css 打底在前,本表覆盖在后 —— 顺序由 state/lifecycle-01.js 的 append 次序钉死,
+   并由 tests/arch/ce-css-cascade-order.test.js 断源码,写反 = 全页样式错乱且零报错。 */
+
+.sh-root { position:relative; width:var(--customElementWidth, 100%); flex:1; display:flex; flex-direction:column; min-height:0; }
+.sh-root [hidden] { display:none !important; }
+
+.side-in{display:flex;flex-direction:column;flex:1;min-height:0}
+@media (max-width:1024px){
+  .pr2-side{position:absolute;top:0;bottom:0;left:0;height:auto;max-height:none;overflow:visible}
+  .side-in{position:sticky;top:0;max-height:100vh;overflow-y:auto}
+  .pr2-scrim{position:absolute}
+}
+.pr2-scrim{opacity:0;visibility:hidden}
+.pr2-app.nav-open .pr2-scrim{opacity:1;visibility:visible}
+
+.sh-root .pr2-app { flex:1; min-height:0; }
+/* rail padding moves INSIDE the .side-in scroller: with it on .pr2-side it sits outside the
+   max-height:100vh cap, so a rail taller than the window forces host = 100vh + 36px — the whole
+   page then overshoots the window by 36px forever. Purple deep surface stays on .pr2-side. */
+.sh-root .pr2-side { padding:0; }
+.sh-root .side-in  { padding:20px 12px 16px; }
+@media (min-width:1025px){
+  .sh-root .pr2-side { position:static; top:auto; height:auto; max-height:none; z-index:auto; overflow:visible; align-self:stretch; }
+  .sh-root .side-in  { position:sticky; top:0; max-height:100vh; overflow-y:auto; }
+}
+/* footer pins to the fill floor: .pr2-content is the flex column, .pr2-foot rides margin-top:auto */
+.sh-root .pr2-content { flex:1; display:flex; flex-direction:column; }
+.sh-root .pr2-content .pr2-foot { margin-top:auto; }
+
+/* rail-card body copy (mirrors parent): base css only colours .lab/.val — a bare <p> would keep
+   its light-surface ink token and go unreadable on the deep purple rail */
+.pr2-credit p{ color:var(--pr2-ink-700); }
+[data-nav="deep"] .pr2-credit p{ color:rgba(255,255,255,.72); }
+
+/* topbar account menu — nav exits (home / account / logout) · #77-verbatim. School twist: the
+   chip only turns interactive once the host feeds pr-config (.armed) — an unwired host keeps
+   today's inert chip, never a menu with dead exits. */
+.pr2-user.armed{cursor:pointer;border-radius:var(--pr2-r-ctl);transition:background .12s}
+.pr2-user.armed:hover{background:var(--pr2-inset)}
+.pr2-user.armed:focus-visible{outline:2px solid var(--pr2-p400);outline-offset:2px}
+.pr2-user .caret{width:13px;height:13px;color:var(--pr2-ink-400);transform:rotate(90deg);flex:none;margin-left:2px}
+.pr2-dialog.acct{margin:56px 14px 0 auto;width:min(258px,calc(100vw - 28px))}
+.acct-menu{display:flex;flex-direction:column;padding:8px;background:var(--pr2-card);
+  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow)}
+.acct-head{display:flex;align-items:center;gap:10px;padding:6px 4px 10px 8px;border-bottom:1px solid var(--pr2-line-soft);margin-bottom:6px}
+.acct-head .u-meta{flex:1;min-width:0}
+.acct-x{margin-left:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
+  border:0;border-radius:var(--pr2-r-ctl);background:none;color:var(--pr2-ink-400);cursor:pointer;transition:background .12s,color .12s}
+.acct-x:hover{background:var(--pr2-inset);color:var(--pr2-ink-900)}
+.acct-x .pr2-icon{width:15px;height:15px}
+.acct-item{display:flex;align-items:center;gap:11px;padding:10px;border-radius:var(--pr2-r-ctl);font-size:13px;font-weight:500;
+  color:var(--pr2-ink-900);background:none;border:0;text-decoration:none;cursor:pointer;text-align:left;width:100%;min-height:44px}
+.acct-item .pr2-icon{width:16px;height:16px;color:var(--pr2-ink-500);flex:none}
+.acct-item:hover{background:var(--pr2-inset)}
+.acct-item:hover .pr2-icon{color:var(--pr2-ink-700)}
+.acct-item.danger,.acct-item.danger .pr2-icon,.acct-item.danger:hover .pr2-icon{color:var(--pr2-red)}
+
+.app-sec{display:none}
+.app-sec.on{display:block}
+.is-hidden{display:none!important}
+.viewonly-tag{display:none}
+.app-sec.readonly .viewonly-tag{display:inline-flex}
+.app-sec.readonly [data-write]{display:none!important}
+.sh-root.drill [data-write],.sh-root.drill [data-open],.sh-root.drill [data-goto-url],.sh-root.drill [data-call],.sh-root.drill [data-method]{display:none!important}
+
+/* CE touch-target lift (design btn/nav are 34px; embeds need ≥44px) */
+.sh-root .pr2-nav{min-height:44px}
+.sh-root .pr2-btn{min-height:40px}
+.sh-root .pr2-rowacts .pr2-btn{min-height:34px}
+.sh-root .pr2-btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* GROUPS-ROW-VISUAL ④ · 破坏性确认按钮静止态。判据见本文件【模板串外】的模块顶注(那里的注释 esbuild 会剥,不吃硬顶)。 */
+.sh-root .pr2-sheet-f .pr2-btn.danger{border:1px solid var(--pr2-red);background:var(--pr2-red-bg);color:var(--pr2-red)}
+.sh-root .pr2-sheet-f .pr2-btn.danger:hover{background:var(--pr2-red);color:#fff}
+
+.sh-root .pr2-rowacts{gap:6px}
+.sh-root .pr2-rowacts .pr2-btn:not(.primary),.sh-root .pr2-pc .acts .pr2-btn:not(.primary){border:1px solid var(--pr2-line);border-radius:8px;background:var(--pr2-card)}/* :not(.primary) 别删,判据见文件头 GROUPS-HEADER */
+.sh-root .pr2-rowacts .pr2-btn.danger,.sh-root .pr2-pc .acts .pr2-btn.danger{border-color:var(--pr2-red-bg);color:var(--pr2-red)}
+.sh-root .pr2-rowacts .pr2-btn:disabled,.sh-root .pr2-pc .acts .pr2-btn:disabled{background:transparent}
+
+/* "coming soon" tag on placeholder / disabled actions */
+.soon{font:500 9.5px var(--pr2-mono);color:var(--pr2-ink-400);border:1px solid var(--pr2-line);
+  border-radius:999px;padding:2px 7px;letter-spacing:.04em;vertical-align:middle;margin-left:8px}
+
+.duo{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.rail{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.kpis-row{grid-template-columns:repeat(6,1fr);margin-bottom:16px}
+@media (max-width:1280px){ .kpis-row{grid-template-columns:repeat(3,1fr)} }
+@media (max-width:1024px){ .duo{grid-template-columns:minmax(0,1fr)} .rail{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))} }
+@media (max-width:640px){ .kpis-row{grid-template-columns:repeat(2,1fr)} .rail{grid-template-columns:minmax(0,1fr)} .reco .r{flex-wrap:wrap} .reco .r>div{flex:1 1 calc(100% - 42px)} }
+
+.reco{display:grid;gap:2px;padding:4px var(--pr2-pad) 6px}
+.reco .r{display:flex;align-items:flex-start;gap:12px;padding:11px 0}
+.reco .r+.r{border-top:1px solid var(--pr2-line-soft)}
+.reco .ri{width:30px;height:30px;border-radius:50%;border:1px solid var(--pr2-line);background:var(--pr2-inset);display:grid;place-items:center;flex:none}
+.reco .ri .pr2-icon{width:15px;height:15px;color:var(--pr2-ink-500)}
+.reco .rt{font-size:12.5px;font-weight:500;color:var(--pr2-ink-900)}
+.reco .rd{font-size:11.5px;color:var(--pr2-ink-500);line-height:1.5;margin-top:1px}
+.reco .r a{margin-left:auto;flex:none;font-size:12px;font-weight:500;color:var(--pr2-brand);white-space:nowrap;cursor:pointer}
+
+.tkmini{display:flex;align-items:center;gap:12px;padding:11px 0}
+.tkmini+.tkmini{border-top:1px solid var(--pr2-line-soft)}
+.tkmini .tb{min-width:0;flex:1}
+.tkmini .t1{font-size:12.5px;font-weight:500;color:var(--pr2-ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkmini .t2{font:400 11px var(--pr2-mono);color:var(--pr2-ink-400);margin-top:2px}
+
+.fbk{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:640px){ .fbk{grid-template-columns:1fr} }
+.fbk .c{background:var(--pr2-card);border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow);padding:16px}
+.fbk .q{font-size:12px;color:var(--pr2-ink-500);line-height:1.45;min-height:34px}
+.fbk .p{font:500 26px var(--pr2-sans);letter-spacing:-.02em;color:var(--pr2-ink-900);margin-top:8px}
+.fbk .p small{font:500 12px var(--pr2-mono);color:var(--pr2-ink-400)}
+
+/* TRU-CAL(2026-09-06)· 「.calbar」 的三条样式已删,**类名本身留着**(compat 标记,给存量用例定位)。
+   删的理由不是「没用到」而是**死规则**:「.calbar」 现在只可能出现在共享件那条 「.prc-bar」 上,
+   而共享件的三条与它逐字段相同、同特异性、且经 「ensureCss」 后注入 ⇒ 恒被压过。
+   留着的坏处是它会在共享件下次改栏布局时变成一份**沉默的旧真源**。样式真源 = pr-calendar.v1 的 .prc-bar。 */
+.pupbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pupbar select.pr2-input{width:auto;min-width:148px;max-width:190px;flex:0 1 auto}
+.pupbar input.pr2-input{width:auto;min-width:150px;max-width:190px;flex:0 1 auto}
+/* SCH-LSNPRINT-BUTTON-PROMINENT:Print all 与下拉同形看不出是按钮 ⇒ 淡紫实心 + 打印图标、靠右(同页先例:首页 PO 提示格 Add PO numbers)。
+   说明句与按钮包成一组整体靠右:原来只有说明句带 auto 外边距,一行放不下时按钮折到新行后落左(QE 线上验 #1565 发现)。
+   组内允许换行 ⇒ 放不下时说明句在按钮正上方、右缘对齐。禁用态沿用 .sh-root .pr2-btn:disabled。 */
+.pupbar .lr-print-all{background:var(--pr2-p100,#ece5f8);border:1px solid var(--pr2-brand,#4b2e83);color:var(--pr2-brand,#4b2e83);font-weight:600}
+.pupbar .lr-print-all:not(:disabled):hover{background:var(--pr2-p200,#d9cdf0)}
+.pupbar .lr-print-grp{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0;max-width:100%}
+.pupbar .lr-print-grp #lrPrintHint{min-width:0;text-align:right}
+/* pages#1448 r1(2026-10-06):表格模板的截断列里放的是结构化内容 —— Programme 是类别徽章加名称,Groups 的 Class 是人读名加机器键。
+   td 上的 text-overflow 管不到 flex 子项:不加这条,长名称被硬切、没有省略号,Groups 的机器键还会被整个挤出可见区。
+   名称那一段自己收成省略号,徽章与机器键留在原位;全文在 td 的 title 上。 */
+.pr2-tcard .pr2-c-desc .pr2-prog .pn,.pr2-tcard .pr2-c-grow .pr2-pname .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* pages#1448 r3(2026-10-07,第 6 片 SCHT-PUP-ONE-GROW 定因):1401–1499 宽时 Pupils 表遇到状态混合的名单几乎零余量 ——
+   承宽列 Subjects 本机只比它的下限(设计系统 16ch)宽 3px;CI 的 Linux 字形下非承宽列合计约宽 9px,表溢出 6px。
+   只在这一段把 Programme 列收窄到 16ch(实测 20ch 只省 4px,不够):名称自己收省略号,全文在 td 的 title 上。设计系统 32ch 上限与 1400 分界都不动。 */
+/* DS-V27(2026-10-10,docs/SPEC-2026-10-09-ds-v27-container-switch.md D5):上一条的「1401–1499 宽」改按 Pupils 卡自己的内容宽 1095–1193 判 ——
+   学校页布局下卡内容宽 = 视口 − 306,两段逐点同界;Wix 把元素嵌窄时按视口判会漏掉收窄。 */
+@container pr2-tcard (min-width:1095px) and (max-width:1193px) { #pupilTwrap .pr2-c-desc{max-width:16ch} }
+.pupsearch{position:relative;display:flex;align-items:center;flex:0 1 auto}
+.pupsearch input.pr2-input{width:auto;min-width:190px;max-width:230px;min-height:var(--pr2-tap);padding-right:48px;flex:1 1 auto}
+.pupsearch .px{position:absolute;right:0;top:50%;transform:translateY(-50%);width:var(--pr2-tap);height:var(--pr2-tap);display:none;align-items:center;justify-content:center;background:none;border:0;padding:0;cursor:pointer;color:var(--pr2-ink-400);border-radius:8px}
+.pupsearch .px.on{display:inline-flex}
+.pupsearch .px:hover{color:var(--pr2-ink-700)}
+#sec-pupils .pup-off{display:none}
+/* 手机上让搜索框独占一行:它与三个下拉挤在一行时会被压到只剩几十像素宽,
+   而这一页手机端正是搜索的主场(Kamo 就是在手机上滑 164 个人)。 */
+@media (max-width:640px){ .pupsearch{flex:1 1 100%} .pupsearch input.pr2-input{max-width:none;width:100%} }
+@media (max-width:1400px){
+  .pr2-twrap.collapsible { display:none; }
+  .pr2-pcards { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--pr2-line); border-top:1px solid var(--pr2-line); }
+}
+@media (max-width:640px){ .pr2-pcards { grid-template-columns:1fr; } }
+.sh-root .pr2-actingfor{margin:10px 12px 14px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-left:3px solid var(--pr2-p300);color:rgba(255,255,255,.92)}
+.sh-root .pr2-actingfor .lab{font:600 10.5px/1.2 var(--pr2-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.72}
+.sh-root .pr2-actingfor .who{margin:4px 0 8px;font-size:12px;line-height:1.5;word-break:break-word}
+.sh-root .pr2-actingfor .af-back{display:inline-flex;align-items:center;gap:6px;width:100%;justify-content:center;min-height:var(--pr2-tap);font-size:12px;text-decoration:none;color:#fff;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20)}
+.sh-root .pr2-actingfor .af-back .pr2-icon,.sh-root .pr2-menu-btn.af-top .pr2-icon{transform:rotate(180deg)}
+.sh-root .pr2-menu-btn.af-top{display:none;align-items:center;justify-content:center;text-decoration:none}@media (max-width:1024px){ .sh-root .pr2-menu-btn.af-top:not([hidden]){display:inline-flex} }
+
+  background:var(--pr2-inset);color:var(--pr2-ink-500);border:1px solid var(--pr2-line);vertical-align:1px}
+/* Register 弹窗的三步流程图(MJ 拍板口径:提交 → 团队审核开通(通常 24h) → 收到设密码邮件)。
+   纯 CSS,不引图片:三步在桌面横排、窄屏竖排,箭头在竖排时转 90°。 */
+.regflow{display:flex;align-items:stretch;gap:6px;margin:0 0 12px}
+.regflow .st{flex:1;min-width:0;background:var(--pr2-inset);border:1px solid var(--pr2-line);border-radius:10px;padding:9px 11px}
+.regflow .st .n{display:block;font:600 10px var(--pr2-mono);letter-spacing:.08em;color:var(--pr2-brand);margin-bottom:3px}
+.regflow .st .t{display:block;font-size:12.5px;font-weight:600;color:var(--pr2-ink-900);line-height:1.3}
+.regflow .st .d{display:block;font-size:11.5px;color:var(--pr2-ink-500);line-height:1.4;margin-top:2px}
+.regflow .ar{flex:none;align-self:center;color:var(--pr2-ink-300);font-size:14px;line-height:1}
+@media (max-width:640px){ .regflow{flex-direction:column} .regflow .ar{align-self:flex-start;margin-left:14px;transform:rotate(90deg)} }
+.reglist{margin:0;padding-left:18px;font-size:12px;line-height:1.65;color:var(--pr2-ink-500)}
+.reglist li+li{margin-top:2px}
+#lessonDlg .pr2-sheet-b{display:block;padding-bottom:16px}
+.lsn-r{margin-top:15px}
+.lsn-r:first-child{margin-top:4px}
+.lsn-r .k{display:block;font:600 10.5px var(--pr2-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--pr2-ink-400);margin-bottom:6px}
+.lsn-r .v{font-size:14px;line-height:1.75;color:var(--pr2-ink-800);white-space:pre-wrap;word-break:break-word}
+.lsn-r .v.q{border-left:2px solid var(--pr2-line);padding-left:14px}
+.lsn-r .v.dim{color:var(--pr2-ink-400)}
+/* 工单详情复用课报详情那一套(ADR-013 的原生 dialog),不新发明一种 sheet。 */
+#tkViewDlg .pr2-sheet-b{display:block;padding-bottom:16px}
+#sgDlg .pr2-sheet-b{display:block;padding-bottom:16px}
+#sgCtx{font:11px var(--pr2-mono);letter-spacing:.04em;color:var(--pr2-ink-400)}
+#sgBody .sg-meta{display:flex;flex-wrap:wrap;gap:7px 24px;padding-bottom:15px;border-bottom:1px solid var(--pr2-line)}
+#sgBody .sg-m .k{font:600 10.5px var(--pr2-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--pr2-ink-400);margin-right:8px}
+#sgBody .sg-m .v{font-size:13px;color:var(--pr2-ink-900)}
+#sgBody .sg-m .v.dim{color:var(--pr2-ink-400)}
+#sgBody .sg-hero{margin-top:18px}
+#sgBody .sg-hero .k{display:block;font:600 10.5px var(--pr2-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--pr2-ink-400);margin-bottom:9px}
+#sgBody .sg-hero .v{font-size:16px;line-height:1.8;color:var(--pr2-ink-900);white-space:pre-wrap;word-break:break-word;border-left:2px solid var(--pr2-line);padding-left:16px}
+#sgBody .sg-hero .v.dim{font-size:14px;color:var(--pr2-ink-400);border-left-color:transparent;padding-left:0}
+#sgBody .sg-contact{display:flex;align-items:flex-start;gap:10px;margin-top:18px;padding:11px 13px;border:1px solid var(--pr2-line);border-radius:8px;font-size:13px;line-height:1.6;color:var(--pr2-ink-700)}
+#sgBody .sg-contact .mk{font-weight:700}
+#sgBody .sg-contact.yes{border-color:var(--pr2-green);background:var(--pr2-green-bg)}
+#sgBody .sg-contact.yes .mk{color:var(--pr2-green)}
+#sgBody .sg-contact.no .mk,#sgBody .sg-contact.unknown .mk{color:var(--pr2-ink-400)}
+/* 错误态仍走 _sgRow(它渲的是 Status 一行),所以 #sgBody 也要有 .lsn-r 的规则 ——
+   否则拒绝文案会掉回本节开头描述的那种「无样式纯文本」。 */
+#sgBody .lsn-r{margin-top:4px}
+#sgBody .lsn-r .v{color:var(--pr2-ink-900)}
+#sgBody .lsn-r .v.q{border-left:0;padding-left:0}
+#sgBody .lsn-r .v.dim{color:var(--pr2-ink-400)}
+.tkdot{width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;display:inline-block;
+  margin-right:1px;vertical-align:-1px;box-sizing:border-box;flex:none}
+.tkdot[data-fill="1"]{background:currentColor}
+.tkcat{background:hsl(var(--tkh) 42% 96%);color:hsl(var(--tkh) 38% 34%);
+  border:1px solid hsl(var(--tkh) 34% 88%)}
+#calDayBody .clrow{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 0}
+#calDayBody .clrow .tm{font:500 12px var(--pr2-mono);color:var(--pr2-ink-900);width:52px;flex:none}
+#calDayBody .clrow .s{font-size:13px}
+#calDayBody .clrow .s.pr2-subj{padding:2px 8px;border-radius:6px}
+#calDayBody .clrow+.clrow{border-top:1px solid var(--pr2-line-soft)}
+#calDayBody .clrow .clpup{display:flex;gap:6px;flex-basis:100%;padding-left:64px;font-size:12px;color:var(--pr2-ink-600)}
+#calDayBody .clrow .clnames{min-width:0;overflow-wrap:anywhere}
+#calDayBody .clrow .cllbl{font-size:12px;font-weight:600;color:var(--pr2-ink-600)}
+#calDayBody .clrow>.cllbl{align-self:center;margin-right:-6px}
+#calDayBody .clrow .cltch{font-size:13px;color:var(--pr2-ink-700);align-self:center;min-width:0;overflow-wrap:anywhere}
+#calDayBody .clrow .cltch{flex:1 1 0}
+#calDayBody .clrow .s{align-self:flex-start}
+@media (max-width:640px){ #calBody .prc-bar{row-gap:0} #calBody .prc-bar .sp{flex:1 1 100%;height:0} #calBody .prc-bar select.pr2-input{flex:1 1 0;min-width:0;max-width:none;margin-top:8px;padding-left:8px;padding-right:22px;background-position:right 7px center} }
+
+/* SCH-D4 register: the AM/PM grid is intrinsically wide (Pupil + 5×2 squares + Week%). Let the grid
+   scroll horizontally inside its card on narrow screens so the PAGE never gains a horizontal scroll
+   (large-table mobile convention). Scoped to this CE — base .pr2-agrid untouched. */
+.sh-root .pr2-agrid{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sh-root .pr2-agrid .pr2-arow{min-width:540px}
+/* SCH-ATT-LESSON-LINE:Week % 正下方的课级小字 A/S —— 中性灰,不跟百分比的颜色门槛走;不换行、不越出所在格。 */
+.sh-root .lsn{font:500 10px/1.3 var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-400);white-space:nowrap}
+.sh-root .pr2-apct .lsn{display:block;overflow:hidden}
+@keyframes att-in{from{opacity:0}}
+@keyframes att-wkflash{from{background:var(--pr2-p100);color:var(--pr2-brand)}to{background:transparent}}
+#attBody.att-in{animation:att-in .18s ease-out}
+#attSub .att-wkflash{animation:att-wkflash .7s ease-out;border-radius:4px}
+@media (max-width:640px){
+  /* Overview 与 Attendance 的 masthead 都挂着两颗按钮。基础 .pr2-actions 是 flex 且【不换行】,
+     窄屏下两颗按钮会被压扁或把页面顶出横向滚动 —— 而横向滚动是本页的硬红线。 */
+  .sh-root #sec-attendance .pr2-actions,.sh-root #sec-overview .pr2-actions{flex-wrap:wrap;width:100%}
+  .sh-root #sec-attendance .pr2-actions .pr2-btn,.sh-root #sec-overview .pr2-actions .pr2-btn{flex:1 1 140px}
+}
+.roletags{display:flex;flex-wrap:wrap;gap:4px}
+.spec-note{font-size:12px;color:var(--pr2-ink-500);line-height:1.55;background:var(--pr2-inset);border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);padding:12px 14px;margin-top:14px}
+.spec-note b{color:var(--pr2-ink-900);font-weight:600}
+.tbc{font:500 10px var(--pr2-mono);color:var(--pr2-amber);border:1px solid var(--pr2-line);border-radius:999px;padding:2px 8px;letter-spacing:.04em}
+.restrict{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--pr2-ink-700);background:var(--pr2-inset);border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);padding:12px 14px;margin-top:4px}
+.restrict .pr2-icon{width:16px;height:16px;color:var(--pr2-ink-500);flex:none}
+.gate{max-width:520px;margin:12vh auto;text-align:center;padding:0 24px}
+.gate .disc{width:56px;height:56px;border-radius:50%;border:1px solid var(--pr2-line);background:var(--pr2-inset);display:grid;place-items:center;margin:0 auto 16px}
+.gate .disc .pr2-icon{width:26px;height:26px;color:var(--pr2-ink-400)}
+.gate h2{font:500 20px var(--pr2-serif);color:var(--pr2-ink-900);margin:0 0 8px}
+.gate p{font-size:13.5px;color:var(--pr2-ink-500);line-height:1.6}
+
+#extPreset button{min-width:64px;padding:0 14px}
+
+/* enrol SKU footer action buttons (link-styled, matches design proto) */
+.pr2-sku .ft button{font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:4px;
+  background:none;border:0;padding:0;cursor:pointer;color:var(--pr2-brand)}
+.pr2-sku .ft button:hover{text-decoration:underline}
+.pr2-sku .ft button:disabled{color:var(--pr2-ink-400);cursor:not-allowed;text-decoration:none}
+.pr2-sku .ft button .pr2-icon{width:12px;height:12px}
+
+/* SCH-BATCH3:enrolment progress stepper 的 CSS 随「Requests in progress」一并撤(.steps 全仓零使用)。 */
+
+/* programme guide dialog (product value) — static, read-only */
+.pd-price{font:500 26px var(--pr2-mono);color:var(--pr2-ink-900);white-space:nowrap}
+.pd-price small{font:500 11px var(--pr2-mono);color:var(--pr2-ink-400)}
+.pd-badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.pd-desc{font-size:12.5px;color:var(--pr2-ink-700);line-height:1.55;margin:12px 0 4px}
+.pd-sec{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;padding:11px 0;border-top:1px solid var(--pr2-line-soft)}
+@media (max-width:640px){ .pd-sec{grid-template-columns:1fr;gap:6px} }
+.pd-sec .h{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--pr2-ink-500);padding-top:2px}
+.pd-sec ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.pd-sec li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--pr2-ink-700);line-height:1.45}
+.pd-sec li .pr2-icon{width:13px;height:13px;flex:none;margin-top:2px}
+.pd-sec li.ok .pr2-icon{color:var(--pr2-green)}
+.pd-sec li.warn .pr2-icon{color:var(--pr2-amber)}
+.pd-sec li.no .pr2-icon{color:var(--pr2-red)}
+.pd-addon{display:flex;justify-content:space-between;gap:12px}
+.pd-sales{font-size:12px;font-weight:500;color:var(--pr2-brand);display:inline-block;margin-top:6px}
+
+.grp-more{position:relative;display:inline-block}
+.grp-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+  min-width:var(--pr2-tap);min-height:var(--pr2-tap);border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);
+  background:var(--pr2-card);color:var(--pr2-ink-700);font:500 15px/1 var(--pr2-sans);letter-spacing:1px}
+.grp-more>summary::-webkit-details-marker{display:none}
+.grp-more[open]>summary{border-color:var(--pr2-brand)}
+.grp-more-p{position:absolute;right:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:4px;
+  padding:6px;min-width:150px;background:var(--pr2-card);border:1px solid var(--pr2-line);
+  border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow-pop)}
+.grp-more-p .pr2-btn{width:100%;justify-content:flex-start}
+/* 向上翻(方向由 wire/grpmenu.js 按可用空间决定 —— CSS 表达不了「放不放得下」)。 */
+.grp-more.grp-more-up>.grp-more-p{top:auto;bottom:calc(100% + 4px)}.pr2-pcards .grp-more>.grp-more-p{transform:translateX(max(0px,calc(8px + 100% - var(--gm-sx,9999px))))}/* 2026-11-24 小屏卡片版弹层贴入口右缘往左展开、不走表格版的视口夹边 ⇒ 320 下左出视口 14–17px;--gm-sx = 点开时入口右缘的视口横坐标,平移量按弹层自身宽(100%)现算,左缘离视口 ≥ 8px */
+/* 2026-11-03 表格只有 1 行时上下都装不下:面板按视口 fixed 定位,脱离 .pr2-twrap 的裁剪(位置由 wire/grpmenu.js 写进 --gm-t / --gm-l)。 */
+.grp-more.grp-more-fix>.grp-more-p{position:fixed;top:var(--gm-t);left:var(--gm-l);right:auto;bottom:auto;z-index:60}/* 2026-11-26 SCH-GROUPS-EXTEND-INLINE(决策台 NO.8406):行上多一颗 Extend,平板宽度下操作列放不下 ⇒ ≤1024px 时 Groups 段操作区允许换行(桌面不换行,行高仍 56) */@media (max-width:1024px){#sec-groups .pr2-rowacts:has([data-open="groupNowExtend"]){flex-wrap:wrap;row-gap:4px}}
+/* SCH-GROUP-ENROLLED-PUPILS(2026-10-09):ENROLLED 人数可点 —— 复用 .grp-more 的弹层与接线,入口去掉按钮框、改虚下划线。 */
+.grp-pup>summary{border-color:transparent;background:none;letter-spacing:0;text-decoration:underline dotted;text-underline-offset:3px}
+/* 2026-11-23 GRP-ENROLLED-ALIGN(MJ「数字的大小和对齐有问题」):可点的人数与不可点的 0 同字号(继承格子字体,不再定死 15px / 500)、同一条对齐线
+   (表格贴右缘、小屏卡贴左缘;入口仍 44×44,框向数字的另一侧延伸);去掉透明边框免得数字内缩 1px,点开态改用外描边。 */
+.grp-pup>summary{font:inherit;border:0}
+.pr2-c-num .grp-pup>summary{justify-content:flex-end}
+.pr2-pc .grp-pup>summary{justify-content:flex-start}
+.grp-pup[open]>summary{outline:1px solid var(--pr2-brand);outline-offset:2px}
+.grp-pup .grp-more-p{min-width:160px;max-width:240px}
+.grp-pup .grp-more-p>span{font:400 13px/1.4 var(--pr2-sans);color:var(--pr2-ink-700);padding:2px 4px;overflow-wrap:anywhere;text-align:left}
+/* SCH-REENROL(CT-056 v0.1.12 §四):Pupils 页「Recently ended」段 —— 行版式跟到期卡同款(名字可断行,钮另起不挤出横滚)。 */
+#pupRecent{margin-top:16px}#pupRecent .pxr-note{margin:0;padding:0 var(--pr2-pad);font-size:12px;color:var(--pr2-ink-500)}#pupRecent .pxr-list{list-style:none;margin:0;padding:4px var(--pr2-pad) 14px}
+.pxr-recent-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:8px 0;border-top:1px solid var(--pr2-line)}.pxr-recent-row:first-child{border-top:0}
+.pxr-recent-row .nm{flex:1 1 140px;min-width:0;font-weight:500;font-size:13px;color:var(--pr2-ink-900);overflow-wrap:anywhere}.pxr-recent-row .pg{font-size:11.5px;color:var(--pr2-ink-500)}
+/* 2026-11-02 手机卡片 End 格带到期标时独占一行:标 nowrap 宽约 154,留在 .stats 四列里会把该网格 min-content 撑到 288,卡片轨道 328 宽于 320 视口下的卡(290),行右侧被裁。 */
+.sh-root .pr2-pc .stats .st:nth-child(3){grid-column:span 2}.sh-root .pr2-pc .stats .st:has([data-band]){grid-column:1/-1}
+/* SCH-CASEWORKER-CE(docs/SPEC-SCH-CASEWORKER-CE-r0.md):范围提示(>640 顶栏、≤640 内容区顶)· Assign pupils 弹窗(长名单底栏常驻、正文单独滚)。 */
+.scope-hint{display:inline-flex;align-items:center;max-width:40%;padding:5px 10px;border-radius:999px;background:var(--pr2-inset);border:1px solid var(--pr2-line);font-size:12.5px;font-weight:500;color:var(--pr2-ink-700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scope-hint[hidden],.scope-strip[hidden]{display:none}.scope-strip{display:none;margin:10px var(--pr2-pad,16px) 0;font-size:13px;font-weight:500;color:var(--pr2-ink-700)}@media (max-width:640px){.pr2-top .scope-hint{display:none}.scope-strip:not([hidden]){display:block}}
+#assignDlg .pr2-sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 48px)}#assignDlg .pr2-sheet-b{overflow:auto;min-height:0}#assignDlg .pr2-sheet-f{flex-wrap:wrap;align-items:center;justify-content:flex-end}#assignDlg .pr2-sheet-f .pr2-why,#assignDlg .pr2-sheet-f .pr2-msg{flex:1 1 100%;margin:0 0 4px}.assign-list{max-height:280px;overflow:auto;margin-top:8px;border:1px solid var(--pr2-line);border-radius:10px;padding:2px 10px}@media (max-width:640px){.assign-list{max-height:none}}.pr2-field label.assign-row{display:flex;align-items:flex-start;gap:10px;min-height:var(--pr2-tap);padding:8px 0;margin:0;border-bottom:1px solid var(--pr2-line);text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400;color:var(--pr2-ink-900)}.pr2-field label.assign-row:last-child{border-bottom:0}.assign-row input{margin-top:3px;flex:none;width:18px;height:18px}.assign-row .an{min-width:0;overflow-wrap:anywhere}.assign-row .nm{font-weight:500}.assign-row .yr{font-size:12px;color:var(--pr2-ink-500)}.assign-row .am{display:block;font-size:12px;color:var(--pr2-ink-500)}.assign-count,.assign-note,.assign-empty{margin:8px 0 0;font-size:12.5px;color:var(--pr2-ink-500)}.assign-empty{font-size:14px;color:var(--pr2-ink-700)}
+/* 2026-11-12 看板四处小改(CT-PARITY-02 v1.1):副行变长为「of N this academic year」,设计系统 .pr2-kpi .sub 的 nowrap+ellipsis 在手机宽会截断(CI 390 溢出 8px、本机 360/320 截成省略号)⇒ 仅这一格允许折行。 */
+.sh-root .pr2-kpi [data-att-ov]{white-space:normal}
+/* NO.7881 2026-11-15 MJ「就是打字 extend」:Pupils 到期格 Extend = 浅紫底紫边紫字的字钮(三端都露字);到期标 + 钮一行、钮贴右缘 ⇒ 各行对齐;盒高 44,上下透明边 6px ⇒ 看得见 32 高。 */
+.sh-root .pxr-endrow{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}.sh-root table .pxr-endrow{flex-wrap:nowrap;gap:4px}.sh-root table .pxr-endext{padding:0 5px}.sh-root .pxr-endext{height:var(--pr2-tap);padding:0 10px;font-family:var(--pr2-sans);font-size:12.5px;font-weight:600;color:var(--pr2-brand);border:solid transparent;border-width:6px 0;border-radius:8px/14px;background:var(--pr2-p50) padding-box;box-shadow:inset 0 0 0 1px var(--pr2-p300)}.sh-root .pxr-endext:hover{background-color:var(--pr2-p100);color:var(--pr2-brand-deep)}
+.sh-root .pxr-endpg{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:12px;color:var(--pr2-ink-500)}/* ACE-ANYTIME e1 第 3 条:一格多钮时钮前的产品名,长了截断不撑宽 */
+.sh-root .pxr-endext.pxr-tone-near,.sh-root .pxr-endext.pxr-tone-near:hover{color:var(--pr2-amber);background-color:var(--pr2-amber-bg);box-shadow:inset 0 0 0 1px var(--pr2-amber)}.sh-root .pxr-endext.pxr-tone-off,.sh-root .pxr-endext.pxr-tone-off:hover{color:var(--pr2-green);background-color:var(--pr2-green-bg);box-shadow:inset 0 0 0 1px var(--pr2-green)}/* ACE-ANYTIME e2 第 1 条:28 天内琥珀 / 停课绿;浅紫不加类 */
+@media (min-width:1025px) { .pr2-skus[data-n="4"] { grid-template-columns:repeat(4,1fr); } }/* USC-C:美国学校四张产品卡在桌面占满四列;平板 / 手机沿设计系统单列 */
+.sh-root .pxr-endext.pxr-tone-renew,.sh-root .pxr-endext.pxr-tone-renew:hover{color:#fff;background-color:var(--pr2-ink-800);box-shadow:inset 0 0 0 1px var(--pr2-ink-800)}.sh-root .pr2-endpill.pxr-renew{background:var(--pr2-ink-800);color:#fff;border-color:var(--pr2-ink-800);font-weight:600}.sh-root .pr2-endpill.pxr-renew::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border:1.5px solid currentColor;border-radius:50%;vertical-align:1px}.sh-root #sec-pupils tr:has(.pxr-renew)>td,.sh-root #sec-pupils .pr2-pc:has(.pxr-renew){background:var(--pr2-bg)}.sh-root #sec-pupils tr:has(.pxr-renew)>td:first-child,.sh-root #sec-pupils .pr2-pc:has(.pxr-renew){box-shadow:inset 4px 0 0 var(--pr2-ink-800)}
+#rptBody{overflow-wrap:anywhere}#rptBody table{width:100%;table-layout:fixed;border-collapse:collapse}#rptBody td,#rptBody th{overflow-wrap:anywhere;text-align:left;vertical-align:top;padding:4px 6px}/* 2026-11-24 编排者 13:36Z:报告正文最长合法值(不可断长串 + 宽表格)390px 撑破卡片;同家长端 pages#2317 */
