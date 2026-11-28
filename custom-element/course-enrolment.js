@@ -2390,7 +2390,7 @@
   var CATA_TIMETABLE = "Academy runs on a fixed weekly timetable \u2014 lesson times are shared after enrolment.";
   var EVOLVE_TIMETABLE = "Choose the weekly session time you'd prefer \u2014 one session a week. We'll confirm it with you after enrolment.";
   var M_render_product_students = methodsOf(class {
-    go(n) {
+    go(n, skipEe) {
       if (n > 2 && this.state.step === 2 && this._badDateRows() > 0) {
         const k = this._badDateRows();
         this.toast(`Check the start and end dates on ${k === 1 ? "one" : k} ${this._mode() === "group" ? "group" : "student"}${k === 1 ? "" : "s"} \u2014 both dates are needed, the start must be after today, and the end can\u2019t be before the start.`);
@@ -2425,6 +2425,7 @@
         this.toast(this._mode() === "group" ? "Complete each group: name, subject, \u22651 valid session, and start & end dates." : "Check each student: start & end dates, and tick \u201CI understand\u201D for any lesson time outside the 30-minute grid.");
         return;
       }
+      if (n > this.state.step && !skipEe && this._eeNeeded()) return this._eeConfirm(n);
       this.state.step = Math.min(5, Math.max(1, n));
       if (this.state.step === 3 && this._mode() !== "group") this._seedExpandedNeeds();
       this.renderAll();
@@ -4934,6 +4935,37 @@
     _abCalendarPreview: (t, q = t.state.quote) => t._abDlg || !t._abPreviewOk() ? void 0 : t._abOpen("enrAb3", `<h3 class="enr-dialog-h" id="enrAb3-h">Your fortnightly calendar</h3><p class="enr-dialog-b">Preview only \u2014 you will confirm it before you submit.</p>${t._abIdx().map((i) => abCalHtml(t.state.groups[i], t._abCalItem(q, i), abLineOf(q, t.state.groups[i]), void 0, t._usFace())).join("")}<div class="enr-dialog-f"><button type="button" class="pr2-btn primary sm" data-act="cancel">Close</button></div>`)
   });
 
+  // src/course-enrolment/render/empty-email-confirm.js
+  var eeEmpty = (s) => !String(s && s.email || "").trim();
+  var eeLabel = (s, i, n = [s && s.first, s && s.last].map((x) => String(x || "").trim()).filter(Boolean).join(" ")) => "Student " + (i + 1) + (n ? " \u2014 " + n : "");
+  var eeBox = (t, s) => t.shadowRoot.querySelector('[data-edit="' + s._id + '"][data-key=email],[data-pedit="' + s._id + '"][data-pkey=email]');
+  var eeHtml = (rows) => `<h3 class="enr-dialog-h" id="enrEe-h">Some students have no email address</h3><p class="enr-dialog-b">We\u2019ll set up a placeholder address for them so their account can still be created. You can send us a real address later and we\u2019ll update it.</p><ul class="enr-dialog-b enr-ablist">${rows.map((r) => `<li>${esc(r)}</li>`).join("")}</ul><div class="enr-dialog-f"><button type="button" class="pr2-btn ghost sm" data-act="cancel">Go back and add them</button><button type="button" class="pr2-btn primary sm" data-act="ok">Continue without email</button></div>`;
+  var M_render_empty_email_confirm = abMixin({
+    _eeList: (t) => (Array.isArray(t.state.students) ? t.state.students : []).map((s, i) => eeEmpty(s) ? eeLabel(s, i) : null).filter((x) => x !== null),
+    /* 🔴 「学生那一步」随模式而变:单人腿在 Step 2,团课 pool 行在 Step 3(render/product-students.js
+       头注)。弹在用户【改得到邮箱】那一步,否则就是「拦在用户改不到的地方」,比不拦更坏(同文件
+       :53-60 那条疤)。CSV 的学生行进同一个 state.students、渲染在同一腿 ⇒ 不另写判据。 */
+    _eeStep: (t) => t._mode() === "group" ? 3 : 2,
+    _eeNeeded: (t) => t.state.step === t._eeStep() && t._eeList().length > 0,
+    /* 返回填写:停在本步(不调 go)、焦点落到**全局**第一个空邮箱框,零请求。
+       🔴 gate r1 判死(2026-11-28,SHAPE:pagination-focus):初版只查**当前页的 DOM**,而两腿的学生表
+          都按 PAGE=25 分页且**共用同一个 state.page**(render/product-students.js:210 与
+          render/needs-attach.js:224,ENR-PAGER-DEDUP 合成一份)⇒ 首个空邮箱在别页时当前页一个空框都没有,
+          回落到 all[0] **聚焦一个已填好的框**,而这条路的全部意义就是告诉人去哪填。判词只点名团课 pool,
+          单人腿同形 ⇒ 一并治。改成按**全局索引**找第一个空、算页、必要时切页重绘,再按**学生 id**
+          定位那个框(重绘后顺序不该再被信任)。 */
+    _eeFocus: (t, all = Array.isArray(t.state.students) ? t.state.students : [], i = all.findIndex(eeEmpty)) => {
+      if (i < 0) return;
+      if (t.state.expanded && t.state.expanded.add) t.state.expanded.add(all[i]._id);
+      t.state.page = Math.floor(i / PAGE) + 1;
+      if (t._mode() === "group") t.renderNeeds();
+      else t.renderStudents();
+      const box = eeBox(t, all[i]);
+      if (box) box.focus();
+    },
+    _eeConfirm: (t, n, close = t._abOpen("enrEe", eeHtml(t._eeList()))) => (t._abDlg.querySelector("[data-act=cancel]").onclick = () => (close(), t._eeFocus()), t._abDlg.querySelector("[data-act=ok]").onclick = () => (close(), t.go(n, true)))
+  });
+
   // src/course-enrolment/index.js
   (function() {
     if (customElements.get("course-enrolment")) return;
@@ -4942,7 +4974,7 @@
         return ["bootstrap", "pr-result", "pr-denied"];
       }
     }
-    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs);
+    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm);
     customElements.define("course-enrolment", CourseEnrolmentWizard);
   })();
 })();
