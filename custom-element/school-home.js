@@ -4410,7 +4410,7 @@ Subject: ${cut(x.subject, 300)}
       const a = d.account;
       let html;
       try {
-        html = this._acctMod.renderAccountCard(a, ACCT_OPTS);
+        html = this._acctMod.renderAccountCard(a, Object.prototype.hasOwnProperty.call(d, "accountIncVat") ? { incVat: d.accountIncVat } : ACCT_OPTS);
       } catch (e) {
         box.hidden = true;
         this._markDegraded("accountcard:render-failed");

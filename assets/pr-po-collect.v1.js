@@ -99,6 +99,9 @@ export const COPY = Object.freeze({
      金额格出两行 Quoted / Adjusted,行下一句提示(逐字冻结)+ 门户现有的提工单入口。 */
   totalQuoted: 'Quoted {amt}',
   totalAdjusted: 'Adjusted {amt}',
+  /* 2026-11-25 SCH-BILLING-VAT-PAIR-CE VP1(CT-060 v1.1):Total 格配对显示时两个数各带的口径字样(编排者 00:28Z 裁 Q1)。 */
+  exVat: 'excl. VAT',
+  incVat: 'inc. VAT',
   adjustedNote: 'This order has been adjusted by our team — please raise a ticket to change it',
   raiseTicket: 'Raise a ticket',
   colDue: 'PO due',
@@ -196,6 +199,7 @@ const CSS = `
 .pr2-po-submitter{display:block;font-size:11.5px;color:var(--pr2-ink-500,#6b6b6b);margin-top:2px;overflow-wrap:anywhere}
 .pr2-po-amt{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pr2-po-amt[data-po-adjusted]{font-weight:600}
+.pr2-po-amt-pair{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pr2-po-adj{grid-column:1 / -1;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--pr2-bg,#efeae0);font-size:12.5px}
 .pr2-po-adj p{margin:0;flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
 /* J2 ≤640 整处不渲染。用 CSS 不用 JS 判档:data-po-cols 在 resize 时实时改(:789),JS 判档要重挂才生效。
@@ -322,7 +326,19 @@ function normItem(x) {
     /* PO-ROWS-SHOW-PUPILS(CT-038 v0.1.7 ①③):两键是展示用可选键,判不出为 null,永不丢行(不进 PO_PENDING_KEYS)。 */
     pupils: pupilSummary(x),
     adjusted: adjustedOf(x),
+    exVat: exVatOf(x),
   };
+}
+
+/* 2026-11-25 SCH-BILLING-VAT-PAIR-CE VP1(规格 docs/specs/SPEC-SCH-BILLING-VAT-PAIR-CE-r0.md;CT-060 v1.1 第二节):`totalExVatGbp` 是按条件出现的展示键,
+   🔴 不进 PO_PENDING_KEYS(进了旧后端整行丢、整表 malformed)。非负有限数、不大于同行有限的含税 totalGbp 才认;改过价的行由渲染处先判 r.adjusted 走 Quoted / Adjusted 那一格,这里不另判(两道挡同一件事刀打不响,规格勘误 e1);
+   否则 null,Total 格照今天只出一个数。页面不乘不除。 */
+function exVatOf(x) {
+  if (!Object.prototype.hasOwnProperty.call(x, 'totalExVatGbp')) return null;
+  const v = x.totalExVatGbp, t = x.totalGbp;
+  if (!(typeof v === 'number' && Number.isFinite(v) && v >= 0)) return null;
+  if (!(Number.isFinite(t) && v <= t)) return null;
+  return v;
 }
 
 /* QUOTE-CHANGE-FLOW §3.9:改价两键是**可选键**,不进 PO_PENDING_KEYS(进了老行整行丢)。坏输入三支:
@@ -702,6 +718,20 @@ export function mountPoForm(host, opts) {
   }
 
   const list = el('div', 'pr2-po-rows');
+  /* 2026-11-25 SCH-BILLING-VAT-PAIR-CE VP1:合形的不含税数 ⇒ 同一格上下两行,不含税在上、含税在下,各带口径字样;数据一律 textContent。 */
+  const pairCell = (r) => {
+    const d = el('div', 'pr2-po-cell');
+    d.appendChild(el('b', null, c.colTotal));
+    const p = el('span', 'pr2-po-amt-pair');
+    p.setAttribute('data-po-total', '');
+    const ex = el('span', 'pr2-po-amt', fmtGbp(r.exVat) + ' ' + c.exVat);
+    ex.setAttribute('data-po-vat', 'ex');
+    const inc = el('span', 'pr2-po-amt', fmtGbp(r.totalGbp) + ' ' + c.incVat);
+    inc.setAttribute('data-po-vat', 'inc');
+    p.append(ex, inc);
+    d.appendChild(p);
+    return d;
+  };
   const cell = (label, text, attr, cls) => {
     const d = el('div', 'pr2-po-cell' + (cls ? ' ' + cls : ''));
     d.appendChild(el('b', null, label));
@@ -874,7 +904,7 @@ export function mountPoForm(host, opts) {
     }
     row.appendChild(prod);
     if (anySchool) row.appendChild(cell(c.colSchool, r.schoolName || '', 'data-po-school-name'));
-    row.appendChild(r.adjusted ? adjCell(r) : cell(c.colTotal, fmtGbp(r.totalGbp), 'data-po-total'));
+    row.appendChild(r.adjusted ? adjCell(r) : r.exVat !== null ? pairCell(r) : cell(c.colTotal, fmtGbp(r.totalGbp), 'data-po-total'));
     row.appendChild(cell(c.colDue, r.poDueDate ? fmtDay(r.poDueDate) : c.dueUnavailable, 'data-po-due'));
     const st = el('div', 'pr2-po-cell');
     const pill = el('span', 'pr2-po-status', statusText(statusOf(r)));

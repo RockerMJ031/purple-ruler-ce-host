@@ -68,20 +68,39 @@ function ogBand(r) {
   const d = fmtDateStr(r.termEndIso).replace(/ \d{4}$/, "");
   return `<span class="pr2-pill pr2-endpill ${TONE[r.band]}" data-band="${r.band}">Ends ${esc(d)} \xB7 ${r.daysLeft} days</span>`;
 }
-function ogPupils(r) {
-  const own = r.pupils.map((p) => `<span data-ogj-pupil>${esc(isObj(p) && typeof p.name === "string" && p.name.trim() ? p.name : "\u2014")}</span>`).join("");
+function ogMoveOf(r, byId) {
+  if (!Object.prototype.hasOwnProperty.call(r, "moveTargets")) return { mode: null, bad: false };
+  const t = r.moveTargets;
+  if (!Array.isArray(t) || !t.every((id) => typeof id === "string" && id !== "") || new Set(t).size !== t.length) return { mode: null, bad: true };
+  if (!t.length) return { mode: "ticket", list: [], bad: false };
+  const list = t.filter((id) => id !== r.classId && byId.has(id)).map((id) => byId.get(id));
+  return list.length ? { mode: "list", list, bad: false } : { mode: null, bad: true };
+}
+var ogKeyOk = (p, all) => isObj(p) && typeof p.studentKey === "string" && p.studentKey.trim() !== "" && all.filter((q) => isObj(q) && q.studentKey === p.studentKey).length === 1;
+var actBtn = (i, kind) => `<button type="button" class="pr2-btn quiet${kind === "leave" ? " danger" : ""}" data-ogj-act="${kind}" data-ogj-a="${i}" data-write>${kind === "leave" ? "Remove" : "Move"}</button>`;
+function ogPupils(r, ctx) {
+  const mv = ctx ? ogMoveOf(r, ctx.byId) : { mode: null, bad: false }, kept = r.pupils.filter((p) => !(ctx && ogKeyOk(p, r.pupils) && ctx.gone.has(r.classId + "|" + p.studentKey)));
+  const own = kept.map((p) => {
+    const who = isObj(p) && typeof p.name === "string" && p.name.trim() ? p.name : "";
+    const name = `<span data-ogj-pupil>${esc(who || "\u2014")}</span>`;
+    if (!ctx || !ogKeyOk(p, r.pupils)) return name;
+    const one = { cid: r.classId, sk: p.studentKey, who: who || "this pupil", subject: r.subject, time: r.timeText };
+    const b = (mv.mode && ctx.move ? actBtn(ctx.acts.push({ ...one, kind: "move", mode: mv.mode, list: mv.list }) - 1, "move") : "") + (ctx.leave ? actBtn(ctx.acts.push({ ...one, kind: "leave" }) - 1, "leave") : "");
+    return b ? `<span data-ogj-who style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">${name}${b}</span>` : name;
+  }).join("");
+  if (ctx && mv.bad) ctx.badTargets = true;
   if (!r.others.length) return { html: own, bad: false };
   const ok = r.others.every(ogOtherOk);
   const list = ok ? r.others.map((o) => `<span data-ogj-other>${esc(o.initials)}${Object.prototype.hasOwnProperty.call(o, "schoolName") ? ` \xB7 ${esc(o.schoolName)}` : ""}</span>`).join("") : "<span data-ogj-other>\u2014</span>";
   return { html: `${own}<span class="pr2-tnote" data-ogj-others>${OGJ_SAY.others}</span>${list}`, bad: !ok };
 }
-function ogJoinedHtml(og, deg) {
+function ogJoinedHtml(og, deg, ctx) {
   if (Array.isArray(og.joined) && !og.joined.length) return { html: "", bad: false, badOthers: false };
   const list = Array.isArray(og.joined) ? og.joined : null, once = (r) => list.filter((x) => isObj(x) && x.classId === r.classId).length === 1;
   const rows = list ? list.filter((r) => ogJoinedOk(r) && once(r)) : [];
   const bad = !list || rows.length !== list.length;
   const cells = rows.map((r) => {
-    const pu = ogPupils(r);
+    const pu = ogPupils(r, ctx);
     return {
       id: r.classId,
       badOthers: pu.bad,
@@ -97,7 +116,7 @@ function ogJoinedHtml(og, deg) {
   const html = `<section class="pr2-card pr2-tcard" data-fold="sm" data-ogj-section style="margin-top:16px"><div class="pr2-card-h"><h2>${OGJ_SAY.title}</h2><span class="meta">${rows.length} joined</span></div>${say}` + (rows.length ? table + cards : "") + "</section>";
   return { html, bad, badOthers: cells.some((c) => c.badOthers) };
 }
-function ogSectionHtml(og, mode) {
+function ogSectionHtml(og, mode, act) {
   const list = Array.isArray(og.catalogue) ? og.catalogue : null;
   const rows = list ? list.filter(ogRowOk) : [];
   const bad = !list || rows.length !== list.length, deg = og.degraded === true;
@@ -109,23 +128,132 @@ function ogSectionHtml(og, mode) {
   const table = `<div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th class="pr2-c-grow">Subject</th><th>Time</th><th class="pr2-c-date">Term ends</th><th class="pr2-c-num">Places</th><th class="pr2-c-num">Price per term</th></tr></thead><tbody>` + cells.map(([id, c]) => `<tr data-og-row="${esc(id)}"><td class="pr2-c-grow" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</td><td data-og-col="time">${c.time}</td><td class="pr2-c-date" data-og-col="ends">${c.ends}</td><td class="pr2-c-num" data-og-col="places">${c.places}</td><td class="pr2-c-num" data-og-col="price">${c.price}</td></tr>`).join("") + "</tbody></table></div>";
   const cards = '<div class="pr2-pcards">' + cells.map(([id, c]) => `<div class="pr2-pc" data-og-row="${esc(id)}"><div class="r1"><span class="nm" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</span></div><div class="stats"><div class="st"><div class="l">Time</div><div class="v" data-og-col="time">${c.time}</div></div><div class="st"><div class="l">Term ends</div><div class="v" data-og-col="ends">${c.ends}</div></div><div class="st"><div class="l">Places</div><div class="v" data-og-col="places">${c.places}</div></div><div class="st"><div class="l">Price per term</div><div class="v" data-og-col="price">${c.price}</div></div></div></div>`).join("") + "</div>";
   const html = `<section class="pr2-card pr2-tcard" data-fold="sm" data-og-section style="margin-top:16px"><div class="pr2-card-h"><h2 data-og-title>${esc(title)}</h2><span class="meta">${rows.length} open</span></div>${say}` + (rows.length ? table + cards : "") + "</section>";
-  const j = ogJoinedHtml(og, deg);
-  return { html: j.html + html, bad, deg, badJoined: j.bad, badOthers: j.badOthers };
+  const ctx = act ? { move: act.move === true, leave: act.leave === true, gone: act.gone, byId, acts: [], badTargets: false } : null;
+  const j = ogJoinedHtml(og, deg, ctx);
+  return { html: j.html + html, bad, deg, badJoined: j.bad, badOthers: j.badOthers, acts: ctx ? ctx.acts : [], badTargets: !!(ctx && ctx.badTargets) };
 }
 
+// src/school-home/wire/opengrp-acts.js
+var OGA_SAY = Object.freeze({
+  moveTitle: "Move {s}",
+  moveList: "Choose another {g} group with space this term. There\u2019s no extra charge for moving within the same term.",
+  moveGo: "Move pupil",
+  moveNone: "There isn\u2019t another {g} group with space this term. We can ask our team to find a place for {s}.",
+  ticketGo: "Request a move",
+  moved: "Moved {s} to {t}. Refresh the page to see the change.",
+  ticketed: "Move requested for {s}. Our team will be in touch.",
+  leaveTitle: "Remove {s} from {g}?",
+  leaveBody: "{s} will leave this open group and their place will be freed. This term\u2019s fee is not refunded.",
+  leaveGo: "Remove",
+  left: "Removed {s} from {g}.",
+  unsure: "We couldn\u2019t confirm this change. Please refresh the page to check before trying again.",
+  E1: "Something went wrong with this request. Please refresh the page and try again.",
+  E2: "You can\u2019t change this pupil\u2019s place in this group. If you think this is wrong, please raise a support ticket.",
+  E3: "That group can no longer take this pupil. Please refresh the page to see the groups you can move to.",
+  E4: "We couldn\u2019t make this change automatically because this pupil\u2019s group record needs checking. Please raise a support ticket.",
+  E5: "We couldn\u2019t complete this just now and nothing was changed. Please try again in a moment.",
+  generic: "This didn\u2019t go through. Please try again in a moment."
+});
+var OGA_ERR = Object.freeze({
+  VALIDATION_FAILED: OGA_SAY.E1,
+  OG_INPUT_BAD: OGA_SAY.E1,
+  FORBIDDEN: OGA_SAY.E2,
+  OG_NOT_OPEN: OGA_SAY.E2,
+  OG_MOVE_TARGET_BAD: OGA_SAY.E3,
+  OG_AMBIGUOUS: OGA_SAY.E4,
+  OG_READ_FAILED: OGA_SAY.E5,
+  OG_WRITE_FAILED: OGA_SAY.E5
+});
+var isObj2 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+var ogaErr = (e) => {
+  const c = e && e.message;
+  return typeof c === "string" && Object.prototype.hasOwnProperty.call(OGA_ERR, c) ? OGA_ERR[c] : OGA_SAY.generic;
+};
+var fill = (t, a) => t.replace("{s}", () => a.who).replace("{g}", () => a.subject);
+var ogaMoveOk = (d, to) => isObj2(d) && d.moved === true && typeof to === "string" && d.toClassId === to;
+var ogaTicketOk = (d, to) => isObj2(d) && d.moved === false && to === void 0 && typeof d.ticketId === "string" && d.ticketId.trim() !== "";
+var ogaLeftOk = (d) => isObj2(d) && d.removed === true;
+var M_wire_ogacts = methodsOf(class {
+  _ogActWire() {
+    if (this.__ogaWired) return;
+    this.__ogaWired = true;
+    this.sr.addEventListener("click", (e) => {
+      const b = e.target && e.target.closest ? e.target.closest("[data-ogj-act]") : null;
+      if (!b || b.disabled) return;
+      const a = (this._ogActs || [])[Number(b.getAttribute("data-ogj-a"))];
+      if (!a || a.kind !== b.getAttribute("data-ogj-act")) return;
+      if ((this._ogBusy || (this._ogBusy = /* @__PURE__ */ new Set())).has(a.cid + "|" + a.sk)) return;
+      a.kind === "leave" ? this._ogLeaveAsk(a) : this._ogMoveAsk(a);
+    });
+  }
+  _ogDlg() {
+    let dlg = this.sr.getElementById("ogActDlg");
+    if (dlg) return dlg;
+    dlg = document.createElement("dialog"), dlg.id = "ogActDlg", dlg.className = "pr2-dialog";
+    dlg.innerHTML = '<form method="dialog" class="pr2-sheet"><div class="pr2-sheet-h"><h3></h3><button value="cancel" class="x" aria-label="Close">&times;</button></div><div class="pr2-sheet-b" style="white-space:normal;overflow-wrap:anywhere"></div><div class="pr2-sheet-f"></div></form>';
+    dlg.style.maxWidth = "min(480px, calc(100vw - 32px))";
+    return this.sr.append(dlg), dlg;
+  }
+  /* 换组框:list ⇒ 每个目标一行单选(科目 · 时间 · 剩几个),选中才能点 Move pupil;ticket ⇒ 一句话 + Request a move。 */
+  _ogMoveAsk(a) {
+    const dlg = this._ogDlg(), body = dlg.querySelector(".pr2-sheet-b"), form = dlg.querySelector("form");
+    form.classList.remove("danger"), dlg.querySelector("h3").textContent = fill(OGA_SAY.moveTitle, a);
+    const go = a.mode === "list" ? OGA_SAY.moveGo : OGA_SAY.ticketGo;
+    body.innerHTML = a.mode === "list" ? `<p>${esc(fill(OGA_SAY.moveList, a))}</p>` + a.list.map((t) => `<label data-ogm-target="${esc(t.classId)}" style="display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap)"><input type="radio" name="ogmT" value="${esc(t.classId)}"><span>${esc(t.subject)} \xB7 ${esc(t.timeText)}</span></label>`).join("") : `<p data-ogm-none>${esc(fill(OGA_SAY.moveNone, a))}</p>`;
+    dlg.querySelector(".pr2-sheet-f").innerHTML = `<button value="cancel" class="pr2-btn ghost">Cancel</button><button value="go" class="pr2-btn primary" data-write data-ogm-go>${go}</button>`;
+    const btn = dlg.querySelector("[data-ogm-go]");
+    if (a.mode === "list") btn.disabled = true, body.onchange = () => btn.disabled = !body.querySelector('input[name="ogmT"]:checked');
+    dlg.returnValue = "", dlg.onclose = () => {
+      if (dlg.returnValue !== "go") return;
+      const pick = body.querySelector('input[name="ogmT"]:checked'), to = a.mode === "list" ? pick ? pick.value : null : void 0;
+      if (to === null || to !== void 0 && !a.list.some((t) => t.classId === to)) return;
+      this._ogSend(a, to === void 0 ? { fromClassId: a.cid, studentKey: a.sk } : { fromClassId: a.cid, studentKey: a.sk, toClassId: to }, to);
+    };
+    dlg.showModal();
+  }
+  _ogLeaveAsk(a) {
+    const dlg = this._ogDlg(), form = dlg.querySelector("form");
+    form.classList.add("danger"), dlg.querySelector("h3").textContent = fill(OGA_SAY.leaveTitle, a);
+    dlg.querySelector(".pr2-sheet-b").textContent = fill(OGA_SAY.leaveBody, a);
+    dlg.querySelector(".pr2-sheet-f").innerHTML = `<button value="cancel" class="pr2-btn ghost">Cancel</button><button value="go" class="pr2-btn danger" data-write data-ogm-go>${OGA_SAY.leaveGo}</button>`;
+    dlg.returnValue = "", dlg.onclose = () => dlg.returnValue === "go" && this._ogSend(a, { classId: a.cid, studentKey: a.sk });
+    dlg.showModal();
+  }
+  /* 发一笔;回来按契约认形。成功 ⇒ 本会话不再画这个人(组号|学生键),重画 Groups,出一句;别的 ⇒ 出句,不移人。 */
+  _ogSend(a, args, to) {
+    const key = a.cid + "|" + a.sk, busy = this._ogBusy || (this._ogBusy = /* @__PURE__ */ new Set());
+    if (busy.has(key)) return;
+    busy.add(key);
+    const m = a.kind === "leave" ? "leaveOpenGroup" : "moveOpenGroupPupil";
+    this._bridgeCall(m, args).then((d) => ({ ok: true, d }), (e) => ({ ok: false, e })).then((r) => {
+      var _a;
+      busy.delete(key);
+      if (!r.ok) return void this._toast(ogaErr(r.e), true);
+      const tgt = to !== void 0 && a.list.find((t) => t.classId === to);
+      const say = a.kind === "leave" ? ogaLeftOk(r.d) ? fill(OGA_SAY.left, a) : null : ogaMoveOk(r.d, to) ? fill(OGA_SAY.moved, a).replace("{t}", () => `${tgt.subject} \xB7 ${tgt.timeText}`) : ogaTicketOk(r.d, to) ? fill(OGA_SAY.ticketed, a) : null;
+      if (say === null) return void this._toast(OGA_SAY.unsure, true);
+      const moved = a.kind === "leave" ? true : to !== void 0;
+      if (moved) (this._ogGone = (_a = this._ogGone) != null ? _a : /* @__PURE__ */ new Set()).add(key);
+      if (this.S.sec === "groups") this._render();
+      this._toast(say);
+    });
+  }
+});
+
 // src/school-home/wire/opengrp.js
-var OG_TRACES = ["opengrp:degraded", "opengrp:bad-rows", "opengrp:unit-mismatch", "opengrp:bad-joined", "opengrp:bad-others"];
-var M_wire_opengrp = methodsOf(class {
+var OG_TRACES = ["opengrp:degraded", "opengrp:bad-rows", "opengrp:unit-mismatch", "opengrp:bad-joined", "opengrp:bad-others", "opengrp:bad-targets"];
+var M_wire_opengrp = Object.assign(methodsOf(class {
   _ogSection(og) {
     const u = this._usUnit(), cp = og.creditPriced;
     const miss = u === "credit" && cp !== true && typeof cp === "boolean";
     const mode = typeof cp !== "boolean" || u === null || miss ? null : u === "credit" ? "us" : cp ? "ukcredit" : "gbp";
-    const r = ogSectionHtml(og, mode);
-    const on = new Set([r.deg && "opengrp:degraded", r.bad && "opengrp:bad-rows", miss && "opengrp:unit-mismatch", r.badJoined && "opengrp:bad-joined", r.badOthers && "opengrp:bad-others"].filter(Boolean));
+    const r = ogSectionHtml(og, mode, { move: this._canWrite("moveOpenGroupPupil"), leave: this._canWrite("leaveOpenGroup"), gone: this._ogGone || /* @__PURE__ */ new Set() });
+    const on = new Set([r.deg && "opengrp:degraded", r.bad && "opengrp:bad-rows", miss && "opengrp:unit-mismatch", r.badJoined && "opengrp:bad-joined", r.badOthers && "opengrp:bad-others", r.badTargets && "opengrp:bad-targets"].filter(Boolean));
     OG_TRACES.forEach((t) => on.has(t) ? this._markDegraded(t) : this._dropDegraded([t]));
+    this._ogActs = r.acts, this._ogActWire();
     return r.html;
   }
-});
+}), M_wire_ogacts);
 export {
   M_wire_opengrp
 };

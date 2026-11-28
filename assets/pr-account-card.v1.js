@@ -12,6 +12,8 @@
  * 🔴 credit 段只在 accountType 为 contract 且 credit 合形时出,Remaining 两页都出、无开关(e1 (c));null 格出破折号,不出 0。
  * 🔴 opts 只读一个键 audience(cma CT-ACCOUNT-CARD e3.2):opts 是普通对象且 audience 严格等于 'trust' ⇒ not_listed 改出 notListedTrust;
  *    其余一切(缺 / null / 数组 / {} / 大小写不同 / 非串)出学校那句,也只影响 not_listed —— 判不出就是今天的样子。
+ * 🔴 2026-11-25 SCH-BILLING-VAT-PAIR-CE(规格 docs/specs/SPEC-SCH-BILLING-VAT-PAIR-CE-r0.md VA1;冻结件 cma CT-060 v1.1 第二节):opts 另读一个键 incVat(学校接线传 finance 片的 accountIncVat)。
+ *    incVatOf 认作有效 ⇒ Total invoiced 与 Invoiced, not yet marked paid 两行各出不含税(上)与含税(下)两个数、副行去掉「· Excl. VAT」;判不出 ⇒ 与今天逐字同,不留痕。页面不乘税率。
  * 卡节点带 data-acct="<态>",宿主据此留痕。纯函数:零网络、零全局副作用、零模块级状态。
  *
  * 版本契约:`pr-account-card.v1.js` 是冻结文件名;bugfix 原地改 v1,破坏性改动出 v2。
@@ -42,6 +44,8 @@ export const ACCOUNT_COPY = {
   parentSettled: 'Invoices for this account are settled by a parent organisation, so no figures are shown here.',
   unavailable: 'Account details couldn’t be loaded right now. Please try again later.',
   notListedTrust: 'There are no invoices to show for this organisation’s own account. Invoices billed directly to member schools aren’t included here.',
+  exVat: 'excl. VAT',   // 2026-11-25 SCH-BILLING-VAT-PAIR-CE:配对显示时两个数各带的口径字样(编排者 00:28Z 裁 Q1)
+  incVat: 'inc. VAT',
 };
 
 /* pendingReason ⇒ 文案键;表外值走 PENDING_DEFAULT。 */
@@ -89,6 +93,25 @@ export function accountState(a) {
 
 const credOk = (c) => isObj(c) && FIN(c.original) && FIN(c.bonus) && FIN(c.total);
 
+/* 2026-11-25 SCH-BILLING-VAT-PAIR-CE VA1:含税配对判形。a 是 account、v 是 accountIncVat;卡态 ok、币种 GBP、恰三个自有键、vatRate 恰 0.2、
+   两数非负有限且各不小于不含税数 ⇒ { invoiced, sentUnpaid };任一不满足 ⇒ null。每个条件单写一行(规格 §七 锚串冻结清单)。 */
+const OK_STATE = 'ok';
+const INCVAT_RATE = 0.2;
+const INCVAT_KEYS = ['vatRate', 'invoiced', 'sentUnpaid'];
+function incVatOf(a, v) {
+  if (!isObj(a)) return null;
+  if (!isObj(v)) return null;
+  if (Object.keys(v).length !== INCVAT_KEYS.length) return null;
+  if (!INCVAT_KEYS.every((k) => own(v, k))) return null;
+  if (v.vatRate !== INCVAT_RATE) return null;
+  if (a.currency !== 'GBP') return null;
+  if (!NNF(v.invoiced)) return null;
+  if (!NNF(v.sentUnpaid)) return null;
+  if (v.invoiced < a.invoiced) return null;
+  if (v.sentUnpaid < a.sentUnpaid) return null;
+  return { invoiced: v.invoiced, sentUnpaid: v.sentUnpaid };
+}
+
 /* 伦敦时刻 d MMM yyyy, HH:mm(按分量拼,不依赖区域格式里的逗号与 "at")。 */
 function londonTime(ms) {
   const p = {};
@@ -96,9 +119,9 @@ function londonTime(ms) {
   return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}`;
 }
 
-const row = (k, label, v) =>
+const row = (k, label, v, dx = '') =>
   `<div data-row="${k}" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:6px 0;border-top:1px solid var(--pr2-line)"><dt style="color:var(--pr2-ink-500);font-size:13px">${label}</dt>` +
-  `<dd class="pr2-mono" style="margin:0;overflow-wrap:anywhere">${v}</dd></div>`;
+  `<dd class="pr2-mono" style="margin:0;overflow-wrap:anywhere${dx}">${v}</dd></div>`;
 
 function creditRows(c, opts) {
   void opts;   // 保留位(e1 (c)):不读任何键
@@ -114,6 +137,7 @@ function creditRows(c, opts) {
 export function renderAccountCard(a, opts) {
   const C = ACCOUNT_COPY, st = accountState(a), pend = st === 'pending_data', tag = pend ? a.pendingReason : st;
   const trustNL = tag === 'not_listed' && isObj(opts) && opts.audience === 'trust';
+  const inc = st === OK_STATE && isObj(opts) ? incVatOf(a, opts.incVat) : null;
   const shell = (inner) => `<section class="pr2-card" aria-label="${C.title}" data-acct="${tag}" style="margin-top:16px"><div class="pr2-card-h"><h2>${C.title}</h2></div><div style="padding:8px var(--pr2-pad) 16px">${inner}</div></section>`;
   if (st !== 'ok') {
     const key = trustNL ? 'notListedTrust' : pend ? PENDING_COPY[a.pendingReason] : STATE_COPY[st];
@@ -121,11 +145,12 @@ export function renderAccountCard(a, opts) {
   }
   const sign = a.currency === null ? '' : CUR_SIGN[a.currency];
   const money = (v) => sign + fmtNum(v);
+  const pair = (exV, incV) => `<span data-acct-vat="ex" style="display:block">${money(exV)} ${C.exVat}</span><span data-acct-vat="inc" style="display:block">${money(incV)} ${C.incVat}</span>`;
   const showCredit = a.accountType === 'contract' && credOk(a.credit);
   const credRows = showCredit ? creditRows(a.credit, opts) : '';
   const typeRow = a.accountType === null ? '' : row('accountType', C.accountType, C[a.accountType]);
   return shell(
-    `<p data-acct-sub style="margin:0 0 8px;font-size:13px;color:var(--pr2-ink-500)">${C.subline + ' · Excl. VAT'}</p><dl style="margin:0">` +
-    typeRow + row('count', C.count, String(a.invoicedCount)) + row('total', C.total, money(a.invoiced)) + row('unpaid', C.unpaid, money(a.sentUnpaid)) +
+    `<p data-acct-sub style="margin:0 0 8px;font-size:13px;color:var(--pr2-ink-500)">${inc ? C.subline : C.subline + ' · Excl. VAT'}</p><dl style="margin:0">` +
+    typeRow + row('count', C.count, String(a.invoicedCount)) + row('total', C.total, inc ? pair(a.invoiced, inc.invoiced) : money(a.invoiced), inc ? ';margin-left:auto' : '') + row('unpaid', C.unpaid, inc ? pair(a.sentUnpaid, inc.sentUnpaid) : money(a.sentUnpaid), inc ? ';margin-left:auto' : '') +
     `</dl>${credRows}<p data-acct-asof style="margin:12px 0 0;font-size:12px;color:var(--pr2-ink-500)">${C.asOf} ${londonTime(a.dataAsOfMs)}</p>`);
 }
