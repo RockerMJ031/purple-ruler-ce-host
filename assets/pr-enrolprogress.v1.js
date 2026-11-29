@@ -46,6 +46,7 @@ export const COPY = {
   confSent: 'School confirmation: sent',
   confWait: 'School confirmation: waiting for you',
   confPending: 'School confirmation: pending',
+  ttPrelim: 'Timetable: we’re preparing your preliminary schedule',   // ENR-PROGRESS-PRELIM-TT 2026-11-29:CRAFT 卡课表未发出;≠ 已发出而读不出的 being prepared
   timetableFeedback: 'Request changes',
   stages: ['Request received', 'Preparing your course', 'Lessons running', 'Course completed'],
   ownBlockTitle: 'Your organisation’s own enrolments',
@@ -498,6 +499,7 @@ function renderCard(c, top, conf, fb) {
   const tf = timetableFace(c), ts = tf && tf !== 'too_many' ? cardSummary(c, tf) : null;
   if (ts) rows.push([`Timetable: ${fmtDayMonth(ts.first)} – ${fmtDayMonth(ts.last)}`, 'epc-ok']);
   else if (c.timetable === 'sent' || c.timetable === 'confirmed') rows.push(['Timetable: being prepared', 'epc-todo']);
+  else if (c.phase === 'craft') rows.push([COPY.ttPrelim, 'epc-todo']);
   if (c.timetable === 'confirmed' && ts) rows.push([COPY.confDone, 'epc-ok', 1]);
   else if (c.timetable === 'sent' && ts) rows.push(conf && conf.stateOf && conf.stateOf(c.cardId) === 'sent' ? [COPY.confSent, 'epc-ok', 1] : conf && conf.viewer === 'school' ? [COPY.confWait, 'epc-todo epc-due', 1] : [COPY.confPending, 'epc-todo', 1]);
   if (c.teacherAssigned === true) rows.push(['Teacher assigned', 'epc-ok']);
