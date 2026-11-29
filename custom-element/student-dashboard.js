@@ -2119,6 +2119,13 @@ ${ICONS}
   // STU-JOIN-HELP(spec docs/SPEC-STU-JOIN-HELP-2026-11-04.md,MJ 11-04 批):排错指南住共享层,本页只留入口。
   // 指南是【内容渲染器】不是增强件 ⇒ 拉不到时要显式落到开工单,绝不弹空白框(spec 验收 10)。
   const PR_JOINHELP_URL = 'https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-student-dashboard-joinhelp.v1.js';
+  /* S1:care 三段的表单接线件(规格 docs/specs/SPEC-STU-DASH-SRC-TRACK-r0.md §九 S1)。
+     🔴 必须是完整字面量 —— LOC 账本的覆盖面按引号里的 assets/<名>.js 认件,拼接出来的认不到。 */
+  const PR_CARE_URL = 'https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-student-dashboard-care.v1.js';
+  /* 🔴 取件失败时屏上那一句。**住页内不住件里**:它只在件没装成那一刻显示,那时件不在、件里的常量取不到。
+     ✅ 已定稿:MJ 2026-11-29 08:46Z 对待办第 79 条回「选乙」 —— We couldn’t / just now / please try again
+     三个零件全部取自本页现有失败句,不引入新措辞。MJ 定了别的就改这一行,件一个字不用动。 */
+  const CARE_FAIL_SAY = 'We couldn’t load this form just now — please try again.';
   const JH_LINK = '<button type="button" class="jh-open" data-jh-open>Having trouble joining?</button>';
 
   class StudentDashboard extends HTMLElement {
@@ -2362,7 +2369,20 @@ ${ICONS}
       };
 
       this._wire();       // home delegated click + repDlg + keyboard
-      this._initCare();   // care forms (wellbeing/safeguarding/ticket), mood picker, feedback dialog
+      /* 🔴 兜底 submit —— 不是锦上添花,是堵一个真实故障。三个 form 的 submit 处理器
+         (件里 form.addEventListener('submit', …) 开头就是 preventDefault)随整块搬走了,
+         件没装时按回车 / 调 requestSubmit() 会走【原生表单提交】⇒ 浏览器直接导航,整页跳走。
+         射程整跑里 TK-READFAIL-SUBMIT 那格报的 execution context destroyed 就是它;定因证据:
+         件里 submit 监听器在、页里搬走后 addEventListener('submit') 命中 0。
+         页上常驻这一条只做两件事:挡掉原生提交、顺手当取件入口。件装好之后它自己那条照常跑
+         (preventDefault 不阻止同一事件的其它监听器),所以装好之后行为一字不变。 */
+      ['wbForm', 'sgForm', 'tkForm'].forEach((id) => {
+        const f = this.$(id);
+        if (f) f.addEventListener('submit', (e) => { e.preventDefault(); this._careKick(); });
+      });
+      /* S1:care 表单接线原来在这里【无条件】调 _initCare()。现在整块搬进运行时件,改成两类入口按需取:
+         ① 进 wellbeing / safeguarding / support 任一段(show() 里)② 从 home / lessons 点 feedback 入口。
+         🔴 ② 这条腿不是多余的:_openFeedback 住在件里,而它的调用点在本页 _wire 里,跨段。 */
 
       // consume attributes set before upgrade (attrChanged can fire pre-connect —
       // same lifecycle-clobber fix as teacher-allocation.js)
@@ -2476,6 +2496,97 @@ ${ICONS}
       });
     }
 
+    /* 🔴 S1 异步壳:care 件里 _initCare 会往实例上挂两个对外方法(_openFeedback / _openEnrolmentCheck),
+       它们在本页有调用点、在既有用例里还被直接调。外提之后若页上【没有这两个名字】,那些调用点会落进
+       `if (this._openFeedback)` 之类的存在性判断里【静默什么都不发生】—— 射程整跑的 9 红里一半是这么来的。
+       所以页上留同名的壳:取件 ⇒ 装好 ⇒ 再把这一次调用转给真方法。
+       🔴 为什么壳不会把自己递归调死:件挂的是【实例属性】,原型上的壳被遮住;转调前比一次
+       「现在这个还是不是壳」,是壳就说明件没挂这个方法(件的 bug),停在这里而不是转圈。
+       🔴 代价要说清:第一次调用从同步变成异步(等一次 import)。方法调用这条路由壳兜住了,
+       而件里那些【直接挂在 DOM 上的监听器】(fbSend / tkDlgSend / ESC 关闭)壳兜不住 ——
+       进段到件装好之间有一个窗口期,那一段里点这些按钮不响应。见规格勘误 e1-⑥。 */
+    /* 🔴 两个壳各自写死自己的名字,不走 this[name] 也不 f.apply —— week-state-surface 守卫
+       把【按变量取方法】判成 computed-dynamic、把【拿到函数再转调】判成 handoff,两样都让它的封闭面失效
+       (实栽一轮:原先一个通用 _careCall 同时占了这两条)。写开之后全是静态属性名,封闭面照旧成立。
+       🔴 防递归不靠比对函数、也不靠 own 属性探测(那两种写法都会被 week-state-surface 判成
+       handoff —— 把 this 交出去,实栽两轮):改成壳自己先看 _careReady。件装好之后真方法是实例属性、
+       把原型上的壳遮住,所以正常路径根本走不到壳;真走到了,只能是件没挂这个方法,停在这里不转圈。 */
+    _openFeedback(...a) {
+      if (this._careReady) return undefined;
+      return this._careKick(() => this._openFeedback(...a));
+    }
+    _openEnrolmentCheck(...a) {
+      if (this._careReady) return undefined;
+      return this._careKick(() => this._openEnrolmentCheck(...a));
+    }
+    /* S1 care 件的依赖注入:件里那段函数体是从本页逐字节搬走的,里面用到这五个页内闭包名,
+       件取不到它们。🔴 不把它们一起搬进件 —— esc 是 canonical 片段(页内有守卫钉着),
+       另四个本页别处还在用;搬过去就是第二处真源。注入 = 零真源分裂。 */
+    _careDeps() { return { MSG, dayShort, esc, normTicket, strOrEmpty }; }
+    /* S1 care 件取件口(规格勘误 e1 的五格面)。两类入口都走这里;then 是装好之后要接着做的事。
+       ① 已装好 ⇒ 同步执行 then(与搬走之前同一拍)② 在途 ⇒ 不重复取(_careWant 在途闸)
+       ③ 取不到 ⇒ 不开任何东西、经既有 _recNote 出一句、页面其余功能照常、再点可重试。 */
+    /* 件没装好这段时间里,三个 form 标 aria-busy —— 沿用页上既有的忙碌属性,不新写文案。
+       装好或判定失败都解除。这是条件③要的那个「看得出在忙」的面。 */
+    _careBusy(on) {
+      ['wbForm', 'sgForm', 'tkForm'].forEach((id) => {
+        const f = this.$(id);
+        if (!f) return;
+        if (on) f.setAttribute('aria-busy', 'true'); else f.removeAttribute('aria-busy');
+      });
+    }
+    /* 🔴 返回一个可等待的结果(裁定条件①):装好 resolve(true),判定失败 resolve(false)。
+       调用方要等就 await 它,不许靠固定延时。
+       🔴 在途时再调,返回【同一个 promise】,后续动作只留【一个位置】、
+       新的盖掉旧的(条件②)—— 装好之后只开一个弹层、不叠出两个,
+       而最后那一次点击不会被吞掉。
+       🔴 为什么不是「在途一律丢掉 then」:gate r1 实测 —— 先进 care 段起了
+       取件(那一次没有后续动作),件还在路上时切到 lessons 点 How was it,
+       那一次的 then 被丢 ⇒ 装好后什么都不开、也没提示。那正是本页 STU-SILENT
+       一族要防的「点了没反应」。单槽覆盖两头都占得住。 */
+    _careKick(then) {
+      if (this._careReady) { if (then) then(); return Promise.resolve(true); }
+      if (this._careWant) { if (then) this._carePend = then; return this._careWaiting; }
+      this._careWant = true;
+      this._carePend = then || null;
+      this._careBusy(true);
+      /* 🔴 失败过就换 URL 再取 —— ES module map 把【失败的那一条 URL】也记住,同一个 URL 再 import
+         不发请求、直接复用那次失败(src/shared/loader.js 头注「坑一」,school-home 的 lazyparts 同款 ?n=)。
+         不换的话「再点可重试」只是表面上又跑了一遍 _loadShared,网络层一个字节都不动,学生点一次失败就
+         永远卡住。本页 CARE-LAZY-FAIL-DEGRADES 那一格钉的就是这件事(它第一版把这个缺陷抓了出来)。
+         🔴 PR_CARE_URL 本身仍是完整字面量 —— LOC 账本按引号里的 assets/<名>.js 认件,拼在它后面不影响。 */
+      this._careFails = this._careFails || 0;
+      const url = this._careFails ? PR_CARE_URL + '?n=' + this._careFails : PR_CARE_URL;
+      this._careWaiting = new Promise((resolve) => {
+        const done = (m) => {
+          /* 传【原型】不传 this:把宿主实例交出去会被 week-state-surface 判成 handoff。
+             装好之后由这里自己调 _initCare()(它这时已经在原型上了)。 */
+          m.installCare(StudentDashboard.prototype);
+          this._initCare();
+          this._careReady = true; this._careWant = false; this._careBusy(false);
+          /* 先跑后续动作再 resolve:await 拿到结果那一刻,框必须已经开着。 */
+          const pend = this._carePend; this._carePend = null;
+          if (pend) pend();
+          resolve(true);
+        };
+        const M = (PR_INLINE && PR_INLINE.modules) || null, k = 'pr-student-dashboard-care.v1.js';
+        const inl = (M && typeof M === 'object' && !Array.isArray(M) && Object.prototype.hasOwnProperty.call(M, k)) ? M[k] : null;
+        if (inl && typeof inl.installCare === 'function') { done(inl); return; }
+        this._loadShared({
+          url,
+          exportName: 'installCare',
+          installed: () => !!this._careReady,
+          onReady: done,
+          onFail: () => {
+            this._careWant = false; this._carePend = null;
+            this._careFails++; this._careBusy(false);
+            this._recNote(CARE_FAIL_SAY);
+            resolve(false);
+          },
+        });
+      });
+      return this._careWaiting;
+    }
     /* STU-JOIN-HELP:指南是【内容渲染器】不是增强件 —— 拉不到时要显式落到开工单。
        学校网络拦站时本件也可能拉不到,而那正是 Fix G 讲的那类学生 ⇒ 弹个空白框等于把人困在原地。 */
     _openJoinHelp() {
@@ -3167,6 +3278,8 @@ ${ICONS}
       const o = opts || {};
       if (!SECTIONS.includes(sec)) return;
       this.S.sec = sec;
+      // S1 入口一:care 三段的表单接线住运行时件,进段才取(幂等由 _careKick 自己管)。
+      if (sec === 'wellbeing' || sec === 'safeguarding' || sec === 'support') this._careKick();
       this.sr.querySelectorAll('.app-sec').forEach((s) => s.classList.toggle('on', s.id === 'sec-' + sec));
       this.sr.querySelectorAll('.pr2-nav[data-sec]').forEach((n) => {
         if (n.getAttribute('data-sec') === sec) n.setAttribute('aria-current', 'page');
@@ -4666,333 +4779,6 @@ ${ICONS}
 
     /* ── care UI wiring (forms + mood picker + safeguarding switch + feedback dialog).
        Drawer / section-nav wiring is owned by the merged shell's _wire. ── */
-    _initCare() {
-      const sr = this.sr;
-      const $ = (id) => sr.getElementById(id);
-
-      /* generic async submit wiring — content is never cleared on failure */
-      const showErr = (form, msg, retry) => {
-        const box = form.querySelector('.sc-err');
-        box.querySelector('.msg').textContent = msg;
-        box.querySelector('.sc-retry').hidden = !retry;
-        box.hidden = false;
-      };
-      const hideErr = (form) => { form.querySelector('.sc-err').hidden = true; };
-      const setSending = (form, on) => {
-        const btn = form.querySelector('button[type="submit"].pr2-btn.primary');
-        const lbl = btn.querySelector('.lbl');   // 缺席时只是没有进行时文案,闸仍上、仍还原 —— 不许在这里抛,抛了按钮就永久锁死
-        if (on) { if (lbl) { btn.dataset.lbl = lbl.textContent; lbl.textContent = 'Sending…'; } btn.disabled = true; btn.setAttribute('aria-busy', 'true'); form.classList.add('sending'); }
-        else { if (lbl && btn.dataset.lbl) lbl.textContent = btn.dataset.lbl; btn.disabled = false; btn.removeAttribute('aria-busy'); form.classList.remove('sending'); }
-      };
-
-      const wireSubmit = (cfg) => {
-        const form = $(cfg.form), confirm = $(cfg.confirm);
-        let busy = false;
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          if (busy) return;
-          hideErr(form);
-          const payload = cfg.collect();
-          if (!payload) return;                       // gentle inline hint already shown
-          if (navigator.onLine === false) { showErr(form, MSG.offline, true); return; }
-          busy = true; setSending(form, true);
-          try {
-            const data = await cfg.send(payload);
-            cfg.done(data || {});
-            form.classList.add('hidden');
-            confirm.classList.add('on');
-            try { confirm.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) { /* noop */ }
-          } catch (err) {
-            const { msg, retry } = this._errFor(cfg.kind, err);
-            showErr(form, msg, retry);
-          } finally {
-            busy = false; setSending(form, false);
-          }
-        });
-      };
-
-      /* wellbeing — mood picker */
-      const moods = Array.prototype.slice.call(sr.querySelectorAll('.mood'));
-      const moodHint = $('moodHint');
-      // R5:提示与字段的 aria-invalid 同一个开关,免得只亮一半(字段红框在、提示没出,或反过来)。
-      const fieldErr = (hint, field, on) => { hint.hidden = !on; field.setAttribute('aria-invalid', String(on)); };
-      moods.forEach((m) => m.addEventListener('click', () => {
-        moods.forEach((x) => x.setAttribute('aria-pressed', String(x === m)));
-        fieldErr(moodHint, $('moodGroup'), false);
-      }));
-      wireSubmit({
-        kind: 'wellbeing', form: 'wbForm', confirm: 'wbConfirm',
-        collect: () => {
-          const picked = moods.find((m) => m.getAttribute('aria-pressed') === 'true');
-          if (!picked) { fieldErr(moodHint, $('moodGroup'), true); return null; }
-          return { mood: picked.getAttribute('data-mood'), note: $('wbNote').value.trim().slice(0, 1000) };
-        },
-        send: (p) => this._api.submitWellbeing(p),
-        done: (d) => { $('wbRcpt').textContent = d.receiptId || ''; },
-      });
-
-      /* safeguarding — switch + required detail */
-      const sw = $('sgContact');
-      const flip = () => sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true'));
-      sw.addEventListener('click', flip);
-      sw.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
-      const sgHint = $('sgHint');
-      $('sgDetail').addEventListener('input', () => fieldErr(sgHint, $('sgDetail'), false));
-      wireSubmit({
-        kind: 'safeguarding', form: 'sgForm', confirm: 'sgConfirm',
-        collect: () => {
-          const detail = $('sgDetail').value.trim().slice(0, 4000);
-          if (!detail) { fieldErr(sgHint, $('sgDetail'), true); return null; }
-          return { category: $('sgType').value, detail, allowContact: sw.getAttribute('aria-checked') === 'true' };
-        },
-        send: (p) => this._api.submitConcern(p),
-        done: (d) => { $('sgRcpt').textContent = d.receiptId || ''; },
-      });
-
-      /* tickets — required detail; prepend returned ticket to the list */
-      const tkHint = $('tkHint');
-      $('tkDetail').addEventListener('input', () => fieldErr(tkHint, $('tkDetail'), false));
-      // leave parent-gate: 'Leave / time off' is a parent-account action — students can't submit it.
-      // Pure front-end gate: hide the submit row + show the notice (no leave category ever reaches Velo).
-      const tkCatSel = $('tkCat'), tkLeaveNote = $('tkLeaveNote'), tkSubmitRow = $('tkSubmitRow');
-      const applyLeaveGate = () => {
-        const leave = tkCatSel.value === 'leave';
-        if (tkLeaveNote) tkLeaveNote.hidden = !leave;
-        if (tkSubmitRow) tkSubmitRow.hidden = leave;
-        const jh = $('tkJoinHelp'); if (jh) jh.hidden = tkCatSel.value !== 'lesson-access';   // STU-JOIN-HELP 入口②
-      };
-      tkCatSel.addEventListener('change', applyLeaveGate);
-      applyLeaveGate();
-      wireSubmit({
-        kind: 'ticket', form: 'tkForm', confirm: 'tkConfirm',
-        collect: () => {
-          if (tkCatSel.value === 'leave') return null;   // belt-and-suspenders: leave never submits
-          let detail = $('tkDetail').value.trim().slice(0, 2000);
-          if (!detail) { fieldErr(tkHint, $('tkDetail'), true); return null; }
-          // §8/A#2: Subject is the ticket title. Host adapter now prefers `subject`,
-          // falling back to a detail-slice when it's blank (see liaison MSG — until the
-          // Velo adapter ships, `subject` is harmlessly ignored and title stays derived).
-          const subject = $('tkSubject').value.trim().slice(0, 60);
-          // optional 'Reference ticket #' — no new backend field (submitTicket frozen): fold into
-          // the description as a [Ref: X] prefix. Sanitise (strip brackets/newlines, cap length).
-          const ref = ($('tkRef').value || '').trim().replace(/[[\]\r\n]+/g, '').slice(0, 20);
-          if (ref) detail = `[Ref: ${ref}] ${detail}`;
-          return { category: tkCatSel.value, detail, subject };
-        },
-        send: (p) => this._api.submitTicket(p),
-        done: (d) => {
-          $('tkRcpt').textContent = d.receiptId || '';
-          const t = normTicket(d.ticket);
-          if (t) { this._tickets.unshift(t); this._renderTickets(); }
-        },
-      });
-
-      /* confirm → back to a fresh form */
-      sr.querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', () => {
-        const k = b.getAttribute('data-reset');
-        const map = { wb: ['wbForm', 'wbConfirm'], sg: ['sgForm', 'sgConfirm'], tk: ['tkForm', 'tkConfirm'] };
-        const form = $(map[k][0]), confirm = $(map[k][1]);
-        confirm.classList.remove('on'); form.classList.remove('hidden');
-        form.reset(); hideErr(form);
-        if (k === 'wb') { moods.forEach((x) => x.setAttribute('aria-pressed', 'false')); fieldErr(moodHint, $('moodGroup'), false); }
-        if (k === 'sg') { sw.setAttribute('aria-checked', 'true'); fieldErr(sgHint, $('sgDetail'), false); }
-        if (k === 'tk') fieldErr(tkHint, $('tkDetail'), false);
-      }));
-
-      /* ── feedback dialog ── */
-      const dlg = $('fbDlg');
-      let fbBusy = false;
-      const chipGroups = Array.prototype.slice.call(sr.querySelectorAll('[data-fbq]'));
-      chipGroups.forEach((g) => {
-        g.querySelectorAll('.pr2-chip').forEach((ch) => ch.addEventListener('click', () => {
-          g.querySelectorAll('.pr2-chip').forEach((x) => x.setAttribute('aria-pressed', 'false'));
-          ch.setAttribute('aria-pressed', 'true');
-        }));
-      });
-      const chipVal = (q) => {
-        const g = sr.querySelector(`[data-fbq="${q}"]`);
-        const on = g.querySelector('.pr2-chip[aria-pressed="true"]');
-        return !!(on && on.getAttribute('data-v') === 'yes');
-      };
-      const setChip = (q, yes) => {
-        const g = sr.querySelector(`[data-fbq="${q}"]`);
-        g.querySelectorAll('.pr2-chip').forEach((x) =>
-          x.setAttribute('aria-pressed', String((x.getAttribute('data-v') === 'yes') === yes)));
-      };
-      const resetFb = () => {
-        setChip('enjoyed', true); setChip('tech', false); setChip('needs', true);
-        $('fbNote').value = ''; $('fbErr').hidden = true;
-        $('fbBody').hidden = false; $('fbDone').hidden = true;
-        const lbl = $('fbSend').querySelector('.lbl'); lbl.textContent = 'Send feedback'; $('fbSend').disabled = false; $('fbSend').removeAttribute('aria-busy');
-      };
-      // build the feedback ctx from a lesson (subject · date time · tutor). fail-safe: blank parts drop out.
-      // STU-FB 方案B: build the feedback ctx from a lesson (subject · weekday date time · tutor). blanks drop out.
-      const fbCtxOf = (l) => l ? {
-        lessonId: l.lessonId != null ? String(l.lessonId) : null,
-        subject: l.subject || '', tutor: l.teacherName || '',
-        whenLabel: `${l.dateStr ? dayShort(l.dateStr) : ''}${strOrEmpty(l.timeStr) ? ` ${strOrEmpty(l.timeStr)}` : ''}`.trim(),
-      } : null;
-      /* SFA-CE(CT-SFA-FEEDBACK-LESSONS v1.0 · C4):课下拉 = 本周课(`schedule.lessons`)与本周之前那一窗口
-         (`schedule.feedbackLessons`)里 `feedbackEligible === true` 的课,按 lessonId 去重(先见到的留下),
-         最近的在前。
-         🔴 严格等于布尔真:串 `'true'`、数值 1、对象都不算 —— 判不出就少给可评的课,不多给
-            (方向与后端 E1 一致,提交时 W1 还会按 E1 再判一次,下拉只是入口)。
-         🔴 2026-11-14 撤掉旧注释「方案B 不看 feedbackEligible(生产里常为空)」:那条口径在本件之前成立,
-            SFA-VELO 上线后 `feedbackEligible` 由 E1 现算、不再为空,继续「只看上完没上完」会把没上过这节课的
-            学生也放进下拉(MJ 11-10「只给上了课的学生填写的机会」)。
-         `feedbackLessons` 为 null / 缺键(旧后端、或后端那一窗口读挂)⇒ 只取本周可评的课,不出错误提示。 */
-      const fbCandidateLessons = () => {
-        const sch = this.S.data.schedule || {};
-        const extra = Array.isArray(sch.feedbackLessons) ? sch.feedbackLessons : [];
-        const seen = Object.create(null), out = [];
-        ((sch.lessons || []).concat(extra)).forEach((l) => {
-          if (!l || l.feedbackEligible !== true) return;
-          const id = l.lessonId != null ? String(l.lessonId) : '';
-          if (id === '' || seen[id]) return;          // 同一 lessonId 两组都有 ⇒ 只进一次
-          seen[id] = 1; out.push(l);
-        });
-        return out.sort((a, b) => `${b.dateStr || ''}${b.timeStr || ''}`.localeCompare(`${a.dateStr || ''}${a.timeStr || ''}`));
-      };
-      const pick = $('fbLessonPick'), pickWrap = $('fbPickWrap');
-      // reflect the picked option into _fbCtx (→ submit payload lessonId) + the #fbCtx line.
-      const syncFbFromPick = () => {
-        if (pick.value === 'none') {   // the fixed "Not about a specific lesson" → lessonId null
-          this._fbCtx = { lessonId: null }; $('fbCtx').textContent = 'Not about a specific lesson'; return;
-        }
-        const c = fbCtxOf(this._fbLessons && this._fbLessons[Number(pick.value)]);
-        this._fbCtx = c || { lessonId: null };
-        $('fbCtx').textContent = c ? [c.subject, c.whenLabel, c.tutor].filter(Boolean).join(' · ') : 'Not about a specific lesson';
-      };
-      // 方案B: #fbCtx is ALWAYS a lesson dropdown = this week's completed lessons + a fixed "Not about a
-      // specific lesson". arg: null (generic → default the most-recent completed lesson) | a lessonId | a
-      // {lessonId,…} ctx (nudge / row "How was it?" → preselect that lesson). Empty list → only "not specific".
-      this._openFeedback = (arg) => {
-        const preId = arg == null ? null : (typeof arg === 'string' ? arg : (arg.lessonId != null ? String(arg.lessonId) : null));
-        const lessons = fbCandidateLessons();
-        let sel = 'none';
-        if (preId != null) {
-          let i = lessons.findIndex((l) => String(l.lessonId) === preId);
-          /* SFA-CE(CT-SFA-FEEDBACK-LESSONS v1.0 · C4 末两条):从课行「How was it?」打开时,那节课可能不在候选里 ——
-             `feedbackLessons` 读挂为 null,或那一行是 My Lessons 翻到上周、课来自 _weekCache(翻周回包不带这个键)。
-             那节课**自身** `feedbackEligible === true` ⇒ 把它加进候选并选中;自身不是真 ⇒ 不加,落到
-             「Not about a specific lesson」。提交时后端 W1 仍按 E1 再判一次,这里只决定入口。 */
-          if (i < 0) {
-            const found = this._fbLessonById(preId);
-            if (found && found.feedbackEligible === true) { lessons.unshift(found); i = 0; }
-          }
-          /* P2-H(PR-B 序3):找不到目标课原来静默落成 'none' ⇒ 学生以为在评那节课,实际 lessonId=null:
-             归因丢失,而且 nudge 提示不消失(交了却像没交)。改成显式告知,不静默降级。 */
-          sel = i >= 0 ? String(i) : 'none';
-          if (i < 0) this._recNote('We couldn’t match that lesson — please pick it from the list.');
-        }
-        else if (lessons.length) sel = '0';   // default preselect = the most recent eligible lesson
-        /* 选项表在 sel 算完之后才建:C4 允许把「课行点进来、自身可评」的那一节插进候选(unshift),
-           先建表就会漏掉它。option 文字里的 whenLabel 走 dayShort ⇒ 'Mon 9 Nov 10:00',本周之前的课自带日期,
-           上周一与本周一不会同显一个「Mon 10:00」(C4 倒数第三条)。 */
-        this._fbLessons = lessons;
-        pick.innerHTML = lessons.map((l, i) => {
-          const c = fbCtxOf(l);
-          return `<option value="${i}">${esc([c.subject || 'Lesson', c.whenLabel].filter(Boolean).join(' · '))}</option>`;
-        }).join('') + '<option value="none">Not about a specific lesson</option>';
-        pick.value = sel;
-        pickWrap.hidden = false;               // 方案B: the dropdown is always shown
-        syncFbFromPick();
-        /* 🔴 P3-K 的另一半(gate r1 判死项,Architect 2026-09-04):只在 close 侧不清是【不落地】的 ——
-           open 侧无条件 reset ⇒ 关了再开照样清空,用户可观测行为改前改后逐字相同
-           (实测反例 closedValue=有值 / reopenValue=空)。失败留痕还在屏 = 上次提交还没了结,
-           重开是接着填,不是从头来。 */
-        if ($('fbErr').hidden) resetFb();
-        if (!dlg.open) dlg.showModal();
-      };
-      pick.addEventListener('change', syncFbFromPick);
-      $('fbBtn').addEventListener('click', () => this._openFeedback(null));
-      $('fbCancel').addEventListener('click', () => dlg.close('cancel'));
-      $('fbX').addEventListener('click', () => dlg.close('cancel'));
-      $('fbDoneBtn').addEventListener('click', () => dlg.close('ok'));
-      dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close('cancel'); });
-      /* P3-K(PR-B 序6):原来 close 一律 resetFb() ⇒ 错误已上屏时误触 ESC / 点遮罩,长文一字不剩
-         (本族唯一「输入被清空」的坏法)。有失败留痕就不清:reset 延到下次 open —— 打开入口本来
-         就会 reset,所以这里的 reset 是冗余的,跳过它不会把脏状态带进下一次。 */
-      dlg.addEventListener('close', () => { this._fbCtx = null; this._fbLessons = null; if ($('fbErr').hidden) resetFb(); $('fbPickWrap').hidden = true; $('fbCtx').textContent = 'Tell us about a recent lesson'; });
-      $('fbSend').addEventListener('click', async () => {
-        if (fbBusy) return;
-        $('fbErr').hidden = true;
-        if (navigator.onLine === false) {
-          $('fbErr').querySelector('.msg').textContent = MSG.offline; $('fbErr').hidden = false; return;
-        }
-        const payload = {
-          lessonId: this._fbCtx && this._fbCtx.lessonId != null ? this._fbCtx.lessonId : null,
-          enjoyed: chipVal('enjoyed'), techIssues: chipVal('tech'), needsMet: chipVal('needs'),
-          note: $('fbNote').value.trim().slice(0, 500),
-        };
-        fbBusy = true;
-        const lbl = $('fbSend').querySelector('.lbl'); lbl.textContent = 'Sending…'; $('fbSend').disabled = true; $('fbSend').setAttribute('aria-busy', 'true');
-        try {
-          const d = await this._api.submitFeedback(payload);
-          // clear the nudge immediately: mark this lesson submitted on the in-memory snapshot so the
-          // banner's feedbackSubmitted check hides it now; a later backend snapshot is authoritative.
-          if (payload.lessonId != null) {
-            const l = ((this.S.data.schedule && this.S.data.schedule.lessons) || [])
-              .find((x) => String(x.lessonId) === String(payload.lessonId));
-            if (l) { l.feedbackSubmitted = true; this._renderHome(); }
-          }
-          $('fbRcpt').textContent = (d && d.receiptId) || '';
-          $('fbBody').hidden = true; $('fbDone').hidden = false;
-        } catch (err) {
-          const { msg } = this._errFor('feedback', err);
-          $('fbErr').querySelector('.msg').textContent = msg; $('fbErr').hidden = false;
-          lbl.textContent = 'Send feedback'; $('fbSend').disabled = false; $('fbSend').removeAttribute('aria-busy');
-        } finally {
-          fbBusy = false;
-          if ($('fbDone').hidden) { lbl.textContent = 'Send feedback'; $('fbSend').disabled = false; $('fbSend').removeAttribute('aria-busy'); }
-        }
-      });
-
-      /* ── enrolment-check ticket dialog (§2.9 "Ask us to check") — single-purpose:
-         one optional note → a Student-Information ticket. Reuses the frozen submitTicket. ── */
-      const tkDlg = $('tkDlg');
-      let tkDlgBusy = false;
-      const resetTkDlg = () => {
-        $('tkDlgNote').value = ''; $('tkDlgErr').hidden = true;
-        $('tkDlgBody').hidden = false; $('tkDlgDone').hidden = true;
-        const l = $('tkDlgSend').querySelector('.lbl'); l.textContent = 'Send'; $('tkDlgSend').disabled = false; $('tkDlgSend').removeAttribute('aria-busy');
-      };
-      // P3-K 同款(理由见 fbDlg open 侧那条疤):err 在屏 = 上次提交还没了结,重开不许清掉已输入的长文。
-      this._openEnrolmentCheck = () => { if ($('tkDlgErr').hidden) resetTkDlg(); if (!tkDlg.open) tkDlg.showModal(); };
-      $('tkDlgX').addEventListener('click', () => tkDlg.close('cancel'));
-      $('tkDlgCancel').addEventListener('click', () => tkDlg.close('cancel'));
-      $('tkDlgDoneBtn').addEventListener('click', () => tkDlg.close('ok'));
-      tkDlg.addEventListener('click', (e) => { if (e.target === tkDlg) tkDlg.close('cancel'); });
-      tkDlg.addEventListener('close', () => { if ($('tkDlgErr').hidden) resetTkDlg(); });   // P3-K 同款:错误在屏就不清输入
-      $('tkDlgSend').addEventListener('click', async () => {
-        if (tkDlgBusy) return;
-        $('tkDlgErr').hidden = true;
-        if (navigator.onLine === false) {
-          $('tkDlgErr').querySelector('.msg').textContent = MSG.offline; $('tkDlgErr').hidden = false; return;
-        }
-        const note = $('tkDlgNote').value.trim().slice(0, 2000);
-        const payload = {
-          category: 'account',                          // → 'Student Information' via the host adapter
-          subject: 'Please check my enrolment',
-          detail: note || 'Please check my enrolment — my account isn’t linked to a timetable yet.',
-        };
-        tkDlgBusy = true;
-        const l = $('tkDlgSend').querySelector('.lbl'); l.textContent = 'Sending…'; $('tkDlgSend').disabled = true; $('tkDlgSend').setAttribute('aria-busy', 'true');
-        try {
-          const d = await this._api.submitTicket(payload);
-          $('tkDlgRcpt').textContent = (d && d.receiptId) || '';
-          const t = normTicket(d && d.ticket); if (t) { this._tickets.unshift(t); this._renderTickets(); }
-          $('tkDlgBody').hidden = true; $('tkDlgDone').hidden = false;
-        } catch (err) {
-          const { msg } = this._errFor('ticket', err);
-          $('tkDlgErr').querySelector('.msg').textContent = msg; $('tkDlgErr').hidden = false;
-          l.textContent = 'Send'; $('tkDlgSend').disabled = false; $('tkDlgSend').removeAttribute('aria-busy');
-        } finally {
-          tkDlgBusy = false;
-          if ($('tkDlgDone').hidden) { l.textContent = 'Send'; $('tkDlgSend').disabled = false; $('tkDlgSend').removeAttribute('aria-busy'); }
-        }
-      });
-    }
   }
 
   customElements.define('student-dashboard', StudentDashboard);
