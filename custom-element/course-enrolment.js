@@ -333,6 +333,31 @@
     }).then((j) => buildWixMediaRef(j, file.type));
   }
 
+  // src/course-enrolment/lib/slot-subject.js
+  var SLOT_COPY = {
+    label: "Subject",
+    ph: "Select a subject",
+    aria: "Subject for this lesson",
+    unpicked: "Choose a subject for each lesson time.",
+    uncovered: (s) => `Every subject needs at least one lesson time. Not scheduled yet: ${s}.`,
+    toast: "Choose a subject for each lesson time, and give every subject at least one lesson."
+  };
+  var slotList = (v) => Array.isArray(v) ? v.slice() : typeof v === "string" && v ? [v] : [];
+  var slotPicked = (r, set) => !!r && typeof r.subject === "string" && set.indexOf(r.subject) >= 0;
+  var slotErr = (sent, set) => {
+    if (set.length < 2 || !sent.length) return "";
+    if (!sent.every((r) => slotPicked(r, set))) return "unpicked";
+    if (!set.every((x) => sent.some((r) => r.subject === x))) return "uncovered";
+    return "";
+  };
+  var slotMissing = (sent, set) => set.filter((x) => !sent.some((r) => r.subject === x));
+  var slotReset = (rows, list) => (rows || []).forEach((r) => {
+    if (r && list.indexOf(r.subject) < 0) r.subject = "";
+  });
+  var slotPayload = (rows, set) => rows.map((r) => slotPicked(r, set) ? { day: r.day, start: r.start, subject: r.subject } : { day: r.day, start: r.start });
+  var slotPickHtml = (s, r, set, err) => `<div class="pr2-field enr-lt-subj"><label>${SLOT_COPY.label}</label><select class="pr2-input" data-lt="${s._id}" data-ltid="${r._id}" data-ltkey="subject" aria-label="${SLOT_COPY.aria}"${err && !slotPicked(r, set) ? ' aria-invalid="true"' : ""}><option value="">${SLOT_COPY.ph}</option>${set.map((v) => `<option value="${esc(v)}"${v === r.subject ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></div>`;
+  var slotErrHtml = (ss) => ss && ss.err ? `<div class="enr-lt-err" role="alert" data-state="slotsubj">${esc(ss.err === "unpicked" ? SLOT_COPY.unpicked : SLOT_COPY.uncovered(ss.miss.join(", ")))}</div>` : "";
+
   // src/course-enrolment/lib/timetable-owner.js
   var OWNER_INITIAL = "school";
   var isEmailShape = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v == null ? "" : v).trim());
@@ -437,7 +462,6 @@
     return !!m && +m[1] <= 23 && +m[2] <= 59;
   };
   var schedRowOk = (r) => !!r && DOWS.indexOf(r.day) >= 0 && realHHmm(r.start);
-  var schedPayload = (rows) => (rows || []).filter(schedRowOk).map((r) => ({ day: r.day, start: r.start }));
   var CATC_PID = "compass";
   var isCatC = (pid) => pid === CATC_PID;
   var hoursHalf = (v, t = typeof v === "string" ? v.trim() : "", h = /^[0-9]+([.][0-9]+)?$/.test(t) ? Number(t) * 2 : NaN) => Number.isInteger(h) ? h : NaN;
@@ -451,21 +475,21 @@
       <label style="display:inline-flex;gap:6px;align-items:center;margin-left:6px"><input type="checkbox" ${ackAttrs} ${ack ? "checked" : ""}>I understand</label></div>`;
   var newLtRow = (id) => ({ _id: id, day: "", start: "" });
   var rmBtnHtml = (s, r) => `<button type="button" class="enr-rm" data-ltrm="${s._id}" data-ltid="${r._id}" aria-label="Remove lesson time">\u2715</button>`;
-  var schedRowHtml = (s, r, up, req) => {
+  var schedRowHtml = (s, r, up, req, ss) => {
     const bad = !schedRowOk(r) && (req || r.day || r.start);
     const off = schedRowOk(r) && !!up && up.rate > 0 && isOffGrid(r.start, r.start);
     return `<div class="enr-lt-row${bad ? " bad" : ""}" data-ltrow="${r._id}">
       <div class="pr2-field"><label>Day</label><select class="pr2-input" data-lt="${s._id}" data-ltid="${r._id}" data-ltkey="day"><option value="">\u2014</option>${DOWS.map((d) => `<option ${d === r.day ? "selected" : ""}>${esc(d)}</option>`).join("")}</select></div>
       <div class="pr2-field"><label>Start</label><input class="pr2-input" type="time" value="${esc(r.start)}" data-lt="${s._id}" data-ltid="${r._id}" data-ltkey="start"></div>
-      ${req ? "" : rmBtnHtml(s, r)}
+      ${req ? "" : rmBtnHtml(s, r)}${ss && ss.set.length ? slotPickHtml(s, r, ss.set, ss.err) : ""}
       ${bad ? `<div class="enr-lt-err" role="alert" data-state="lt-incomplete">Pick both a day and a start time \u2014 this row won\u2019t be sent until it\u2019s complete.</div>` : ""}
       ${off ? offgridAlertHtml({ id: r._id, ack: r.ack, ackAttrs: `data-ltack="${s._id}" data-ltid="${r._id}" data-state="lt-offgrid"` }) : ""}
     </div>`;
   };
-  var schedBlockHtml = (s, up, one) => `<div class="pr2-field full enr-lt" data-lt-block="${s._id}">
+  var schedBlockHtml = (s, up, one, ss) => `<div class="pr2-field full enr-lt" data-lt-block="${s._id}"${ss && ss.err ? ` data-slotsubj-err="${ss.err}"` : ""}>
     <label>${one ? "Preferred weekly session" : "Lesson times"}</label>
     <div class="enr-lt-hint" data-state="lt-duration">Every lesson is 1 hour. The length is fixed \u2014 you choose the day and start time only.</div>
-    <div class="enr-lt-rows">${(s.schedule || []).map((r) => schedRowHtml(s, r, up, one)).join("")}</div>
+    <div class="enr-lt-rows">${(s.schedule || []).map((r) => schedRowHtml(s, r, up, one, ss)).join("")}</div>${slotErrHtml(ss)}
     ${one ? "" : `<button type="button" class="pr2-btn ghost sm" data-ltadd="${s._id}">+ Add a lesson time</button>`}
     ${up ? `<div class="enr-lt-hint" data-state="lt-rate-hint" data-lt-rate="${up.rate === void 0 ? "unknown" : String(up.rate)}">${esc(upliftHint(up.rate))}</div>` : ""}
   </div>`;
@@ -1183,6 +1207,7 @@
     .enr-lt-row { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end; }
     .enr-lt-row .pr2-input { flex:0 0 auto; min-height:var(--pr2-tap); }
     .enr-lt-row.bad .pr2-input { border-color:var(--pr2-red); }
+    .enr-lt-subj { grid-column:1/3; }
     .enr-lt-err, .enr-lt-hint { grid-column:1/-1; font-size:12px; line-height:1.5; }
     .enr-lt-err { color:var(--pr2-red); }
     .enr-lt-hint { color:var(--pr2-ink-500); margin-top:2px; }
@@ -2420,6 +2445,7 @@
       }
       if (n > 2 && this._evolveSlotBad()) return this.go(2), this.state.step === 2 && (this.renderAll(), this.toast("Choose the day and start time for the weekly session, then try again."));
       if (n > 2 && this._ownerBad()) return this.go(2), this.state.step === 2 && (this.renderAll(), this.toast(ownerWhy(this.state.product, this.state.students)));
+      if (n > 2 && this._slotBad()) return this._slotBlock();
       if (n > 2 && !this._payloadValid()) {
         if (this.state.step === 2) this._revealStep(), this.renderAll();
         this.toast(this._mode() === "group" ? "Complete each group: name, subject, \u22651 valid session, and start & end dates." : "Check each student: start & end dates, and tick \u201CI understand\u201D for any lesson time outside the 30-minute grid.");
@@ -2637,7 +2663,7 @@
           ${""}${fld2("Start date", "startDate", "date", s._datesTouched ? this._datesBox(s) : "")}
           ${fld2("End date", "endDate", "date")}${noSubj ? "" : num("Hours per week", "hoursPerWeek")}
           <div class="pr-field enr-span" data-span-echo="${s._id}" hidden></div>
-          ${evolveSlot ? `<div class="pr2-field full enr-lt-hint" data-state="evolve-timetable">${esc(hintCopy)}</div>${schedBlockHtml(s, this._uplift(), true)}` : catA ? `<div class="pr2-field full enr-lt-hint" data-state="cata-timetable">${esc(hintCopy)}</div>` : ((f) => `${f ? ownerPickHtml(s) : ""}<div data-tto-fold="${s._id}" style="display:contents">${!f || f === "block" ? `<div class="pr2-field full enr-lt-hint" data-state="lt-optional">Add lesson times that add up to the hours per week. Each lesson is 1 hour.</div>${schedBlockHtml(s, this._uplift())}${isCatC(this.state.product) ? catcBarHtml(s) : ""}` : ownerNoteHtml(s, f)}</div>`)(ownerFace(this.state.product, s.timetableOwner, s.gEmail))}
+          ${evolveSlot ? `<div class="pr2-field full enr-lt-hint" data-state="evolve-timetable">${esc(hintCopy)}</div>${schedBlockHtml(s, this._uplift(), true)}` : catA ? `<div class="pr2-field full enr-lt-hint" data-state="cata-timetable">${esc(hintCopy)}</div>` : ((f) => `${f ? ownerPickHtml(s) : ""}<div data-tto-fold="${s._id}" style="display:contents">${!f || f === "block" ? `<div class="pr2-field full enr-lt-hint" data-state="lt-optional">Add lesson times that add up to the hours per week. Each lesson is 1 hour.</div>${schedBlockHtml(s, this._uplift(), false, this._slotView(s))}${isCatC(this.state.product) ? catcBarHtml(s) : ""}` : ownerNoteHtml(s, f)}</div>`)(ownerFace(this.state.product, s.timetableOwner, s.gEmail))}
           ${fld2("Guardian name", "gName")}${fld2("Guardian email", "gEmail")}${fld2("Guardian phone", "phone")}
           ${addonBox}
         </div></div>`;
@@ -3739,12 +3765,12 @@
         parentEmail: s.gEmail,
         parentPhone: s.phone,
         subCategory: group ? "" : s.subCategory,
-        subject: group || noSubj ? "" : normSubject(s.subjectOtherOn === true ? this._subjOf("s", s).value : s.subject),
+        subject: this._subjOut(s),
         supportProfile: group || noSubj ? "" : s.supportProfile || "",
         ...sendPayload(s, group),
         ...stuReqPayload(s),
         ...(() => {
-          const rows = group || isCatA || ownerSkipsT(pid, s) ? [] : schedPayload(s.schedule);
+          const rows = slotPayload(this._sentRows(s), this._slotSet(s));
           return rows.length ? { schedule: rows } : {};
         })(),
         ...ownerFace(pid, s.timetableOwner, s.gEmail) !== null ? { timetableOwner: s.timetableOwner } : {},
@@ -3819,7 +3845,7 @@
         return this.state.groups.length > 0 && this.state.groups.every((g) => this._groupValid(g));
       }
       const ids = new Set(this._subCategoriesOf(this.state.product).map((s) => s.id));
-      return this.state.students.length > 0 && this.state.students.every((s) => ids.has(s.subCategory) && this._datesOk(s) && this._schedAckOk(s) && this._subjOf("s", s).ok);
+      return this.state.students.length > 0 && this.state.students.every((s) => ids.has(s.subCategory) && this._datesOk(s) && this._schedAckOk(s) && this._subjOf("s", s).ok) && !this._slotBad();
     }
     _uplift() {
       return upliftCtxOf(this._products.find((x) => x.productId === this.state.product));
@@ -4267,10 +4293,11 @@
         else if (!cb.checked && i >= 0) list.splice(i, 1);
         s.subject = list;
         this._syncSubjectCap(s._id);
+        this._slotSync(s, `[data-subj="${s._id}"][data-subj-v="${CSS.escape(v)}"]`);
       });
       body.querySelectorAll("[data-subj-other-on]").forEach((cb) => cb.onchange = () => {
         const s = this.state.students.find((x) => x._id === cb.dataset.subjOtherOn), box = cb.closest("[data-subj-box]");
-        s && box && (s.subjectOtherOn = cb.checked, s.subjectOther = "", box.outerHTML = this._subjectBox(s), this._wireSubjectPicker(body));
+        s && box && (s.subjectOtherOn = cb.checked, s.subjectOther = "", box.outerHTML = this._subjectBox(s), this._wireSubjectPicker(body), this._slotSync(s, `[data-subj-other-on="${s._id}"]`));
       });
       this._wireOther(body);
     }
@@ -4309,13 +4336,54 @@
       body.querySelectorAll("[data-subj-other]").forEach((i) => {
         const [k, id] = i.dataset.subjOther.split(":"), x = () => (k === "g" ? this.state.groups : this.state.students).find((o) => o._id === id);
         i.oninput = () => x() && (x().subjectOther = i.value, this._syncOther(k, x()));
-        i.addEventListener("focusout", () => x() && this._syncOther(k, x()));
+        i.addEventListener("focusout", () => x() && (this._syncOther(k, x()), k === "s" && this._slotSync(x())));
       });
     }
     _syncOther(k, x) {
       const sr = this.$("stepBody"), b = sr.querySelector(`[data-subj-other-box="${k}:${x._id}"]`), r = this._subjOf(k, x), code = r.ok ? "" : r.code, on = this._otherOn(k, x._id, x.subjectOther, code), i = b && b.querySelector("input"), m = b && b.querySelector("[data-subj-other-msg]"), t = k === "g" && sr.querySelector(`[data-pticket][data-gid="${x._id}"]`);
       b && (code ? b.setAttribute("data-subj-other-err", code) : b.removeAttribute("data-subj-other-err"), on ? i.setAttribute("aria-invalid", "true") : i.removeAttribute("aria-invalid"), m.hidden = !on, m.textContent = on ? OTHER_MSG[code] || "" : "");
       t && (t.disabled = !r.ok, t.nextElementSibling.hidden = r.ok, ((t.closest(".enr-group") || sr).querySelector(".meta") || {}).textContent = this._gLabel(x));
+    }
+  });
+
+  // src/course-enrolment/render/slot-subject.js
+  var M_render_slot_subject = methodsOf(class {
+    _subjOut(s) {
+      return this._mode() === "group" || this._noSubject() ? "" : normSubject(s.subjectOtherOn === true ? this._subjOf("s", s).value : s.subject);
+    }
+    _slotUnk(s) {
+      return s.subjectOtherOn === true && !this._subjOf("s", s).ok;
+    }
+    _slotSet(s) {
+      const l = slotList(this._subjOut(s));
+      return l.length >= 2 ? l : [];
+    }
+    _sentRows(s) {
+      if (this._mode() === "group" || this._isCatA()) return [];
+      if (ownerSkipsT(this.state.product, s)) return [];
+      return (Array.isArray(s.schedule) ? s.schedule : []).filter(schedRowOk);
+    }
+    _slotBad() {
+      return this._mode() !== "group" && this.state.students.some((s) => slotErr(this._sentRows(s), this._slotSet(s)) !== "");
+    }
+    _slotView(s) {
+      const set = this._slotSet(s), sent = this._sentRows(s), err = this._slotTried ? slotErr(sent, set) : "";
+      s._slotShown = set.join("\n");
+      return { set, err, miss: err === "uncovered" ? slotMissing(sent, set) : [] };
+    }
+    _slotBlock() {
+      this._slotTried = true;
+      this.go(2);
+      this.toast(SLOT_COPY.toast);
+    }
+    _slotSync(s, focusSel) {
+      const vals = () => (s.schedule || []).map((r) => r && r.subject).join("\n"), was = vals();
+      if (!this._slotUnk(s)) slotReset(s.schedule, this._slotSet(s));
+      if (!(s.schedule || []).length) return;
+      if (this._slotSet(s).join("\n") === s._slotShown && vals() === was) return;
+      this.renderStudents();
+      const f = focusSel && this.$("stepBody").querySelector(focusSel);
+      if (f) f.focus();
     }
   });
 
@@ -4647,6 +4715,7 @@
         this.toast(this._calendarBlockCopy());
         return;
       }
+      if (this._slotBad()) return void this._slotBlock();
       if (!this._payloadValid()) {
         this.toast(this._mode() === "group" ? "Complete each group: name, subject, \u22651 valid session, and start & end dates." : this._noTiers() ? TIERS_MISSING : this._badDateRows() > 0 ? "Check the start and end dates on every student \u2014 both are needed and the start must be after today." : this._gcrBad() ? "Check the course requirements on every group \u2014 untick the scheme of work box only if you\u2019re giving us your own link or PDF." : "Add at least one student before submitting.");
         return;
@@ -4974,7 +5043,7 @@
         return ["bootstrap", "pr-result", "pr-denied"];
       }
     }
-    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm);
+    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm);
     customElements.define("course-enrolment", CourseEnrolmentWizard);
   })();
 })();

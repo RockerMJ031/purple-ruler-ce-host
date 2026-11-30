@@ -53,7 +53,7 @@ function outcomePart({ esc, statusLabel, GENERIC_ERROR, WEEKEND_COPY, OUTCOME_CO
       this.$("btnAnother").onclick = () => {
         this._pendingReqId = null;
         this._productChosen = false;
-        this._docFailToasted = false;
+        this._docFailToasted = this._slotTried = false;
         this._payClientSecret = null;
         this._payRequestId = null;
         this._latestPayReqId = null;
