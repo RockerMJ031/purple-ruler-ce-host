@@ -4562,7 +4562,7 @@ Subject: ${cut(x.subject, 300)}
     }
     _pxrRecent() {
       const sl = (this.S.snap || {}).provisions;
-      return this._pxrMod && typeof this._pxrMod.recentHtml === "function" ? this._pxrMod.recentHtml(recentRowsOf(sl), (it) => this._pxrActs(it)) : "";
+      return this._pxrMod && typeof this._pxrMod.recentHtml === "function" ? this._pxrMod.recentHtml(recentRowsOf(sl), (it) => this._pxrActs(it), { catOf: (l) => Object.keys(PRODUCT_COPY).find((k) => PRODUCT_COPY[k].name === l) || "" }) : "";
     }
     _pxrLoad(f) {
       return f ? ["assets/pr-provision-extend-fill.v1.js", "assets/pr-provision-extend-addsup.v1.js"].includes("assets/" + f) ? importPart(PR_PXR_URL.replace("assets/pr-provision-extend.v1.js", "assets/" + f)) : Promise.reject(new Error("PART_UNKNOWN")) : importWithRetry(this, [PR_PXR_URL], () => !!this._pxrMod || !!this._pxrModFailed, ([m]) => (m && typeof m.renderEnding === "function" && typeof m.makeQuoter === "function" ? this._pxrMod = m : this._pxrModFailed = true, this.sr && this._render()), () => (this._pxrModFailed = true, this.sr && this._render()));

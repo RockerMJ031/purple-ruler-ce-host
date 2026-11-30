@@ -77,8 +77,8 @@ export const COPY = Object.freeze({
   addonsTitle: 'Add-ons (optional)',
   finName: 'Finance contact name',
   finEmail: 'Finance contact email', itName: 'IT contact name (optional)', itEmail: 'IT contact email',
-  recentTitle: 'Ended provisions',
-  recentSub: 'These provisions have ended. Extend to start again.',
+  recentTitle: 'Stopped or ended provisions',   // 2026-11-30 MJ 待办第 140 条「乙」:段里也收提前停课、原单未到期的学生(CT-056 e2 第 3 条),标题照实;副句未动
+  /* 2026-11-30 MJ 待办第 142 条「不要附句了这句话足够清洗」:段副句 recentSub 整行撤掉,只留标题(编排者 15:52Z 转)。 */
   startLabel: 'Start date',
   gapNotice: "A gap before the new start date means we can't guarantee the same teacher.",
   endedPointer: 'Provisions that have already ended can be extended from the 【Pupils】 section.',
@@ -1266,17 +1266,20 @@ export function mountExtendDialog(dlg, opts) {
 
 /* ── 近期结束段(SCH-REENROL;CT-056 v0.1.12 §五)──────────────────────────────────────────── */
 /* Pupils 页「Recently ended」段的画法:view = 页内 recentRowsOf 的结果;每行学生名 + 项目名 + 一枚标(offTag:原单已过 Ended;勘误 e2 提前停课 ⇒ 到期标或原单结束日)+ 宿主给的动作钮(灰色安静款,e2 不改色)。
-   view 不是对象 / rows 不是数组 ⇒ ''(段不出)。闸与行过滤在页内,本函数不再判。v0.1.21 §五:副句不再带天数。 */
-export function recentHtml(view, acts) {
+   view 不是对象 / rows 不是数组 ⇒ ''(段不出)。闸与行过滤在页内,本函数不再判。v0.1.21 §五:副句不再带天数。
+   2026-11-30 SCH-PUPILS-RECENT-STYLE(MJ 14:56Z「没有什么视觉效果就是产品分类和哪个按钮 改一下」,编排者派小档):动作钮改成与 Pupils 表停课行同款(pxr-endext pxr-tone-off);
+   项目名改成表里同一套 pr2-prog(类字母块 + 名);字母由宿主 opts.catOf(名) 给(单一真源是页内产品目录),给不出 ⇒ 只出名。上面「灰色安静款」只对概览到期卡仍成立。 */
+export function recentHtml(view, acts, opts) {
   if (!isObj(view)) return '';
   if (!Array.isArray(view.rows)) return '';
   const li = view.rows.map((it) => {
     const names = !pendingOf(it) && typeof acts === 'function' ? acts(it) : [];   // EXTEND-PENDING-CE:在途行照列、换在途标、不出钮(MJ 19:01Z 定甲)
     const btns = (Array.isArray(names) ? names : []).filter((a) => Object.prototype.hasOwnProperty.call(ACT_LABEL, a))
-      .map((a) => `<button type="button" class="pr2-btn quiet" data-act="${a}" data-pk="${esc(it.provisionKey)}">${esc(ACT_LABEL[a])}</button>`).join('');
-    return `<li class="pxr-recent-row" data-pk="${esc(it.provisionKey)}"><span class="nm">${esc(it.displayName)}</span><span class="pg">${esc(it.programmeLabel || '')}</span>${pendingOf(it) ? pendingTag(it) : offTag(it)}${btns}</li>`;
+      .map((a) => `<button type="button" class="pr2-btn pxr-endext pxr-tone-off" data-act="${a}" data-pk="${esc(it.provisionKey)}">${esc(ACT_LABEL[a])}</button>`).join('');
+    const lab = typeof it.programmeLabel === 'string' ? it.programmeLabel.trim() : '', k = lab && isObj(opts) && typeof opts.catOf === 'function' ? opts.catOf(lab) : '', cat = /^[a-e]$/.test(k) ? `<span class="pr2-cat sm ${k}">${k.toUpperCase()}</span>` : '';
+    return `<li class="pxr-recent-row" data-pk="${esc(it.provisionKey)}"><span class="nm">${esc(it.displayName)}</span><span class="pg pr2-prog">${cat}<span class="pn">${esc(lab)}</span></span>${pendingOf(it) ? pendingTag(it) : offTag(it)}${btns}</li>`;
   }).join('');
-  return `<section class="pr2-card" id="pupRecent"><div class="pr2-card-h"><h2>${esc(COPY.recentTitle)}</h2></div><p class="pxr-note">${esc(COPY.recentSub)}</p><ul class="pxr-list">${li}</ul></section>`;
+  return `<section class="pr2-card" id="pupRecent"><div class="pr2-card-h"><h2>${esc(COPY.recentTitle)}</h2></div><ul class="pxr-list">${li}</ul></section>`;
 }
 
 /* ── 信托 Overview 到期卡(TRUST-OVERVIEW-PARITY §3.8;CT-056 v0.1.15 §八)──────────────────────────────────
