@@ -411,8 +411,8 @@ var M_wire_detail = methodsOf(class {
     } else {
       line = `We can\u2019t display this advice yet \u2014 the system sent a code we don\u2019t recognise: <span class="pr2-mono">${esc(code || "(empty)")}</span>`;
     }
-    const pct = (rec && rec.attendance || {}).ratePct;
-    body.innerHTML = `<p class="pd-desc" style="margin-top:0">${line}</p><div class="pd-sec"><div class="h">Attendance \xB7 whole placement</div><div class="pr2-mono" id="advPct" style="font-size:15px">${typeof pct === "number" ? esc(pct) + "%" : "\u2014"}</div></div>`;
+    const row = ((this.S.pupAll || []).find((o) => o.x && String(o.x.studentId) === key) || {}).x || {}, pct = row.attPct;
+    body.innerHTML = `<p class="pd-desc" style="margin-top:0">${line}</p><div class="pd-sec"><div class="h">Attendance \xB7 whole placement</div><div class="pr2-mono" id="advPct" style="font-size:15px">${typeof pct === "number" ? esc(pct) + "%" : "\u2014"}</div>${typeof pct === "number" && row.attAsOf ? `<div class="pr2-mono" id="advAsOf" style="font-size:11px;color:var(--pr2-ink-500)">${esc(row.attAsOf)}</div>` : ""}</div>`;
     this._showAdv(d);
   }
   _wfOpen(id) {

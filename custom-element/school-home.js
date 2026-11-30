@@ -529,6 +529,13 @@
   var END_BAD = ' title="We couldn\u2019t read this pupil\u2019s last lesson date"';
   var endCell = (v, f = fmtDateStr(v)) => f ? `<span class="date"${f.includes(" \xB7 ") ? ` title="${esc(f)}"` : ""}>${esc(f.split(" \xB7 ")[0])}</span>` : `<span class="date na"${v == null || String(v).trim() === "" ? "" : END_BAD}>\u2014</span>`;
   var pctOK = (v) => Number.isFinite(v) && v >= 0 && v <= 100;
+  var pctClass = (n) => typeof n !== "number" ? "" : n >= 90 ? "g" : n >= 75 ? "a" : "r";
+  var AT_FMT = /* @__PURE__ */ new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "numeric" });
+  var attOfRow = (a, o = !!a && typeof a === "object" && !Array.isArray(a), r = o ? a.ratePct : null, t = o ? a.asOfMs : null, d = Number.isSafeInteger(t) && t > 0 && t <= 864e13 ? Object.fromEntries(AT_FMT.formatToParts(t).map((x) => [x.type, x.value])) : null) => ({
+    attPct: Number.isInteger(r) && r >= 0 && r <= 100 ? r : null,
+    attAsOf: d ? `as of ${Number(d.day)} ${MON[Number(d.month) - 1]}` : ""
+  });
+  var attCell = (p) => typeof p.attPct === "number" ? `<span class="pr2-att" data-st="${{ g: "att-high", a: "att-watch", r: "att-risk" }[pctClass(p.attPct)]}"><i></i>${p.attPct}%</span>` + (p.attAsOf ? `<span class="pr2-asof" style="display:block;font-size:11px;color:var(--pr2-ink-500);white-space:nowrap">${esc(p.attAsOf)}</span>` : "") : '<span class="pr2-att" data-st="att-none"><i></i>\u2014</span>';
   var pupKey = (x, i, e, attOf, s = !!x && x.statusKey === "off" ? 2 : Number.isInteger(e) ? 0 : 1, a = s === 1 ? attOf(x) : null) => ({ x, i, s, e: s === 0 ? e : 0, a: pctOK(a) ? a : -1, n: String(x && x.name || "").toLowerCase() });
   var pupOrder = (xs, endsOf, attOf) => xs.map((x, i) => pupKey(x, i, !!x && x.statusKey === "on" ? endsOf(x) : null, attOf)).sort((p, q) => p.s - q.s || p.e - q.e || q.a - p.a || (p.n < q.n ? -1 : p.n > q.n ? 1 : 0) || p.i - q.i).map((o) => o.x);
   var pupOneStatus = (items) => items.length && (items[0].statusKey === "on" || items[0].statusKey === "off") && !items.some((p) => p.onboard === "pending" || p.statusKey !== items[0].statusKey) ? items[0].statusKey === "on" ? "active" : "inactive" : null;
@@ -579,7 +586,7 @@
       /* STU-CREATE:身份阶段在 adapter 里算一次,渲染与过滤读同一个值。
          两处各算一次是本文件反复吃过亏的形状(msShape/msDate 那条疤)。 */
       onboard: onboardStateOf(p)
-    });
+    }, attOfRow(p.attendance));
   };
   var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var ATT_PAGE_SIZE = 25;
@@ -1165,7 +1172,6 @@ Subject: ${cut(x.subject, 300)}
     const t = v == null ? "" : String(v);
     return t === "" ? "\u2014" : t;
   };
-  var pctClass = (n) => typeof n !== "number" ? "" : n >= 90 ? "g" : n >= 75 ? "a" : "r";
   var attWeekCols = (weekStart) => {
     const t = Date.parse((weekStart || "") + "T00:00:00");
     if (isNaN(t)) return [];
@@ -1625,13 +1631,12 @@ Subject: ${cut(x.subject, 300)}
                   \u4E0E\u540C\u4E00\u884C Login / Cancel \u6309\u94AE\u7684 title="View only" \u7EDF\u4E00(SCH-BATCH3 A9 \u540C\u5224\u636E)\u3002 -->
           <div class="pr2-tfoot"><span class="pr2-tnote" id="pupilCount">${body.count}</span><span class="pr2-pager" id="pupPager">${body.pager}</span><span class="pr2-tnote pr2-why" id="pupilRoWhy">${canCancel ? "" : "Only a School Admin can do this \u2014 ask yours, or contact the Purple Ruler team"}</span></div>
           <!-- SCH-P5-b \u7559\u75D5\u4F4D:\u964D\u7EA7 / \u622A\u65AD / \u300C\u7A97\u53E3\u4E0E\u5468register \u4E0D\u540C\u300D\u7684\u8BF4\u660E\u90FD\u843D\u5728\u8FD9\u91CC -->
-          <div class="pr2-tfoot"><span class="pr2-tnote" id="pupilFoot"></span></div>
+          <div class="pr2-tfoot"><span class="pr2-tnote" id="pupilFoot">${this._pupFoot(null)}</span></div>
         </section></section>`;
     }
     _pupOrder(xs) {
-      const sl = (this.S.snap || {}).provisions, m = this._pxrMod, st = this.S.pstatById || /* @__PURE__ */ new Map(), all = this.S.pstatOk === this._pstatGen, ok = !!m && typeof m.endsKey === "function" && !!sl && sl.visible === true && sl.connected === true && Array.isArray(sl.items);
-      const ends = (x) => ok && x.studentId != null ? m.endsKey(sl.items, String(x.studentId)) : null, att = (x) => pctOK(x.attendancePct) ? x.attendancePct : all ? ((st.get(String(x.studentId)) || {}).attendance || {}).ratePct : null;
-      return pupOrder(xs, ends, att);
+      const sl = (this.S.snap || {}).provisions, m = this._pxrMod, ok = !!m && typeof m.endsKey === "function" && !!sl && sl.visible === true && sl.connected === true && Array.isArray(sl.items);
+      return pupOrder(xs, (x) => ok && x.studentId != null ? m.endsKey(sl.items, String(x.studentId)) : null, (x) => x.attPct);
     }
     _secAre(s) {
       const a = sliceVis(s, "are");
@@ -1810,16 +1815,18 @@ Subject: ${cut(x.subject, 300)}
        这是懒加载的全部意义:别为没人看的行抽干后端。 */
     _renderPupilStatsNote(degraded) {
       const foot = this.$("pupilFoot");
-      if (!foot) return;
-      const bits = [];
-      if (this.S.pstatTruncated) {
-        bits.push("Last lesson &amp; attendance couldn&rsquo;t be loaded for some pupils this time \u2014 please try again shortly.");
+      if (foot) foot.innerHTML = this._pupFoot(degraded);
+    }
+    _pupFoot(degraded) {
+      const bits = [], pu = (this.S.snap || {}).pupils || {}, c = pu.degraded === true && typeof pu.degradedReason === "string" ? pu.degradedReason.trim() : "", ST = ["attendance_store_miss", "attendance_store_unavailable"];
+      if (c && c !== ST[0]) bits.push("Attendance couldn&rsquo;t be loaded this time \u2014 it shows as &ldquo;\u2014&rdquo;. Please try again shortly." + (c !== ST[1] && /^\w+$/.test(c) ? ` <span class="pr2-ref">Ref: ${esc(c)}</span>` : ""));
+      if (this.S.pstatTruncated) bits.push("Last lesson couldn&rsquo;t be loaded for some pupils this time \u2014 please try again shortly.");
+      const rs = degraded && Array.isArray(degraded.reasons) ? degraded.reasons : [], kept = rs.filter((x) => !ST.includes(x)), cut2 = kept.length < rs.length;
+      if (degraded && degraded.on && !(cut2 && !kept.length)) {
+        const n = !cut2 && degraded.count > 0 ? `<b>${esc(degraded.count)}</b> pupil${degraded.count === 1 ? "" : "s"}` : "Some pupils";
+        bits.push(`${n} had incomplete lesson records \u2014 shown as &ldquo;\u2014&rdquo;. ` + (/^\w+(,\s*\w+)*$/.test(kept.join(", ")) ? `<span class="pr2-ref">Ref: ${esc(kept.join(", "))}</span>` : ""));
       }
-      if (degraded && degraded.on) {
-        const n = degraded.count > 0 ? `<b>${esc(degraded.count)}</b> pupil${degraded.count === 1 ? "" : "s"}` : "Some pupils";
-        bits.push(`${n} had incomplete lesson records \u2014 shown as &ldquo;\u2014&rdquo;. ` + (Array.isArray(degraded.reasons) && /^\w+(,\s*\w+)*$/.test(degraded.reasons.join(", ")) ? `<span class="pr2-ref">Ref: ${esc(degraded.reasons.join(", "))}</span>` : ""));
-      }
-      foot.innerHTML = bits.length ? bits.join(" &middot; ") : "Last lesson &amp; attendance are counted across the whole placement \u2014 they will not match the weekly register.";
+      return bits.join(" &middot; ");
     }
     /* ── SCH-PUP-RPTADV · Advice 面板(纯文字,零动作)────────────────────────
        数据来源 = `this.S.pstatById` 里**已经躺着**的那条 stats 记录(懒加载链存的是整条
@@ -2900,7 +2907,7 @@ Subject: ${cut(x.subject, 300)}
       const prog = p.programme || p.cat ? `<span class="pr2-prog">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}<span class="pn">${dashCell(p.programme)}</span></span>` : `<span class="date na">\u2014</span>`;
       const sid = p.studentId != null ? String(p.studentId) : "";
       const wsid = typeof p.studentId === "string" ? p.studentId : "";
-      const att = !pupilActive(p) ? `<span class="date na">\u2014</span>` : pctOK(p.attendancePct) ? `<span class="pr2-att" data-st="${esc(p.attBand)}"><i></i>${esc(p.attendancePct)}%</span>` : sid ? `<span class="pstat" data-pstat="att" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`;
+      const att = !pupilActive(p) ? `<span class="date na">\u2014</span>` : attCell(p);
       const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`, end = !pupilActive(p) ? this._pxrEnd(sid, "", true) || `<span class="date na">\u2014</span>` : this._pxrEnd(sid, endB) || endB;
       const login = canReset ? `<button class="pr2-btn quiet" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn quiet" disabled title="View only">Login</button>`;
       const cancel = canCancel ? `<button class="pr2-btn quiet danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn quiet danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
@@ -2918,7 +2925,7 @@ Subject: ${cut(x.subject, 300)}
       const login = canReset ? `<button class="pr2-btn ghost" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn ghost" disabled title="View only">Login</button>`;
       const cancel = canCancel ? `<button class="pr2-btn ghost danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn ghost danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
       const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : '<span style="color:var(--pr2-ink-300)">\u2014</span>', endV = !pupilActive(p) ? this._pxrEnd(sid, "", true) || '<span style="color:var(--pr2-ink-300)">\u2014</span>' : this._pxrEnd(sid, endB) || endB;
-      const attV = !pupilActive(p) ? '<span style="color:var(--pr2-ink-300)">\u2014</span>' : pctOK(p.attendancePct) ? `<span class="pr2-att" data-st="${esc(p.attBand)}"><i></i>${esc(p.attendancePct)}%</span>` : sid ? `<span class="pstat" data-pstat="att" data-sid="${esc(sid)}">\u2026</span>` : "\u2014";
+      const attV = !pupilActive(p) ? '<span style="color:var(--pr2-ink-300)">\u2014</span>' : attCell(p);
       return `<div class="pr2-pc" data-prog="${esc(p.programme || "")}" data-subj="${esc(p.subjects || "")}" data-st="${p.statusKey === "on" || p.statusKey === "off" ? p.statusKey : ""}"><div class="r1"><span class="nm">${esc(p.name)}</span><span class="yr">${dashCell(p.yearGroup)}</span>${p.ehcp ? '<span class="pr2-badge">EHCP</span>' : ""}${dupBadge(p)}${pend ? ONBOARDING_PILL : pupStatus(p)}</div>
         <div class="r2">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}${dashCell(p.programme)}<span class="sep">\xB7</span>${dashCell(p.subjects)}</div>
         <div class="stats"><div class="st"><div class="l">Attendance</div><div class="v">${attV}</div></div><div class="st"><div class="l">Start</div><div class="v">${startCell(p)}</div></div><div class="st"><div class="l">Last lesson</div><div class="v">${endV}</div></div></div>
@@ -3244,15 +3251,8 @@ Subject: ${cut(x.subject, 300)}
       (ids || []).forEach((id) => {
         if (!cache.has(String(id))) return;
         const r = cache.get(String(id));
-        const a = r && r.attendance || {};
-        host.querySelectorAll(`[data-pstat][data-sid="${id.replace(/"/g, '\\"')}"]`).forEach((el) => {
-          const kind = el.getAttribute("data-pstat");
-          if (kind === "end") {
-            el.outerHTML = endCell(r && r.endTime);
-            return;
-          }
-          const pct = a.ratePct;
-          el.outerHTML = pctOK(pct) ? `<span class="pr2-att" data-st="${esc(pctClass(pct) === "g" ? "att-high" : pctClass(pct) === "a" ? "att-watch" : "att-risk")}"><i></i>${esc(pct)}%</span>` : `<span class="pr2-att" data-st="att-none"><i></i>\u2014</span>`;
+        host.querySelectorAll(`[data-pstat="end"][data-sid="${id.replace(/"/g, '\\"')}"]`).forEach((el) => {
+          el.outerHTML = endCell(r && r.endTime);
         });
       });
     }
@@ -5224,13 +5224,13 @@ Subject: ${cut(x.subject, 300)}
       const gen = this._pstatGen = (this._pstatGen || 0) + 1;
       const batches = [];
       for (let k = 0; k < ids.length; k += 25) batches.push(ids.slice(k, k + 25));
-      const degraded = { on: false, reasons: [], count: 0, bad: false };
+      const degraded = { on: false, reasons: [], count: 0 };
       const chain = batches.reduce((prev, batch) => prev.then(() => {
         if (gen !== this._pstatGen) return null;
         return this._bridgeCall("getSchoolPupilLessonStats", { studentIds: batch }).then((d) => {
           if (gen !== this._pstatGen) return;
           const data = d && d.data || d || {};
-          if (data.truncated === true) return this._fillPupilStats(batch, null, degraded.bad = true);
+          if (data.truncated === true) return this._fillPupilStats(batch, null, true);
           this._fillPupilStats(batch, Array.isArray(data.stats) ? data.stats : [], false);
           const env = d || {};
           if (env.degraded === true) {
@@ -5240,9 +5240,9 @@ Subject: ${cut(x.subject, 300)}
             });
             if (typeof env.degradedCount === "number") degraded.count += env.degradedCount;
           }
-        }).catch(() => (degraded.bad = true) && gen === this._pstatGen && this._fillPupilStats(batch, null, false));
+        }).catch(() => gen === this._pstatGen && this._fillPupilStats(batch, null, false));
       }), Promise.resolve());
-      chain.then(() => gen === this._pstatGen && (this._renderPupilStatsNote(degraded), degraded.bad || (this.S.pstatOk = gen, this.S.pupAll = this._pupOrder((this.S.pupAll || []).map((o) => o.x)).map((x, gi) => ({ x, gi })), this._renderPupilBody())));
+      chain.then(() => gen === this._pstatGen && this._renderPupilStatsNote(degraded));
     }
     /* 回填一批。stats=null 表示这一批没拿到(桥失败或 truncated)⇒ 两格都给 —。
        ⚠️ **缺席的 id 不是错误**:不属本校 / 身份歧义的学生后端【直接不放进 stats】,
