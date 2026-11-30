@@ -2137,7 +2137,7 @@ Subject: ${cut(x.subject, 300)}
     const u = d.usage, obj = u !== null && typeof u === "object" && !Array.isArray(u), t = String(title).replace(/[&<>"]/g, (c) => ESC[c]);
     const ok = obj && u.state === "ok" && Number.isFinite(u.credits) && u.credits >= 0;
     const pend = obj && u.state === "pending_data", ms = pend && u.pendingReason === "month_start";
-    const v = ok ? `<div style="font:500 28px var(--pr2-sans);color:var(--pr2-ink-900)">${u.credits.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>` : `<p style="margin:0;font-size:13px;color:var(--pr2-ink-500)">${ms ? "This month&rsquo;s usage will be available after 05:30 UTC" : pend ? "We update credit usage once a day. Check back tomorrow." : "Billing data is being connected"}</p>`;
+    const v = ok ? `<div style="font:600 20px var(--pr2-sans);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900)">${u.credits.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:400;color:var(--pr2-ink-500)">credits</span></div>` : `<p style="margin:0;font-size:13px;color:var(--pr2-ink-500)">${ms ? "This month&rsquo;s usage will be available after 05:30 UTC" : pend ? "We update credit usage once a day. Check back tomorrow." : "Billing data is being connected"}</p>`;
     return `<section class="pr2-card" aria-label="${t}" style="margin-top:16px"><div class="pr2-card-h"><h2>${t}</h2></div><div style="padding:8px var(--pr2-pad) 16px">${v}</div></section>`;
   }
 

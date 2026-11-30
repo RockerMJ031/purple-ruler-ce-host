@@ -119,9 +119,10 @@ function londonTime(ms) {
   return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}`;
 }
 
+/* 2026-11-30 BILLING-AMOUNT-READABILITY(MJ 待办第 138 条「这个我选A」):金额由等宽小字改为无衬线 + 等宽数字(tabular-nums)靠右;含税对排时不含税为主(粗)、含税为副(小灰),口径字样缩成小灰字跟在数后。数值与口径不动。 */
 const row = (k, label, v, dx = '') =>
-  `<div data-row="${k}" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:6px 0;border-top:1px solid var(--pr2-line)"><dt style="color:var(--pr2-ink-500);font-size:13px">${label}</dt>` +
-  `<dd class="pr2-mono" style="margin:0;overflow-wrap:anywhere${dx}">${v}</dd></div>`;
+  `<div data-row="${k}" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding:6px 0;border-top:1px solid var(--pr2-line)"><dt style="color:var(--pr2-ink-500);font-size:13px">${label}</dt>` +
+  `<dd style="margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;text-align:right${dx}">${v}</dd></div>`;
 
 function creditRows(c, opts) {
   void opts;   // 保留位(e1 (c)):不读任何键
@@ -145,7 +146,8 @@ export function renderAccountCard(a, opts) {
   }
   const sign = a.currency === null ? '' : CUR_SIGN[a.currency];
   const money = (v) => sign + fmtNum(v);
-  const pair = (exV, incV) => `<span data-acct-vat="ex" style="display:block">${money(exV)} ${C.exVat}</span><span data-acct-vat="inc" style="display:block">${money(incV)} ${C.incVat}</span>`;
+  const vtag = (t) => `<span style="font-size:11px;font-weight:400;color:var(--pr2-ink-500)">${t}</span>`;
+  const pair = (exV, incV) => `<span data-acct-vat="ex" style="display:block;font-size:15px;font-weight:600;color:var(--pr2-ink-900)">${money(exV)} ${vtag(C.exVat)}</span><span data-acct-vat="inc" style="display:block;margin-top:2px;font-size:12px;color:var(--pr2-ink-500)">${money(incV)} ${vtag(C.incVat)}</span>`;
   const showCredit = a.accountType === 'contract' && credOk(a.credit);
   const credRows = showCredit ? creditRows(a.credit, opts) : '';
   const typeRow = a.accountType === null ? '' : row('accountType', C.accountType, C[a.accountType]);
