@@ -46,7 +46,8 @@ export const COPY = {
   confSent: 'School confirmation: sent',
   confWait: 'School confirmation: waiting for you',
   confPending: 'School confirmation: pending',
-  ttPrelim: 'Timetable: we’re preparing your preliminary schedule',   // ENR-PROGRESS-PRELIM-TT 2026-11-29:CRAFT 卡课表未发出;≠ 已发出而读不出的 being prepared
+  ttPrelimTitle: 'Preliminary schedule in progress',   // ENR-PROGRESS-PRELIM-TT 2026-11-29:CRAFT 卡课表未发出;≠ 已发出而读不出的 being prepared
+  ttPrelimBody: 'We’re preparing your preliminary schedule. When it’s ready it will appear here, and you can confirm it or request changes.',   // 2026-11-30 MJ 待办第 137 条「甲」:原灰字行改成阶段条下的提示块(紫左边条 + 浅紫底 + 日历图标 + 紫标题)
   timetableFeedback: 'Request changes',
   stages: ['Request received', 'Preparing your course', 'Lessons running', 'Course completed'],
   ownBlockTitle: 'Your organisation’s own enrolments',
@@ -202,6 +203,10 @@ const CSS = `
 .epc-stages li.done{border-top-color:var(--pr2-p300,#b9a5e4)}
 .epc-stages li[aria-current]{border-top-color:var(--pr2-p700,#4b2e83);color:var(--pr2-ink-900,#17141f);font-weight:600}
 @container (max-width:640px){.epc-stages{flex-direction:column}}
+.epc-prelim{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;padding:12px 14px;border-left:4px solid var(--pr2-p700,#4b2e83);background:var(--pr2-p50,#f5f1fc);border-radius:8px}
+.epc-prelim-ic{flex:none;margin-top:1px;color:var(--pr2-p700,#4b2e83)}
+.epc-prelim-t{display:block;margin:0 0 2px;font-size:13.5px;font-weight:600;color:var(--pr2-p700,#4b2e83)}
+.epc-prelim p{margin:0;font-size:12.5px;line-height:1.45;color:var(--pr2-ink-700,#3d3947);overflow-wrap:anywhere}
 .epc-rows{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}
 .epc-rows li{overflow-wrap:anywhere}
 .epc-ok::before{content:'\\2713  ';color:var(--pr2-green,#1f7a4d)}
@@ -475,6 +480,14 @@ function ttBlock(card, c, conf, fb) {
   else if (c.timetable === 'confirmed' && sum) fbBtn(sec.appendChild(el('div', 'epc-tt-act')), cb);
 }
 
+/* 2026-11-30 ENR-PROGRESS-PRELIM-HINT(MJ 待办第 137 条「甲」):CRAFT 卡课表未发出时阶段条下的提示块;图标是静态 SVG 常量,字只走 textContent。 */
+const PRELIM_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M12 14v3l2 1"/></svg>';
+function prelimBlock() {
+  const box = el('div', 'epc-prelim'), ic = box.appendChild(el('span', 'epc-prelim-ic')), tx = box.appendChild(el('div'));
+  box.setAttribute('data-epc-prelim', ''), (ic.innerHTML = PRELIM_ICON);
+  tx.appendChild(el('span', 'epc-prelim-t', COPY.ttPrelimTitle)), tx.appendChild(el('p', null, COPY.ttPrelimBody));
+  return box;
+}
 /* 一张卡;判不出稳定键或阶段 ⇒ null(整张不出,同批其余照出)。 */
 function renderCard(c, top, conf, fb) {
   if (!isObj(c) || typeof c.cardId !== 'string' || c.cardId === '' || !Object.prototype.hasOwnProperty.call(STAGE_OF, c.phase)) return null;
@@ -499,7 +512,7 @@ function renderCard(c, top, conf, fb) {
   const tf = timetableFace(c), ts = tf && tf !== 'too_many' ? cardSummary(c, tf) : null;
   if (ts) rows.push([`Timetable: ${fmtDayMonth(ts.first)} – ${fmtDayMonth(ts.last)}`, 'epc-ok']);
   else if (c.timetable === 'sent' || c.timetable === 'confirmed') rows.push(['Timetable: being prepared', 'epc-todo']);
-  else if (c.phase === 'craft') rows.push([COPY.ttPrelim, 'epc-todo']);
+  else if (c.phase === 'craft') ol.after(prelimBlock());   // 2026-11-30 MJ 第 137 条甲:提示块紧跟阶段条,清单里不再有这一行
   if (c.timetable === 'confirmed' && ts) rows.push([COPY.confDone, 'epc-ok', 1]);
   else if (c.timetable === 'sent' && ts) rows.push(conf && conf.stateOf && conf.stateOf(c.cardId) === 'sent' ? [COPY.confSent, 'epc-ok', 1] : conf && conf.viewer === 'school' ? [COPY.confWait, 'epc-todo epc-due', 1] : [COPY.confPending, 'epc-todo', 1]);
   if (c.teacherAssigned === true) rows.push(['Teacher assigned', 'epc-ok']);
