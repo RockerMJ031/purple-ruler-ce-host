@@ -61,6 +61,7 @@ var TEAM_DEG = Object.freeze({
 var DASH = "\u2014";
 var BLOCK_OK = "ok";
 var BLOCK_NEUTRAL = "neutral";
+var BLOCK_HIDDEN = "hidden";
 var BLOCK_EMPTY = "empty";
 var STATES = ["ok", "checking", "unavailable"];
 function intOrNull(v) {
@@ -81,7 +82,11 @@ function endDayPresent(v) {
 function toMoney(pence, currency) {
   if (!(Number.isSafeInteger(pence) && pence >= 0) || typeof currency !== "string" || currency === "") return null;
   try {
-    return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(pence / 100);
+    const nf = new Intl.NumberFormat("en-GB", { style: "currency", currency }), whole = Math.floor(pence / 100);
+    const parts = nf.formatToParts(whole), frac = parts.find((x) => x.type === "fraction");
+    if (!frac || frac.value.length !== 2) return null;
+    frac.value = String(pence - whole * 100).padStart(2, "0");
+    return parts.map((x) => x.value).join("");
   } catch (e) {
     return null;
   }
@@ -109,6 +114,31 @@ function creditKeysComplete(page) {
 function stateOf(v) {
   const known = typeof v === "string" && STATES.indexOf(v) >= 0 ? v : "unavailable";
   return known === "ok" ? BLOCK_OK : BLOCK_NEUTRAL;
+}
+var TP_ITEM_KEYS = ["chargeId", "product", "subjectName", "part", "state", "amountPence", "monthIso", "termEndIso"];
+var TP_KINDS = ["MAT", "District", "LA"];
+var TP_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+function tpItemOk(it) {
+  return isPlainObject(it) && TP_ITEM_KEYS.every((k) => ownKey(it, k)) && Number.isSafeInteger(it.amountPence) && it.amountPence > 0 && (it.part === "first" || it.part === "final") && (it.state === "recorded" || it.state === "pending");
+}
+function readTrustPaid(bp) {
+  if (!isPlainObject(bp) || !ownKey(bp, "trustPaidPlaces")) return { state: BLOCK_HIDDEN };
+  const t = bp.trustPaidPlaces;
+  if (isPlainObject(t) && t.state === "unavailable") return { state: BLOCK_NEUTRAL, why: "unavailable" };
+  const bad = { state: BLOCK_NEUTRAL, why: "bad-shape" };
+  if (!isPlainObject(t) || t.state !== "ok" || TP_KINDS.indexOf(t.parentKind) < 0 || !Array.isArray(t.items)) return bad;
+  if (!t.items.every(tpItemOk)) return bad;
+  if (new Set(t.items.map((it) => it.chargeId)).size !== t.items.length) return bad;
+  if (t.items.length === 0) return { state: BLOCK_HIDDEN };
+  return {
+    state: BLOCK_OK,
+    rows: t.items.map((it) => ({
+      part: it.part,
+      month: typeof it.monthIso === "string" && TP_MONTH_RE.test(it.monthIso) ? it.monthIso : DASH,
+      // 便士不含税、恒英镑(契约第二节);不读 bp.currency —— 那个键随付款块的状态走,这一块独立
+      amount: toMoney(it.amountPence, "GBP")
+    }))
+  };
 }
 function invoiceRow(raw, currency) {
   const inv = isPlainObject(raw) ? raw : {};
@@ -166,30 +196,30 @@ function readReservedFacts(bp) {
   let unknownKind = false;
   let badEndDay = false;
   for (const r of bp.reservedFor) {
-    const row = isPlainObject(r) ? r : {};
-    if (row.kind !== "course" && row.kind !== "order") unknownKind = true;
-    const s = row.endDay;
+    const row2 = isPlainObject(r) ? r : {};
+    if (row2.kind !== "course" && row2.kind !== "order") unknownKind = true;
+    const s = row2.endDay;
     if (endDayPresent(s) && !isRealDay(s)) badEndDay = true;
-    const reserved = toCredit(row.reservedCcr);
+    const reserved = toCredit(row2.reservedCcr);
     rows.push({
-      kind: row.kind,
-      ref: isNonEmptyString(row.courseRef) ? row.courseRef : isNonEmptyString(row.orderRef) ? row.orderRef : DASH,
+      kind: row2.kind,
+      ref: isNonEmptyString(row2.courseRef) ? row2.courseRef : isNonEmptyString(row2.orderRef) ? row2.orderRef : DASH,
       reserved: reserved === null ? DASH : reserved,
       endDay: endDayPresent(s) ? s : null,
       // null ⇒ 渲染层画 COPY 常量(D11)
       // 🔴 D10 **整条**归渲染层(T1 的唯一执行点钉在 render/billing-reserved.js):这里原来先用
       //   intOrNull 规一了一道,渲染层那边的 nonNegInt 就再也看不到坏值 —— 刀 V13 打上去不红,
       //   又是「两道防线挡同一件事」。读层原样透出,画不画由渲染层一处判(2026-11-20 实测)。
-      remainingPupilWeeks: row.remainingPupilWeeks
+      remainingPupilWeeks: row2.remainingPupilWeeks
     });
   }
   return { present, stateRaw, usable: true, rows, unknownKind, badEndDay };
 }
 function monthCell(m) {
-  const row = isPlainObject(m) ? m : {};
-  const ccr = intOrNull(row.ccr);
+  const row2 = isPlainObject(m) ? m : {};
+  const ccr = intOrNull(row2.ccr);
   const credit = ccr === null ? null : toCredit(ccr);
-  return { month: isNonEmptyString(row.month) ? row.month : DASH, credit: credit === null ? DASH : credit };
+  return { month: isNonEmptyString(row2.month) ? row2.month : DASH, credit: credit === null ? DASH : credit };
 }
 function readMonths(months) {
   if (months === null) return { state: BLOCK_NEUTRAL, why: "null" };
@@ -212,7 +242,9 @@ function readBillingPage(bp) {
       reserved: { present: false, stateRaw: void 0, usable: false, rows: null, unknownKind: false, badEndDay: false },
       // gate r1 nit:两条路径的 months 形状要一致,否则渲染层读 why 得 undefined。
       //   回包根本不是对象 ⇒ months 连读都没读到,痕写 page-unreadable,与「读到了但是 null」分开
-      months: plain ? readMonths(bp.months) : { state: BLOCK_NEUTRAL, why: "page-unreadable" }
+      months: plain ? readMonths(bp.months) : { state: BLOCK_NEUTRAL, why: "page-unreadable" },
+      trustPaid: readTrustPaid(bp)
+      // TP4:状态独立于两个状态字,状态字缺时照自己的判法出(v1.0.22 第二节末条)
     };
   }
   return {
@@ -220,7 +252,8 @@ function readBillingPage(bp) {
     pay: readPay(bp),
     credit: readCredit(bp),
     reserved: readReservedFacts(bp),
-    months: readMonths(bp.months)
+    months: readMonths(bp.months),
+    trustPaid: readTrustPaid(bp)
   };
 }
 
@@ -236,8 +269,8 @@ var COPY = Object.freeze({
 function nonNegInt(v) {
   return typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 }
-function kindKnown(row) {
-  return row.kind === "course" || row.kind === "order";
+function kindKnown(row2) {
+  return row2.kind === "course" || row2.kind === "order";
 }
 function card(inner, st) {
   return `<section class="pr2-card" aria-label="${COPY.title}" data-state="${esc(st)}" style="margin-top:16px"><div class="pr2-card-h"><h2>${COPY.title}</h2></div>${inner}</section>`;
@@ -251,15 +284,15 @@ function emptyBlock(st) {
 function dayCell(day) {
   return `<span class="sbp-endday">${esc(day)}</span>`;
 }
-function cellWeeks(row) {
-  return nonNegInt(row.remainingPupilWeeks) ? `<td class="sbp-weeks">${esc(String(row.remainingPupilWeeks))} weeks</td>` : `<td></td>`;
+function cellWeeks(row2) {
+  return nonNegInt(row2.remainingPupilWeeks) ? `<td class="sbp-weeks">${esc(String(row2.remainingPupilWeeks))} weeks</td>` : `<td></td>`;
 }
-function renderRow(row) {
-  return `<tr class="sbp-row" data-kind="${esc(row.kind)}">
-    <td class="sbp-ref"><span title="${esc(row.ref)}" style="max-width:min(40vw,220px);display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom">${esc(row.ref)}</span></td>
-    <td class="sbp-reserved">${esc(row.reserved)}</td>
-    <td class="sbp-endcell">${row.endDay ? dayCell(row.endDay) : COPY.endDayUnknown}</td>
-    ${cellWeeks(row)}
+function renderRow(row2) {
+  return `<tr class="sbp-row" data-kind="${esc(row2.kind)}">
+    <td class="sbp-ref"><span title="${esc(row2.ref)}" style="max-width:min(40vw,220px);display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom">${esc(row2.ref)}</span></td>
+    <td class="sbp-reserved">${esc(row2.reserved)}</td>
+    <td class="sbp-endcell">${row2.endDay ? dayCell(row2.endDay) : COPY.endDayUnknown}</td>
+    ${cellWeeks(row2)}
   </tr>`;
 }
 function renderRows(facts, st) {
@@ -273,6 +306,36 @@ function reservedBlock(facts) {
   const raw = facts.stateRaw;
   const st = RESERVED_STATES.includes(raw) ? raw : "unavailable";
   return st === "ok" ? renderRows(facts, st) : neutralBlock(st);
+}
+
+// src/school-home/render/billing-trust-paid.js
+var TPP_COPY = Object.freeze({
+  title: "Open group places paid by your trust",
+  tag: "Paid by your trust",
+  foot: "Open group places paid by your trust are shown for information and are not included in the amount you owe.",
+  refund: "Outcome portion: refundable if the conditions in our terms are met.",
+  first: "First instalment",
+  final: "Final instalment"
+});
+function shell(inner, st) {
+  return `<section class="pr2-card" aria-label="${TPP_COPY.title}" data-tpp="${esc(st)}" style="margin-top:16px"><div class="pr2-card-h"><h2>${TPP_COPY.title}</h2></div>${inner}</section>`;
+}
+function row(r) {
+  const note = r.part === "final" ? `<p class="tpp-refund" style="margin:4px 0 0;font-size:12px;color:var(--pr2-ink-500)">${TPP_COPY.refund}</p>` : "";
+  return `<li class="tpp-row" data-part="${esc(r.part)}" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:4px 16px;padding:10px 0;border-top:1px solid var(--pr2-line-soft)">
+    <div style="flex:1 1 220px;min-width:0"><div class="tpp-part">${r.part === "final" ? TPP_COPY.final : TPP_COPY.first} <span class="tpp-month" style="color:var(--pr2-ink-500)">${esc(r.month)}</span></div>
+    <span class="tpp-tag pr2-pill" style="margin-top:4px">${TPP_COPY.tag}</span>${note}</div>
+    <div class="tpp-amt" style="font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap">${esc(r.amount)}</div></li>`;
+}
+function trustPaidBlock(tp, neutralLine) {
+  if (tp.state === BLOCK_OK) {
+    return shell(`<ul class="tpp-list" style="list-style:none;margin:0;padding:0 var(--pr2-pad)">${tp.rows.map(row).join("")}</ul>
+      <p class="tpp-foot" style="margin:0;padding:8px var(--pr2-pad) 16px;font-size:13px;color:var(--pr2-ink-500)">${TPP_COPY.foot}</p>`, "ok");
+  }
+  if (tp.state === BLOCK_NEUTRAL) {
+    return shell(`<div style="padding:8px var(--pr2-pad) 16px"><p class="pr2-neutral" style="margin:0;font-size:13px;color:var(--pr2-ink-500)">${neutralLine}</p></div>`, tp.why);
+  }
+  return "";
 }
 
 // src/school-home/render/billing-new.js
@@ -322,7 +385,8 @@ function monthsBlock(months) {
 function billingSection(fin) {
   if (!hasBillingPage(fin)) return null;
   const view = readBillingPage(fin.billingPage);
-  return payBlock(view.pay) + creditBlock(view.credit) + reservedBlock(view.reserved) + monthsBlock(view.months);
+  const neutralLine = COPY2.neutral + " " + COPY2.support;
+  return payBlock(view.pay) + trustPaidBlock(view.trustPaid, neutralLine) + creditBlock(view.credit) + reservedBlock(view.reserved) + monthsBlock(view.months);
 }
 
 // src/school-home/wire/billing.js
