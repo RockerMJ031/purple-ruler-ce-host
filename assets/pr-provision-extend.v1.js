@@ -634,7 +634,9 @@ const breakText = (b) => [typeof b.label === 'string' ? b.label : '', ymd(b.star
    tc 的 version / title / bodyHtml 任一不是非空串(v0.1.14 §二)⇒ 判不出条款 ⇒ 价行退 estimateUnavailable、不出勾选、不带三键(走人工路)。
    正文是运营在 CMS 写的 HTML,照报名页(course-enrolment render/terms.js _openTermsDialog)落进空权限 sandbox iframe 的 srcdoc:
    不转义(会打烂排版)、不 innerHTML(等于在弹窗里执行外部内容);srcdoc 走属性赋值。高度固定 px + max-height vh 封顶(Wix 内 vh 量外层)。
-   「Terms and Conditions」是弹窗内的展开钮(v0.1.14 §一):展开出 tc.title 与正文,再点收起;不开第二个 dialog、不放外链。 */
+   「Terms and Conditions」是弹窗内的展开钮(v0.1.14 §一):展开出 tc.title 与正文,再点收起;不开第二个 dialog、不放外链。
+   2026-12-01 NO.8480:线上 Wix 页面层改写了 document.createElement,用它建的 iframe 写 srcdoc 读回空、写只告警 ⇒ 正文框空白(本地与 CI 是原生的,一直绿)。
+   改成与报名页同法:iframe 由 innerHTML 的 HTML 解析器建出再写 srcdoc;sandbox 空权限照旧,正文里的脚本不跑。 */
 const TC_CSS = '<style>body{font:14px/1.65 system-ui,-apple-system,Segoe UI,sans-serif;color:#2b2b3d;margin:0;padding:2px 4px}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #e3e3ec;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f6f6f6;font-weight:600}</style>';
 const tcOf = (q) => {
   const t = isObj(q) && isObj(q.tc) ? q.tc : null;
@@ -649,11 +651,11 @@ function pricedOf(dlg, q) {
   return { tc: t, keys: Object.assign({ tcVersion: t.version, expectedTotalPence: q.totalPence }, isObj(q.credit) ? { expectedNeedCcr: q.credit.needCcr } : {}) };
 }
 function tcBody(wrap) {
-  const tc = wrap.tc, box = el('div', 'pxr-tcbody'), fr = el('iframe');
-  fr.setAttribute('sandbox', '');
-  fr.title = tc.title;
+  const tc = wrap.tc, box = el('div', 'pxr-tcbody');
+  box.innerHTML = '<b></b><iframe sandbox=""></iframe>';   // iframe 由 HTML 解析器建,不经 document.createElement(同报名页;见上 NO.8480)
+  const fr = box.lastChild;
+  box.firstChild.textContent = fr.title = tc.title;
   fr.srcdoc = TC_CSS + tc.bodyHtml;
-  box.append(el('b', null, tc.title), fr);
   return box;
 }
 function tcBox(dlg, priced) {
