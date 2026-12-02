@@ -1157,6 +1157,7 @@ Subject: ${cut(x.subject, 300)}
 
   // src/school-home/lib/attendance.js
   var ATT_WEEK_MAX = 104;
+  var ATT_UNIT = { half: "half-day sessions", pct: "half-day sessions attended", lsn: "lessons attended" };
   var attEchoOK = (d, want) => !!d && Number.isInteger(d.weekOffset) && d.weekOffset === want;
   var attWeekLabel = (off) => off === 0 ? "This week" : off === -1 ? "Last week" : off === 1 ? "Next week" : off < 0 ? `${-off} weeks ago` : `In ${off} weeks`;
   var attWeekPossessive = (off) => off === 0 ? "this week&rsquo;s" : off === -1 ? "last week&rsquo;s" : off === 1 ? "next week&rsquo;s" : "that week&rsquo;s";
@@ -1865,8 +1866,7 @@ Subject: ${cut(x.subject, 300)}
         const bits = [];
         bits.push(`<b${fx ? ' class="att-wkflash"' : ""}>${esc(attWeekLabel(this.S.attWeek || 0))}</b>`);
         if (wc) bits.push('w/c <span class="pr2-mono">' + esc(wc) + "</span>");
-        if (typeof sm.attended === "number" && typeof sm.sessions === "number") bits.push(esc(sm.attended) + " of " + esc(sm.sessions) + " sessions");
-        if (typeof sm.ratePct === "number") bits.push('<span class="pr2-mono">' + esc(sm.ratePct) + "%</span>");
+        bits.push(...[typeof sm.attended === "number" && typeof sm.sessions === "number" ? esc(sm.attended) + " of " + esc(sm.sessions) + " " + ATT_UNIT.half : "", typeof sm.ratePct === "number" ? '<span class="pr2-mono">' + esc(sm.ratePct) + "%</span>" : ""].filter((x) => x !== ""));
         sub.innerHTML = bits.join(" &middot; ");
       }
       if (d.truncated === true) {
@@ -1894,7 +1894,7 @@ Subject: ${cut(x.subject, 300)}
         <span class="li"><span class="pr2-sq on"></span>Attended</span>
         <span class="li"><span class="pr2-sq off"></span>Absent</span>
         <span class="li"><span class="pr2-sq na"></span>No session</span>
-        <span class="li">${ic("i-phone")}Welfare call logged</span><span class="li"><span class="lsn">8/13</span> Lessons attended</span></div>`;
+        <span class="li">${ic("i-phone")}Welfare call logged</span><span class="li"><span class="pr2-mono">Week %</span>&nbsp;= ${ATT_UNIT.pct}</span><span class="li"><span class="lsn">N/M</span>&nbsp;= ${ATT_UNIT.lsn}</span></div>`;
       const pager = pages > 1 ? `<div class="pr2-tfoot"><div class="pr2-pager" id="attPager"><button class="pr2-btn quiet" data-attpage="${page - 1}"${page <= 1 ? " disabled" : ""}>${ic("i-arrow", 13)}Prev</button><span class="pr2-mono" style="align-self:center">Page ${page} of ${pages} \xB7 ${total} pupils</span><button class="pr2-btn quiet" data-attpage="${page + 1}"${page >= pages ? " disabled" : ""}>Next${ic("i-arrow", 13)}</button></div></div>` : "";
       const moreNote = d.hasMore === true ? `<div class="pr2-tfoot"><span class="pr2-mono" style="color:var(--pr2-ink-400)">Showing the first ${pupils.length} pupils for ${attWeekPhrase(wk)} \u2014 email ${SUPPORT_EMAIL} for the complete roll.</span></div>` : "";
       const wfNote = hasCode(d.degradedReason, "welfare_calls_partial") ? `<div class="pr2-tfoot"><span class="pr2-mono" style="color:var(--pr2-ink-400)">Some welfare calls for ${attWeekPhrase(wk)} couldn\u2019t be read \u2014 the calls shown may not be the full list.</span></div>` : "";
@@ -3296,7 +3296,7 @@ Subject: ${cut(x.subject, 300)}
       const wid = p.studentId || (p.name || "").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
       const flag = calls.length ? `<svg class="pr2-icon wc" title="Welfare call logged"><use href="#i-phone"/></svg>` : "";
       const wpill = calls.length ? `<button class="pr2-wpill" data-welfare="${esc(wid)}" aria-expanded="false">${ic("i-phone")}<span class="cnt">${calls.length}</span> welfare call${calls.length > 1 ? "s" : ""}${ic("i-chevd")}</button>` : "";
-      const A = p.lessonsAttended, S = p.lessonsScheduled, lsn = Number.isInteger(A) && Number.isInteger(S) && A >= 0 && A <= S && S > 0 ? `<span class="lsn" role="img" aria-label="${A} of ${S} lessons attended" title="${A} of ${S} lessons attended">${A}/${S}</span>` : "", pct = typeof p.weekPct === "number" ? `<div class="pr2-apct ${pctClass(p.weekPct)}">${esc(p.weekPct)}%${lsn}</div>` : `<div class="pr2-apct" style="color:var(--pr2-ink-300)">\u2014${lsn}</div>`;
+      const A = p.lessonsAttended, S = p.lessonsScheduled, lsn = Number.isInteger(A) && Number.isInteger(S) && A >= 0 && A <= S && S > 0 ? `<span class="lsn" role="img" aria-label="${A} of ${S} ${ATT_UNIT.lsn}" title="${A} of ${S} ${ATT_UNIT.lsn}">${A}/${S}</span>` : "", pct = typeof p.weekPct === "number" ? `<div class="pr2-apct ${pctClass(p.weekPct)}"><span role="img" aria-label="${esc(p.weekPct)}% of ${ATT_UNIT.pct}" title="${esc(p.weekPct)}% of ${ATT_UNIT.pct}">${esc(p.weekPct)}%</span>${lsn}</div>` : `<div class="pr2-apct" style="color:var(--pr2-ink-300)">\u2014${lsn}</div>`;
       return `<div class="pr2-arow"><div class="pr2-aname"${calls.length ? ' style="flex-wrap:wrap"' : ""}><span class="nm">${esc(p.name)}</span><span class="yr">${esc(p.yearGroup)}</span>${flag}${wpill}</div>${cells}${pct}</div>`;
     }
     _attWelfarePanel(p) {
