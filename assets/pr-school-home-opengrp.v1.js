@@ -147,6 +147,7 @@ function ogJoinKeysOk(r) {
   return Array.isArray(w) && w.every((d, i) => isoDay(d) && (i === 0 || w[i - 1] < d)) && r.weekEnds.length === r.remainingWeeks;
 }
 function ogJoinOf(r, cat, ctx) {
+  if (!(typeof r.termCode === "string" && r.termCode.trim() !== "")) return BAD_JOIN;
   if (!ctx.tc) return NO_JOIN;
   if (!ctx.pay.length) return NO_JOIN;
   if (!(Number.isInteger(r.seatsLeft) && r.seatsLeft > 0 && r.seatsLeft <= 6)) return NO_JOIN;
@@ -155,7 +156,6 @@ function ogJoinOf(r, cat, ctx) {
   if (JOIN_KEYS.every((k) => !own(r, k))) return NO_JOIN;
   if (!JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r)) return BAD_JOIN;
   if (ctx.credit && !ogCreditOk(r)) return BAD_JOIN;
-  if (!(typeof r.termCode === "string" && r.termCode.trim() !== "")) return BAD_JOIN;
   return cat.filter((x) => x.classId === r.classId).length === 1 ? OK_JOIN : BAD_JOIN;
 }
 function ogJoinCtx(og, mode) {
