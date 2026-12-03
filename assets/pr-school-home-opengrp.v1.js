@@ -322,8 +322,6 @@ function ogJoinArgs(s, row, tc, credit) {
     who
   );
 }
-
-// src/school-home/wire/opengrp-join.js
 var OGJN_SAY = Object.freeze({
   candsFail: "We couldn\u2019t load your pupils just now. You can try again, or add a new pupil below.",
   empty: "No other pupils from your school can join this group. You can add a new pupil below.",
@@ -357,14 +355,16 @@ var OGJN_ERR = Object.freeze(Object.assign(/* @__PURE__ */ Object.create(null), 
   OG_READ_FAILED: OGJN_SAY.E5,
   OG_ORDER_FAILED: OGJN_SAY.E5
 }));
-var CONTACT_PAIRS = /* @__PURE__ */ new Set(["finance", "it"]);
-var isObj3 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 var ogjSayOf = (c) => {
   var _a;
   if (c === "INTERNAL") return OGJN_SAY.unsure;
   return (_a = OGJN_ERR[c]) != null ? _a : OGJN_SAY.generic;
 };
-var ogjOk = (d, sent) => isObj3(d) && typeof d.requestId === "string" && d.requestId.trim() !== "" && d.classId === sent.classId && [d.added, d.pending].every((n) => Number.isInteger(n) && n >= 0) && d.added + d.pending === sent.pupils.length;
+var ogjOk = (d, sent) => isObj2(d) && typeof d.requestId === "string" && d.requestId.trim() !== "" && d.classId === sent.classId && [d.added, d.pending].every((n) => Number.isInteger(n) && n >= 0) && d.added + d.pending === sent.pupils.length;
+
+// src/school-home/wire/opengrp-join.js
+var CONTACT_PAIRS = /* @__PURE__ */ new Set(["finance", "it"]);
+var isObj3 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 var M_wire_ogjoin = methodsOf(class {
   _ogjWire() {
     if (this.__ogjWired) return;

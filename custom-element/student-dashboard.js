@@ -3251,6 +3251,12 @@ ${ICONS}
     /* ── event wiring (delegated) ──────────────────────────────── */
   });
 
+  // src/student-dashboard/lib/reports-error-pure.js
+  var classifyReportsError = (e) => {
+    const c = e && (e.code || e.message) || "";
+    return c === "BINDING_UNRESOLVED" || c === "NOT_LOGGED_IN" ? "binding" : true;
+  };
+
   // src/student-dashboard/wire/index.js
   var M_wire_index = methodsOf(class {
     _wire() {
@@ -3392,13 +3398,7 @@ ${ICONS}
             this._renderReports();
           }).catch((e2) => {
             this._repLoading = false;
-            const c = e2 && (e2.code || e2.message) || "";
-            if (c === "BINDING_UNRESOLVED" || c === "NOT_LOGGED_IN") {
-              this._repErr = "binding";
-              this._renderReports();
-              return;
-            }
-            this._repErr = true;
+            this._repErr = classifyReportsError(e2);
             this._renderReports();
           });
           return;

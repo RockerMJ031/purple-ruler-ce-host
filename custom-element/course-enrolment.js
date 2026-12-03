@@ -40,6 +40,7 @@
   var OUTCOME_PART_URL = PR_INLINE ? OUTCOME_PART_PAGES : rel("../assets/pr-course-enrolment-outcome.v1.js", OUTCOME_PART_PAGES);
   var ATTACH_PART_PAGES = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-attach.v1.js";
   var ATTACH_PART_URL = PR_INLINE ? ATTACH_PART_PAGES : rel("../assets/pr-course-enrolment-attach.v1.js", ATTACH_PART_PAGES);
+  var GROWTH_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-growth.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-growth.v1.js");
   var ENQ_URL = rel("./course-enrolment-enquiry.js", "https://rockermj031.github.io/purple-ruler-pages-V2/custom-element/course-enrolment-enquiry.js");
   var ENQ_URLS = PR_INLINE && Array.isArray(PR_INLINE.enq) && PR_INLINE.enq.length && PR_INLINE.enq.every((u) => typeof u === "string" && u) ? PR_INLINE.enq : [ENQ_URL];
   var PAGE = 25;
@@ -804,7 +805,7 @@
       this.state.students.forEach((s) => {
         if (!validIds.has(s.subCategory)) s.subCategory = firstSub;
       });
-      if (!this._isGuest() && this.state.product && !(this.state.product in this._addonsByProduct)) this._fetchAddons(this.state.product);
+      if (!this._isGuest() && this.state.product && this.state.product !== "catg" && !(this.state.product in this._addonsByProduct)) this._fetchAddons(this.state.product);
       if (this._ctxPending) this._ctxPending = false, this._fetchSchoolCtx();
       this.renderAll();
     }
@@ -1725,6 +1726,7 @@
       const sp0 = this.$("stepper");
       if (sp0) sp0.hidden = false;
       this.renderStepper();
+      if (this.state.product === "catg" && this.state.step !== 1) return void this._grwShow();
       let fn;
       if (this.state.step === 2) {
         this._loadCalendar();
@@ -1828,6 +1830,7 @@
       host.innerHTML = `<div class="qs-card"${lowVolMark}${v.ab ? ` data-ab="${esc(v.ab)}"` : ""}>${head}${body}</div>`;
     }
     _scheduleQuote() {
+      if (this.state.product === "catg") return void (clearTimeout(this._quoteTimer), clearTimeout(this._quoteTimeoutTimer), this._latestQuoteReqId = null, this._quotePending = this._quoteRequoting = false);
       clearTimeout(this._quoteTimer);
       this._usFresh = false;
       if (this._usFace()) this.renderQuoteSheet(), this.renderTotal();
@@ -1850,7 +1853,7 @@
       }
       this._quotePending = false, this._quoteRequoting = true, this.renderTotal(), this.renderQuoteSheet(), this.state.step === 4 && !this._repaintPayTotals() && this.renderPayment();
       this._quoteTimer = setTimeout(() => {
-        if (!this.isConnected || !this._payloadValid()) return this._quoteRequoting = false, void this._repaintPayTotals();
+        if (!this.isConnected || this.state.product === "catg" || !this._payloadValid()) return this._quoteRequoting = false, void this._repaintPayTotals();
         const reqId = this.nextReqId();
         this._latestQuoteReqId = reqId;
         this._quoteReqIds.add(reqId);
@@ -2508,7 +2511,7 @@
       const select = (pid, focus) => {
         const p = this._products.find((x) => x.productId === pid);
         if (!p) return;
-        if (this.state.product !== pid) this.state.breaksAck = false;
+        if (this.state.product !== pid) this.state.breaksAck = false, this._g = void 0;
         this.state.product = pid;
         this._productChosen = true;
         this._payClientSecret = null;
@@ -2533,7 +2536,7 @@
             }
           });
         }
-        this._fetchAddons(pid);
+        pid === "catg" || this._fetchAddons(pid);
         this.renderProduct();
         this.renderStepper();
         this._scheduleQuote();
@@ -2562,15 +2565,15 @@
         this._openPartnerDialog();
       });
     }
-    prodCard(p, selected) {
-      const price = this._usFace() ? "" : "\xA3" + (p.basePriceGbp != null ? p.basePriceGbp : "");
+    prodCard(p, selected, hw = 2, wk = p.productId !== "catg" ? null : ((x) => x.length === 1 && typeof x[0].price === "number" && Number.isFinite(x[0].price) && x[0].price > 0 ? x[0].price : null)((p.configV2 && Array.isArray(p.configV2.subCategories) ? p.configV2.subCategories : []).filter((s) => s && typeof s === "object" && s.unit === "week")), u = p.productId === "catg" ? "/ hour" : unitOfProduct(p), m = (n) => Number.isInteger(n) ? String(n) : n.toFixed(2)) {
+      const price = this._usFace() ? "" : p.productId === "catg" ? wk === null ? "" : "\xA3" + m(wk / hw) : "\xA3" + (p.basePriceGbp != null ? p.basePriceGbp : "");
       const isGroup = !!(p.configV2 && p.configV2.mode === "group");
-      const sub = priceUnitOf(p.productId, 1, "");
-      return `<div class="pr-prod ${selected ? "sel" : ""}" data-pid="${esc(p.productId)}" role="radio" aria-checked="${selected ? "true" : "false"}" tabindex="${selected ? "0" : "-1"}" aria-label="${esc(p.displayName)}: ${esc(p.description)}, ${esc(price)} ${esc(unitOfProduct(p))}${sub ? ", " + esc(sub) : ""}${isGroup ? " (group enrolment)" : ""}">
+      const sub = p.productId === "catg" ? `${hw} hours a week` + (wk === null || this._usFace() ? "" : ` \xB7 \xA3${m(wk)} per week`) : priceUnitOf(p.productId, 1, "");
+      return `<div class="pr-prod ${selected ? "sel" : ""}" data-pid="${esc(p.productId)}" role="radio" aria-checked="${selected ? "true" : "false"}" tabindex="${selected ? "0" : "-1"}" aria-label="${esc(p.displayName)}: ${esc(p.description)}, ${esc(price)} ${esc(u)}${sub ? ", " + esc(sub) : ""}${isGroup ? " (group enrolment)" : ""}">
         <span class="tick">\u2713 Selected</span>
         <div class="pr-prod-h">
           <div><span class="cat">${esc(p.displayName)}${isGroup ? " \xB7 Group" : ""}</span><h3>${esc(p.description)}</h3></div>
-          <div class="price"><span class="amt">${esc(price)}</span><span class="unit">${esc(unitOfProduct(p))}</span>${sub ? `<span class="unit-sub">${esc(sub)}</span>` : ""}</div>
+          <div class="price"><span class="amt">${esc(price)}</span><span class="unit">${esc(u)}</span>${sub ? `<span class="unit-sub">${esc(sub)}</span>` : ""}</div>
         </div>
         ${this._isPartner() ? "" : `<button type="button" class="enr-partner-cta" data-partner-cta aria-label="Talk to us about Strategy Partner pricing for ${esc(p.displayName)}">Talk to us \u2192</button>`}
       </div>`;
@@ -4610,6 +4613,120 @@
     }
   });
 
+  // src/course-enrolment/render/ab-schedule.js
+  var AB_FN = "fortnightly";
+  var AB_FIRST = "every";
+  var AB_MONDAY = 1;
+  var AB_BAD_LINE = "bad_line";
+  var AB_SCHEMA = 1;
+  var AB_CONSENT = "ab-consent-v2";
+  var AB_TAGS = ["every", "A", "B"];
+  var AB_AB = ["A", "B"];
+  var AB_RULES = ["restartAfterBreak", "continuous"];
+  var AB_CODES = Object.keys(AB_ERROR_COPY);
+  var AB_HASH = /^[0-9a-f]{64}$/;
+  var AB_SUBMIT_CODES = ["AB_RATE_CHANGED", "AB_CALENDAR_STALE", "UNKNOWN_RESET_RULE"];
+  var isAbDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  var abDayBad = (d, v) => Number.isNaN(d.getTime()) ? true : d.toISOString().slice(0, 10) !== v ? true : d.getUTCDay() !== AB_MONDAY;
+  var abAnchorBad = (v) => !isAbDay(v) ? true : abDayBad(/* @__PURE__ */ new Date(v + "T00:00:00Z"), v);
+  var abUtc = (v, o) => (/* @__PURE__ */ new Date(v + "T00:00:00Z")).toLocaleDateString("en-GB", Object.assign({ timeZone: "UTC" }, o));
+  var abAnchorMsg = (v, d = /* @__PURE__ */ new Date(v + "T00:00:00Z")) => Number.isNaN(d.getTime()) ? AB_COPY.anchor : d.toISOString().slice(0, 10) !== v ? AB_COPY.anchor : abUtc(v, { day: "numeric", month: "short" }) + " is a " + abUtc(v, { weekday: "long" }) + " \u2014 pick a Monday.";
+  var abRateBad = (v) => typeof v !== "number" ? true : !Number.isFinite(v) ? true : v < 0;
+  var abDayed = (rows) => rows.filter((r) => r && r.day);
+  var abAnchorShown = (t, s) => abAnchorBad(s.anchor) && t._reqShown("abWeekAStart", "ab", s.anchor);
+  var abRange = (g) => (isAbDay(g.startDate) ? ` min="${shiftYmd(g.startDate, -6)}"` : "") + (isAbDay(g.endDate) ? ` max="${g.endDate}"` : "");
+  var abHours = (g, w) => abDayed(g.schedule).filter((r) => r.week === w).reduce((t, r) => t + computeHours(r.start, r.end), 0);
+  var abSplit = (g) => abHours(g, "every") + " h every week + " + abHours(g, "A") + " h in Week A + " + abHours(g, "B") + " h in Week B";
+  var abTagFirst = (r) => AB_TAGS.includes(r.week) ? 0 : r.week = AB_FIRST;
+  var abFnLineBad = (l) => !l ? true : !Number.isFinite(l.abUplift) ? true : l.abUplift < 0;
+  var abWeeklyLineBad = (q, g) => Array.isArray(q.groupLines) && q.groupLines.some((x) => x && x.groupId === g._id && Object.prototype.hasOwnProperty.call(x, "abUplift"));
+  var abLine = (q, g) => {
+    const ls = Array.isArray(q.groupLines) ? q.groupLines.filter((x) => x && x.groupId === g._id) : [];
+    return ls.length === 1 ? ls[0] : void 0;
+  };
+  var abShowUplift = (u) => u > 0;
+  var abWeekBad = (w) => !w || typeof w !== "object" ? true : !isAbDay(w.weekStart) ? true : !AB_AB.includes(w.week);
+  var abSumBad = (s) => !s || typeof s !== "object" ? true : !Number.isFinite(s.aWeeks) || !Number.isFinite(s.bWeeks) ? true : !Array.isArray(s.anomalies);
+  var abCalItemBad = (c) => typeof c.hash !== "string" || !AB_HASH.test(c.hash) ? true : !Array.isArray(c.calendar) ? true : c.calendar.some(abWeekBad) ? true : abSumBad(c.summary);
+  var abCalOf = (q, i) => (Array.isArray(q.abCalendars) ? q.abCalendars : []).filter((c) => c && c.index === i);
+  var abRuleText = (r) => r === AB_RULES[0] ? "restart at Week A" : r === AB_RULES[1] ? "continue alternating" : "not chosen yet";
+  var abReviewHalves = (s) => [abAnchorBad(s.anchor) ? "" : "Week A starts on " + abUtc(s.anchor, { day: "numeric", month: "short", year: "numeric" }), AB_RULES.includes(s.rule) ? "After each school break: " + abRuleText(s.rule) : ""];
+  var abMixin = (o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, function(...a) {
+    return f(this, ...a);
+  }]));
+  var abHeadSet = (t, g, s) => !(g.abPattern === AB_FN) ? "" : t._abFnGroups()[0] === g ? `<div class="enr-abhead"><div class="pr-field"><label for="abA-${g._id}">Week A starts on (Monday)</label><input id="abA-${g._id}" class="pr-input" type="date" value="${esc(typeof s.anchor === "string" ? s.anchor : "")}" data-abanchor="${g._id}" data-touch="abWeekAStart:ab"${abRange(g)}${abAnchorShown(t, s) ? ' aria-invalid="true"' : ""}></div><p class="enr-abrule">After each school break: ${abRuleText(s.rule)} <button type="button" class="pr-linklike" data-abchange="${g._id}" aria-haspopup="dialog">Change</button></p><button type="button" class="pr-linklike enr-ablink" data-abpreview="${g._id}" aria-haspopup="dialog"${t._abPreviewOk() ? "" : " hidden"}>View week-by-week calendar</button></div>` : `<p class="enr-abrule">Uses the same Week A start date and school-break rule as your other fortnightly groups.</p>`;
+  var abPaintOne = (t, b, g) => [[`[data-aberr="${g._id}"]`, (h) => h.innerHTML = t._abErrHtml(g)], [`[data-schedule="${g._id}"] .enr-weekly`, (w) => w.textContent = t._abWeeklyText(g)], [`[data-abanchor="${g._id}"]`, (a) => abAnchorShown(t, t._abSet()) ? a.setAttribute("aria-invalid", "true") : a.removeAttribute("aria-invalid")]].forEach(([sel, put]) => b && b.querySelector(sel) && put(b.querySelector(sel)));
+  var abWire = (t, body, groupOf, sel, key, put) => body.querySelectorAll(sel).forEach((el) => el[el.tagName === "BUTTON" ? "onclick" : "onchange"] = () => groupOf(el.dataset[key]) && put(groupOf(el.dataset[key]), el));
+  var abRow = (g, el) => g.schedule.find((x) => x._id === el.dataset.ssid);
+  var M_render_ab_schedule = abMixin({
+    _abSet: (t) => t.state.ab || {},
+    _abIdx: (t) => t._mode() !== "group" ? [] : t.state.groups.map((g, i) => g.abPattern === AB_FN ? i : -1).filter((i) => i >= 0),
+    _abFnGroups: (t) => t._abIdx().map((i) => t.state.groups[i]),
+    _abErr: (t, g, s = t._abSet()) => g.abPattern === void 0 ? "" : g.abPattern !== AB_FN ? AB_COPY.pattern : abAnchorBad(s.anchor) ? abAnchorMsg(s.anchor) : !AB_RULES.includes(s.rule) ? AB_COPY.rule : abRateBad(s.rate) ? AB_COPY.rate : !g.schedule.every((r) => AB_TAGS.includes(r.week)) ? AB_COPY.tag : !g.schedule.some((r) => AB_AB.includes(r.week)) ? AB_COPY.needAB : "",
+    _abErrHtml: (t, g, s = t._abSet(), e = g.abPattern === AB_FN && abAnchorBad(s.anchor) && !abAnchorShown(t, s) ? "" : t._abErr(g)) => e ? `<div class="enr-card-err" role="alert" data-val-err="${g.abPattern === AB_FN && abAnchorBad(t._abSet().anchor) ? "abWeekAStart" : "abSchedule"}">${esc(e)}</div>` : "",
+    _abOut: (t, g, s = t._abSet()) => g.abPattern === AB_FN ? { schedulePattern: AB_FN, abWeekAStart: s.anchor, abSchemaVersion: AB_SCHEMA, abResetRule: s.rule, abRateSeen: s.rate, abConsentVersion: AB_CONSENT } : {},
+    _abRowOut: (t, g, r) => g.abPattern === AB_FN ? { week: r.week } : {},
+    _abNewRow: (t, g) => g.abPattern === AB_FN ? { week: AB_FIRST } : null,
+    _abRowClass: (t, g) => g.abPattern === AB_FN ? " enr-ab" : "",
+    _abRowHtml: (t, g, r) => g.abPattern !== AB_FN ? "" : `<div class="pr-field"><label>Week</label><select class="pr-select pr2-input" data-abweek="${g._id}" data-ssid="${r._id}">${AB_TAGS.map((x) => `<option value="${x}"${r.week === x ? " selected" : ""}>${x === "every" ? "Every week" : "Week " + x}</option>`).join("")}</select></div>`,
+    _abWeeklyText: (t, g) => " \xB7 " + (g.abPattern === AB_FN ? abSplit(g) : abDayed(g.schedule).reduce((n, x) => n + computeHours(x.start, x.end), 0) + " h/week"),
+    _abReviewRule: (t, g) => g.abPattern !== AB_FN ? "" : abReviewHalves(t._abSet()).filter((x) => x !== "").join(" \xB7 "),
+    /* e5 ⑧(P4):逐周预览出链接的条件 = 第二道能出的条件(每条隔周组恰一份合形日历、不 pending、无失败码);只读,不写确认哈希(P3)。 */
+    _abPreviewOk: (t, q = t.state.quote) => t._abIdx().length > 0 && !!q && !t._quotePending && !t._abView(q),
+    _abSpanTag: (t, g) => g && g.abPattern === AB_FN ? " \xB7 fortnightly (Week A / Week B)" : "",
+    // 复测 ⑤:组卡与 Review 的「≈ N weeks · M sessions」后缀;节数本身后端已按 A/B 周算
+    _abReviewSets: (t, g, s = Array.isArray(g.schedule) ? g.schedule : []) => g.abPattern === AB_FN ? AB_AB.map((w) => ["Week " + w, s.filter((r) => r && [w, "every"].includes(r.week))]) : [["", s]],
+    // ENR-REVIEW-SLOTS:Review 每组时段按周分组;every 两周都上,两行都列;三值外的标哪行都不列
+    _abHeadHtml: (t, g) => `<label>${g.abPattern === AB_FN ? "Fortnightly" : "Weekly"} schedule <span class="enr-weekly" style="color:var(--pr2-ink-500);font-weight:600">${t._abWeeklyText(g)}</span></label>${abHeadSet(t, g, t._abSet())}<div data-aberr="${g._id}">${t._abErrHtml(g)}</div>`,
+    _abLinkHtml: (t, g) => g.abPattern === AB_FN ? `<button type="button" class="pr-linklike enr-ablink" data-abweekly="${g._id}">Use a weekly timetable instead</button>` : `<button type="button" class="pr-linklike enr-ablink" data-ablink="${g._id}" aria-haspopup="dialog">Need a fortnightly (Week A / Week B) timetable?</button>${g._abNoRate ? `<div class="enr-card-err" role="status" data-ab-norate="${g._id}">${esc(AB_COPY.rate)}</div>` : ""}`,
+    _abEnable: (t, g) => (g.abPattern = AB_FN, g.schedule.forEach(abTagFirst)),
+    _abPaint: (t) => t._abFnGroups().forEach((g) => abPaintOne(t, t.$("stepBody"), g)) || (t.$("stepBody") || t.shadowRoot).querySelectorAll("[data-abpreview]").forEach((b) => b.hidden = !t._abPreviewOk()),
+    _wireAb: (t, body, groupOf) => [
+      ["[data-ablink]", "ablink", (g) => t._abStart(g)],
+      ["[data-abchange]", "abchange", () => t._abConsent(null, "")],
+      ["[data-abweekly]", "abweekly", (g) => (delete g.abPattern, g.schedule.forEach((r) => delete r.week), t.renderSchedules(), t._scheduleQuote())],
+      ["[data-abanchor]", "abanchor", (g, el) => (t.state.ab = { ...t._abSet(), anchor: el.value }, t._abPaint(), t._scheduleQuote())],
+      ["[data-abpreview]", "abpreview", () => t._abCalendarPreview()],
+      ["[data-abweek]", "abweek", (g, el) => abRow(g, el) && (abRow(g, el).week = el.value, t._abPaint(), t._scheduleQuote())]
+    ].forEach(([sel, key, put]) => abWire(t, body, groupOf, sel, key, put)) || body.querySelectorAll("[data-abanchor]").forEach((el) => el.addEventListener("focusout", () => t._abPaint())),
+    // ②:失焦即碰过,本格就地重画红字 —— 🔴 隐式顺序:「碰过」由 field-err.js `_wireTouched` 在 shadowRoot 捕获阶段先登记,这里的重画才读得到;那边改冒泡,这里第一次失焦不红
+    _abLineBad: (t, q) => t._mode() === "group" && t.state.groups.some((g) => g.abPattern === AB_FN ? abFnLineBad(abLine(q, g)) : abWeeklyLineBad(q, g)),
+    _abCalBad: (t, q, idx = t._abIdx()) => !idx.length ? Object.prototype.hasOwnProperty.call(q, "abCalendars") : !Array.isArray(q.abCalendars) ? true : idx.some((i) => abCalOf(q, i).length !== 1 || abCalItemBad(abCalOf(q, i)[0])),
+    _abView: (t, q) => t._abIssue ? t._abIssue : q && (t._abLineBad(q) || t._abCalBad(q)) ? AB_BAD_LINE : "",
+    _abHint: (t, ab) => t._abFnGroups().map((g) => t._abErr(g)).find(Boolean) || (ab === AB_BAD_LINE ? t._payloadValid() ? AB_COPY.rate : "" : AB_ERROR_COPY[ab] ? AB_ERROR_COPY[ab] : ""),
+    _abQuoteRows: (t, q, row, money) => t._abFnGroups().flatMap((g) => [`<div class="qs-row enr-abhrs" data-abhrs="${g._id}"><span class="k">${esc(g.groupName || "New group")} \xB7 ${esc(abSplit(g))}</span></div>`].concat(abShowUplift((abLine(q, g) || {}).abUplift) ? [row(`Includes A/B (fortnightly) uplift \xB7 ${g.groupName || "New group"}`, money(abLine(q, g).abUplift))] : [])),
+    _abCalItem: (t, q, i) => abCalOf(q, i)[0],
+    _abHashes: (t, q = t.state.quote || {}) => Object.fromEntries(t._abIdx().map((i) => [i, (abCalOf(q, i)[0] || {}).hash])),
+    _abHoldBad: (t) => t._abIdx().length > 0 && (!t.state.quote || !!t._quotePending || !!t._abView(t.state.quote)),
+    _abConfirmed: (t, h = t._abHashes(), ok = t._abOk || {}) => Object.keys(h).every((i) => ok[i] === h[i]),
+    _abHold: (t) => !t._abIdx().length ? false : t._abHoldBad() ? true : t._abConfirmed() ? false : (t._abCalendarDialog(), true),
+    _abSubmit: (t, p) => ((Array.isArray(p.groups) ? p.groups : []).forEach((x, i) => x.schedulePattern === AB_FN && (x.abCalendarHash = (t._abOk || {})[i])), p),
+    _abBreaksHtml: (t, tok) => tok === "calendarCoverage" && t._abIdx().length > 0 && t._abSet().rule === AB_RULES[0] ? ` <span data-ab-breaks>${esc(AB_COPY.breaks)}</span>` : "",
+    _noteAbIssue: (t, env) => {
+      if (t._abDlg && t._abDlg.id === "enrAb3") t._abDlg.querySelector("[data-act=cancel]").click();
+      t._abIssue = env && AB_CODES.includes(env.code) ? env.code : "";
+      t._abPaint();
+      if (t._abIssue === "AB_RATE_CHANGED" || t._abIssue === "UNKNOWN_RESET_RULE") t._abConsent(null, AB_ERROR_COPY[t._abIssue]);
+      if (!env && t._abReopen && !t._abView(t.state.quote)) t._abReopen = false, t._abCalendarDialog();
+      if (t.state.step === 5 && t._abIdx().length > 0) t.renderFoot();
+    },
+    _abReject: (t, code) => {
+      if (!AB_SUBMIT_CODES.includes(code)) return false;
+      Object.assign(t.state, { submitting: false, step: 5 }), t._abOk = {}, t.renderAll();
+      if (code === "AB_CALENDAR_STALE") t._abReopen = true, t.toast(AB_COPY.stale, 6e3), t._scheduleQuote();
+      else t._abConsent(null, AB_ERROR_COPY[code]);
+      return true;
+    }
+  });
+
+  // src/course-enrolment/wire/growth-lazy.js
+  var M_wire_growth_lazy = abMixin({
+    _grwShow: (t, q = t.$("quoteSheet"), e = t.$("enrTotal")) => (q && (q.hidden = true, q.innerHTML = ""), e && (e.hidden = true), t._grwOk ? t._grwAll() : t._grwWait()),
+    _grwWait: (t, f = t.$("foot"), bad = !!t._grwBad) => (f && (f.innerHTML = ""), t.$("stepBody").innerHTML = `<p class="pr2-tnote" data-grw-part="${bad ? "fail" : "loading"}">${bad ? "This part of the page couldn\u2019t load." : "Loading\u2026"}</p>${bad ? '<button type="button" class="pr2-btn quiet sm" id="btnGrwPart">Try again</button>' : ""}`, bad && (t.$("btnGrwPart").onclick = () => (t._grwBad = false, t.renderAll())), bad || t._grwP || t._grwLoad()),
+    _grwLoad: (t) => (t._grwP = true, importWithRetry(t, [GROWTH_PART_URL], () => false, ([m]) => ((ms) => ms && typeof ms._grwAll === "function" ? (Object.assign(Object.getPrototypeOf(t), ms), t._grwOk = true, t._grwP = false, t.renderAll()) : t._grwFail("shape"))(m && typeof m.growthPart === "function" ? m.growthPart({ esc, REQ_TIMEOUT }) : null), () => t._grwFail("net"))),
+    _grwFail: (t, why) => (t._grwP = false, t._grwBad = true, t._degrade("growth-part", why), t.renderAll())
+  });
+
   // src/course-enrolment/wire/attach-lazy.js
   var ATTACH_PART_WAIT_MS = 8e3;
   var ATTACH_NEED = ["_atChain", "_sendAttach", "_clearAttachTimer", "_attachTimeout", "_attachDone", "_attachFail", "_retryAttach", "_retryAttachManual"];
@@ -4858,112 +4975,6 @@
     }
   });
 
-  // src/course-enrolment/render/ab-schedule.js
-  var AB_FN = "fortnightly";
-  var AB_FIRST = "every";
-  var AB_MONDAY = 1;
-  var AB_BAD_LINE = "bad_line";
-  var AB_SCHEMA = 1;
-  var AB_CONSENT = "ab-consent-v2";
-  var AB_TAGS = ["every", "A", "B"];
-  var AB_AB = ["A", "B"];
-  var AB_RULES = ["restartAfterBreak", "continuous"];
-  var AB_CODES = Object.keys(AB_ERROR_COPY);
-  var AB_HASH = /^[0-9a-f]{64}$/;
-  var AB_SUBMIT_CODES = ["AB_RATE_CHANGED", "AB_CALENDAR_STALE", "UNKNOWN_RESET_RULE"];
-  var isAbDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
-  var abDayBad = (d, v) => Number.isNaN(d.getTime()) ? true : d.toISOString().slice(0, 10) !== v ? true : d.getUTCDay() !== AB_MONDAY;
-  var abAnchorBad = (v) => !isAbDay(v) ? true : abDayBad(/* @__PURE__ */ new Date(v + "T00:00:00Z"), v);
-  var abUtc = (v, o) => (/* @__PURE__ */ new Date(v + "T00:00:00Z")).toLocaleDateString("en-GB", Object.assign({ timeZone: "UTC" }, o));
-  var abAnchorMsg = (v, d = /* @__PURE__ */ new Date(v + "T00:00:00Z")) => Number.isNaN(d.getTime()) ? AB_COPY.anchor : d.toISOString().slice(0, 10) !== v ? AB_COPY.anchor : abUtc(v, { day: "numeric", month: "short" }) + " is a " + abUtc(v, { weekday: "long" }) + " \u2014 pick a Monday.";
-  var abRateBad = (v) => typeof v !== "number" ? true : !Number.isFinite(v) ? true : v < 0;
-  var abDayed = (rows) => rows.filter((r) => r && r.day);
-  var abAnchorShown = (t, s) => abAnchorBad(s.anchor) && t._reqShown("abWeekAStart", "ab", s.anchor);
-  var abRange = (g) => (isAbDay(g.startDate) ? ` min="${shiftYmd(g.startDate, -6)}"` : "") + (isAbDay(g.endDate) ? ` max="${g.endDate}"` : "");
-  var abHours = (g, w) => abDayed(g.schedule).filter((r) => r.week === w).reduce((t, r) => t + computeHours(r.start, r.end), 0);
-  var abSplit = (g) => abHours(g, "every") + " h every week + " + abHours(g, "A") + " h in Week A + " + abHours(g, "B") + " h in Week B";
-  var abTagFirst = (r) => AB_TAGS.includes(r.week) ? 0 : r.week = AB_FIRST;
-  var abFnLineBad = (l) => !l ? true : !Number.isFinite(l.abUplift) ? true : l.abUplift < 0;
-  var abWeeklyLineBad = (q, g) => Array.isArray(q.groupLines) && q.groupLines.some((x) => x && x.groupId === g._id && Object.prototype.hasOwnProperty.call(x, "abUplift"));
-  var abLine = (q, g) => {
-    const ls = Array.isArray(q.groupLines) ? q.groupLines.filter((x) => x && x.groupId === g._id) : [];
-    return ls.length === 1 ? ls[0] : void 0;
-  };
-  var abShowUplift = (u) => u > 0;
-  var abWeekBad = (w) => !w || typeof w !== "object" ? true : !isAbDay(w.weekStart) ? true : !AB_AB.includes(w.week);
-  var abSumBad = (s) => !s || typeof s !== "object" ? true : !Number.isFinite(s.aWeeks) || !Number.isFinite(s.bWeeks) ? true : !Array.isArray(s.anomalies);
-  var abCalItemBad = (c) => typeof c.hash !== "string" || !AB_HASH.test(c.hash) ? true : !Array.isArray(c.calendar) ? true : c.calendar.some(abWeekBad) ? true : abSumBad(c.summary);
-  var abCalOf = (q, i) => (Array.isArray(q.abCalendars) ? q.abCalendars : []).filter((c) => c && c.index === i);
-  var abRuleText = (r) => r === AB_RULES[0] ? "restart at Week A" : r === AB_RULES[1] ? "continue alternating" : "not chosen yet";
-  var abReviewHalves = (s) => [abAnchorBad(s.anchor) ? "" : "Week A starts on " + abUtc(s.anchor, { day: "numeric", month: "short", year: "numeric" }), AB_RULES.includes(s.rule) ? "After each school break: " + abRuleText(s.rule) : ""];
-  var abMixin = (o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, function(...a) {
-    return f(this, ...a);
-  }]));
-  var abHeadSet = (t, g, s) => !(g.abPattern === AB_FN) ? "" : t._abFnGroups()[0] === g ? `<div class="enr-abhead"><div class="pr-field"><label for="abA-${g._id}">Week A starts on (Monday)</label><input id="abA-${g._id}" class="pr-input" type="date" value="${esc(typeof s.anchor === "string" ? s.anchor : "")}" data-abanchor="${g._id}" data-touch="abWeekAStart:ab"${abRange(g)}${abAnchorShown(t, s) ? ' aria-invalid="true"' : ""}></div><p class="enr-abrule">After each school break: ${abRuleText(s.rule)} <button type="button" class="pr-linklike" data-abchange="${g._id}" aria-haspopup="dialog">Change</button></p><button type="button" class="pr-linklike enr-ablink" data-abpreview="${g._id}" aria-haspopup="dialog"${t._abPreviewOk() ? "" : " hidden"}>View week-by-week calendar</button></div>` : `<p class="enr-abrule">Uses the same Week A start date and school-break rule as your other fortnightly groups.</p>`;
-  var abPaintOne = (t, b, g) => [[`[data-aberr="${g._id}"]`, (h) => h.innerHTML = t._abErrHtml(g)], [`[data-schedule="${g._id}"] .enr-weekly`, (w) => w.textContent = t._abWeeklyText(g)], [`[data-abanchor="${g._id}"]`, (a) => abAnchorShown(t, t._abSet()) ? a.setAttribute("aria-invalid", "true") : a.removeAttribute("aria-invalid")]].forEach(([sel, put]) => b && b.querySelector(sel) && put(b.querySelector(sel)));
-  var abWire = (t, body, groupOf, sel, key, put) => body.querySelectorAll(sel).forEach((el) => el[el.tagName === "BUTTON" ? "onclick" : "onchange"] = () => groupOf(el.dataset[key]) && put(groupOf(el.dataset[key]), el));
-  var abRow = (g, el) => g.schedule.find((x) => x._id === el.dataset.ssid);
-  var M_render_ab_schedule = abMixin({
-    _abSet: (t) => t.state.ab || {},
-    _abIdx: (t) => t._mode() !== "group" ? [] : t.state.groups.map((g, i) => g.abPattern === AB_FN ? i : -1).filter((i) => i >= 0),
-    _abFnGroups: (t) => t._abIdx().map((i) => t.state.groups[i]),
-    _abErr: (t, g, s = t._abSet()) => g.abPattern === void 0 ? "" : g.abPattern !== AB_FN ? AB_COPY.pattern : abAnchorBad(s.anchor) ? abAnchorMsg(s.anchor) : !AB_RULES.includes(s.rule) ? AB_COPY.rule : abRateBad(s.rate) ? AB_COPY.rate : !g.schedule.every((r) => AB_TAGS.includes(r.week)) ? AB_COPY.tag : !g.schedule.some((r) => AB_AB.includes(r.week)) ? AB_COPY.needAB : "",
-    _abErrHtml: (t, g, s = t._abSet(), e = g.abPattern === AB_FN && abAnchorBad(s.anchor) && !abAnchorShown(t, s) ? "" : t._abErr(g)) => e ? `<div class="enr-card-err" role="alert" data-val-err="${g.abPattern === AB_FN && abAnchorBad(t._abSet().anchor) ? "abWeekAStart" : "abSchedule"}">${esc(e)}</div>` : "",
-    _abOut: (t, g, s = t._abSet()) => g.abPattern === AB_FN ? { schedulePattern: AB_FN, abWeekAStart: s.anchor, abSchemaVersion: AB_SCHEMA, abResetRule: s.rule, abRateSeen: s.rate, abConsentVersion: AB_CONSENT } : {},
-    _abRowOut: (t, g, r) => g.abPattern === AB_FN ? { week: r.week } : {},
-    _abNewRow: (t, g) => g.abPattern === AB_FN ? { week: AB_FIRST } : null,
-    _abRowClass: (t, g) => g.abPattern === AB_FN ? " enr-ab" : "",
-    _abRowHtml: (t, g, r) => g.abPattern !== AB_FN ? "" : `<div class="pr-field"><label>Week</label><select class="pr-select pr2-input" data-abweek="${g._id}" data-ssid="${r._id}">${AB_TAGS.map((x) => `<option value="${x}"${r.week === x ? " selected" : ""}>${x === "every" ? "Every week" : "Week " + x}</option>`).join("")}</select></div>`,
-    _abWeeklyText: (t, g) => " \xB7 " + (g.abPattern === AB_FN ? abSplit(g) : abDayed(g.schedule).reduce((n, x) => n + computeHours(x.start, x.end), 0) + " h/week"),
-    _abReviewRule: (t, g) => g.abPattern !== AB_FN ? "" : abReviewHalves(t._abSet()).filter((x) => x !== "").join(" \xB7 "),
-    /* e5 ⑧(P4):逐周预览出链接的条件 = 第二道能出的条件(每条隔周组恰一份合形日历、不 pending、无失败码);只读,不写确认哈希(P3)。 */
-    _abPreviewOk: (t, q = t.state.quote) => t._abIdx().length > 0 && !!q && !t._quotePending && !t._abView(q),
-    _abSpanTag: (t, g) => g && g.abPattern === AB_FN ? " \xB7 fortnightly (Week A / Week B)" : "",
-    // 复测 ⑤:组卡与 Review 的「≈ N weeks · M sessions」后缀;节数本身后端已按 A/B 周算
-    _abReviewSets: (t, g, s = Array.isArray(g.schedule) ? g.schedule : []) => g.abPattern === AB_FN ? AB_AB.map((w) => ["Week " + w, s.filter((r) => r && [w, "every"].includes(r.week))]) : [["", s]],
-    // ENR-REVIEW-SLOTS:Review 每组时段按周分组;every 两周都上,两行都列;三值外的标哪行都不列
-    _abHeadHtml: (t, g) => `<label>${g.abPattern === AB_FN ? "Fortnightly" : "Weekly"} schedule <span class="enr-weekly" style="color:var(--pr2-ink-500);font-weight:600">${t._abWeeklyText(g)}</span></label>${abHeadSet(t, g, t._abSet())}<div data-aberr="${g._id}">${t._abErrHtml(g)}</div>`,
-    _abLinkHtml: (t, g) => g.abPattern === AB_FN ? `<button type="button" class="pr-linklike enr-ablink" data-abweekly="${g._id}">Use a weekly timetable instead</button>` : `<button type="button" class="pr-linklike enr-ablink" data-ablink="${g._id}" aria-haspopup="dialog">Need a fortnightly (Week A / Week B) timetable?</button>${g._abNoRate ? `<div class="enr-card-err" role="status" data-ab-norate="${g._id}">${esc(AB_COPY.rate)}</div>` : ""}`,
-    _abEnable: (t, g) => (g.abPattern = AB_FN, g.schedule.forEach(abTagFirst)),
-    _abPaint: (t) => t._abFnGroups().forEach((g) => abPaintOne(t, t.$("stepBody"), g)) || (t.$("stepBody") || t.shadowRoot).querySelectorAll("[data-abpreview]").forEach((b) => b.hidden = !t._abPreviewOk()),
-    _wireAb: (t, body, groupOf) => [
-      ["[data-ablink]", "ablink", (g) => t._abStart(g)],
-      ["[data-abchange]", "abchange", () => t._abConsent(null, "")],
-      ["[data-abweekly]", "abweekly", (g) => (delete g.abPattern, g.schedule.forEach((r) => delete r.week), t.renderSchedules(), t._scheduleQuote())],
-      ["[data-abanchor]", "abanchor", (g, el) => (t.state.ab = { ...t._abSet(), anchor: el.value }, t._abPaint(), t._scheduleQuote())],
-      ["[data-abpreview]", "abpreview", () => t._abCalendarPreview()],
-      ["[data-abweek]", "abweek", (g, el) => abRow(g, el) && (abRow(g, el).week = el.value, t._abPaint(), t._scheduleQuote())]
-    ].forEach(([sel, key, put]) => abWire(t, body, groupOf, sel, key, put)) || body.querySelectorAll("[data-abanchor]").forEach((el) => el.addEventListener("focusout", () => t._abPaint())),
-    // ②:失焦即碰过,本格就地重画红字 —— 🔴 隐式顺序:「碰过」由 field-err.js `_wireTouched` 在 shadowRoot 捕获阶段先登记,这里的重画才读得到;那边改冒泡,这里第一次失焦不红
-    _abLineBad: (t, q) => t._mode() === "group" && t.state.groups.some((g) => g.abPattern === AB_FN ? abFnLineBad(abLine(q, g)) : abWeeklyLineBad(q, g)),
-    _abCalBad: (t, q, idx = t._abIdx()) => !idx.length ? Object.prototype.hasOwnProperty.call(q, "abCalendars") : !Array.isArray(q.abCalendars) ? true : idx.some((i) => abCalOf(q, i).length !== 1 || abCalItemBad(abCalOf(q, i)[0])),
-    _abView: (t, q) => t._abIssue ? t._abIssue : q && (t._abLineBad(q) || t._abCalBad(q)) ? AB_BAD_LINE : "",
-    _abHint: (t, ab) => t._abFnGroups().map((g) => t._abErr(g)).find(Boolean) || (ab === AB_BAD_LINE ? t._payloadValid() ? AB_COPY.rate : "" : AB_ERROR_COPY[ab] ? AB_ERROR_COPY[ab] : ""),
-    _abQuoteRows: (t, q, row, money) => t._abFnGroups().flatMap((g) => [`<div class="qs-row enr-abhrs" data-abhrs="${g._id}"><span class="k">${esc(g.groupName || "New group")} \xB7 ${esc(abSplit(g))}</span></div>`].concat(abShowUplift((abLine(q, g) || {}).abUplift) ? [row(`Includes A/B (fortnightly) uplift \xB7 ${g.groupName || "New group"}`, money(abLine(q, g).abUplift))] : [])),
-    _abCalItem: (t, q, i) => abCalOf(q, i)[0],
-    _abHashes: (t, q = t.state.quote || {}) => Object.fromEntries(t._abIdx().map((i) => [i, (abCalOf(q, i)[0] || {}).hash])),
-    _abHoldBad: (t) => t._abIdx().length > 0 && (!t.state.quote || !!t._quotePending || !!t._abView(t.state.quote)),
-    _abConfirmed: (t, h = t._abHashes(), ok = t._abOk || {}) => Object.keys(h).every((i) => ok[i] === h[i]),
-    _abHold: (t) => !t._abIdx().length ? false : t._abHoldBad() ? true : t._abConfirmed() ? false : (t._abCalendarDialog(), true),
-    _abSubmit: (t, p) => ((Array.isArray(p.groups) ? p.groups : []).forEach((x, i) => x.schedulePattern === AB_FN && (x.abCalendarHash = (t._abOk || {})[i])), p),
-    _abBreaksHtml: (t, tok) => tok === "calendarCoverage" && t._abIdx().length > 0 && t._abSet().rule === AB_RULES[0] ? ` <span data-ab-breaks>${esc(AB_COPY.breaks)}</span>` : "",
-    _noteAbIssue: (t, env) => {
-      if (t._abDlg && t._abDlg.id === "enrAb3") t._abDlg.querySelector("[data-act=cancel]").click();
-      t._abIssue = env && AB_CODES.includes(env.code) ? env.code : "";
-      t._abPaint();
-      if (t._abIssue === "AB_RATE_CHANGED" || t._abIssue === "UNKNOWN_RESET_RULE") t._abConsent(null, AB_ERROR_COPY[t._abIssue]);
-      if (!env && t._abReopen && !t._abView(t.state.quote)) t._abReopen = false, t._abCalendarDialog();
-      if (t.state.step === 5 && t._abIdx().length > 0) t.renderFoot();
-    },
-    _abReject: (t, code) => {
-      if (!AB_SUBMIT_CODES.includes(code)) return false;
-      Object.assign(t.state, { submitting: false, step: 5 }), t._abOk = {}, t.renderAll();
-      if (code === "AB_CALENDAR_STALE") t._abReopen = true, t.toast(AB_COPY.stale, 6e3), t._scheduleQuote();
-      else t._abConsent(null, AB_ERROR_COPY[code]);
-      return true;
-    }
-  });
-
   // src/course-enrolment/render/ab-dialogs.js
   var AB_RULE_OPTS = [["restartAfterBreak", "After each school break, restart at Week A"], ["continuous", "Continue alternating"]];
   var AB_ANOM = { PARTIAL_BREAK: "Part-week school break", ANCHOR_IN_BREAK: "Week A starts in a school break" };
@@ -5043,7 +5054,7 @@
         return ["bootstrap", "pr-result", "pr-denied"];
       }
     }
-    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm);
+    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm);
     customElements.define("course-enrolment", CourseEnrolmentWizard);
   })();
 })();
