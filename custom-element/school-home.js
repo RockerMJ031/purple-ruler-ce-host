@@ -2168,7 +2168,7 @@ Subject: ${cut(x.subject, 300)}
         return head + placeholder(msg) + `</section>`;
       }
       const items = g.items || [];
-      if (!items.length) return head + (grpSharedSay(g) ? degradedState("We can\u2019t show all your groups right now", grpSharedSay(g)) : emptyState("No live groups right now", "Groups are part of Blueprint and Distinction only. Pupils on Academy, Compass or Evolve are taught 1:1 and are listed under Pupils.")) + `</section>`;
+      if (!items.length) return head + (grpSharedSay(g) ? degradedState("We can\u2019t show all your groups right now", grpSharedSay(g)) : emptyState("No live groups right now", "Groups are part of Blueprint and Distinction only. Pupils on Academy, Compass or Evolve are taught 1:1 and are listed under Pupils.")) + this._ogBody(g) + `</section>`;
       const canRemove = this._canWrite("submitGroupRemoval");
       const canAdd = this._grpAddVis();
       const rows = items.map((it, i) => {
