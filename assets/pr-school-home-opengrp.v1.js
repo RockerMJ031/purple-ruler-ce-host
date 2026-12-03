@@ -35,6 +35,7 @@ var OG_SAY = {
   degraded: "Some open groups couldn\u2019t be loaded right now. Please refresh the page to try again.",
   alt: "Places in:"
 };
+var OG_COL = { ends: "Course ends", price: "Price per course" };
 var ISO = /^\d{4}-\d{2}-\d{2}$/;
 var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 var ogRowOk = (r) => isObj(r) && typeof r.classId === "string" && r.classId !== "" && typeof r.subject === "string" && typeof r.timeText === "string" && typeof r.termEndIso === "string" && ISO.test(r.termEndIso) && fmtDateStr(r.termEndIso) !== null;
@@ -86,8 +87,7 @@ function ogPupils(r) {
 function ogJoinedHtml(og, deg) {
   if (Array.isArray(og.joined) && !og.joined.length) return { html: "", bad: false, badOthers: false };
   const list = Array.isArray(og.joined) ? og.joined : null, once = (r) => list.filter((x) => isObj(x) && x.classId === r.classId).length === 1;
-  const rows = list ? list.filter((r) => ogJoinedOk(r) && once(r)) : [];
-  const bad = !list || rows.length !== list.length;
+  const rows = list ? list.filter((r) => ogJoinedOk(r) && once(r)) : [], bad = !list || rows.length !== list.length;
   const cells = rows.map((r) => {
     const pu = ogPupils(r);
     return {
@@ -100,8 +100,8 @@ function ogJoinedHtml(og, deg) {
     };
   });
   const say = bad || deg ? `<div class="pr2-msg" data-st="err" data-ogj-say="degraded" style="margin-top:10px">${OG_SAY.degraded}</div>` : "";
-  const table = `<div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th class="pr2-c-grow">Group</th><th>Time</th><th class="pr2-c-date">Term ends</th><th>Pupils</th></tr></thead><tbody>` + cells.map((c) => `<tr data-ogj-row="${esc(c.id)}"><td class="pr2-c-grow" data-ogj-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</td><td data-ogj-col="time">${c.time}</td><td class="pr2-c-date" data-ogj-col="ends">${c.ends}</td><td data-ogj-col="pupils">${c.pupils}</td></tr>`).join("") + "</tbody></table></div>";
-  const cards = '<div class="pr2-pcards">' + cells.map((c) => `<div class="pr2-pc" data-ogj-row="${esc(c.id)}"><div class="r1"><span class="nm" data-ogj-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</span></div><div class="stats"><div class="st"><div class="l">Time</div><div class="v" data-ogj-col="time">${c.time}</div></div><div class="st"><div class="l">Term ends</div><div class="v" data-ogj-col="ends">${c.ends}</div></div><div class="st"><div class="l">Pupils</div><div class="v" data-ogj-col="pupils">${c.pupils}</div></div></div></div>`).join("") + "</div>";
+  const table = `<div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th class="pr2-c-grow">Group</th><th>Time</th><th class="pr2-c-date">${OG_COL.ends}</th><th>Pupils</th></tr></thead><tbody>` + cells.map((c) => `<tr data-ogj-row="${esc(c.id)}"><td class="pr2-c-grow" data-ogj-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</td><td data-ogj-col="time">${c.time}</td><td class="pr2-c-date" data-ogj-col="ends">${c.ends}</td><td data-ogj-col="pupils">${c.pupils}</td></tr>`).join("") + "</tbody></table></div>";
+  const cards = '<div class="pr2-pcards">' + cells.map((c) => `<div class="pr2-pc" data-ogj-row="${esc(c.id)}"><div class="r1"><span class="nm" data-ogj-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</span></div><div class="stats"><div class="st"><div class="l">Time</div><div class="v" data-ogj-col="time">${c.time}</div></div><div class="st"><div class="l">${OG_COL.ends}</div><div class="v" data-ogj-col="ends">${c.ends}</div></div><div class="st"><div class="l">Pupils</div><div class="v" data-ogj-col="pupils">${c.pupils}</div></div></div></div>`).join("") + "</div>";
   const html = `<section class="pr2-card pr2-tcard" data-fold="sm" data-ogj-section style="margin-top:16px"><div class="pr2-card-h"><h2>${OGJ_SAY.title}</h2><span class="meta">${rows.length} joined</span></div>${say}` + (rows.length ? table + cards : "") + "</section>";
   return { html, bad, badOthers: cells.some((c) => c.badOthers) };
 }
@@ -158,8 +158,8 @@ function ogSectionHtml(og, mode, act) {
   const say = bad || deg ? `<div class="pr2-msg" data-st="err" data-og-say="degraded" style="margin-top:10px">${OG_SAY.degraded}</div>` : rows.length ? "" : `<p class="pr2-tnote" data-og-say="empty" style="margin-top:10px">${OG_SAY.empty}</p>`;
   const cells = rows.map((r) => [r.classId, cell(r)]), jcol = (id, c) => jc ? `<td data-og-col="join">${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</td>` : "";
   const unav = jc && (!jc.tc || !jc.pay.length) ? `<p class="pr2-tnote" data-ogjn-say="unavailable" style="margin-top:10px">${OGJN_UNAVAILABLE}</p>` : "";
-  const table = `<div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th class="pr2-c-grow">Subject</th><th>Time</th><th class="pr2-c-date">Term ends</th><th class="pr2-c-num">Places</th><th class="pr2-c-num">Price per term</th>${jc ? '<th aria-label="Join"></th>' : ""}</tr></thead><tbody>` + cells.map(([id, c]) => `<tr data-og-row="${esc(id)}"><td class="pr2-c-grow" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</td><td data-og-col="time">${c.time}</td><td class="pr2-c-date" data-og-col="ends">${c.ends}</td><td class="pr2-c-num" data-og-col="places">${c.places}</td><td class="pr2-c-num" data-og-col="price">${c.price}</td>${jcol(id, c)}</tr>`).join("") + "</tbody></table></div>";
-  const cards = '<div class="pr2-pcards">' + cells.map(([id, c]) => `<div class="pr2-pc" data-og-row="${esc(id)}"><div class="r1"><span class="nm" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</span>${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</div><div class="stats"><div class="st"><div class="l">Time</div><div class="v" data-og-col="time">${c.time}</div></div><div class="st"><div class="l">Term ends</div><div class="v" data-og-col="ends">${c.ends}</div></div><div class="st"><div class="l">Places</div><div class="v" data-og-col="places">${c.places}</div></div><div class="st"><div class="l">Price per term</div><div class="v" data-og-col="price">${c.price}</div></div></div></div>`).join("") + "</div>";
+  const table = `<div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th class="pr2-c-grow">Subject</th><th>Time</th><th class="pr2-c-date">${OG_COL.ends}</th><th class="pr2-c-num">Places</th><th class="pr2-c-num">${OG_COL.price}</th>${jc ? '<th aria-label="Join"></th>' : ""}</tr></thead><tbody>` + cells.map(([id, c]) => `<tr data-og-row="${esc(id)}"><td class="pr2-c-grow" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</td><td data-og-col="time">${c.time}</td><td class="pr2-c-date" data-og-col="ends">${c.ends}</td><td class="pr2-c-num" data-og-col="places">${c.places}</td><td class="pr2-c-num" data-og-col="price">${c.price}</td>${jcol(id, c)}</tr>`).join("") + "</tbody></table></div>";
+  const cards = '<div class="pr2-pcards">' + cells.map(([id, c]) => `<div class="pr2-pc" data-og-row="${esc(id)}"><div class="r1"><span class="nm" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</span>${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</div><div class="stats"><div class="st"><div class="l">Time</div><div class="v" data-og-col="time">${c.time}</div></div><div class="st"><div class="l">${OG_COL.ends}</div><div class="v" data-og-col="ends">${c.ends}</div></div><div class="st"><div class="l">Places</div><div class="v" data-og-col="places">${c.places}</div></div><div class="st"><div class="l">${OG_COL.price}</div><div class="v" data-og-col="price">${c.price}</div></div></div></div>`).join("") + "</div>";
   const html = `<section class="pr2-card pr2-tcard" data-fold="sm" data-og-section style="margin-top:16px"><div class="pr2-card-h"><h2 data-og-title>${esc(title)}</h2><span class="meta">${rows.length} open</span></div>${say}${unav}` + (rows.length ? table + cards : "") + "</section>";
   const j = ogJoinedHtml(og, deg);
   return {
@@ -188,7 +188,7 @@ var OGJ_TXT = Object.freeze({
   lfhLabel: "Learning from home",
   lfhRequired: "Select where each pupil will learn",
   startLabel: "Start date",
-  noWeeks: "There are no lessons left this term after this date. Please choose an earlier start date.",
+  noWeeks: "There are no lessons left in this course after this date. Please choose an earlier start date.",
   pay: { po_invoice: "Request a quote / invoice (PO)", pay_credit: "Pay with credits" },
   tcLabel: "I agree to the Terms and Conditions",
   tcLink: "Terms and Conditions",
