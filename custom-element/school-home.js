@@ -822,7 +822,7 @@ Subject: ${cut(x.subject, 300)}
     <div class="spec-note" style="margin:0"><b>This affects billing.</b> Cancelling stops the pupil's lessons and sets a billing end date. The action is confirmed and written to an audit trail.</div>
     <div class="pr2-tnote" id="cancelLast" data-last-pupil hidden style="margin:0;white-space:normal;overflow-wrap:anywhere"></div>
     <div class="pr2-field"><label>Last lesson</label><input class="pr2-input" type="date" id="cancelDate"><span class="pr2-mono" id="cancelDateNote" style="font-size:11px;color:var(--pr2-amber);display:block;margin-top:5px"></span></div>
-    <div class="pr2-field full"><label>Reason</label><select class="pr2-input" id="cancelReason"><option>Returning to mainstream</option><option>Moved out of area</option><option>Provision no longer required</option><option>Other (add note)</option></select></div>
+    <div class="pr2-field full" id="cancelReasonF"></div>
   </div>
   <div class="pr2-sheet-f"><button value="cancel" class="pr2-btn ghost">Keep provision</button><button data-write type="button" class="pr2-btn danger" id="cancelGo">Cancel provision</button></div>
 </form></dialog>
@@ -831,7 +831,7 @@ Subject: ${cut(x.subject, 300)}
   <div class="pr2-sheet-h"><h3>Remove a pupil from <span id="grpRmvCtx">this group</span></h3><button value="cancel" class="x" aria-label="Close">&times;</button></div>
   <div class="pr2-sheet-b"><p class="pr2-mono" style="font-size:12px;color:var(--pr2-ink-500)">This ends <strong>every course</strong> the pupil has with us &mdash; not just this group &mdash; and removes them from your school on our system. We&rsquo;ll raise a request for our team to action.</p>
     <div class="pr2-field"><label for="grpRmvWho">Pupil</label><select class="pr2-input" id="grpRmvWho" disabled></select><span class="pr2-mono" id="grpRmvWhoNote" style="font-size:11px;color:var(--pr2-ink-500);display:block;margin-top:5px" hidden></span></div><div class="pr2-field"><label>Last lesson</label><input class="pr2-input" type="date" id="grpRmvDate"><span class="pr2-mono" id="grpRmvDateNote" style="font-size:11px;color:var(--pr2-amber);display:block;margin-top:5px"></span></div>
-    <div class="pr2-field full"><label>Reason</label><select class="pr2-input" id="grpRmvReason"><option>Returning to mainstream</option><option>Moved out of area</option><option>Provision no longer required</option><option>Other (add note)</option></select></div></div>
+    <div class="pr2-field full" id="grpRmvReasonF"></div></div>
   <div class="pr2-sheet-f"><button value="cancel" class="pr2-btn ghost">Keep pupil</button><button data-write type="button" class="pr2-btn danger" id="grpRmvGo">Request removal</button></div>
 </form></dialog>
 
@@ -839,7 +839,7 @@ Subject: ${cut(x.subject, 300)}
   <div class="pr2-sheet-h"><div><h3>Remove this group</h3><div class="ctx" id="groupRemoveCtx">Group</div></div><button value="cancel" class="x" aria-label="Close">${ic("i-x")}</button></div>
   <div class="pr2-sheet-b">
     <div class="pr2-field"><label>Group end date</label><input class="pr2-input" type="date" id="groupRemoveDate"><span class="pr2-mono" id="groupRemoveDateNote" style="font-size:11px;color:var(--pr2-amber);display:block;margin-top:5px"></span></div>
-    <div class="pr2-field full"><label>Reason</label><select class="pr2-input" id="groupRemoveReason"><option>Provision no longer required</option><option>Pupils returning to mainstream</option><option>Switching programme</option><option>Other (add note)</option></select></div>
+    <div class="pr2-field full" id="groupRemoveReasonF"></div>
   </div>
   <div class="pr2-sheet-f"><button value="cancel" class="pr2-btn ghost">Keep group</button><button data-write type="button" class="pr2-btn danger" id="groupRemoveGo">Remove group</button></div>
 </form></dialog>
@@ -2371,16 +2371,14 @@ Subject: ${cut(x.subject, 300)}
     /** 一次性接线:任何 `details.grp-more` 打开时按可用空间决定向上还是向下。 */
     /* RMV-UI ② · 打开组内减员弹窗前把它准备好(判据见 spec v1.0 §三)。 */
     _openGrpPupilRmv(rawGi) {
-      const gs = sliceVis(this.S.snap, "groups").items || [];
-      const it = rawGi != null && /^\d+$/.test(rawGi) ? gs[parseInt(rawGi, 10)] : null;
-      this.$("grpRmvCtx").textContent = it && (it.groupId != null ? it.groupId : it.name) || "this group";
-      this._prepDateField("grpRmvDate", "grpRmvDateNote", this._rmvNoticeDays(null)), this.$("grpRmvReason").selectedIndex = 0;
-      this._grpRmvFill(it);
-      this.$("grpPupilRmvDlg").showModal();
+      if (!this._rrOpen) return this._openLazy("rmvreason", () => this._openGrpPupilRmv(rawGi));
+      const gs = sliceVis(this.S.snap, "groups").items || [], it = rawGi != null && /^\d+$/.test(rawGi) ? gs[parseInt(rawGi, 10)] : null;
+      this.$("grpRmvCtx").textContent = it && (it.groupId != null ? it.groupId : it.name) || "this group", this._prepDateField("grpRmvDate", "grpRmvDateNote", this._rmvNoticeDays(null)), this._rrOpen("pupil");
+      this._grpRmvFill(it), this.$("grpPupilRmvDlg").showModal();
     }
     _grpRmvFill(it) {
       const w = this.$("grpRmvWho"), go = this.$("grpRmvGo"), note = this.$("grpRmvWhoNote"), seq = this._grpRmvSeq = (this._grpRmvSeq || 0) + 1;
-      const say = (t) => (note.textContent = t, note.hidden = !t), lock = (on) => w.disabled = go.disabled = this.$("grpRmvDate").disabled = on;
+      const say = (t) => (note.textContent = t, note.hidden = !t), lock = (on) => (this._grpRmvLocked = on, w.disabled = this.$("grpRmvDate").disabled = on, this._rrSync("pupil"));
       w.innerHTML = "", lock(true), say("Loading pupils\u2026"), w.removeAttribute("aria-invalid"), w.style.borderColor = "";
       if (!it || it.groupId == null) return void say("We can\u2019t identify this group \u2014 please contact the Purple Ruler team.");
       const done = (fn) => (d) => void (seq === this._grpRmvSeq && this.$("grpPupilRmvDlg").open && fn(d)), failed = () => say("We couldn\u2019t load the pupil list \u2014 please try again.");
@@ -2411,13 +2409,13 @@ Subject: ${cut(x.subject, 300)}
       this.$("grpPupilRmvDlg").addEventListener("close", (e) => void (e.target.open || (this._grpRmvSeq = (this._grpRmvSeq || 0) + 1)));
       this.$("grpRmvGo").addEventListener("click", () => {
         if (this._rmvBusy) return;
-        const w = this.$("grpRmvWho"), go = this.$("grpRmvGo"), d = this.$("grpPupilRmvDlg"), studentId = w.value, sent = this._rmvSent || (this._rmvSent = /* @__PURE__ */ new Set()), who = w.selectedOptions[0] && w.selectedOptions[0].textContent;
-        const mark = (on) => (w.setAttribute("aria-invalid", on ? "true" : "false"), w.style.borderColor = on ? "var(--pr2-red)" : "");
+        const w = this.$("grpRmvWho"), go = this.$("grpRmvGo"), d = this.$("grpPupilRmvDlg"), studentId = w.value, sent = this._rmvSent || (this._rmvSent = /* @__PURE__ */ new Set()), who = w.selectedOptions[0] && w.selectedOptions[0].textContent, mark = (on) => (w.setAttribute("aria-invalid", on ? "true" : "false"), w.style.borderColor = on ? "var(--pr2-red)" : ""), rrP = this._rrArgs ? this._rrArgs("pupil") : null;
+        if (!rrP) return;
         if (!studentId) return void mark(1);
         if (sent.has(studentId)) return void (mark(1), this._toast("Already requested for this pupil \u2014 no new request was sent.", true));
         const gen = this._grpRmvSeq, cur = () => gen === this._grpRmvSeq && d.open;
         mark(0), this._rmvBusy = go.disabled = true;
-        this._submitProvision("submitPupilRemoval", { studentId, endDate: this.$("grpRmvDate").value || this.$("grpRmvDate").min, reason: this.$("grpRmvReason").value }, null).then((r) => r && r.ok ? (sent.add(studentId), cur() && rmvConfirm(d, rmvOkSay(who, r.d && r.d.effectiveFrom)) || this._toast(rmvOkSay(who, r.d && r.d.effectiveFrom))) : cur() && mark(1), () => cur() && mark(1)).then(() => (this._rmvBusy = false, cur() && (go.disabled = false)));
+        this._submitProvision("submitPupilRemoval", Object.assign({ studentId, endDate: this.$("grpRmvDate").value || this.$("grpRmvDate").min }, rrP), null).then((r) => r && r.ok ? (sent.add(studentId), cur() && rmvConfirm(d, rmvOkSay(who, r.d && r.d.effectiveFrom)) || this._toast(rmvOkSay(who, r.d && r.d.effectiveFrom))) : cur() && mark(1), () => cur() && mark(1)).then(() => (this._rmvBusy = false, cur() && this._rrSync("pupil")));
       });
       root.addEventListener("toggle", (e) => {
         const d = e.target && e.target.closest && e.target.closest("details.grp-more");
@@ -4052,7 +4050,8 @@ Subject: ${cut(x.subject, 300)}
       exp: "M_wire_scrpart",
       need: ["_loadTeacherScr", "_scrPaint", "_scrWhy", "_scrCard", "_scrDegraded"]
     },
-    opengrp: { url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-opengrp.v1.js", exp: "M_wire_opengrp", need: ["_ogSection"] }
+    opengrp: { url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-opengrp.v1.js", exp: "M_wire_opengrp", need: ["_ogSection"] },
+    rmvreason: { url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-rmvreason.v1.js", exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] }
   };
   var OG_FAIL_SAY = "Open groups couldn\u2019t load. Please refresh the page to try again.";
   var M_wire_lazyparts = methodsOf(class {
@@ -5636,11 +5635,13 @@ Subject: ${cut(x.subject, 300)}
       });
       this.sr.querySelectorAll("#pdSeg button").forEach((b) => b.addEventListener("click", () => this._renderProd(b.getAttribute("data-prod"))));
       this.$("cancelGo").addEventListener("click", () => {
-        const endDate = this.$("cancelDate").value || this.$("cancelDate").min;
-        const args = Object.assign(this._dlgPupilId != null ? { studentId: this._dlgPupilId } : {}, { endDate, reason: this.$("cancelReason").value });
-        const d = this.$("cancelDlg"), go = this.$("cancelGo"), who = this.$("cancelCtx").textContent;
-        go.disabled = true;
-        this._submitProvision("submitPupilRemoval", args, null).then((r) => (go.disabled = false, r.ok && (this.$("cancelCtx").textContent === who && rmvConfirm(d, rmvOkSay(who, r.d && r.d.effectiveFrom)) || this._toast(rmvOkSay(who, r.d && r.d.effectiveFrom)))));
+        const rrC = this._rrArgs ? this._rrArgs("cancel") : null, endDate = this.$("cancelDate").value || this.$("cancelDate").min;
+        if (!rrC) return;
+        const args = Object.assign(this._dlgPupilId != null ? { studentId: this._dlgPupilId } : {}, { endDate }, rrC), d = this.$("cancelDlg"), go = this.$("cancelGo"), who = this.$("cancelCtx").textContent;
+        go.disabled = this._rrCancelBusy = true, this._submitProvision("submitPupilRemoval", args, null).then((r) => (this._rrCancelBusy = false, r)).then((r) => {
+          this._rrSync("cancel");
+          return r.ok && (this.$("cancelCtx").textContent === who && rmvConfirm(d, rmvOkSay(who, r.d && r.d.effectiveFrom)) || this._toast(rmvOkSay(who, r.d && r.d.effectiveFrom)));
+        });
       });
       const gsel = this.$("groupAddGrps");
       if (gsel) gsel.addEventListener("change", () => this._loadGrpCands("groupAdd"));
@@ -5672,11 +5673,10 @@ Subject: ${cut(x.subject, 300)}
         });
       });
       this.$("groupRemoveGo").addEventListener("click", () => {
-        const endDate = this.$("groupRemoveDate").value || this.$("groupRemoveDate").min;
-        const args = { group: (this._dlgGroup || {}).key, endDate, reason: this.$("groupRemoveReason").value };
-        const d = this.$("groupRemoveDlg");
-        if (d.open) d.close();
-        this._submitProvision("submitGroupRemoval", args, "Group removal requested");
+        const rrG = this._rrArgs ? this._rrArgs("group") : null, endDate = this.$("groupRemoveDate").value || this.$("groupRemoveDate").min;
+        if (!rrG) return;
+        const args = Object.assign({ group: (this._dlgGroup || {}).key }, { endDate }, rrG), d = this.$("groupRemoveDlg");
+        d.open && d.close(), this._submitProvision("submitGroupRemoval", args, "Group removal requested");
       });
       this.sr.querySelectorAll("#extPreset button").forEach((b) => b.addEventListener("click", () => {
         this._extPreset = b.getAttribute("data-preset");
@@ -5859,8 +5859,8 @@ Subject: ${cut(x.subject, 300)}
             this.$(kind + "Ctx").textContent = this._dlgGroup.name;
             this._prepDateField("groupRemoveDate", "groupRemoveDateNote", 14);
           }
-          const dlg = this.$(kind + "Dlg");
-          if (dlg) dlg.showModal();
+          const dlg = this.$(kind + "Dlg"), rr = kind === "cancel" ? "cancel" : kind === "groupRemove" && "group";
+          if (dlg) rr ? this._openLazy("rmvreason", () => (this._rrOpen(rr), dlg.showModal())) : dlg.showModal();
           return;
         }
         const pd = e.target.closest(".pd-open");
