@@ -47,6 +47,7 @@
   var PAGE = 25;
   var CAL_MAX_TRIES = 3;
   var CAL_BACKOFF_MS = 400;
+  var GRW_HPW = 2;
   var REQ_TIMEOUT = 15e3;
   var MAX_FILE_BYTES = 10 * 1024 * 1024;
   var FILE_ACCEPT = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
@@ -2500,7 +2501,7 @@
       }
       this.$("stepBody").innerHTML = `<h2 class="pr-stephead" data-step-head tabindex="-1">Step 1 \xB7 Choose product</h2>
          <p class="pr-stepsub">Pick the provision that fits. You'll add students next, then confirm how you'd like to pay.</p>
-         <div class="enr-prod-grid" role="radiogroup" aria-label="Choose a product">${this._products.map((p) => this.prodCard(p, p.productId === sel)).join("")}</div>${empty}`;
+         <div class="enr-prod-grid" role="radiogroup" aria-label="Choose a product">${this._products.filter((p) => !(p.productId === "catg" && this._usFace())).map((p) => this.prodCard(p, p.productId === sel)).join("")}</div>${empty}`;
       const retry = this.$("stepBody").querySelector('[data-act="bootretry"]');
       if (retry) retry.onclick = () => {
         try {
@@ -2566,7 +2567,7 @@
         this._openPartnerDialog();
       });
     }
-    prodCard(p, selected, hw = 2, wk = p.productId !== "catg" ? null : ((x) => x.length === 1 && typeof x[0].price === "number" && Number.isFinite(x[0].price) && x[0].price > 0 ? x[0].price : null)((p.configV2 && Array.isArray(p.configV2.subCategories) ? p.configV2.subCategories : []).filter((s) => s && typeof s === "object" && s.unit === "week")), u = p.productId === "catg" ? "/ hour" : unitOfProduct(p), m = (n) => Number.isInteger(n) ? String(n) : n.toFixed(2)) {
+    prodCard(p, selected, hw = GRW_HPW, wk = p.productId !== "catg" ? null : ((x) => x.length === 1 && typeof x[0].price === "number" && Number.isFinite(x[0].price) && x[0].price > 0 ? x[0].price : null)((p.configV2 && Array.isArray(p.configV2.subCategories) ? p.configV2.subCategories : []).filter((s) => s && typeof s === "object" && s.unit === "week")), u = p.productId === "catg" ? "/ hour" : unitOfProduct(p), m = (n) => Number.isInteger(n) ? String(n) : n.toFixed(2)) {
       const price = this._usFace() ? "" : p.productId === "catg" ? wk === null ? "" : "\xA3" + m(wk / hw) : "\xA3" + (p.basePriceGbp != null ? p.basePriceGbp : "");
       const isGroup = !!(p.configV2 && p.configV2.mode === "group");
       const sub = p.productId === "catg" ? `${hw} hours a week` + (wk === null || this._usFace() ? "" : ` \xB7 \xA3${m(wk)} per week`) : priceUnitOf(p.productId, 1, "");
@@ -4704,9 +4705,9 @@
 
   // src/course-enrolment/wire/growth-lazy.js
   var M_wire_growth_lazy = abMixin({
-    _grwShow: (t, q = t.$("quoteSheet"), e = t.$("enrTotal")) => (q && (q.hidden = true, q.innerHTML = ""), e && (e.hidden = true), t._grwOk ? t._grwAll() : t._grwWait()),
+    _grwShow: (t, q = t.$("quoteSheet"), e = t.$("enrTotal")) => t._usFace() ? void (t.state.step = 1, t.renderAll()) : (q && (q.hidden = true, q.innerHTML = ""), e && (e.hidden = true), t._grwOk ? t._grwAll() : t._grwWait()),
     _grwWait: (t, f = t.$("foot"), bad = !!t._grwBad) => (f && (f.innerHTML = ""), t.$("stepBody").innerHTML = `<p class="pr2-tnote" data-grw-part="${bad ? "fail" : "loading"}">${bad ? "This part of the page couldn\u2019t load." : "Loading\u2026"}</p>${bad ? '<button type="button" class="pr2-btn quiet sm" id="btnGrwPart">Try again</button>' : ""}`, bad && (t.$("btnGrwPart").onclick = () => (t._grwBad = false, t.renderAll())), bad || t._grwP || t._grwLoad()),
-    _grwLoad: (t) => (t._grwP = true, importWithRetry(t, [GROWTH_PART_URL], () => false, ([m]) => ((ms) => ms && typeof ms._grwAll === "function" ? (Object.assign(Object.getPrototypeOf(t), ms), t._grwOk = true, t._grwP = false, t.renderAll()) : t._grwFail("shape"))(m && typeof m.growthPart === "function" ? m.growthPart({ esc, REQ_TIMEOUT }) : null), () => t._grwFail("net"))),
+    _grwLoad: (t) => (t._grwP = true, importWithRetry(t, [GROWTH_PART_URL], () => false, ([m]) => ((ms) => ms && typeof ms._grwAll === "function" ? (Object.assign(Object.getPrototypeOf(t), ms), t._grwOk = true, t._grwP = false, t.renderAll()) : t._grwFail("shape"))(m && typeof m.growthPart === "function" ? m.growthPart({ esc, REQ_TIMEOUT, HPW: GRW_HPW }) : null), () => t._grwFail("net"))),
     _grwFail: (t, why) => (t._grwP = false, t._grwBad = true, t._degrade("growth-part", why), t.renderAll())
   });
 

@@ -38,6 +38,7 @@ var ogGrade = (r) => {
 };
 var ogAimHtml = (g) => `<b>Aim: grade ${g.target}</b> (from ${g.entry})`;
 var pounds = (p) => "\xA3" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+var gbpOf = (p) => p % 100 ? pounds(p) : "\xA3" + (p / 100).toLocaleString("en-GB");
 var credits = (h) => `${h / 100} credit${h === 100 ? "" : "s"}`;
 function ogPrice(r, mode) {
   const p = Number.isInteger(r.termPricePence) && r.termPricePence > 0 ? r.termPricePence : null;
@@ -48,6 +49,7 @@ function ogPrice(r, mode) {
   return "\u2014";
 }
 var OGJN_UNAVAILABLE = "Joining open groups isn\u2019t available right now. Please try again later.";
+var JOIN_KEYS = ["termPricePence", "proratedPence", "remainingWeeks", "termWeeks", "earliestStartIso", "latestStartIso", "weekEnds"];
 var TC_KEYS = ["version", "title", "bodyHtml"];
 var PAY_OFFER = /* @__PURE__ */ new Set(["po_invoice", "pay_credit"]);
 var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -66,6 +68,16 @@ function ogJoinKeysOk(r) {
 function ogJoinCtx(og, mode) {
   const has = own(og, "tc"), tcOk = has && isObj(og.tc) && TC_KEYS.every((k) => typeof og.tc[k] === "string" && og.tc[k] !== ""), pay = Array.isArray(og.paymentPaths) ? [...new Set(og.paymentPaths.filter((p) => PAY_OFFER.has(p)))] : [];
   return { tc: tcOk ? og.tc : null, badTc: has && !tcOk, pay, mode, credit: mode === "ukcredit" || mode === "us" };
+}
+function ogPerHour(r, mode) {
+  if (!isObj(r) || !(Number.isInteger(r.lessonCount) && r.lessonCount >= 1) || !JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r)) return null;
+  const n = r.lessonCount, h = mode === "gbp" ? r.termPricePence : mode === "ukcredit" && ogCreditOk(r) ? Math.round(r.termCredits * 100) : null;
+  return h === null || h % n ? null : { gbp: mode === "gbp", v: h / n };
+}
+function ogJoinNow(r, mode) {
+  if (!isObj(r) || !JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r) || r.remainingWeeks >= r.termWeeks) return null;
+  if (mode === "gbp") return `Joining now: ${r.remainingWeeks} weeks left \xB7 ${gbpOf(r.proratedPence)} per pupil (excluding VAT)`;
+  return mode === "ukcredit" && ogCreditOk(r) ? `Joining now: ${r.remainingWeeks} weeks left \xB7 ${credits(Math.round(r.proratedCredits * 100))} per pupil` : null;
 }
 
 // src/school-home/render/opengrp-join-body.js
@@ -100,8 +112,8 @@ var OGJ_TXT = Object.freeze({
   eeBody: "We\u2019ll set up a placeholder address for them so their account can still be created. You can send us a real address later and we\u2019ll update it.",
   eeBack: "Go back and add them",
   eeOk: "Continue without email",
-  gradeLabel: "Current grade",
-  gradeHint: "This group is for pupils currently working at grade {n}. Please check the pupil's current grade."
+  gradeLabel: "What did the pupil get in their last Mock?",
+  gradeHint: "This group is for pupils who got grade {n} in their last Mock. Please check the pupil's grade."
 });
 var LFH_OPTS = [["home", "At home"], ["school", "At school"], ["both", "Both"]];
 var LFH_VALUES = LFH_OPTS.map(([v]) => v);
@@ -227,41 +239,30 @@ var ogjOk = (d, sent) => isObj2(d) && typeof d.requestId === "string" && d.reque
 
 // src/course-enrolment/lib/growth-part.js
 var GRW_PID = "catg";
-var GRW_SAY = Object.freeze({ head2: "Choose an open group", sub2: "Pick a group, then choose the pupils who will join it.", loading: "Loading open groups\u2026", fail: "We couldn\u2019t load open groups just now.", forbid: "This account can\u2019t join open groups.", empty: "There are no open groups you can join right now.", degraded: "Some open groups couldn\u2019t be loaded right now.", noPrice: "Price not available", full: "Full", pupilsHead: "Pupils", pickRow: "Choose a group to continue.", needsSkip: "Not needed for Growth", head4: "Payment", head5: "Review and join", sub5: "Choose a start date, check the price and accept the terms.", payOne: { po_invoice: "We\u2019ll send an invoice for this order (PO).", pay_credit: "This order will be paid with credits." }, doneHead: "Request received", groups: "You can see these pupils, or remove them, on the Groups page.", unsure: "We couldn\u2019t confirm whether these pupils were added. Please check the Groups page before trying again.", tryAgain: "Try again", back: "Back", next: "Continue", submit: "Join group", sending: "Joining\u2026" });
-var isObj3 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
-var ISO2 = /^\d{4}-\d{2}-\d{2}$/;
+var GRW_SAY = Object.freeze({ head2: "Choose an open group", sub2: "Choose a subject and the pupil\u2019s last Mock grade, then pick a group and the pupils who will join it.", pick: "Choose a subject and the pupil\u2019s last Mock grade to see the groups.", noMatch: "There are no open groups for this subject and grade right now.", subj: "Subject", selPh: "Select\u2026", loading: "Loading open groups\u2026", fail: "We couldn\u2019t load open groups just now.", forbid: "This account can\u2019t join open groups.", empty: "There are no open groups you can join right now.", degraded: "Some open groups couldn\u2019t be loaded right now.", noPrice: "Price not available", full: "Full", pupilsHead: "Pupils", pickRow: "Choose a group to continue.", needsSkip: "Not needed for Growth", head4: "Payment", head5: "Review and join", sub5: "Choose a start date, check the price and accept the terms.", payOne: { po_invoice: "We\u2019ll send an invoice for this order (PO).", pay_credit: "This order will be paid with credits." }, doneHead: "Request received", groups: "You can see these pupils, or remove them, on the Groups page.", unsure: "We couldn\u2019t confirm whether these pupils were added. Please check the Groups page before trying again.", tryAgain: "Try again", back: "Back", next: "Continue", submit: "Join group", sending: "Joining\u2026" });
 var keyOf = (r) => r.classId + "\n" + r.termCode;
-var fmtDay = (d) => (/* @__PURE__ */ new Date(d + "T00:00:00Z")).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-var grwRowOk = (r) => ogRowOk(r) && typeof r.termCode === "string" && r.termCode.trim() !== "" && typeof r.termStartIso === "string" && ISO2.test(r.termStartIso) && fmtDateStr(r.termStartIso) !== null && r.termStartIso <= r.termEndIso;
-var JOIN_KEYS = ["termPricePence", "proratedPence", "remainingWeeks", "termWeeks", "earliestStartIso", "latestStartIso", "weekEnds"];
+var grwRowOk = (r) => ogRowOk(r) && typeof r.termCode === "string" && r.termCode.trim() !== "" && typeof r.termStartIso === "string" && ISO.test(r.termStartIso) && fmtDateStr(r.termStartIso) !== null && r.termStartIso <= r.termEndIso;
 function grwJoinOf(r, rows, ctx) {
-  if (!ctx.tc || !ctx.pay.length || ctx.mode === null) return "no";
-  if (!(Number.isInteger(r.seatsLeft) && r.seatsLeft > 0 && r.seatsLeft <= 6)) return "no";
-  if (!ogGrade(r)) return "no";
-  const has = (k) => Object.prototype.hasOwnProperty.call(r, k);
-  if (JOIN_KEYS.every((k) => !has(k))) return "no";
-  if (!JOIN_KEYS.every(has) || !ogJoinKeysOk(r)) return "bad";
-  if (ctx.credit && !ogCreditOk(r)) return "bad";
+  if (!ctx.tc || !ctx.pay.length || ctx.mode === null || !(Number.isInteger(r.seatsLeft) && r.seatsLeft > 0 && r.seatsLeft <= 6) || !ogGrade(r) || JOIN_KEYS.every((k) => !own(r, k))) return "no";
+  if (!JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r) || ctx.credit && !ogCreditOk(r)) return "bad";
   return rows.filter((x) => keyOf(x) === keyOf(r)).length === 1 ? "ok" : "bad";
 }
 var grwMode = (face, cp) => typeof cp !== "boolean" ? null : face === "credit" ? cp ? "us" : null : cp ? "ukcredit" : "gbp";
-function grwEnv(r) {
-  if (!isObj3(r) || r.ok !== true) return { kind: "fail" };
-  const d = r.data;
-  if (!isObj3(d)) return { kind: "fail" };
-  if (d.refused === true) return typeof d.code === "string" && d.code !== "" ? { kind: "refused", code: d.code, data: isObj3(d.data) ? d.data : {} } : { kind: "fail" };
+function grwEnv(r, d = isObj(r) ? r.data : null) {
+  if (!isObj(r) || r.ok !== true || !isObj(d)) return { kind: "fail" };
+  if (d.refused === true) return typeof d.code === "string" && d.code !== "" ? { kind: "refused", code: d.code, data: isObj(d.data) ? d.data : {} } : { kind: "fail" };
   return { kind: "ok", data: d };
 }
 function grwCatOf(env, face) {
   if (env.kind === "refused") return { st: env.code === "FORBIDDEN" || env.code === "OG_NOT_OPEN" ? "forbid" : "fail" };
   if (env.kind !== "ok" || !Array.isArray(env.data.catalogue)) return { st: "fail" };
-  const og = env.data, all = og.catalogue.filter(isObj3), mode = grwMode(face, og.creditPriced), ctx = ogJoinCtx(og, mode);
+  const og = env.data, all = og.catalogue.filter(isObj), mode = grwMode(face, og.creditPriced), ctx = ogJoinCtx(og, mode);
   const okRows = all.filter(grwRowOk);
   const dup = (r) => okRows.filter((x) => keyOf(x) === keyOf(r)).length > 1;
   const rows = okRows.filter((r) => !dup(r)).map((r) => ({ r, key: keyOf(r), j: grwJoinOf(r, okRows, ctx) }));
   return { st: "ok", rows, ctx, deg: og.degraded === true, bad: rows.length !== og.catalogue.length, badJoin: rows.some((x) => x.j === "bad"), badTc: ctx.badTc };
 }
-function growthPart({ esc: esc2, REQ_TIMEOUT }) {
+function growthPart({ esc: esc2, REQ_TIMEOUT, HPW }) {
   const send = (host, method, args, onDone) => {
     const reqId = host.nextReqId(), hooks = host._reqHooks || (host._reqHooks = /* @__PURE__ */ new Map());
     const end = (r) => (clearTimeout(timer), hooks.delete(reqId), onDone(r));
@@ -275,12 +276,16 @@ function growthPart({ esc: esc2, REQ_TIMEOUT }) {
   const go = (t, n) => (t.state.step = n, t.renderAll(), t._focusStepHead());
   const q = (el, sel) => el.querySelector(sel);
   const tap = "display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap)";
+  const cr = (v) => ogPrice({ termCredits: v }, "us");
+  const priceLines = (r, mode, ph = ogPerHour(r, mode), jn = ogJoinNow(r, mode), ln = (k, t) => `<div class="pr2-tnote" data-grw-${k}>${t}</div>`) => (mode === "gbp" ? ln("line", ph ? `${gbpOf(ph.v)} per hour \xB7 ${HPW} lessons a week, 1 hour each \xB7 ${r.termWeeks} weeks \xB7 ${gbpOf(r.termPricePence)} per pupil for the course (excluding VAT)` : GRW_SAY.noPrice) : mode === "ukcredit" ? ln("line", `${HPW} lessons a week, 1 hour each \xB7 ${r.termWeeks} weeks \xB7 ${cr(r.termCredits)} per pupil for the course`) : "") + (jn ? ln("joinnow", esc2(jn)) : "");
+  const tcOpen = (btns, box, tc, open = !!box.firstChild) => (btns.forEach((b) => b.setAttribute("aria-expanded", String(!open))), open ? void (box.innerHTML = "") : (box.innerHTML = `<p style="font-weight:600;margin:8px 0 4px"></p><iframe sandbox="" style="display:block;width:100%;height:240px;max-height:40vh;border:1px solid var(--pr2-line);border-radius:8px"></iframe>`, box.firstChild.textContent = box.lastChild.title = tc.title, box.lastChild.srcdoc = TC_CSS + tc.bodyHtml));
+  const shownOf = (g, vis = g.cat.rows.map((x, i) => ({ x, i, gb: ogGrade(x.r) })).filter((y) => y.gb && typeof y.x.r.subject === "string" && y.x.r.subject.trim() !== ""), subjects = [...new Set(vis.map((y) => y.x.r.subject))].sort()) => ({ subjects, shown: subjects.includes(g.subj) && GRADE_VALUES.includes(g.mock) ? vis.filter((y) => y.x.r.subject === g.subj && String(y.gb.entry) === g.mock) : null });
+  const pickSel = (k, label, opts, v) => `<label style="${tap};flex-wrap:wrap"><span>${label}</span><select class="pr2-input" data-grw-${k} style="min-height:var(--pr2-tap);width:auto"><option value="">${GRW_SAY.selPh}</option>${opts.map((o) => `<option value="${esc2(o)}"${o === v ? " selected" : ""}>${esc2(o)}</option>`).join("")}</select></label>`;
   return methodsOf(class {
     _grwAll() {
-      const g = this._g || (this._g = { picked: [], news: [], nk: 0, start: "", payPath: "", tick: false, tcLock: false, contacts: {}, asked: [], refuse: null, gradeAt: null });
+      const g = this._g || (this._g = { picked: [], news: [], nk: 0, start: "", payPath: "", tick: false, tcLock: false, contacts: {}, asked: [], refuse: null, gradeAt: null, subj: "", mock: "" });
       if (this.state.step === 3) this.state.step = g.back3 ? 2 : 4;
-      g.back3 = false;
-      this._grwStepper();
+      g.back3 = false, this._grwStepper();
       const st = this.state.step, body = this.$("stepBody"), m = { 2: "_grwStep2", 4: "_grwStep4", 5: "_grwStep5", done: "_grwDone" }[st];
       if (m) this[m](body);
       this._grwFoot();
@@ -314,17 +319,16 @@ function growthPart({ esc: esc2, REQ_TIMEOUT }) {
       if (c === "forbid") return say("forbid", GRW_SAY.forbid);
       if (c === "fail") return say("fail", GRW_SAY.fail) + `<button type="button" class="pr2-btn quiet sm" data-grw-retry>${GRW_SAY.tryAgain}</button>`;
       if (!c.ctx.tc || !c.ctx.pay.length) return say("unavailable", OGJN_UNAVAILABLE);
-      const deg = c.deg ? say("degraded", GRW_SAY.degraded) : "";
+      const deg = c.deg ? say("degraded", GRW_SAY.degraded) : "", v = shownOf(this._g), qs = `<div data-grw-pickq style="display:flex;flex-wrap:wrap;gap:4px 16px">${pickSel("subj", GRW_SAY.subj, v.subjects, this._g.subj)}${pickSel("mock", OGJ_TXT.gradeLabel, GRADE_VALUES, this._g.mock)}</div>`;
       if (!c.rows.length) return deg || say("empty", GRW_SAY.empty);
-      return deg + '<div class="pr-prods" role="radiogroup" aria-label="Open groups">' + c.rows.map((x, i) => {
-        const r = x.r, gb = ogGrade(r), on = this._g.sel === x.key, ok = x.j === "ok";
-        const seats = Number.isInteger(r.seatsLeft) && r.seatsLeft >= 0 && r.seatsLeft <= 6 ? r.seatsLeft === 0 ? GRW_SAY.full : `${r.seatsLeft} left` : "\u2014", price = ok ? ogPrice(Object.assign({}, r, { termPricePence: r.proratedPence, termCredits: r.proratedCredits }), c.ctx.mode) : GRW_SAY.noPrice;
-        return `<div class="pr-prod${on ? " sel" : ""}" role="radio" aria-checked="${on}" aria-disabled="${!ok}" tabindex="${ok ? 0 : -1}" data-grw-row="${i}"${ok ? "" : ' style="opacity:.6"'}><div><span class="cat">${esc2(r.subject)} \xB7 ${esc2(r.timeText)}</span>${gb ? `<div class="pr2-tnote" data-grw-grade>${ogAimHtml(gb)}</div>` : ""}<div class="pr2-tnote" data-grw-term>${esc2(fmtDay(r.termStartIso))} \u2013 ${esc2(fmtDay(r.termEndIso))}</div></div><div style="text-align:right"><div data-grw-price>${price}</div><div class="pr2-tnote" data-grw-seats>${seats}</div></div></div>`;
-      }).join("") + "</div>";
+      if (!v.shown || !v.shown.length) return deg + qs + (v.shown ? say("nomatch", GRW_SAY.noMatch) : say("pick", GRW_SAY.pick));
+      return deg + qs + '<div class="pr-prods" role="radiogroup" aria-label="Open groups">' + v.shown.map(({ x, i, gb }) => {
+        const r = x.r, on = this._g.sel === x.key, ok = x.j === "ok", seats = Number.isInteger(r.seatsLeft) && r.seatsLeft >= 0 && r.seatsLeft <= 6 ? r.seatsLeft === 0 ? GRW_SAY.full : `${r.seatsLeft} left` : "\u2014", lines = ok ? priceLines(r, c.ctx.mode) : "";
+        return `<div class="pr-prod${on ? " sel" : ""}" role="radio" aria-checked="${on}" aria-disabled="${!ok}" tabindex="${ok ? 0 : -1}" data-grw-row="${i}"${ok ? "" : ' style="opacity:.6"'}><div><span class="cat">${esc2(r.subject)} \xB7 ${esc2(r.timeText)}</span><div class="pr2-tnote" data-grw-grade>${ogAimHtml(gb)}</div>${lines}` + (lines ? `<div class="pr2-tnote" data-grw-40>40% of the course price is refundable if the conditions in our <button type="button" class="pr2-btn quiet sm" data-grw-tc40 aria-expanded="false">terms</button> are met.</div>` : "") + `</div><div style="text-align:right">${ok ? "" : `<div data-grw-price>${GRW_SAY.noPrice}</div>`}<div class="pr2-tnote" data-grw-seats>${seats}</div></div></div>`;
+      }).join("") + "</div><div data-grw-cattc></div>";
     }
     _grwRow() {
-      const c = this._g.cat;
-      const x = isObj3(c) && c.rows.find((y) => y.key === this._g.sel);
+      const c = this._g.cat, x = isObj(c) && c.rows.find((y) => y.key === this._g.sel);
       return x && x.j === "ok" ? x.r : null;
     }
     _grwPupilsHtml() {
@@ -349,7 +353,7 @@ function growthPart({ esc: esc2, REQ_TIMEOUT }) {
       this.renderAll();
     }
     _grwRead(body) {
-      const g = this._g, list = isObj3(g.cands) && g.cands.ok ? g.cands.list : [], lfhOf = (el) => (q(el, "[data-ogjn-lfh] input:checked") || {}).value || "";
+      const g = this._g, list = isObj(g.cands) && g.cands.ok ? g.cands.list : [], lfhOf = (el) => (q(el, "[data-ogjn-lfh] input:checked") || {}).value || "";
       g.picked = [...body.querySelectorAll("[data-ogjn-cand]")].filter((el) => q(el, "[data-ogjn-pick]").checked).map((el, _, __, i = Number(el.getAttribute("data-ogjn-cand"))) => ({ i, studentKey: list[i].studentKey, name: list[i].name, lfh: lfhOf(el), grade: q(el, "[data-ogjn-gsel]").value }));
       g.news.forEach((n, _, __, el = q(body, `[data-ogjn-new="${n.k}"]`)) => el && (["firstName", "lastName", "yearGroup", "email"].forEach((f) => {
         n[f] = q(el, `[data-nf="${f}"]`).value;
@@ -374,6 +378,8 @@ function growthPart({ esc: esc2, REQ_TIMEOUT }) {
       };
       all("[data-grw-row]", (el, _, __, x = g.cat.rows[Number(el.getAttribute("data-grw-row"))]) => x.j === "ok" && (el.onclick = () => this._grwPick(x.key), el.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), this._grwPick(x.key))));
       on("[data-grw-retry]", () => (g.cat = void 0, this.renderAll()));
+      all("[data-grw-subj],[data-grw-mock]", (el) => el.onchange = (_, __, v = (g[el.matches("[data-grw-subj]") ? "subj" : "mock"] = el.value, shownOf(g).shown)) => ((!v || !v.some((y) => y.x.key === g.sel)) && Object.assign(g, { sel: null, picked: [], news: [], cands: void 0, start: "", tick: false, refuse: null, gradeAt: null }), this.renderAll()));
+      all("[data-grw-tc40]", (b) => (b.onkeydown = (e) => e.stopPropagation(), b.onclick = (e) => (e.stopPropagation(), tcOpen([...body.querySelectorAll("[data-grw-tc40]")], q(body, "[data-grw-cattc]"), g.cat.ctx.tc))));
       on("[data-grw-cretry]", (_, k = g.sel) => (g.sel = null, this._grwPick(k)));
       const lfhSet = (el, v) => {
         const lf = q(el, `[data-ogjn-lfh] input[value="${v}"]`);
@@ -389,12 +395,12 @@ function growthPart({ esc: esc2, REQ_TIMEOUT }) {
       all("[data-ogjn-pick]", (cb) => {
         cb.onchange = (_, el = cb.closest("[data-ogjn-cand]")) => (el.querySelectorAll("[data-ogjn-lfh],[data-ogjn-grade]").forEach((b) => {
           b.hidden = !cb.checked;
-        }), cb.checked || (q(el, "[data-ogjn-gsel]").value = "", el.querySelectorAll("[data-ogjn-lfh] input").forEach((i) => {
+        }), cb.checked ? q(el, "[data-ogjn-gsel]").value || (q(el, "[data-ogjn-gsel]").value = g.mock) : (q(el, "[data-ogjn-gsel]").value = "", el.querySelectorAll("[data-ogjn-lfh] input").forEach((i) => {
           i.checked = false;
         })), sync());
       });
       all("[data-ogjn-cands] input,[data-ogjn-cands] select,[data-ogjn-news] input,[data-ogjn-news] select", (i) => i.matches("[data-ogjn-pick]") || i.addEventListener(i.tagName === "SELECT" || i.type === "radio" ? "change" : "input", sync));
-      on("[data-ogjn-add]", () => (this._grwRead(body), g.news.push({ k: ++g.nk, firstName: "", lastName: "", yearGroup: "", email: "", lfh: "", grade: "" }), this.renderAll()));
+      on("[data-ogjn-add]", () => (this._grwRead(body), g.news.push({ k: ++g.nk, firstName: "", lastName: "", yearGroup: "", email: "", lfh: "", grade: g.mock }), this.renderAll()));
       all("[data-ogjn-rm]", (b) => {
         b.onclick = (_, k = Number(b.closest("[data-ogjn-new]").getAttribute("data-ogjn-new"))) => (this._grwRead(body), g.news = g.news.filter((n) => n.k !== k), this.renderAll());
       });
@@ -409,7 +415,7 @@ function growthPart({ esc: esc2, REQ_TIMEOUT }) {
       });
     }
     _grwStep4(body) {
-      const g = this._g, pay = isObj3(g.cat) ? g.cat.ctx.pay : [];
+      const g = this._g, pay = isObj(g.cat) ? g.cat.ctx.pay : [];
       if (pay.length === 1) g.payPath = pay[0];
       if (!pay.includes(g.payPath)) g.payPath = "";
       body.innerHTML = head(GRW_SAY.head4) + (pay.length === 1 ? `<p data-grw-pay1>${esc2(GRW_SAY.payOne[pay[0]])}</p>` : `<div class="pr2-field full" role="radiogroup" data-grw-pay>${pay.map((p) => `<label style="${tap}"><input type="radio" name="grwPay" value="${p}"${g.payPath === p ? " checked" : ""}> ${OGJ_TXT.pay[p]}</label>`).join("")}</div>`);
@@ -427,13 +433,7 @@ function growthPart({ esc: esc2, REQ_TIMEOUT }) {
       const st = q(body, "[data-grw-start]"), tk = q(body, "[data-grw-tick]"), tl = q(body, "[data-grw-tclink]");
       st.onchange = () => (g.start = st.value, this._grwPriceLine(body), this._grwFoot());
       tk.onchange = () => (g.tick = tk.checked, this._grwFoot());
-      tl.onclick = () => {
-        const box = q(body, "[data-grw-tcbody]"), open = tl.getAttribute("aria-expanded") === "true";
-        tl.setAttribute("aria-expanded", String(!open));
-        if (open) return void (box.innerHTML = "");
-        box.innerHTML = `<p style="font-weight:600;margin:8px 0 4px"></p><iframe sandbox="" style="display:block;width:100%;height:240px;max-height:40vh;border:1px solid var(--pr2-line);border-radius:8px"></iframe>`;
-        box.firstChild.textContent = box.lastChild.title = c.ctx.tc.title, box.lastChild.srcdoc = TC_CSS + c.ctx.tc.bodyHtml;
-      };
+      tl.onclick = () => tcOpen([tl], q(body, "[data-grw-tcbody]"), c.ctx.tc);
       this._grwPriceLine(body);
     }
     _grwCalc() {
@@ -481,7 +481,7 @@ function growthPart({ esc: esc2, REQ_TIMEOUT }) {
         const named = Array.isArray(d.studentKeys) ? [...new Set(d.studentKeys.filter((k) => sentKeys.includes(k)))] : [];
         const asked = Array.isArray(d.contactsNeeded) ? [...new Set(d.contactsNeeded.filter((x) => x === "finance" || x === "it"))] : [];
         if (asked.length) g.asked = asked, g.refuse = OGJ_TXT.contacts;
-        if (named.length) g.picked = g.picked.filter((p) => !named.includes(p.studentKey)), g.refuse = OGJN_SAY.yearKeys.replace("{who}", () => (isObj3(g.cands) ? g.cands.list : []).filter((c) => named.includes(c.studentKey)).map((c) => c.name).join(", "));
+        if (named.length) g.picked = g.picked.filter((p) => !named.includes(p.studentKey)), g.refuse = OGJN_SAY.yearKeys.replace("{who}", () => (isObj(g.cands) ? g.cands.list : []).filter((c) => named.includes(c.studentKey)).map((c) => c.name).join(", "));
         if (!asked.length && !named.length) Object.assign(g, { tick: false, tcLock: true });
       }
       if (code === "OG_GRADE_NOT_IN_BAND") {

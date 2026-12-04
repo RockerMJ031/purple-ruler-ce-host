@@ -284,8 +284,8 @@ var OGJ_TXT = Object.freeze({
   eeBody: "We\u2019ll set up a placeholder address for them so their account can still be created. You can send us a real address later and we\u2019ll update it.",
   eeBack: "Go back and add them",
   eeOk: "Continue without email",
-  gradeLabel: "Current grade",
-  gradeHint: "This group is for pupils currently working at grade {n}. Please check the pupil's current grade."
+  gradeLabel: "What did the pupil get in their last Mock?",
+  gradeHint: "This group is for pupils who got grade {n} in their last Mock. Please check the pupil's grade."
 });
 var LFH_OPTS = [["home", "At home"], ["school", "At school"], ["both", "Both"]];
 var LFH_VALUES = LFH_OPTS.map(([v]) => v);
