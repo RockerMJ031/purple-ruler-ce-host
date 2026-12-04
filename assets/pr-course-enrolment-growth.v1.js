@@ -36,6 +36,7 @@ var ogGrade = (r) => {
   const g = r.gradeBand;
   return isObj(g) && [g.entry, g.target].every((n) => Number.isInteger(n) && n >= 1 && n <= 9) && g.entry < g.target ? g : null;
 };
+var ogAimHtml = (g) => `<b>Aim: grade ${g.target}</b> (from ${g.entry})`;
 var pounds = (p) => "\xA3" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 var credits = (h) => `${h / 100} credit${h === 100 ? "" : "s"}`;
 function ogPrice(r, mode) {
@@ -317,9 +318,8 @@ function growthPart({ esc: esc2, REQ_TIMEOUT }) {
       if (!c.rows.length) return deg || say("empty", GRW_SAY.empty);
       return deg + '<div class="pr-prods" role="radiogroup" aria-label="Open groups">' + c.rows.map((x, i) => {
         const r = x.r, gb = ogGrade(r), on = this._g.sel === x.key, ok = x.j === "ok";
-        const seats = Number.isInteger(r.seatsLeft) && r.seatsLeft >= 0 && r.seatsLeft <= 6 ? r.seatsLeft === 0 ? GRW_SAY.full : `${r.seatsLeft} left` : "\u2014";
-        const price = ok ? ogPrice(Object.assign({}, r, { termPricePence: r.proratedPence, termCredits: r.proratedCredits }), c.ctx.mode) : GRW_SAY.noPrice;
-        return `<div class="pr-prod${on ? " sel" : ""}" role="radio" aria-checked="${on}" aria-disabled="${!ok}" tabindex="${ok ? 0 : -1}" data-grw-row="${i}"${ok ? "" : ' style="opacity:.6"'}><div><span class="cat">${esc2(r.subject)} \xB7 ${esc2(r.timeText)}</span>${gb ? `<div class="pr2-tnote" data-grw-grade>Grade ${gb.entry} to ${gb.target}</div>` : ""}<div class="pr2-tnote" data-grw-term>${esc2(fmtDay(r.termStartIso))} \u2013 ${esc2(fmtDay(r.termEndIso))}</div></div><div style="text-align:right"><div data-grw-price>${price}</div><div class="pr2-tnote" data-grw-seats>${seats}</div></div></div>`;
+        const seats = Number.isInteger(r.seatsLeft) && r.seatsLeft >= 0 && r.seatsLeft <= 6 ? r.seatsLeft === 0 ? GRW_SAY.full : `${r.seatsLeft} left` : "\u2014", price = ok ? ogPrice(Object.assign({}, r, { termPricePence: r.proratedPence, termCredits: r.proratedCredits }), c.ctx.mode) : GRW_SAY.noPrice;
+        return `<div class="pr-prod${on ? " sel" : ""}" role="radio" aria-checked="${on}" aria-disabled="${!ok}" tabindex="${ok ? 0 : -1}" data-grw-row="${i}"${ok ? "" : ' style="opacity:.6"'}><div><span class="cat">${esc2(r.subject)} \xB7 ${esc2(r.timeText)}</span>${gb ? `<div class="pr2-tnote" data-grw-grade>${ogAimHtml(gb)}</div>` : ""}<div class="pr2-tnote" data-grw-term>${esc2(fmtDay(r.termStartIso))} \u2013 ${esc2(fmtDay(r.termEndIso))}</div></div><div style="text-align:right"><div data-grw-price>${price}</div><div class="pr2-tnote" data-grw-seats>${seats}</div></div></div>`;
       }).join("") + "</div>";
     }
     _grwRow() {

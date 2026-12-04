@@ -2557,11 +2557,20 @@ ${ICONS}
            (不带参数时零渲染零监听,以后每次真机 UAT 都能复用),要摘时照上面这条执行。 */
   });
 
+  // src/student-dashboard/lib/prdiag-on-pure.js
+  var prdiagOn = (search) => {
+    try {
+      return new URLSearchParams(search).get("prdiag") === "1";
+    } catch {
+      return false;
+    }
+  };
+
   // src/student-dashboard/wire/prdiag.js
   var M_wire_prdiag = methodsOf(class {
     _prdiagOn() {
       try {
-        return new URLSearchParams(location.search).get("prdiag") === "1";
+        return prdiagOn(location.search);
       } catch {
         return false;
       }

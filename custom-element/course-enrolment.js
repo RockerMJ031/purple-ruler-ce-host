@@ -41,6 +41,7 @@
   var ATTACH_PART_PAGES = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-attach.v1.js";
   var ATTACH_PART_URL = PR_INLINE ? ATTACH_PART_PAGES : rel("../assets/pr-course-enrolment-attach.v1.js", ATTACH_PART_PAGES);
   var GROWTH_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-growth.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-growth.v1.js");
+  var CHECKS_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-checks.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-checks.v1.js");
   var ENQ_URL = rel("./course-enrolment-enquiry.js", "https://rockermj031.github.io/purple-ruler-pages-V2/custom-element/course-enrolment-enquiry.js");
   var ENQ_URLS = PR_INLINE && Array.isArray(PR_INLINE.enq) && PR_INLINE.enq.length && PR_INLINE.enq.every((u) => typeof u === "string" && u) ? PR_INLINE.enq : [ENQ_URL];
   var PAGE = 25;
@@ -3909,6 +3910,7 @@
       return `<div class="pr2-card" style="padding:16px 20px;margin-top:14px"><div style="font-weight:600;color:var(--pr2-ink-700)">${ASSIGNEE_COPY.title}</div><div style="font-size:12.5px;color:var(--pr2-ink-500);margin:2px 0 10px">${ASSIGNEE_COPY.hint}</div><div class="pr2-field"><label for="payment-assignee-email">${ASSIGNEE_COPY.label}</label><input class="pr2-input enr-assignee-in" style="width:100%;min-height:var(--pr2-tap)" id="payment-assignee-email" type="email" value="${esc(this.state.assigneeEmail || "")}" autocomplete="off"${m ? ' aria-invalid="true"' : ""}><div class="enr-card-err" role="alert" data-val-err="assigneeEmail"${m ? "" : " hidden"}>${esc(m)}</div></div></div>`;
     }
     _assigneeWire() {
+      this._chkPart();
       const el = this.$("payment-assignee-email");
       if (el) el.oninput = (e) => {
         this.state.assigneeEmail = e.target.value;
@@ -4423,36 +4425,12 @@
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="pr2-btn ghost sm" data-tc-open>View terms</button><span class="qs-note" data-tc-ver>Version ${esc(t.version)}${t.effectiveDate ? " \xB7 effective " + esc(t.effectiveDate) : ""}</span></div></div>`;
     }
     _wireTerms() {
+      this._chkPart();
       const body = this.$("stepBody");
       const cb = body.querySelector("[data-tc-accept]");
       if (cb) cb.onchange = () => (this.state.tcAccepted = !!cb.checked, this.state.tcAccepted && (this.state.tcNotice = ""), this.renderReview());
       const open = body.querySelector("[data-tc-open]");
       if (open) open.onclick = () => this._openTermsDialog();
-    }
-    _openTermsDialog() {
-      const t = this.state.terms;
-      if (!t) return;
-      const sr = this.shadowRoot;
-      const prev = sr.querySelector("dialog.pr2-dialog");
-      if (prev) {
-        quietly(() => prev.close());
-        prev.remove();
-      }
-      const dlg = document.createElement("dialog");
-      dlg.className = "pr2-dialog";
-      dlg.innerHTML = `<div class="pr2-sheet"><div class="pr2-sheet-h"><h3>${esc(t.title || "Terms and Conditions")}</h3></div><div class="pr2-sheet-b" style="grid-template-columns:1fr"><iframe data-tc-frame sandbox title="Terms and conditions" style="width:100%;height:420px;max-height:60vh;border:0;background:#fff"></iframe></div><div class="pr2-sheet-f"><button type="button" class="pr2-btn primary sm" data-tc-close>Close</button></div></div>`;
-      sr.appendChild(dlg);
-      dlg.querySelector("[data-tc-frame]").srcdoc = "<style>body{font:14px/1.65 system-ui,-apple-system,Segoe UI,sans-serif;color:#2b2b3d;margin:0;padding:2px 4px}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #e3e3ec;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f6f6f6;font-weight:600}</style>" + t.bodyHtml;
-      const close = () => {
-        quietly(() => dlg.close());
-        dlg.remove();
-      };
-      dlg.querySelector("[data-tc-close]").onclick = close;
-      dlg.addEventListener("cancel", close);
-      dlg.addEventListener("click", (e) => {
-        if (e.target === dlg) close();
-      });
-      quietly(() => dlg.showModal());
     }
   });
 
@@ -4486,20 +4464,9 @@
       this._renderCsvProblems();
     }
     _csvPart() {
-      if (this._csvOk || this._csvP) return this._csvP || Promise.resolve(true);
-      const n = this._csvN || 0;
-      return this._csvP = new Promise((resolve) => {
-        let settled = false;
-        const done = (ok) => settled || (settled = true, clearTimeout(timer), this._csvP = null, ok ? this._csvOk = true : this._csvN = n + 1, resolve(ok));
-        const timer = setTimeout(() => done(false), CSV_TIMEOUT_MS);
-        importWithRetry(this, [n ? CSV_PART_URL + "?n=" + n : CSV_PART_URL], () => settled, ([m]) => {
-          const ms = m && typeof m.csvPart === "function" ? m.csvPart(CSV_DEPS) : null;
-          if (!ms || !CSV_NEED.every((k) => typeof ms[k] === "function")) throw new Error("bad part csv");
-          for (const k of CSV_NEED) Object.getPrototypeOf(this)[k] = ms[k];
-          done(true);
-        }, () => done(false));
-      });
+      return this._lazyPart("csv", { url: CSV_PART_URL, fn: "csvPart", deps: CSV_DEPS, need: CSV_NEED, ms: CSV_TIMEOUT_MS });
     }
+    // 取件逻辑住 wire/lazy-part.js(NO.8604 收敛);只装 CSV_NEED 三个名字(Architect 必改二)在那一处
     _renderCsvProblems() {
       const host = this.$("csvProblems");
       if (!host) return;
@@ -4527,20 +4494,9 @@
       return this._partnerPart().then((ok) => ok ? this._partnerDialog() : this.toast(PARTNER_FAIL_SAY));
     }
     _partnerPart() {
-      if (this._ptOk || this._ptP) return this._ptP || Promise.resolve(true);
-      const n = this._ptN || 0;
-      return this._ptP = new Promise((resolve) => {
-        let settled = false;
-        const done = (ok) => settled || (settled = true, clearTimeout(timer), this._ptP = null, ok ? this._ptOk = true : this._ptN = n + 1, resolve(ok));
-        const timer = setTimeout(() => done(false), PARTNER_TIMEOUT_MS);
-        importWithRetry(this, [n ? PARTNER_PART_URL + "?n=" + n : PARTNER_PART_URL], () => settled, ([m]) => {
-          const ms = m && typeof m.partnerPart === "function" ? m.partnerPart(PARTNER_DEPS) : null;
-          if (!ms || !PARTNER_NEED.every((k) => typeof ms[k] === "function")) throw new Error("bad part partner");
-          for (const k of PARTNER_NEED) Object.getPrototypeOf(this)[k] = ms[k];
-          done(true);
-        }, () => done(false));
-      });
+      return this._lazyPart("pt", { url: PARTNER_PART_URL, fn: "partnerPart", deps: PARTNER_DEPS, need: PARTNER_NEED, ms: PARTNER_TIMEOUT_MS });
     }
+    // 取件逻辑住 wire/lazy-part.js(NO.8604 收敛)
   });
 
   // src/course-enrolment/wire/outcome-lazy.js
@@ -4593,20 +4549,47 @@
       };
     }
     _outcomePart() {
-      if (this._ocOk || this._ocP || this._ocN >= 2) return this._ocP || Promise.resolve(!!this._ocOk);
-      const n = this._ocN || 0;
+      return this._lazyPart("oc", { url: OUTCOME_PART_URL, fn: "outcomePart", deps: OUTCOME_DEPS, need: OUTCOME_NEED, ms: OUTCOME_TIMEOUT_MS, deg: "outcome-part", cap: 2 });
+    }
+    // 取件逻辑住 wire/lazy-part.js(NO.8604 收敛);原两条 r1 nit 的处置(失败满 2 轮不再起、摘下不留痕、shape 黏住)都在那一处
+  });
+
+  // src/course-enrolment/wire/checks-lazy.js
+  var CHECKS_TIMEOUT_MS = 8e3;
+  var CHECKS_NEED = ["_tcDialog", "_tcRecheckPart", "_tcAdopt"];
+  var CHECKS_DEPS = { esc, quietly, bridgeErr, TC_STALE, REQ_TIMEOUT };
+  var M_wire_checks_lazy = methodsOf(class {
+    _openTermsDialog() {
+      this._chkPart().then((ok) => ok ? this._tcDialog() : this.toast(TC_READ_FAILED));
+    }
+    _tcRecheck(go) {
+      if (this._chkOk) return this._tcRecheckPart(go);
+      this._degrade("checks-part", "absent");
+      go();
+    }
+    _chkPart() {
+      return this._lazyPart("chk", { url: CHECKS_PART_URL, fn: "checksPart", deps: CHECKS_DEPS, need: CHECKS_NEED, ms: CHECKS_TIMEOUT_MS, deg: "checks-part", cap: 2 });
+    }
+  });
+
+  // src/course-enrolment/wire/lazy-part.js
+  var M_wire_lazy_part = methodsOf(class {
+    _lazyPart(k, { url, fn, deps, need, ms, deg, cap = Infinity }) {
+      const Ok = `_${k}Ok`, P = `_${k}P`, N = `_${k}N`;
+      if (this[Ok] || this[P] || this[N] >= cap) return this[P] || Promise.resolve(!!this[Ok]);
+      const n = this[N] || 0;
       let shape = false;
-      return this._ocP = new Promise((resolve) => {
+      return this[P] = new Promise((resolve) => {
         let settled = false;
-        const done = (ok, why) => settled || (settled = true, clearTimeout(timer), this._ocP = null, ok ? this._ocOk = true : (this._ocN = n + 1, this.isConnected && this._degrade("outcome-part", why)), resolve(ok));
-        const timer = setTimeout(() => done(false, "timeout"), OUTCOME_TIMEOUT_MS);
-        importWithRetry(this, [n ? OUTCOME_PART_URL + "?n=" + n : OUTCOME_PART_URL], () => settled, ([m]) => {
-          const ms = m && typeof m.outcomePart === "function" ? m.outcomePart(OUTCOME_DEPS) : null;
-          if (!ms || !OUTCOME_NEED.every((k) => typeof ms[k] === "function")) {
+        const done = (ok, why) => settled || (settled = true, clearTimeout(timer), this[P] = null, ok ? this[Ok] = true : (this[N] = n + 1, deg && this.isConnected && this._degrade(deg, why)), resolve(ok));
+        const timer = setTimeout(() => done(false, "timeout"), ms);
+        importWithRetry(this, [n ? url + "?n=" + n : url], () => settled, ([m]) => {
+          const ps = m && typeof m[fn] === "function" ? m[fn](deps) : null;
+          if (!ps || !need.every((x) => typeof ps[x] === "function")) {
             shape = true;
-            throw new Error("bad part outcome");
+            throw new Error("bad part " + k);
           }
-          for (const k of OUTCOME_NEED) Object.getPrototypeOf(this)[k] = ms[k];
+          for (const x of need) Object.getPrototypeOf(this)[x] = ps[x];
           done(true);
         }, () => done(false, shape ? "shape" : "net"));
       });
@@ -4862,17 +4845,19 @@
       }
       if (this._abHold()) return;
       this.state.submitting = true;
-      const reqId = this._pendingReqId = this.nextReqId();
       this.renderFoot();
-      clearTimeout(this._submitTimer);
-      this._submitTimer = setTimeout(() => {
-        if (this._pendingReqId === reqId) this._pendingReqId = null, this.state.submitting = false, this.state.error = { message: "Request timed out. Please try again." }, this.state.step = "error", this.renderAll();
-      }, this._reqTimeoutMs || REQ_TIMEOUT);
-      this.dispatchEvent(new CustomEvent("pr-call", {
-        detail: { reqId, method: "submitEnrolment", args: [this._abSubmit(this.buildPayload())] },
-        bubbles: true,
-        composed: true
-      }));
+      this._tcRecheck(() => {
+        const reqId = this._pendingReqId = this.nextReqId();
+        clearTimeout(this._submitTimer);
+        this._submitTimer = setTimeout(() => {
+          if (this._pendingReqId === reqId) this._pendingReqId = null, this.state.submitting = false, this.state.error = { message: "Request timed out. Please try again." }, this.state.step = "error", this.renderAll();
+        }, this._reqTimeoutMs || REQ_TIMEOUT);
+        this.dispatchEvent(new CustomEvent("pr-call", {
+          detail: { reqId, method: "submitEnrolment", args: [this._abSubmit(this.buildPayload())] },
+          bubbles: true,
+          composed: true
+        }));
+      });
     }
     _tcReject(code) {
       Object.assign(
@@ -5054,7 +5039,7 @@
         return ["bootstrap", "pr-result", "pr-denied"];
       }
     }
-    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm);
+    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_checks_lazy, M_wire_lazy_part, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm);
     customElements.define("course-enrolment", CourseEnrolmentWizard);
   })();
 })();
