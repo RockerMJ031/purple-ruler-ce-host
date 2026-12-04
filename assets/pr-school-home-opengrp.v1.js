@@ -44,11 +44,13 @@ var ogGrade = (r) => {
   const g = r.gradeBand;
   return isObj(g) && [g.entry, g.target].every((n) => Number.isInteger(n) && n >= 1 && n <= 9) && g.entry < g.target ? g : null;
 };
+var ogAimHtml = (g) => `<b>Aim: grade ${g.target}</b> (from ${g.entry})`;
 var ogGradeLine = (r, at) => {
   const g = ogGrade(r);
-  return g ? `<div class="pr2-tnote" ${at}>Grade ${g.entry} to ${g.target}</div>` : "";
+  return g ? `<div class="pr2-tnote" ${at}>${ogAimHtml(g)}</div>` : "";
 };
 var pounds = (p) => "\xA3" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+var gbpOf = (p) => p % 100 ? pounds(p) : "\xA3" + (p / 100).toLocaleString("en-GB");
 var credits = (h) => `${h / 100} credit${h === 100 ? "" : "s"}`;
 function ogPrice(r, mode) {
   const p = Number.isInteger(r.termPricePence) && r.termPricePence > 0 ? r.termPricePence : null;
@@ -163,25 +165,76 @@ function ogJoinCtx(og, mode) {
   return { tc: tcOk ? og.tc : null, badTc: has && !tcOk, pay, mode, credit: mode === "ukcredit" || mode === "us" };
 }
 var joinBtn = (r) => `<button type="button" class="pr2-btn primary sm" data-og-join="${esc(r.classId)}" data-write>Join</button>`;
+var OG_PRICE_NA = "Price not available";
+function ogPerHour(r, mode) {
+  if (!isObj(r) || !(Number.isInteger(r.lessonCount) && r.lessonCount >= 1) || !JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r)) return null;
+  const n = r.lessonCount, h = mode === "gbp" ? r.termPricePence : mode === "ukcredit" && ogCreditOk(r) ? Math.round(r.termCredits * 100) : null;
+  return h === null || h % n ? null : { gbp: mode === "gbp", v: h / n };
+}
+function ogJoinNow(r, mode) {
+  if (!isObj(r) || !JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r) || r.remainingWeeks >= r.termWeeks) return null;
+  if (mode === "gbp") return `Joining now: ${r.remainingWeeks} weeks left \xB7 ${gbpOf(r.proratedPence)} per pupil (excluding VAT)`;
+  return mode === "ukcredit" && ogCreditOk(r) ? `Joining now: ${r.remainingWeeks} weeks left \xB7 ${credits(Math.round(r.proratedCredits * 100))} per pupil` : null;
+}
+var SUBJ_TONE = { Maths: ["--pr2-p500", "--pr2-p50", "--pr2-p700"], English: ["--pr2-green", "--pr2-green-bg", "--pr2-green"] };
+function ogSubjHtml(r, at) {
+  const t = SUBJ_TONE[typeof r.subject === "string" ? r.subject.trim() : ""], jn = ogJoinNow(r, at.mode);
+  const name = t ? `<span data-og-chip style="display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(${t[1]});color:var(${t[2]})">${esc(r.subject)}</span>` : esc(r.subject);
+  return `<span style="display:flex;gap:12px;align-items:center">${t ? `<span data-og-bar style="flex:none;align-self:stretch;width:4px;min-height:38px;border-radius:3px;background:var(${t[0]})"></span>` : ""}<span>${name}${ogGradeLine(r, at.grade)}${jn ? `<div class="pr2-tnote" data-og-joinnow>${esc(jn)}</div>` : ""}</span></span>`;
+}
+function ogCourseHtml(r, mode) {
+  const st = isoDay(r.termStartIso) ? `<div data-og-start>Starts ${fmtDateStr(r.termStartIso)}</div>` : "", n = r.lessonCount, ph = ogPerHour(r, mode);
+  const ls = Number.isInteger(n) && n >= 1 ? `<div data-og-lessons>${n} lesson${n === 1 ? "" : "s"}</div>` : "";
+  return st + ls + (ph ? `<div data-og-hour style="font-weight:700;color:var(--pr2-p700)">${ph.gbp ? pounds(ph.v) : credits(ph.v)} / hour</div>` : `<div data-og-hour>${OG_PRICE_NA}</div>`);
+}
+var same = (rows, f) => {
+  const v = rows.map(f);
+  return v.length && v[0] !== null && v.every((x) => x === v[0]) ? v[0] : null;
+};
+var longDay = (d, y) => (/* @__PURE__ */ new Date(d + "T00:00:00Z")).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: y ? "numeric" : void 0, timeZone: "UTC" });
+var andList = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+var termsBtn = (tc, k, st) => tc ? `<button type="button" data-og-terms="${k}" aria-expanded="false" style="${st}">terms</button>` : "terms";
+var LINK = "all:unset;cursor:pointer;text-decoration:underline;color:inherit";
+function ogBannerHtml(rows, mode, tc) {
+  const subj = andList([...new Set(rows.map((r) => r.subject.trim()).filter(Boolean))]), cap = same(rows, (r) => Number.isInteger(r.capacity) && r.capacity >= 1 ? r.capacity : null);
+  const s = same(rows, (r) => isoDay(r.termStartIso) ? r.termStartIso : null), e = same(rows, (r) => r.termEndIso), gbp2 = mode === "gbp";
+  const tot = same(rows, (r) => gbp2 ? Number.isInteger(r.termPricePence) && r.termPricePence > 0 ? r.termPricePence : null : mode === "ukcredit" && ogCreditNum(r.termCredits) ? Math.round(r.termCredits * 100) : null);
+  const ph = same(rows, (r) => {
+    const x = ogPerHour(r, mode);
+    return x && x.v;
+  }), money = (v) => gbp2 ? gbpOf(v) : credits(v);
+  const when = s && e && s <= e ? ` from ${longDay(s, s.slice(0, 4) !== e.slice(0, 4))} to ${longDay(e, true)}` : "";
+  const price = tot === null ? "" : `: <b style="color:#fff">${money(tot)} per pupil for the whole course</b>${gbp2 ? " (excl. VAT)" : ""}${ph === null ? "" : `, just <b data-og-bhour style="color:#fff;background:rgba(255,255,255,.16);padding:1px 7px;border-radius:6px;white-space:nowrap">${money(ph)} an hour</b>`}`;
+  return `<div data-og-banner style="margin:4px var(--pr2-pad) 16px;border-radius:12px;padding:20px 24px;background:linear-gradient(120deg,var(--pr2-p800),var(--pr2-p600) 55%,var(--pr2-p500))"><span data-og-badge style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#fff;color:var(--pr2-p700);border-radius:999px;padding:3px 10px;margin-bottom:10px">New${s ? ` \xB7 Spring ${s.slice(0, 4)}` : ""}</span><h3 data-og-btitle style="margin:0 0 8px;font-size:22px;line-height:1.25;font-weight:700;color:#fff">Growth: one GCSE grade up, <span style="color:var(--pr2-green-bg)">or 40% back</span></h3><p data-og-bbody style="margin:0;max-width:860px;line-height:1.55;font-size:14px;color:var(--pr2-p100)">Live online GCSE ${subj ? esc(subj) + " " : ""}in small groups${cap ? ` of up to ${cap} pupils` : ""}. Two one-hour lessons a week${when}${price}. Each group starts at one grade and aims for the next. If a pupil attends more than 80% of lessons and still misses the target grade, we refund 40% of the price \u2014 see our ${termsBtn(tc, "b", LINK + ";color:#fff")}. Choose a group below and press Join to add your pupils.</p></div><div data-og-tcbody="b" style="margin:0 var(--pr2-pad)"></div>`;
+}
+var OGF = [["s", "Subject", "All subjects"], ["y", "Year", "Year 10 or 11"], ["g", "Pupil's current grade", "Any grade"]];
+function ogFilter(rows, sel) {
+  const opt = { s: [...new Set(rows.map((r) => r.subject.trim()).filter(Boolean))], y: ["Year 10", "Year 11"], g: [...new Set(rows.map((r) => ogGrade(r)).filter(Boolean).map((g) => g.entry))].sort((a, b) => a - b).map(String) };
+  const v = (k) => sel && opt[k].includes(sel[k]) ? sel[k] : "";
+  const shown = rows.filter((r) => (!v("s") || r.subject.trim() === v("s")) && (!v("g") || ogGrade(r) && String(ogGrade(r).entry) === v("g")));
+  const html = '<style>.og-f{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:0 var(--pr2-pad) 14px}.og-f .pr2-field{flex:0 1 200px}.og-h{flex:1 1 0;min-width:160px;min-height:var(--pr2-tap);display:flex;align-items:center}.og-p{padding:12px var(--pr2-pad) 16px;margin:0}.og-p:empty{display:none}@container pr2-tcard (max-width:640px){.og-f .pr2-field{flex:1 1 40%}.og-h{display:none}}</style><div class="og-f" data-og-filters>' + OGF.map(([k, l, d]) => `<div class="pr2-field"><label for="ogf-${k}">${esc(l)}</label><select class="pr2-input" id="ogf-${k}" data-og-filter="${k}"><option value="">${esc(d)}</option>${opt[k].map((o) => `<option${o === v(k) ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`).join("") + `<span class="pr2-tnote og-h" data-og-hint>Showing groups that start at the pupil's current grade</span></div>`;
+  return { html, shown };
+}
+var OG_NOMATCH = "There are no open groups for this subject and grade right now.";
 function ogSectionHtml(og, mode, act) {
   const list = Array.isArray(og.catalogue) ? og.catalogue : null;
   const rows = list ? list.filter(ogRowOk) : [];
   const bad = !list || rows.length !== list.length, deg = og.degraded === true;
   const byId = new Map(rows.map((r) => [r.classId, r]));
   const title = typeof og.productName === "string" && og.productName.trim() ? og.productName : OG_SAY.title;
-  const jc = act && act.join === true ? ogJoinCtx(og, mode) : null, cat = list ? list.filter(isObj) : [], joinRows = /* @__PURE__ */ new Map();
+  const jc = act && act.join === true ? ogJoinCtx(og, mode) : null, tc = ogJoinCtx(og, mode).tc, cat = list ? list.filter(isObj) : [], joinRows = /* @__PURE__ */ new Map(), f = ogFilter(rows, act && act.sel);
   const jOf = (r) => {
     const j2 = jc ? ogJoinOf(r, cat, jc) : NO_JOIN;
     if (j2 === OK_JOIN) joinRows.set(r.classId, r);
     return j2;
   };
-  const cell = (r) => ({ subject: esc(r.subject) + ogGradeLine(r, "data-og-grade"), time: esc(r.timeText), ends: fmtDateStr(r.termEndIso), places: ogPlaces(r, byId), price: ogPrice(r, mode), j: jOf(r) });
+  const cell = (r) => ({ subject: ogSubjHtml(r, { grade: "data-og-grade", mode }), course: ogCourseHtml(r, mode), time: esc(r.timeText).split(", ").map((t) => `<span style="white-space:nowrap">${t}</span>`).join(", "), ends: fmtDateStr(r.termEndIso), places: ogPlaces(r, byId), price: ogPrice(r, mode), j: jOf(r) });
   const say = bad || deg ? `<div class="pr2-msg" data-st="err" data-og-say="degraded" style="margin-top:10px">${OG_SAY.degraded}</div>` : rows.length ? "" : `<p class="pr2-tnote" data-og-say="empty" style="margin-top:10px">${OG_SAY.empty}</p>`;
-  const cells = rows.map((r) => [r.classId, cell(r)]), jcol = (id, c) => jc ? `<td data-og-col="join">${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</td>` : "";
+  const all = rows.map((r) => [r.classId, cell(r)]), cells = all.filter(([id]) => f.shown.some((r) => r.classId === id)), jcol = (id, c) => jc ? `<td data-og-col="join">${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</td>` : "";
   const unav = jc && (!jc.tc || !jc.pay.length) ? `<p class="pr2-tnote" data-ogjn-say="unavailable" style="margin-top:10px">${OGJN_UNAVAILABLE}</p>` : "";
-  const table = `<div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th class="pr2-c-grow">Subject</th><th>Time</th><th class="pr2-c-date">${OG_COL.ends}</th><th class="pr2-c-num">Places</th><th class="pr2-c-num">${OG_COL.price}</th>${jc ? '<th aria-label="Join"></th>' : ""}</tr></thead><tbody>` + cells.map(([id, c]) => `<tr data-og-row="${esc(id)}"><td class="pr2-c-grow" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</td><td data-og-col="time">${c.time}</td><td class="pr2-c-date" data-og-col="ends">${c.ends}</td><td class="pr2-c-num" data-og-col="places">${c.places}</td><td class="pr2-c-num" data-og-col="price">${c.price}</td>${jcol(id, c)}</tr>`).join("") + "</tbody></table></div>";
-  const cards = '<div class="pr2-pcards">' + cells.map(([id, c]) => `<div class="pr2-pc" data-og-row="${esc(id)}"><div class="r1"><span class="nm" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</span>${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</div><div class="stats"><div class="st"><div class="l">Time</div><div class="v" data-og-col="time">${c.time}</div></div><div class="st"><div class="l">${OG_COL.ends}</div><div class="v" data-og-col="ends">${c.ends}</div></div><div class="st"><div class="l">Places</div><div class="v" data-og-col="places">${c.places}</div></div><div class="st"><div class="l">${OG_COL.price}</div><div class="v" data-og-col="price">${c.price}</div></div></div></div>`).join("") + "</div>";
-  const html = `<section class="pr2-card pr2-tcard" data-fold="sm" data-og-section style="margin-top:16px"><div class="pr2-card-h"><h2 data-og-title>${esc(title)}</h2><span class="meta">${rows.length} open</span></div>${say}${unav}` + (rows.length ? table + cards : "") + "</section>";
+  const table = `<div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th class="pr2-c-grow">Subject</th><th>Course</th><th>Time</th><th class="pr2-c-date">${OG_COL.ends}</th><th class="pr2-c-num">Places</th><th class="pr2-c-num" style="white-space:normal">${OG_COL.price}</th>${jc ? '<th aria-label="Join"></th>' : ""}</tr></thead><tbody>` + cells.map(([id, c]) => `<tr data-og-row="${esc(id)}"><td class="pr2-c-grow" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</td><td data-og-col="course">${c.course}</td><td data-og-col="time" style="white-space:normal">${c.time}</td><td class="pr2-c-date" data-og-col="ends">${c.ends}</td><td class="pr2-c-num" data-og-col="places">${c.places}</td><td class="pr2-c-num" data-og-col="price">${c.price}</td>${jcol(id, c)}</tr>`).join("") + "</tbody></table></div>";
+  const cards = '<div class="pr2-pcards">' + cells.map(([id, c]) => `<div class="pr2-pc" data-og-row="${esc(id)}"><div class="r1"><span class="nm" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</span>${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</div><div data-og-col="course" style="display:flex;flex-wrap:wrap;gap:2px 10px;margin:6px 0">${c.course}</div><div class="stats"><div class="st"><div class="l">Time</div><div class="v" data-og-col="time">${c.time}</div></div><div class="st"><div class="l">${OG_COL.ends}</div><div class="v" data-og-col="ends">${c.ends}</div></div><div class="st"><div class="l">Places</div><div class="v" data-og-col="places">${c.places}</div></div><div class="st"><div class="l">${OG_COL.price}</div><div class="v" data-og-col="price">${c.price}</div></div></div></div>`).join("") + "</div>";
+  const html = `<section class="pr2-card pr2-tcard" data-fold="sm" data-og-section style="margin-top:16px"><div class="pr2-card-h"><h2 data-og-title>${esc(title)}</h2><span class="meta">${rows.length} open</span></div>${ogBannerHtml(rows, mode, tc)}${say}${unav}` + (rows.length ? f.html + (cells.length ? table + cards : `<p class="pr2-tnote og-p" data-og-say="nomatch">${OG_NOMATCH}</p>`) + `<p class="pr2-tnote og-p" data-og-40 style="border-top:1px solid var(--pr2-line)">40% of the course price is refundable if the conditions in our ${termsBtn(tc, "f", LINK + ";color:var(--pr2-p600)")} are met.</p><div data-og-tcbody="f" class="og-p"></div>` : "") + "</section>";
   const ctx = act && act.leave === true ? { leave: true, gone: act.gone, acts: [], badHeld: false } : { leave: false, gone: /* @__PURE__ */ new Set(), acts: [], badHeld: false };
   const j = ogJoinedHtml(og, deg, ctx);
   return {
@@ -192,7 +245,8 @@ function ogSectionHtml(og, mode, act) {
     badOthers: j.badOthers,
     acts: ctx.acts,
     badHeld: ctx.badHeld,
-    badJoin: cells.some(([, c]) => c.j === BAD_JOIN),
+    tc,
+    badJoin: all.some(([, c]) => c.j === BAD_JOIN),
     badTc: !!(jc && jc.badTc),
     join: jc && jc.tc && jc.pay.length ? { rows: joinRows, tc: jc.tc, pay: jc.pay, credit: jc.credit } : null
   };
@@ -709,11 +763,32 @@ var M_wire_opengrp = Object.assign(methodsOf(class {
     const u = this._usUnit(), cp = og.creditPriced;
     const miss = u === "credit" && cp !== true && typeof cp === "boolean";
     const mode = typeof cp !== "boolean" || u === null || miss ? null : u === "credit" ? "us" : cp ? "ukcredit" : "gbp";
-    const r = ogSectionHtml(og, mode, { join: this._canWrite("joinOpenGroup"), leave: this._canWrite("leaveOpenGroup"), gone: this._ogGone || /* @__PURE__ */ new Set() });
+    const r = ogSectionHtml(og, mode, { join: this._canWrite("joinOpenGroup"), leave: this._canWrite("leaveOpenGroup"), gone: this._ogGone || /* @__PURE__ */ new Set(), sel: this._ogSel });
     const on = new Set([r.deg && "opengrp:degraded", r.bad && "opengrp:bad-rows", miss && "opengrp:unit-mismatch", r.badJoined && "opengrp:bad-joined", r.badOthers && "opengrp:bad-others", r.badJoin && "opengrp:bad-join", r.badTc && "opengrp:bad-tc", r.badHeld && "opengrp:bad-held"].filter(Boolean));
     OG_TRACES.concat(OGJN_TRACES).forEach((t) => on.has(t) ? this._markDegraded(t) : this._dropDegraded([t]));
-    this._ogjOf = r.join, this._ogjWire(), this._ogActs = r.acts, this._ogActWire();
+    this._ogjOf = r.join, this._ogjWire(), this._ogActs = r.acts, this._ogActWire(), this._ogTc = r.tc, this._ogGrowthWire();
     return r.html;
+  }
+  _ogGrowthWire() {
+    if (this.__ogGrowWired) return;
+    this.__ogGrowWired = true;
+    this.sr.addEventListener("click", (e) => {
+      const b = e.target && e.target.closest ? e.target.closest("[data-og-terms]") : null, sec = b && b.closest("[data-og-section]");
+      const box = sec && sec.querySelector(`[data-og-tcbody="${b.getAttribute("data-og-terms")}"]`), tc = this._ogTc;
+      if (!box || !tc) return;
+      const shown = !!box.firstElementChild;
+      box.innerHTML = shown ? "" : ogTcHtml(tc);
+      if (!shown) box.querySelector("iframe").srcdoc = TC_CSS + tc.bodyHtml;
+      b.setAttribute("aria-expanded", String(!shown));
+    });
+    this.sr.addEventListener("change", (e) => {
+      const k = e.target && e.target.getAttribute ? e.target.getAttribute("data-og-filter") : null;
+      if (!k) return;
+      this._ogSel = Object.assign({}, this._ogSel, { [k]: e.target.value });
+      this._render();
+      const n = this.sr.querySelector(`[data-og-filter="${k}"]`);
+      if (n) n.focus();
+    });
   }
 }), M_wire_ogjoin, M_wire_ogacts);
 export {

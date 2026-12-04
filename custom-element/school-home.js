@@ -2766,7 +2766,7 @@ Subject: ${cut(x.subject, 300)}
     _show(sec) {
       const hid3 = /^(?:are|aireports|behaviour)$/.test(sec) && !this.sr.querySelector('.pr2-nav[data-sec="' + sec + '"]');
       if (hid3 || !this.sr.querySelector("#sec-" + sec) || !this._sectionVisible(this.S.snap, sec)) sec = "overview";
-      this.S.sec = sec;
+      this.S.sec = (this.__ogPrev = this.S.sec, sec);
       this.sr.querySelectorAll(".app-sec").forEach((el) => el.classList.toggle("on", el.id === "sec-" + sec));
       this.sr.querySelectorAll(".pr2-nav[data-sec]").forEach((n) => {
         if (n.getAttribute("data-sec") === sec) n.setAttribute("aria-current", "page");
@@ -2787,7 +2787,7 @@ Subject: ${cut(x.subject, 300)}
       if (sec === "credit") this._renderPo();
       if (sec === "credit") this._acctPaint();
       if (sec === "credit") this._sbpKick();
-      if (sec === "groups") this._ogKick();
+      if (sec === "groups") this._ogKick(this.__ogPrev);
       if (sec === "pupils") this._loadPupilStats();
       if (sec === "overview") this._loadAttOverview();
       if (sec === "overview") this._renderPoPrompt();
@@ -4156,11 +4156,11 @@ Subject: ${cut(x.subject, 300)}
        件到后 _render() 重画、闸在重画之后才清 —— 为什么见 _sbpKick 那段注释);Groups 切片没有 openGroups 自有键、或它不是普通对象
        ⇒ 不画、不取件(契约 CT-062 第一节「整键不出 ⇒ 下段不画」)。 */
     _ogOf(g) {
-      return g && Object.prototype.hasOwnProperty.call(g, "openGroups") && g.openGroups && typeof g.openGroups === "object" && !Array.isArray(g.openGroups) ? g.openGroups : null;
+      return g && Object.prototype.hasOwnProperty.call(g, "openGroups") && g.openGroups && typeof g.openGroups === "object" && !Array.isArray(g.openGroups) && this._usUnit() !== "credit" ? g.openGroups : null;
     }
-    _ogKick() {
-      const n = (this._lazyGot || {}).opengrp;
-      if (!this._ogOf(sliceVis(this.S.snap, "groups")) || n === true || this._ogWant) return;
+    _ogKick(prev) {
+      const n = (this._lazyGot || {}).opengrp, rs = prev !== "groups" && !!this._ogSel && !(this._ogSel = null);
+      if (!this._ogOf(sliceVis(this.S.snap, "groups")) || n === true || this._ogWant) return void (rs && n === true && this._render());
       this._ogWant = true;
       if (n && this.S.sec === "groups") this._render();
       this._lazyPart("opengrp").then((ok) => {
