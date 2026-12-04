@@ -670,9 +670,9 @@ ${ICONS}
             <h1><span class="kidname">Your child</span>&rsquo;s timetable</h1>
             <div class="sub" id="ttSub">Lesson times and tutors &middot; as a parent you can view lessons but not join them</div>
           </div>
-          <div class="pr2-actions">
-            <button class="pr2-btn primary" id="leaveBtn"><svg class="pr2-icon" style="width:14px;height:14px"><use href="#i-cal"/></svg>Request leave</button>
-          </div>
+          <!-- PAR-LEAVE-SUBMIT:\u9876\u4E0A\u90A3\u9897 Request leave \u5DF2\u62FF\u6389(Architect 2026-11-29 22:08Z \u88C1\u7532)\u3002
+               \u65B0\u7684\u8BF7\u5047\u5165\u53E3\u53EA\u51FA\u5728\u8BFE\u7684\u90A3\u4E00\u884C \u2014\u2014 \u65B0\u63D0\u4EA4\u8981 lessonId,\u9876\u4E0A\u90A3\u9897\u4E0D\u5E26\u8BFE\u3001\u5F00\u4E0D\u4E86\u3002
+               \u5DE5\u5355\u8868\u5355\u4E0E\u5B83\u7684\u7C7B\u522B\u4E0B\u62C9(\u542B Leave \u4E00\u9879)\u4E0D\u52A8,\u4E0D\u5728\u672C\u5355\u8303\u56F4\u3002 -->
         </div>
         <div class="pr2-ticks pr2-headrule" aria-hidden="true"></div>
 
@@ -974,7 +974,7 @@ ${ICONS}
 
 <!-- contact update dialog removed (\u2464): online number change hidden until Twilio/OTP is wired. -->
 
-<!-- request leave dialog removed (MSG-0082 D2): leave rides submitTicket now \u2014 see _openLeaveTicket + the tkCat "Leave" option -->
+<!-- PAR-LEAVE-SUBMIT\uFF1A\u8BF7\u5047\u5F39\u5C42\u4E0D\u5728\u8FD9\u4EFD\u6A21\u677F\u91CC\uFF0C\u7531 render/leave.js \u5EFA\u3001\u8D70 submitLessonLeave\uFF08CT-063\uFF09\uFF1B\u5DE5\u5355\u8868\u5355\u7684 Leave \u7C7B\u522B\u4E0D\u52A8\u3002 -->
 
 <!-- CATC-TIMETABLE-OWNER O4 \u7F16\u8F91\u9762(\u5951\u7EA6 \xA7\u4E94 D2\u2013D7;ADR-013 \u539F\u751F dialog):\u9762\u91CC\u7684\u4E00\u5207\u7531\u5171\u4EAB\u4EF6\u753B,\u672C\u6A21\u677F\u53EA\u7ED9\u5751\u4F4D\u4E0E\u5173\u7A97\u3002 -->
 <dialog class="pr2-dialog" id="famttDlg" aria-label="Weekly timetable">
@@ -2048,6 +2048,11 @@ ${ICONS}
         // timetable month/week nav: mock generates fake data for the requested range; live 1:1 over the bridge.
         // childId REQUIRED (backend ruling 1); monthStart XOR weekStart; sessions carry dateStr (MSG-0065/0066).
         getParentSchedule: (p) => this.IS_MOCK ? wait(320).then(() => mockParentSchedule(p.childId, p)) : bridgeCall("getParentSchedule", p),
+        /* CT-063 v1.0.2:载荷恰三键,两个标识原样。写方法 ⇒ 不进桥的重发白名单。mock 走与真桥同形的失败路径(reject，message = 码)。 */
+        submitLessonLeave: (p) => this.IS_MOCK ? wait(380).then(() => {
+          if (!p || !p.childId || !p.lessonId) throw new Error("VALIDATION_FAILED");
+          return { requestId: "mock-leave-req", leaveStatus: "submitted", replay: false };
+        }) : bridgeCall("submitLessonLeave", p),
         /* LS-RECORDING-CATCHUP 单 PC:载荷**恰两键**(契约 §4.3.2 步 2 —— 多送一个键后端即判 VALIDATION_FAILED)。
            身份与四条分享条件全在服务端判,这里不做任何前置挑拣。mock 的失败路径也走 reject(message = 码),
            与真桥同形(真桥在 pr-result 那层已拆信封:ok ⇒ resolve(data),否则 reject(new Error(code)))。 */
@@ -2809,13 +2814,13 @@ ${ICONS}
       const todayK = dKey(now);
       const days = this.S.snap.child.timetable.days || [];
       const weekRows = [];
-      days.forEach((d) => {
+      days.forEach((d, di) => {
         const isToday = d.dateStr === todayK;
-        (d.lessons || []).forEach((l) => {
+        (d.lessons || []).forEach((l, li) => {
           const live = isToday && isLive(l, d.dateStr, now);
           const dayLabel = isToday ? "" : d.dayName || dayShort(d.dateStr);
           weekRows.push(`<div class="lrow"><span class="tm">${esc(l.startTimeStr || "")}</span>
-            <div class="who"><div class="s">${esc(l.subject)}${l.tutor ? " &middot; " + esc(l.tutor) : ""}</div>${dayLabel ? `<div class="t">${esc(dayLabel)}</div>` : ""}${live ? '<span class="pr2-status" data-st="lesson-live" style="margin-top:3px"><i></i>Live now</span>' : ""}</div>${isToday ? '<span class="pr2-pill ghost">Today</span>' : ""}</div>`);
+            <div class="who"><div class="s">${esc(l.subject)}${l.tutor ? " &middot; " + esc(l.tutor) : ""}</div>${dayLabel ? `<div class="t">${esc(dayLabel)}</div>` : ""}${live ? '<span class="pr2-status" data-st="lesson-live" style="margin-top:3px"><i></i>Live now</span>' : ""}</div>${isToday ? '<span class="pr2-pill ghost">Today</span>' : ""}<button type="button" class="pr2-btn ghost sm leave-go" data-leave-k="ov:${di}" data-leave-i="${li}">Request leave</button></div>`);
         });
       });
       this.$("ovWeekRows").innerHTML = weekRows.length ? weekRows.join("") : `<div class="ov-none">No lessons booked this week.</div>`;
@@ -2912,7 +2917,7 @@ ${ICONS}
           const today = ds === todayK;
           const ls = inMonth ? on(ds) : [];
           const oobMon = inMonth ? "" : MON_ABBR[d.getMonth()];
-          cal += `<div class="mcell${we ? " we" : ""}${inMonth ? "" : " oob"}${today ? " today" : ""}"${inMonth ? "" : ` title="${esc(oobMon)} \u2014 not part of this month" aria-label="${d.getDate()} ${esc(oobMon)}, outside this month; lessons are not shown"`}><span class="dn">${d.getDate()}${inMonth ? "" : ` <span class="mo">${esc(oobMon)}</span>`}</span>` + ls.map((l) => `<div class="mchip"><span class="mt">${esc(l.startTimeStr || "")}</span> <span class="ms">${esc(l.subject)}</span>${l.tutor ? `<div class="mtu">${esc(l.tutor)}</div>` : ""}</div>`).join("") + `</div>`;
+          cal += `<div class="mcell${we ? " we" : ""}${inMonth ? "" : " oob"}${today ? " today" : ""}"${inMonth ? "" : ` title="${esc(oobMon)} \u2014 not part of this month" aria-label="${d.getDate()} ${esc(oobMon)}, outside this month; lessons are not shown"`}><span class="dn">${d.getDate()}${inMonth ? "" : ` <span class="mo">${esc(oobMon)}</span>`}</span>` + ls.map((l) => `<div class="mchip"><span class="mt">${esc(l.startTimeStr || "")}</span> <span class="ms">${esc(l.subject)}</span>${l.tutor ? `<div class="mtu">${esc(l.tutor)}</div>` : ""}<button type="button" class="pr2-btn ghost sm leave-go" data-leave-k="tt:${dispKey}" data-leave-i="${sessions.indexOf(l)}">Request leave</button></div>`).join("") + `</div>`;
         }
         cal += `</div>${total === 0 ? '<div class="mcal-note">No lessons scheduled this month.</div>' : ""}</div>`;
         host.innerHTML = cal;
@@ -2925,7 +2930,7 @@ ${ICONS}
         const ls = on(ds);
         if (!ls.length) continue;
         const today = ds === todayK;
-        rows.push(`<div class="mag-day"><div class="mag-h${today ? " today" : ""}">${DAY_SHORT[d.getDay()]} <span class="dn">${d.getDate()} ${MON_ABBR[d.getMonth()]}</span>${today ? " &middot; today" : ""}</div>` + ls.map((l) => `<div class="lrow"><span class="tm">${esc(l.startTimeStr || "")}</span><div class="who"><div class="s">${esc(l.subject)}${l.tutor ? ` &middot; ${esc(l.tutor)}` : ""}</div></div></div>`).join("") + `</div>`);
+        rows.push(`<div class="mag-day"><div class="mag-h${today ? " today" : ""}">${DAY_SHORT[d.getDay()]} <span class="dn">${d.getDate()} ${MON_ABBR[d.getMonth()]}</span>${today ? " &middot; today" : ""}</div>` + ls.map((l) => `<div class="lrow"><span class="tm">${esc(l.startTimeStr || "")}</span><div class="who"><div class="s">${esc(l.subject)}${l.tutor ? ` &middot; ${esc(l.tutor)}` : ""}</div></div><button type="button" class="pr2-btn ghost sm leave-go" data-leave-k="tt:${dispKey}" data-leave-i="${sessions.indexOf(l)}">Request leave</button></div>`).join("") + `</div>`);
       }
       host.innerHTML = `<div class="magenda">${rows.length ? rows.join("") : '<div class="mag-empty">No lessons scheduled this month.</div>'}</div>`;
     }
@@ -3301,10 +3306,7 @@ ${ICONS}
 
   // src/parent-dashboard/wire/tickets.js
   var M_wire_tickets = methodsOf(class {
-    /* Route the Timetable "Request leave" button into the ticket form with the Leave topic preselected
-       (MSG-0082 D4/D2: leave is a ticket now — no dedicated dialog). Firing 'change' reuses the placeholder
-       nudge that prompts the parent for dates + reason in the free-text detail. */
-    /* PAR-ADDSUBJ CTA — same shape as _openLeaveTicket below (one preselected topic, no new mechanism).
+    /* PAR-ADDSUBJ CTA — one preselected topic, no new mechanism.
        Note what is deliberately NOT done here: the child is not set. `tkChild` already tracks the
        switcher (set on snapshot feed and on every child switch), so the ticket opens about the child
        the parent is currently looking at — which is what "add a subject" means. Forcing it here would
@@ -3334,9 +3336,6 @@ ${ICONS}
     }
     _openAddSubjectTicket() {
       this._openTicketWith("add-subject");
-    }
-    _openLeaveTicket() {
-      this._openTicketWith("Leave");
     }
     /* ③ Reopen a closed ticket = a NEW request pre-linked to the old one (pure front-end, zero backend
        change): reveal the New request form, default the topic to "Something else", and fold both the
@@ -3878,10 +3877,9 @@ ${ICONS}
           this.show(sec, { scroll: true });
           return;
         }
-        const open = t.closest("[data-open]");
-        if (open) {
-          const which = open.getAttribute("data-open");
-          if (which === "leave") this.$("leaveBtn").click();
+        const lv = t.closest("[data-leave-k]");
+        if (lv) {
+          this._leaveOpenFrom(lv);
           return;
         }
         const lrep = t.closest("[data-lesson-report]");
@@ -4214,8 +4212,183 @@ ${ICONS}
           $("tkErr").hidden = false;
         }
       });
-      $("leaveBtn").addEventListener("click", () => this._openLeaveTicket());
       $("addSubjBtn").addEventListener("click", () => this._openAddSubjectTicket());
+    }
+  });
+
+  // src/parent-dashboard/lib/leave-copy.js
+  var LEAVE_SENT = "Request sent \u2014 we\u2019ll let you know once it\u2019s confirmed.";
+  var LEAVE_REPLAY = "No need to send again \u2014 your request for this lesson is already in.";
+  var LEAVE_TICKETED = "Your request has gone to our team to sort out \u2014 we\u2019ll confirm it with you.";
+  var LEAVE_UNKNOWN_STATUS = "Your request went through, but we can\u2019t show its status just now.";
+  var LEAVE_ERR_FALLBACK = "We couldn\u2019t send your request just now \u2014 please try again.";
+  var ERR_COPY2 = {
+    /* 全站通用码：句子直接引 lib/copy.js 那一份，不在这里再抄
+       （同码两句就是漂移源；v2 清单 §一 A 第 6 行）。 */
+    NOT_LOGGED_IN: ERR_COPY.NOT_LOGGED_IN,
+    VALIDATION_FAILED: "Something in that request didn\u2019t look right \u2014 please check and try again.",
+    NOT_BOUND: "We couldn\u2019t match your account to a parent record \u2014 please get in touch and we\u2019ll sort it out.",
+    LEAVE_NOT_OWNER: "We couldn\u2019t find that lesson on your child\u2019s timetable.",
+    LEAVE_STUDENT_ROW_MISSING: "Your child\u2019s record isn\u2019t ready yet \u2014 please get in touch and we\u2019ll sort it out.",
+    LEAVE_READ_FAILED: "We couldn\u2019t load the details just now \u2014 please try again.",
+    LEAVE_WRITE_FAILED: "We couldn\u2019t save your request just now \u2014 please try again.",
+    /* A 类：家长自己能处理。这两句不得并进 B 类的「稍后再试」。
+       ✔ 已定字：MJ 2026-12-01 第 181 条「可以」，逐字不改。 */
+    LEAVE_DUPLICATE_REQUEST: "That one\u2019s still going through \u2014 give it a moment, then check your child\u2019s timetable.",
+    LEAVE_NOT_BEFORE_START: "That lesson has already started, so we can\u2019t take a leave request for it.",
+    /* B 类：我们这边的接线故障，家长重试无用 ⇒ 不写 try again。
+       ✔ 已定字：同上。 */
+    LEAVE_MISSING_INPUT: "Something went wrong on our side \u2014 please get in touch and we\u2019ll sort it out.",
+    LEAVE_BAD_INPUT: "Something went wrong on our side \u2014 please get in touch and we\u2019ll sort it out.",
+    /* 🔴 C 类：行可能已经在库里了（Parent-Velo 2026-12-01 清单 §一 C）。  ✔ 已定字：同上。
+       文案不许写「请重新提交」：再提一次不会把两行变回一行，
+       只会让它们永远没人发现 ⇒ 引到课表上去看。 */
+    LEAVE_DEDUPE_UNDECIDED: "We\u2019re still confirming that request \u2014 please check your child\u2019s timetable in a few minutes rather than sending it again.",
+    LEAVE_ROLLBACK_FAILED: "We\u2019re still confirming that request \u2014 please check your child\u2019s timetable in a few minutes rather than sending it again."
+  };
+  function leaveErrLine(code) {
+    const k = typeof code === "string" ? code : "";
+    return Object.prototype.hasOwnProperty.call(ERR_COPY2, k) ? ERR_COPY2[k] : LEAVE_ERR_FALLBACK;
+  }
+
+  // src/parent-dashboard/render/leave.js
+  var REASON_CAP = 2e3;
+  var LEAVE_CSS = ".leave-dlg .leave-ta{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--pr2-ink-300);border-radius:8px}.leave-dlg .leave-cnt{font-size:11.5px;color:var(--pr2-ink-500);margin-top:4px}.leave-dlg .leave-msg{font-size:13px;margin:10px 0 0;color:var(--pr2-ink-700)}.leave-dlg .leave-act{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}@media (max-width:640px){.leave-go{min-height:var(--pr2-tap,44px)}}";
+  var line = (r) => {
+    const s = r && typeof r.leaveStatus === "string" ? r.leaveStatus : "";
+    if (s === "ticketed") return LEAVE_TICKETED;
+    if (s === "submitted") return r.replay ? LEAVE_REPLAY : LEAVE_SENT;
+    return LEAVE_UNKNOWN_STATUS;
+  };
+  var M_render_leave = methodsOf(class {
+    /* 弹层本体。首次要用时才建,建好之后复用同一个节点(每次打开只重置内容)。 */
+    _leaveDialog() {
+      if (this._leaveDlg) return this._leaveDlg;
+      const d = document.createElement("dialog");
+      d.className = "pr2-dialog leave-dlg";
+      d.innerHTML = '<form method="dialog" class="leave-form"><h3 class="leave-ttl">Request leave</h3><p class="leave-les" data-leave="lesson"></p><label class="leave-lab" for="leaveReason">Reason (optional)</label><textarea id="leaveReason" class="leave-ta" data-leave="reason" rows="4"></textarea><div class="leave-cnt" data-leave="count"></div><p class="leave-msg" data-leave="msg"></p><div class="leave-act"><button type="button" class="pr2-btn ghost" data-leave="cancel">Cancel</button><button type="button" class="pr2-btn" data-leave="submit">Send request</button></div></form>';
+      d.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") e.preventDefault();
+      });
+      d.addEventListener("click", (e) => {
+        const t = e.target;
+        const a = t && t.closest ? t.closest("[data-leave]") : null;
+        if (!a) return;
+        const k = a.getAttribute("data-leave");
+        if (k === "cancel") {
+          d.close();
+          return;
+        }
+        if (k === "submit") this._leaveTrySubmit();
+      });
+      d.addEventListener("input", (e) => {
+        const t = e.target;
+        if (t && t.getAttribute && t.getAttribute("data-leave") === "reason") this._leaveCount();
+      });
+      const root = this.shadowRoot || document.body;
+      if (this.shadowRoot && !this._leaveCss) {
+        const st = document.createElement("style");
+        st.textContent = LEAVE_CSS;
+        root.appendChild(st);
+        this._leaveCss = true;
+      }
+      root.appendChild(d);
+      this._leaveDlg = d;
+      return d;
+    }
+    _leaveEl(name) {
+      const d = this._leaveDlg;
+      return d ? d.querySelector('[data-leave="' + name + '"]') : null;
+    }
+    /* 打开弹层。lesson 是课表那一行的原始课行对象 —— 两个标识从这里取,
+       页面不拼、不改写、不去空白(规格 D1)。 */
+    _leaveOpen(lesson) {
+      const d = this._leaveDialog();
+      this._leaveLesson = lesson || null;
+      this._leaveGen = (this._leaveGen || 0) + 1;
+      const ta = this._leaveEl("reason");
+      if (ta) ta.value = "";
+      const msg = this._leaveEl("msg");
+      if (msg) msg.textContent = "";
+      const les = this._leaveEl("lesson");
+      if (les) {
+        const l = this._leaveLesson || {};
+        les.textContent = [l.subject || "", l.startTimeStr || ""].filter(Boolean).join(" \xB7 ");
+      }
+      this._leaveCount();
+      if (typeof d.showModal === "function") d.showModal();
+    }
+    /* 剩余字数 + 超限禁用。两件事住同一处,免得屏上说「还剩 -3」而按钮还能点。 */
+    _leaveCount() {
+      const ta = this._leaveEl("reason");
+      const n = String(ta && ta.value || "").trim().length;
+      const over = n > REASON_CAP;
+      const c = this._leaveEl("count");
+      if (c) c.textContent = String(REASON_CAP - n) + " characters left";
+      const btn = this._leaveEl("submit");
+      if (btn) btn.disabled = over || !!this._leaveBusy;
+    }
+    /* 提交那一下先过字数闸。超了就停在这里:不发请求、弹层留在填写态。 */
+    _leaveTrySubmit() {
+      const ta = this._leaveEl("reason");
+      const reason = String(ta && ta.value || "");
+      const over = reason.trim().length > REASON_CAP;
+      if (over) return;
+      this._leaveSubmit(reason);
+    }
+    /* 结果句上屏。只放常量句,回包里的值一个都不拼进去。 */
+    _leaveShow(r) {
+      const msg = this._leaveEl("msg");
+      if (msg) msg.textContent = line(r);
+    }
+    /* 失败句上屏。码表外的码走看得见的兜底句,不静默。 */
+    _leaveShowErr(code) {
+      const msg = this._leaveEl("msg");
+      if (msg) msg.textContent = leaveErrLine(code);
+    }
+  });
+
+  // src/parent-dashboard/wire/leave.js
+  var M_wire_leave = methodsOf(class {
+    /* 课行上那颗入口 ⇒ 那一节课。
+       🔴 元素上只带【来源 + 下标】,不带标识本身 —— 标识要逐字发出去,而它进一趟 HTML 属性再取回来就不再有人能担保逼字节一样
+       (首尾空白尤其)。从原数据源取回那个对象,标识一步不落 DOM。 */
+    _leaveOpenFrom(el) {
+      const k = String(el.getAttribute("data-leave-k") || "");
+      const i = Number(el.getAttribute("data-leave-i"));
+      if (!Number.isInteger(i) || i < 0) return;
+      let lesson = null;
+      if (k.slice(0, 3) === "ov:") {
+        const tt = this.S.snap && this.S.snap.child && this.S.snap.child.timetable;
+        const d = (tt && tt.days || [])[Number(k.slice(3))];
+        const ls = d && d.lessons || [];
+        lesson = ls[i] || null;
+      } else if (k.slice(0, 3) === "tt:") {
+        const arr = this._monthCache[k.slice(3)];
+        lesson = Array.isArray(arr) ? arr[i] || null : null;
+      }
+      if (lesson) this._leaveOpen(lesson);
+    }
+    /* 提交。调用点只有一个:render/leave.js 的 _leaveTrySubmit 过完字数闸之后。 */
+    _leaveSubmit(reason) {
+      if (this._leaveBusy) return;
+      const l = this._leaveLesson || {};
+      const childId = this.S.snap.activeChildId;
+      const lessonId = l.lessonId;
+      if (!childId) return;
+      if (!lessonId) return;
+      this._leaveBusy = true;
+      const gen = this._leaveGen;
+      this._leaveCount();
+      this._api.submitLessonLeave({ childId, lessonId, reason }).then((res) => {
+        this._leaveBusy = false;
+        if (gen === this._leaveGen) this._leaveShow(res);
+        this._leaveCount();
+      }).catch((e) => {
+        this._leaveBusy = false;
+        if (gen === this._leaveGen) this._leaveShowErr(e && e.message);
+        this._leaveCount();
+      });
     }
   });
 
@@ -4225,7 +4398,7 @@ ${ICONS}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error"];
     }
   };
-  Object.assign(ParentDashboard.prototype, M_state_lifecycle, M_state_consume, M_state_kid, M_wire_famtt, M_render_chrome, M_render_overview, M_render_timetable, M_render_progress, M_render_catchup, M_render_reports, M_render_messages, M_render_advice, M_render_tickets, M_wire_tickets, M_wire_updates, M_render_lesson_report, M_render_report_body, M_render_report_modal, M_wire_index, M_wire_attach, M_wire_upload, M_wire_forms);
+  Object.assign(ParentDashboard.prototype, M_state_lifecycle, M_state_consume, M_state_kid, M_wire_famtt, M_render_chrome, M_render_overview, M_render_timetable, M_render_progress, M_render_catchup, M_render_reports, M_render_messages, M_render_advice, M_render_tickets, M_wire_tickets, M_wire_updates, M_render_lesson_report, M_render_report_body, M_render_report_modal, M_wire_index, M_wire_attach, M_wire_upload, M_wire_forms, M_render_leave, M_wire_leave);
   if (!customElements.get("parent-dashboard")) {
     customElements.define("parent-dashboard", ParentDashboard);
   }
