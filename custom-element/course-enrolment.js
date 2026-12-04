@@ -1703,6 +1703,77 @@
     }
   });
 
+  // src/course-enrolment/render/assignee.js
+  var ASSIGNEE_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  var ASSIGNEE_MAX = 254;
+  var ASSIGNEE_COPY = Object.freeze({
+    title: "Link a teacher (optional)",
+    label: "Teacher or case worker email",
+    bad: "Enter a valid email address.",
+    review: "Staff member",
+    hint: "The teacher or case worker at your school who looks after these pupils. They need to be added under Team & access first. School admin emails can't be used here. Leave blank to skip."
+  });
+  var ASSIGNEE_WHY = "Fix or clear the teacher email to continue.";
+  var ASSIGNEE_REFUSE = Object.freeze({
+    assignee_email_bad: "Enter a valid email address.",
+    assignee_not_in_org: "We couldn\u2019t find a teacher or case worker with this email at your organisation.",
+    assignee_ambiguous: "This email matches more than one account. Please contact us."
+  });
+  var asgVal = (s) => String(s.assigneeEmail == null ? "" : s.assigneeEmail).trim();
+  var asgHtml = (m) => esc(m).replace("Team &amp; access", "<strong>Team &amp; access</strong>");
+  var M_render_assignee = methodsOf(class {
+    _assigneeErr() {
+      const v = asgVal(this.state);
+      if (this.state.assigneeSrvErr || !v) return this.state.assigneeSrvErr || "";
+      if (v.length > ASSIGNEE_MAX) return ASSIGNEE_COPY.bad;
+      if (!ASSIGNEE_RE.test(v)) return ASSIGNEE_COPY.bad;
+      return "";
+    }
+    _assigneeBlock() {
+      const m = this._assigneeErr();
+      return `<div class="pr2-card" style="padding:16px 20px;margin-top:14px"><div style="font-weight:600;color:var(--pr2-ink-700)">${ASSIGNEE_COPY.title}</div><div style="font-size:12.5px;color:var(--pr2-ink-500);margin:2px 0 10px">${asgHtml(ASSIGNEE_COPY.hint)}</div><div class="pr2-field"><label for="payment-assignee-email">${ASSIGNEE_COPY.label}</label><input class="pr2-input enr-assignee-in" style="width:100%;min-height:var(--pr2-tap)" id="payment-assignee-email" type="email" value="${esc(this.state.assigneeEmail || "")}" autocomplete="off"${m ? ' aria-invalid="true"' : ""}><div class="enr-card-err" role="alert" data-val-err="assigneeEmail"${m ? "" : " hidden"}>${asgHtml(m)}</div></div></div>`;
+    }
+    _assigneeWire() {
+      this._chkPart();
+      const el = this.$("payment-assignee-email");
+      if (el) el.oninput = (e) => {
+        const had = this.state.assigneeSrvErr || this._assigneeHold() || this._asgPend && this._asgPend.has(asgVal({ assigneeEmail: e.target.value }));
+        this.state.assigneeEmail = e.target.value;
+        this.state.assigneeSrvErr = "";
+        this._assigneeShow(false);
+        had && this.renderFoot();
+      }, el.onchange = () => this._assigneeShow(true), el.onblur = () => this._assigneeCheck();
+    }
+    _assigneeShow(raise) {
+      const el = this.$("payment-assignee-email"), box = el && el.parentNode.querySelector('[data-val-err="assigneeEmail"]'), m = box ? this._assigneeErr() : "";
+      if (!box || m && !raise && box.hidden) return;
+      box.innerHTML = asgHtml(m), box.hidden = !m, m ? el.setAttribute("aria-invalid", "true") : el.removeAttribute("aria-invalid");
+    }
+    _assigneeCheck() {
+      if (this._chkOk) this._asgCheckPart();
+    }
+    // ENR-ASSIGNEE-CHECK:件没到 ⇒ 不核不挡(规格 A5)
+    _assigneeHold() {
+      return this.state.step === 4 && !!(this._asgPend && this._asgPend.has(asgVal(this.state)) || this.state.assigneeSrvErr);
+    }
+    _assigneeKeys() {
+      const v = asgVal(this.state);
+      return v ? { assigneeEmail: v } : {};
+    }
+    _assigneeRow(reviewRow) {
+      const v = esc(asgVal(this.state));
+      return v ? reviewRow(ASSIGNEE_COPY.review, v) : "";
+    }
+    _assigneeRoute(code) {
+      if (typeof code === "string" && Object.prototype.hasOwnProperty.call(ASSIGNEE_REFUSE, code)) return this._assigneeReject(code);
+      return false;
+    }
+    _assigneeReject(code) {
+      this.state.submitting = false, this.state.assigneeSrvErr = ASSIGNEE_REFUSE[code], this.state.step = 4;
+      return this.renderAll(), this._focusStepHead(), true;
+    }
+  });
+
   // src/course-enrolment/render/quote.js
   var LFH_WHY = "Choose where each student learns to continue.";
   var M_render_quote = methodsOf(class {
@@ -1908,11 +1979,11 @@
       const submitting = this.state.submitting;
       const charging = submitting && st === 5 && this.state.pay === "card" && this._stripeAvailable();
       const nextLabel = submitting ? charging ? "Charging\u2026" : "Submitting\u2026" : st === 5 ? "Submit request" : "Continue";
-      const why = st === 3 && stuLfhBad(this.state.students) ? LFH_WHY : st === 5 && this._catcBad() ? CATC_WHY : "";
+      const why = st === 3 && stuLfhBad(this.state.students) ? LFH_WHY : st === 4 && this.state.assigneeSrvErr ? ASSIGNEE_WHY : st === 5 && this._catcBad() ? CATC_WHY : "";
       f.innerHTML = `<button class="pr2-btn ghost sm" id="btnBack"${st === 1 || submitting ? " disabled" : ""}>Back</button>
          <span class="sp">${why ? `<span class="pr2-why" id="nextWhy" style="text-align:right">${esc(why)}</span>` : ""}</span>
          <button class="pr2-btn primary sm" id="btnNext"${why ? ' aria-describedby="nextWhy"' : ""} disabled>${nextLabel}</button>`;
-      this.$("btnNext").disabled = submitting || st === 1 && !this._hasSelectableProduct() || st === 2 && (this._breaksInvalid() || this._calendarBlocked() || this._breaksAckMissing() || this._badDateRows() !== 0 || this._gcrBad() || !!this.state.calIssue) || st === 3 && stuLfhBad(this.state.students) || st === 5 && this._abHoldBad() || st === 5 && this._catcBad() || st === 2 && this._ownerBad();
+      this.$("btnNext").disabled = submitting || st === 1 && !this._hasSelectableProduct() || st === 2 && (this._breaksInvalid() || this._calendarBlocked() || this._breaksAckMissing() || this._badDateRows() !== 0 || this._gcrBad() || !!this.state.calIssue) || st === 3 && stuLfhBad(this.state.students) || this._assigneeHold() || st === 5 && this._abHoldBad() || st === 5 && this._catcBad() || st === 2 && this._ownerBad();
       this.$("btnBack").onclick = () => this.go(st - 1);
       this.$("btnNext").onclick = () => st === 5 ? this.submit() : this.go(st + 1);
     }
@@ -2448,6 +2519,7 @@
         this.toast(this.state.step === 4 ? this._schoolBad() ? this._schoolErr() : VAL_BLOCK : this.state.students.some(yearMissing) ? YEAR_REQUIRED : VAL_BLOCK);
         return;
       }
+      if (n > 4 && this._assigneeHold()) return;
       if (n > 2 && this._evolveSlotBad()) return this.go(2), this.state.step === 2 && (this.renderAll(), this.toast("Choose the day and start time for the weekly session, then try again."));
       if (n > 2 && this._ownerBad()) return this.go(2), this.state.step === 2 && (this.renderAll(), this.toast(ownerWhy(this.state.product, this.state.students)));
       if (n > 2 && this._slotBad()) return this._slotBlock();
@@ -3882,66 +3954,6 @@
     }
   });
 
-  // src/course-enrolment/render/assignee.js
-  var ASSIGNEE_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-  var ASSIGNEE_MAX = 254;
-  var ASSIGNEE_COPY = Object.freeze({
-    title: "Staff member",
-    label: "Staff member email (optional)",
-    bad: "Enter a valid email address.",
-    review: "Staff member",
-    hint: "A teacher or case worker at your organisation who will look after these students. Leave blank if not needed."
-  });
-  var ASSIGNEE_REFUSE = Object.freeze({
-    assignee_email_bad: "Enter a valid email address.",
-    assignee_not_in_org: "We couldn\u2019t find a teacher or case worker with this email at your organisation.",
-    assignee_ambiguous: "This email matches more than one account. Please contact us."
-  });
-  var asgVal = (s) => String(s.assigneeEmail == null ? "" : s.assigneeEmail).trim();
-  var M_render_assignee = methodsOf(class {
-    _assigneeErr() {
-      const v = asgVal(this.state);
-      if (this.state.assigneeSrvErr || !v) return this.state.assigneeSrvErr || "";
-      if (v.length > ASSIGNEE_MAX) return ASSIGNEE_COPY.bad;
-      if (!ASSIGNEE_RE.test(v)) return ASSIGNEE_COPY.bad;
-      return "";
-    }
-    _assigneeBlock() {
-      const m = this._assigneeErr();
-      return `<div class="pr2-card" style="padding:16px 20px;margin-top:14px"><div style="font-weight:600;color:var(--pr2-ink-700)">${ASSIGNEE_COPY.title}</div><div style="font-size:12.5px;color:var(--pr2-ink-500);margin:2px 0 10px">${ASSIGNEE_COPY.hint}</div><div class="pr2-field"><label for="payment-assignee-email">${ASSIGNEE_COPY.label}</label><input class="pr2-input enr-assignee-in" style="width:100%;min-height:var(--pr2-tap)" id="payment-assignee-email" type="email" value="${esc(this.state.assigneeEmail || "")}" autocomplete="off"${m ? ' aria-invalid="true"' : ""}><div class="enr-card-err" role="alert" data-val-err="assigneeEmail"${m ? "" : " hidden"}>${esc(m)}</div></div></div>`;
-    }
-    _assigneeWire() {
-      this._chkPart();
-      const el = this.$("payment-assignee-email");
-      if (el) el.oninput = (e) => {
-        this.state.assigneeEmail = e.target.value;
-        this.state.assigneeSrvErr = "";
-        this._assigneeShow(false);
-      }, el.onchange = () => this._assigneeShow(true);
-    }
-    _assigneeShow(raise) {
-      const el = this.$("payment-assignee-email"), box = el && el.parentNode.querySelector('[data-val-err="assigneeEmail"]'), m = box ? this._assigneeErr() : "";
-      if (!box || m && !raise && box.hidden) return;
-      box.textContent = m, box.hidden = !m, m ? el.setAttribute("aria-invalid", "true") : el.removeAttribute("aria-invalid");
-    }
-    _assigneeKeys() {
-      const v = asgVal(this.state);
-      return v ? { assigneeEmail: v } : {};
-    }
-    _assigneeRow(reviewRow) {
-      const v = esc(asgVal(this.state));
-      return v ? reviewRow(ASSIGNEE_COPY.review, v) : "";
-    }
-    _assigneeRoute(code) {
-      if (typeof code === "string" && Object.prototype.hasOwnProperty.call(ASSIGNEE_REFUSE, code)) return this._assigneeReject(code);
-      return false;
-    }
-    _assigneeReject(code) {
-      this.state.submitting = false, this.state.assigneeSrvErr = ASSIGNEE_REFUSE[code], this.state.step = 4;
-      return this.renderAll(), this._focusStepHead(), true;
-    }
-  });
-
   // src/course-enrolment/render/field-err.js
   var DATES_CHECK = "Check the start and end dates.";
   var DATE_START = "Add a start date.";
@@ -4557,8 +4569,8 @@
 
   // src/course-enrolment/wire/checks-lazy.js
   var CHECKS_TIMEOUT_MS = 8e3;
-  var CHECKS_NEED = ["_tcDialog", "_tcRecheckPart", "_tcAdopt"];
-  var CHECKS_DEPS = { esc, quietly, bridgeErr, TC_STALE, REQ_TIMEOUT };
+  var CHECKS_NEED = ["_tcDialog", "_tcRecheckPart", "_tcAdopt", "_asgCheckPart"];
+  var CHECKS_DEPS = { esc, quietly, bridgeErr, TC_STALE, REQ_TIMEOUT, ASSIGNEE_COPY, ASSIGNEE_REFUSE, asgVal };
   var M_wire_checks_lazy = methodsOf(class {
     _openTermsDialog() {
       this._chkPart().then((ok) => ok ? this._tcDialog() : this.toast(TC_READ_FAILED));
