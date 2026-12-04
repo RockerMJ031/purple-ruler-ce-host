@@ -123,7 +123,7 @@ const el = (tag, cls, text) => {
   if (text != null) n.textContent = text;
   return n;
 };
-/* 本件自带的少量版式(只用 pr-design-v2 的 token,不引页面样式):渲染时往宿主所在的 root(shadow root / document)注入一次。 */
+/* 本件自带的少量版式(只用 pr-design-v2 的 token,不引页面样式):渲染时往宿主所在的 root(shadow root / document)注入一次。2026-12-04 EXT-MODAL-ALIGN(NO.8642):补项块与提示句跨弹窗两栏整行;只读配置按标签 / 值两列;加购勾选框与字同排、不吃 .pr2-field label 的大写;Add another hour 靠左不撑满。 */
 const STYLE = '.pxr-body{padding:4px var(--pr2-pad) 14px}.pxr-list{list-style:none;margin:0;padding:0}'
   + '.pxr-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:8px 0;border-top:1px solid var(--pr2-line)}.pxr-row:first-child{border-top:0}'
   + '.pxr-who{display:flex;flex-direction:column;flex:1 1 140px;min-width:0}.pxr-who b{font-weight:500;font-size:13px;color:var(--pr2-ink-900);overflow-wrap:anywhere}'
@@ -138,10 +138,10 @@ const STYLE = '.pxr-body{padding:4px var(--pr2-pad) 14px}.pxr-list{list-style:no
   + '.pxr-start input{min-height:var(--pr2-tap)}.pxr-endin{min-height:var(--pr2-tap)}.pxr-gap{margin:6px 0 0;font-size:12px;color:var(--pr2-amber)}.pxr-ptr{display:flex;flex-wrap:wrap;align-items:center}'
   + '.pxr-oh{margin:10px 0 0;font-size:12px;font-weight:600;color:var(--pr2-ink-700)}.pxr-why2{flex-basis:100%;font-size:12px;color:var(--pr2-ink-500)}.pxr-olist{margin:0 0 4px;padding-left:18px;font-size:12.5px;color:var(--pr2-ink-700);overflow-wrap:anywhere}'
   + '.pxr-say{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700);flex-basis:100%}.pxr-enrol{color:var(--pr2-brand);text-decoration:underline;cursor:pointer}.pxr-enrol:focus-visible{outline:2px solid var(--pr2-brand);outline-offset:2px}'
-  + '.pxr-esi{display:flex;flex-direction:column;gap:10px;margin-top:10px}.pxr-esi .pr2-field input,.pxr-esi .pr2-field select,.pxr-esi .pr2-field button{min-height:var(--pr2-tap)}'
-  + '.pxr-fill{display:flex;flex-direction:column;gap:8px}.pxr-fill-sched { max-width: 100%; display:flex;flex-direction:column;gap:6px}.pxr-srow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pxr-srow select,.pxr-srow input{flex:1 1 110px;min-width:0}'
-  + '.pxr-drow{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--pr2-ink-700)}.pxr-drow .v{color:var(--pr2-ink-900);font-weight:500;overflow-wrap:anywhere}'
-  + '.pxr-aopt{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap);font-size:13px;color:var(--pr2-ink-700)}.pxr-esi .pr2-field-err{display:block;margin-top:4px;font-size:12px;color:var(--pr2-red)}.pxr-fin .pr2-input{width:100%}'
+  + '.pr2-sheet-b>.pxr-esi,.pr2-sheet-b>.pxr-tutor{grid-column:1/-1}.pxr-esi{display:flex;flex-direction:column;gap:10px;margin-top:10px}.pxr-esi .pr2-field input,.pxr-esi .pr2-field select,.pxr-esi .pr2-field button{min-height:var(--pr2-tap)}'
+  + '.pxr-fill{display:flex;flex-direction:column;gap:8px}.pxr-fill-sched { max-width: 100%; display:flex;flex-direction:column;gap:6px}.pxr-srow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pxr-srow select,.pxr-srow input{flex:1 1 110px;min-width:0}.pxr-fill-sched>[data-sched-add]{align-self:flex-start}'
+  + '.pxr-drow{display:grid;grid-template-columns:8em minmax(0,1fr);gap:10px;font-size:13px;color:var(--pr2-ink-700)}.pxr-drow .v{color:var(--pr2-ink-900);font-weight:500;overflow-wrap:anywhere}'
+  + '.pxr-addons .pxr-aopt{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap);margin:0;font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700)}.pxr-esi .pr2-field-err{display:block;margin-top:4px;font-size:12px;color:var(--pr2-red)}.pxr-fin .pr2-input{width:100%}'
   + '.pxr-breaks .pxr-bopt{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap);font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700)}.pxr-blist{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--pr2-ink-700)}';
 function styled(node) {
   const root = node && node.getRootNode ? node.getRootNode() : null;
