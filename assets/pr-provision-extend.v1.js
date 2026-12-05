@@ -57,7 +57,7 @@ export const COPY = Object.freeze({
   unknownFooter: '<n> provisions have no end date on file',
   dateUnknown: "Pick a date — we don't have an end date on file",
   title: 'Ending soon',
-  ended: 'Ended',
+  ended: 'Ended', stopped: 'Stopped',   // stopped:2026-12-04 SCH-STOPPED-LABEL(MJ 定字面甲)
   extend: 'Extend',
   viewAll: 'View all <n>',
   unavailable: 'End dates are temporarily unavailable',
@@ -174,13 +174,13 @@ export const pendingOf = (it) => isObj(it) && it.extendReason === 'extension_pen
 const pendingTag = (it, m = /^(\d{1,2} [A-Z][a-z]{2}) \d{4}$/.exec(typeof it.extendedToStr === 'string' ? it.extendedToStr : '')) =>
   `<span class="pr2-pill pr2-endpill green pxr-pending" data-band="pending">${esc(m ? fill(COPY.pendingTo, m[1], '<d>') : COPY.pending)}</span>`;
 
-/* 「已结束」名单行(停课学生)的标:原单已过 ⇒ Ended;勘误 e2 第 3 条提前停课(原单没到期)⇒ 它自己的到期标,没有带 ⇒ 原单结束日;判不出 ⇒ ''。 */
-const offTag = (it) => (it.band === 'ended' ? pill('ended', COPY.ended) : bandPill(it)
+/* 「已结束」名单行(停课学生)的标:原单已过 ⇒ Ended;勘误 e2 第 3 条提前停课(原单没到期)⇒ 它自己的到期标,没有带 ⇒ 原单结束日;判不出 ⇒ ''。2026-12-04 SCH-STOPPED-LABEL(docs/specs/SPEC-SCH-STOPPED-LABEL-r0.md,NO.8646):行带 stopped === true(只认布尔真)⇒ stopTag「Stopped {停课日 d Mmm}」,停课日不是 d Mmm yyyy ⇒ 只写 Stopped,不拿别的键补日子。 */
+const stopTag = (it, cls, m = it.stopped === true && /^(\d{1,2} [A-Z][a-z]{2}) \d{4}$/.exec(typeof it.stoppedDateStr === 'string' ? it.stoppedDateStr : '')) => `<span class="${cls}" data-band="stopped">${esc(m ? `${COPY.stopped} ${m[1]}` : COPY.stopped)}</span>`, offTag = (it) => (it.stopped === true ? stopTag(it, 'pr2-pill pr2-endpill ghost') : it.band === 'ended' ? pill('ended', COPY.ended) : bandPill(it)
   || (/^\d{1,2} [A-Z][a-z]{2} \d{4}$/.test(typeof it.endDateStr === 'string' ? it.endDateStr : '') ? `<span class="date">${esc(it.endDateStr)}</span>` : ''));
 
 /* CT-056 v0.1.35 G8(2026-11-24 NO.8238):行带 renewState === 'ended'(已过期可续)⇒ Pupils END 格出实心标「Ended d Mmm」+ 同色钮,卡 / 行底色由页面样式按 .pxr-renew 认;
-   只在 endHtml 读这个键(到期卡、订单行、信托页走 bandPill,不变)。结束日来源 unknown 或 endDateStr 不合形 ⇒ 只写 Ended;键值不是字符串 'ended' ⇒ 当作不在。 */
-const renewTag = (it, m = it.endSource !== 'unknown' && /^(\d{1,2} [A-Z][a-z]{2}) \d{4}$/.exec(typeof it.endDateStr === 'string' ? it.endDateStr : '')) => `<span class="pr2-pill pr2-endpill pxr-renew" data-band="ended">${esc(m ? `${COPY.ended} ${m[1]}` : COPY.ended)}</span>`;
+   只在 endHtml 读这个键(到期卡、订单行、信托页走 bandPill,不变)。结束日来源 unknown 或 endDateStr 不合形 ⇒ 只写 Ended;键值不是字符串 'ended' ⇒ 当作不在。SCH-STOPPED-LABEL 兜底:stopped === true 或后端 daysLeft 是 ≥1 的整数(结束日晚于快照那天)⇒ 不写 Ended、改出 stopTag(只读后端按快照时刻算好的 daysLeft,不读时钟)。 */
+const renewTag = (it, m = it.endSource !== 'unknown' && /^(\d{1,2} [A-Z][a-z]{2}) \d{4}$/.exec(typeof it.endDateStr === 'string' ? it.endDateStr : '')) => (it.stopped === true || (Number.isInteger(it.daysLeft) && it.daysLeft >= 1) ? stopTag(it, 'pr2-pill pr2-endpill pxr-renew') : `<span class="pr2-pill pr2-endpill pxr-renew" data-band="ended">${esc(m ? `${COPY.ended} ${m[1]}` : COPY.ended)}</span>`);
 /* Pupils END 格:该生每条该画的 provision 一枚到期标 + 宿主给的动作钮(HTML 串);一条都不画 ⇒ ''(宿主回落原 END 值)。
    ACE-ANYTIME 勘误 e1:base = 宿主的原 END 值(串)⇒ 没有到期标而入口集合给钮的行也出钮(base 不是串 = 旧宿主 ⇒ 照旧只画带标行);
    该生一枚标都没有 ⇒ base 在前;要画的行 ≥2 ⇒ 无标行(ended 模式 = 停课行,每行)钮前出产品名,读不出 ⇒ 那颗钮不出。ended:停课行的标见 offTag。

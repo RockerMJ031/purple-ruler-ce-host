@@ -789,7 +789,7 @@
       const arr = Array.isArray(rawProducts) ? rawProducts : [];
       const kept = arr.filter((p) => p.configV2);
       if (kept.length < arr.length) this._degrade("products-no-configv2", arr.length - kept.length);
-      this._products = kept;
+      this._products = kept.filter((p) => p.productId !== "catg").concat(kept.filter((p) => p.productId === "catg"));
       this._bootstrapArrived = true;
       this._addonsByProduct = b.addonsByProduct || {};
       this._addonsFailed = b.addonsFailed && typeof b.addonsFailed === "object" && !Array.isArray(b.addonsFailed) ? b.addonsFailed : {};
@@ -2639,10 +2639,10 @@
         this._openPartnerDialog();
       });
     }
-    prodCard(p, selected, hw = GRW_HPW, wk = p.productId !== "catg" ? null : ((x) => x.length === 1 && typeof x[0].price === "number" && Number.isFinite(x[0].price) && x[0].price > 0 ? x[0].price : null)((p.configV2 && Array.isArray(p.configV2.subCategories) ? p.configV2.subCategories : []).filter((s) => s && typeof s === "object" && s.unit === "week")), u = p.productId === "catg" ? "/ hour" : unitOfProduct(p), m = (n) => Number.isInteger(n) ? String(n) : n.toFixed(2)) {
-      const price = this._usFace() ? "" : p.productId === "catg" ? wk === null ? "" : "\xA3" + m(wk / hw) : "\xA3" + (p.basePriceGbp != null ? p.basePriceGbp : "");
+    prodCard(p, selected, hr = p.productId !== "catg" ? null : ((x) => x.length === 1 && typeof x[0].price === "number" && Number.isFinite(x[0].price) && x[0].price > 0 ? x[0].price : null)((p.configV2 && Array.isArray(p.configV2.subCategories) ? p.configV2.subCategories : []).filter((s) => s && typeof s === "object" && s.unit === "hour")), fr = p.productId !== "catg" || hr !== null ? null : this._grwOk ? this._grwFromPh() : void (this._grwP || this._grwBad || this._grwLoad()), u = p.productId === "catg" ? !this._usFace() && (hr !== null || typeof fr === "number") ? "/ hour" : "" : unitOfProduct(p), m = (n) => Number.isInteger(n) ? String(n) : n.toFixed(2)) {
+      const price = this._usFace() ? "" : p.productId === "catg" ? hr !== null ? "\xA3" + m(hr) : typeof fr === "number" ? "from \xA3" + m(fr / 100) : "" : "\xA3" + (p.basePriceGbp != null ? p.basePriceGbp : "");
       const isGroup = !!(p.configV2 && p.configV2.mode === "group");
-      const sub = p.productId === "catg" ? `${hw} hours a week` + (wk === null || this._usFace() ? "" : ` \xB7 \xA3${m(wk)} per week`) : priceUnitOf(p.productId, 1, "");
+      const sub = p.productId === "catg" ? u && "per pupil, group course" : priceUnitOf(p.productId, 1, "");
       return `<div class="pr-prod ${selected ? "sel" : ""}" data-pid="${esc(p.productId)}" role="radio" aria-checked="${selected ? "true" : "false"}" tabindex="${selected ? "0" : "-1"}" aria-label="${esc(p.displayName)}: ${esc(p.description)}, ${esc(price)} ${esc(u)}${sub ? ", " + esc(sub) : ""}${isGroup ? " (group enrolment)" : ""}">
         <span class="tick">\u2713 Selected</span>
         <div class="pr-prod-h">

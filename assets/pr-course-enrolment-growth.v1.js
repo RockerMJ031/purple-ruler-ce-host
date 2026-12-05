@@ -303,6 +303,9 @@ function growthPart({ esc: esc2, REQ_TIMEOUT, HPW }) {
       body.innerHTML = head(GRW_SAY.head2, GRW_SAY.sub2) + `<div data-grw-cat>${this._grwCatHtml()}</div><div data-grw-pupils>${this._grwPupilsHtml()}</div>`;
       this._grwWire2(body);
     }
+    _grwFromPh() {
+      return this._grwPh !== void 0 || this._grwPhP ? this._grwPh : (this._grwPhP = true, send(this, "listOpenGroupCatalogue", [], (r, v = grwCatOf(grwEnv(r), this._us && this._us.face), ph = v.st === "ok" ? v.rows.map((x) => ogPerHour(x.r, "gbp")).filter(Boolean).map((x) => x.v) : []) => (this._grwPh = ph.length ? Math.min(...ph) : null, this.state.step === 1 && this.renderAll())), this._grwPh);
+    }
     _grwLoadCat() {
       const g = this._g;
       g.cat = "loading";
@@ -426,15 +429,12 @@ function growthPart({ esc: esc2, REQ_TIMEOUT, HPW }) {
     _grwStep5(body) {
       const g = this._g, row = this._grwRow(), c = g.cat;
       if (!row) return this.state.step = 2, this.renderAll();
-      const [pre, post] = OGJ_TXT.tcLabel.split(OGJ_TXT.tcLink);
-      body.innerHTML = head(GRW_SAY.head5, GRW_SAY.sub5) + `<p data-grw-group style="font-weight:600;margin:0">${esc2(row.subject)} \xB7 ${esc2(row.timeText)}</p><ul data-grw-names>${this._grwAll2().map((p) => `<li>${esc2(p.name)}</li>`).join("")}</ul><label class="pr2-field" style="display:block">${OGJ_TXT.startLabel}<input class="pr2-input" type="date" data-grw-start min="${esc2(row.earliestStartIso)}" max="${esc2(row.latestStartIso)}" value="${esc2(g.start)}" style="min-height:var(--pr2-tap)"></label><div data-grw-price-line></div><div data-ogjn-contacts></div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px"><label style="${tap}"><input type="checkbox" data-grw-tick${g.tick ? " checked" : ""}${g.tcLock ? " disabled" : ""}> ${pre}</label><button type="button" class="pr2-btn quiet sm" data-grw-tclink aria-expanded="false">${OGJ_TXT.tcLink}</button>${post}</div><div data-grw-tcbody></div><div data-grw-msg role="status">${g.refuse ? say("refuse", g.refuse) : ""}</div>`;
-      if (g.asked.length) q(body, "[data-ogjn-contacts]").innerHTML = ogContactsHtml(g.asked);
-      body.querySelectorAll("[data-ogjn-contact]").forEach((i, _, __, k = i.getAttribute("data-ogjn-contact")) => (i.value = g.contacts[k] || "", i.oninput = () => (g.contacts[k] = i.value, this._grwFoot())));
+      const [pre, post] = OGJ_TXT.tcLabel.split(OGJ_TXT.tcLink), early = row.termStartIso >= row.earliestStartIso && (g.start = row.termStartIso);
+      body.innerHTML = head(GRW_SAY.head5, GRW_SAY.sub5) + `<p data-grw-group style="font-weight:600;margin:0">${esc2(row.subject)} \xB7 ${esc2(row.timeText)}</p><ul data-grw-names>${this._grwAll2().map((p) => `<li>${esc2(p.name)}</li>`).join("")}</ul>` + (early ? "" : `<label class="pr2-field" style="display:block">${OGJ_TXT.startLabel}<input class="pr2-input" type="date" data-grw-start min="${esc2(row.earliestStartIso)}" max="${esc2(row.latestStartIso)}" value="${esc2(g.start)}" style="min-height:var(--pr2-tap)"></label>`) + `<div data-grw-price-line></div><div data-ogjn-contacts></div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px"><label style="${tap}"><input type="checkbox" data-grw-tick${g.tick ? " checked" : ""}${g.tcLock ? " disabled" : ""}> ${pre}</label><button type="button" class="pr2-btn quiet sm" data-grw-tclink aria-expanded="false">${OGJ_TXT.tcLink}</button>${post}</div><div data-grw-tcbody></div><div data-grw-msg role="status">${g.refuse ? say("refuse", g.refuse) : ""}</div>`;
+      g.asked.length && (q(body, "[data-ogjn-contacts]").innerHTML = ogContactsHtml(g.asked)), body.querySelectorAll("[data-ogjn-contact]").forEach((i, _, __, k = i.getAttribute("data-ogjn-contact")) => (i.value = g.contacts[k] || "", i.oninput = () => (g.contacts[k] = i.value, this._grwFoot())));
       const st = q(body, "[data-grw-start]"), tk = q(body, "[data-grw-tick]"), tl = q(body, "[data-grw-tclink]");
-      st.onchange = () => (g.start = st.value, this._grwPriceLine(body), this._grwFoot());
-      tk.onchange = () => (g.tick = tk.checked, this._grwFoot());
-      tl.onclick = () => tcOpen([tl], q(body, "[data-grw-tcbody]"), c.ctx.tc);
-      this._grwPriceLine(body);
+      st && (st.onchange = () => (g.start = st.value, this._grwPriceLine(body), this._grwFoot())), tk.onchange = () => (g.tick = tk.checked, this._grwFoot());
+      tl.onclick = () => tcOpen([tl], q(body, "[data-grw-tcbody]"), c.ctx.tc), this._grwPriceLine(body);
     }
     _grwCalc() {
       const row = this._grwRow();
