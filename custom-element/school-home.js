@@ -69,6 +69,13 @@
     }
   });
 
+  // src/shared/pages-base.js
+  var PAGES_BASE = "https://ce.purpleruler.com/";
+  function pagesUrl(p) {
+    if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
+    return PAGES_BASE + p;
+  }
+
   // src/school-home/env.js
   var SELF = document.currentScript && document.currentScript.src || "";
   var PR_INLINE = typeof window !== "undefined" && window.__PR_INLINE__ || null;
@@ -79,9 +86,9 @@
   var cssOk = (v) => !/@import/i.test(v.replace(/\/\*[\s\S]*?\*\//g, ""));
   var PR_CSS_INLINE = inlineVal(PR_INLINE, "css", cssOk);
   var PR_PAGE_CSS_INLINE = inlineVal(PR_INLINE && PR_INLINE.styles, "pr-school-home.v1.css", cssOk);
-  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-design-v2.css";
-  var PR_LOGO = inlineVal(PR_INLINE, "logo", (v) => /^data:image\//i.test(v)) || (SELF ? new URL("../assets/brand/pr-logo-mark.png", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/brand/pr-logo-mark.png");
-  var PR_PAGE_CSS = SELF ? new URL("../assets/pr-school-home.v1.css", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home.v1.css";
+  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : pagesUrl("assets/pr-design-v2.css");
+  var PR_LOGO = inlineVal(PR_INLINE, "logo", (v) => /^data:image\//i.test(v)) || (SELF ? new URL("../assets/brand/pr-logo-mark.png", SELF).href : pagesUrl("assets/brand/pr-logo-mark.png"));
+  var PR_PAGE_CSS = SELF ? new URL("../assets/pr-school-home.v1.css", SELF).href : pagesUrl("assets/pr-school-home.v1.css");
   var STYLE_BOOT = ":host { display:flex; flex-direction:column; }\n:host([data-css-pending]) { visibility:hidden; }\n";
   var CSS_REVEAL_TIMEOUT_MS = 2500;
 
@@ -429,8 +436,8 @@
     },
     g: { name: "Growth", tag: "Small online group courses with a set academic goal, start date and end date" }
   };
-  var PR_SHELL_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-shell.v2.js";
-  var PR_CALENDAR_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-calendar.v1.js";
+  var PR_SHELL_URL = /* @__PURE__ */ pagesUrl("assets/pr-shell.v2.js");
+  var PR_CALENDAR_URL = /* @__PURE__ */ pagesUrl("assets/pr-calendar.v1.js");
   var _calModP = null;
   var loadCalMod = () => {
     if (!_calModP) {
@@ -4006,52 +4013,52 @@ Subject: ${cut(x.subject, 300)}
   var SCR_READ_FAIL_SAY = "Please try again in a moment. This is a problem on our side, not a statement about any teacher\u2019s checks.";
 
   // src/school-home/wire/lazyparts.js
-  var PR_SCRCARDS_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-scrcards.v1.js";
+  var PR_SCRCARDS_URL = pagesUrl("assets/pr-scrcards.v1.js");
   var LAZY_TIMEOUT_MS = 8e3;
   var LAZY_FAIL_SAY = "This form couldn\u2019t load. Please check your connection and try again.";
   var PARTS = {
     tkraise: {
-      url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-tkraise.v1.js",
+      url: pagesUrl("assets/pr-school-home-tkraise.v1.js"),
       exp: "M_wire_tkraise",
       need: ["_tkRenderTriage", "_prepTicketDlg", "_tkFooter", "_tkShowTriage", "_tkShowForm", "_tkWire", "_tkSyncCatNotes", "_tkSubmit"]
     },
     assign: {
-      url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-assign.v1.js",
+      url: pagesUrl("assets/pr-school-home-assign.v1.js"),
       exp: "M_wire_assign",
       need: ["_assignOpen", "_assignPaint", "_assignSave", "_assignFail"]
     },
     grpadd: {
-      url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-grpadd.v1.js",
+      url: pagesUrl("assets/pr-school-home-grpadd.v1.js"),
       exp: "M_wire_grpadd",
       need: ["_grpAddedPut", "_prepGrpAddNew", "_grpAddShowNew", "_grpPickNew", "_grpAddRetryOff", "_wireGrpAdd", "_grpAddRequest", "_submitGrpAdd", "_grpAddProg", "_grpAddUnlock", "_grpAddFinish", "_loadGrpCands", "_grpGoSay", "_grpGoSync"]
     },
     addsup: {
-      url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-addsup.v1.js",
+      url: pagesUrl("assets/pr-school-home-addsup.v1.js"),
       exp: "M_wire_addsup",
       need: ["_addsupRun", "_addsupMark", "_addsupOpen"]
     },
     billing: {
-      url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-billing.v1.js",
+      url: pagesUrl("assets/pr-school-home-billing.v1.js"),
       exp: "M_wire_billing",
       need: ["_sbpSection"]
     },
     detail: {
-      url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-detail.v1.js",
+      url: pagesUrl("assets/pr-school-home-detail.v1.js"),
       exp: "M_wire_detail",
       need: ["_openCalDay", "_openHalfTermReport", "_openSafeguardingReport", "_openLessonReport", "_openAdvice", "_wfOpen"]
     },
     grprm: {
-      url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-grprm.v1.js",
+      url: pagesUrl("assets/pr-school-home-grprm.v1.js"),
       exp: "M_wire_grprm",
       need: ["_grmPaint", "_grmDlg", "_grmMenuOpen", "_grmItem", "_grmName", "_grmAsk", "_grmSend", "_grmReread"]
     },
     teacherscr: {
-      url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-teacherscr.v1.js",
+      url: pagesUrl("assets/pr-school-home-teacherscr.v1.js"),
       exp: "M_wire_scrpart",
       need: ["_loadTeacherScr", "_scrPaint", "_scrWhy", "_scrCard", "_scrDegraded"]
     },
-    opengrp: { url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-opengrp.v1.js", exp: "M_wire_opengrp", need: ["_ogSection"] },
-    rmvreason: { url: "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-school-home-rmvreason.v1.js", exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] }
+    opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
+    rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] }
   };
   var OG_FAIL_SAY = "Open groups couldn\u2019t load. Please refresh the page to try again.";
   var M_wire_lazyparts = methodsOf(class {
@@ -4306,7 +4313,7 @@ Subject: ${cut(x.subject, 300)}
   });
 
   // src/school-home/wire/enrprog.js
-  var PR_ENRPROG_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-enrolprogress.v1.js";
+  var PR_ENRPROG_URL = pagesUrl("assets/pr-enrolprogress.v1.js");
   var EPP_FAIL = "Enrolment progress is temporarily unavailable";
   var EPP_QUIET = /* @__PURE__ */ new Set(["FORBIDDEN", "ENROL_PROGRESS_NO_SCHOOL"]);
   var M_wire_enrprog = methodsOf(class {
@@ -4384,7 +4391,7 @@ Subject: ${cut(x.subject, 300)}
   });
 
   // src/school-home/wire/acctcard.js
-  var PR_ACCT_URL = SELF ? new URL("../assets/pr-account-card.v1.js", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-account-card.v1.js";
+  var PR_ACCT_URL = SELF ? new URL("../assets/pr-account-card.v1.js", SELF).href : pagesUrl("assets/pr-account-card.v1.js");
   var ACCT_OPTS = {};
   var ACCT_MARKS = { bad: "account:bad", unavailable: "account:unavailable" };
   var M_wire_acctcard = methodsOf(class {
@@ -4507,7 +4514,7 @@ Subject: ${cut(x.subject, 300)}
   }
 
   // src/school-home/wire/provisions.js
-  var PR_PXR_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-provision-extend.v1.js";
+  var PR_PXR_URL = pagesUrl("assets/pr-provision-extend.v1.js");
   var PXR_FAIL = "End dates are temporarily unavailable";
   var methodOf = (t) => t && t.kind === "student" ? "submitProvisionExtension" : t && t.kind === "order" ? "submitOrderExtension" : "";
   var M_wire_provisions = methodsOf(class {
@@ -4585,7 +4592,7 @@ Subject: ${cut(x.subject, 300)}
   });
 
   // src/school-home/wire/lrx.js
-  var LRX_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-lsnprint.v1.js";
+  var LRX_URL = pagesUrl("assets/pr-lsnprint.v1.js");
   var LRX_FAIL = "We couldn\u2019t prepare the printout. Please try again.";
   var M_wire_lrx = methodsOf(class {
     _lrArgs() {
@@ -4835,7 +4842,7 @@ Subject: ${cut(x.subject, 300)}
   });
 
   // src/shared/review-meeting.js
-  var PR_REVIEW_MEETING_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-review-meeting.v1.js";
+  var PR_REVIEW_MEETING_URL = pagesUrl("assets/pr-review-meeting.v1.js");
   function armReviewMeeting(host, slot) {
     if (!slot) return;
     const cfg = host.S ? host.S.cfg : null;
@@ -5966,7 +5973,7 @@ Subject: ${cut(x.subject, 300)}
   var PO_PENDING_UNAVAILABLE = "po_pending_unavailable";
   var poEnvelope = (d) => !d || typeof d !== "object" || Array.isArray(d) ? d : Object.assign({}, d, { ok: !("error" in d) && (!("ok" in d) || d.ok === true) });
   var PO_FAIL_HTML = '<section class="pr2-card"><div class="pr2-empty"><h3>We couldn&rsquo;t load the PO section just now</h3><p>Please refresh the page. If it keeps happening, contact the Purple Ruler support team.</p></div></section>';
-  var PR_PO_BASE = SELF ? new URL("../assets/", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/";
+  var PR_PO_BASE = SELF ? new URL("../assets/", SELF).href : pagesUrl("assets/");
   var M_wire_po = methodsOf(class {
     /* 能力闸只认严格 `true`(缺键 / `[true]` / `"true"` 都不算)—— 后端把标量发成单元素数组是本仓老毛病。 */
     _poOn() {

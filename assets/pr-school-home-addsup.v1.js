@@ -47,6 +47,13 @@ function importWithRetry(host, urls, isDone, onLoad, onFail, attempt) {
   });
 }
 
+// src/shared/pages-base.js
+var PAGES_BASE = "https://ce.purpleruler.com/";
+function pagesUrl(p) {
+  if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
+  return PAGES_BASE + p;
+}
+
 // src/school-home/wire/addsup.js
 var isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 var own = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
@@ -121,7 +128,7 @@ function quoteOk(d, item) {
   return isObj(q) && keysAre(q, ["subtotalPence", "totalPence", "vatPence"]) && [q.subtotalPence, q.vatPence, q.totalPence].every(Number.isSafeInteger) && q.totalPence > 0 && q.vatPence >= 0 && q.vatPence <= q.totalPence;
 }
 var addsupArgsOk = (a) => isObj(a) && keysAre(a, ["item", "studentId"]) && typeof a.studentId === "string" && a.studentId !== "" && ["welfare", "evolve"].includes(a.item);
-var PXR_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-provision-extend.v1.js";
+var PXR_URL = pagesUrl("assets/pr-provision-extend.v1.js");
 var attrOf = (r) => JSON.stringify({ studentId: r.pupil.studentId, item: r.item });
 function sayOf(host, code, item) {
   if (!ADDSUP_CODES.has(code)) host._markDegraded("addsup:code-unknown");

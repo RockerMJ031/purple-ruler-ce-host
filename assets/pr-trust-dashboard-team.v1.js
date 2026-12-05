@@ -263,7 +263,7 @@ var M_render_team_load = methodsOf(class {
     });
   }
   _safeStamp(ms) {
-    if (!Number.isFinite(ms)) return "\u2014";
+    if (!Number.isFinite(ms) || ms < 17040672e5 || ms > Date.now() + 864e5) return "\u2014";
     const d = new Date(ms);
     if (Number.isNaN(d.getTime())) return "\u2014";
     try {
