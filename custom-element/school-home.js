@@ -434,7 +434,7 @@
       alt: ["Standalone clinical treatment", "Crisis intervention"],
       addons: []
     },
-    g: { name: "Growth", tag: "Small online group courses with a set academic goal, start date and end date" }
+    g: { name: "Growth", tag: "Small online group courses with a set academic goal, start date and end date", priceKey: "growthHour" }
   };
   var PR_SHELL_URL = /* @__PURE__ */ pagesUrl("assets/pr-shell.v2.js");
   var PR_CALENDAR_URL = /* @__PURE__ */ pagesUrl("assets/pr-calendar.v1.js");
@@ -2196,7 +2196,7 @@ Subject: ${cut(x.subject, 300)}
     /** 组卡(小屏)。与表格行同源、同字段、同 fail-closed —— 只改载体不改判断。 */
     _secEnrol() {
       const u = this._usUnit(), keys = cardKeysOf(u), sku = (cat, un) => {
-        const p = this._product(cat, u), g = cat === "g", og = g && (this._lazyGot || {}).opengrp === true ? this._ogOf(sliceVis(this.S.snap, "groups")) : null, gm = og && this._ogFromHour(og), gf = gm ? `from ${money(gm)} / hour` : "";
+        const p = this._product(cat, u), g = cat === "g", gh = g ? (this.S.prices || {})[p.priceKey] : null, gp = typeof gh === "number" && Number.isFinite(gh) ? Math.round(gh * 100) / 100 : 0, og = g && (this._lazyGot || {}).opengrp === true ? this._ogOf(sliceVis(this.S.snap, "groups")) : null, gm = og && this._ogFromHour(og), gf = gp >= 0.01 ? `${money(gp)} / hour` : gm ? `from ${money(gm)} / hour` : "";
         return `<div class="pr2-sku"><div class="hd"><span class="pr2-cat lg ${cat}">${cat.toUpperCase()}</span><span class="nm">${p.name}</span></div><div class="ds">${p.tag}</div><div class="prwrap">${g && !gf ? "" : `<div class="pr">${g ? gf : u === "gbp" ? `${p.price} <small>${p.unit.replace(/ ex-VAT$/, "")}</small>` : this._usPrice(cat, u)}</div>`}<div class="un">${un}</div></div><div class="ft">${g ? "" : `<button type="button" class="pd-open" data-prod="${cat}" aria-label="View ${esc(p.name)} details">Details</button>`}<button type="button" data-write data-goto-url="/course-enrolment${g ? "?product=catg" : ""}" aria-label="Enrol in ${esc(p.name)}">Enrol ${ic("i-arrow")}</button></div></div>`;
       };
       return this._mast(
