@@ -582,7 +582,6 @@
           if (!STU_KEYS.has(k) && k !== "parentCallConsent") return;
           s[k] = el.value;
           if (k !== "parentCallConsent" && k !== "ehcpPresent" && !this._reErr(el, k, stuReqErr(k, s[k]), raise)) this.renderNeeds();
-          if (k === "learningFromHome") this.renderFoot();
         };
         el.oninput = () => on(false);
         el.onchange = () => on(true);
@@ -1737,11 +1736,9 @@
       this._chkPart();
       const el = this.$("payment-assignee-email");
       if (el) el.oninput = (e) => {
-        const had = this.state.assigneeSrvErr || this._assigneeHold() || this._asgPend && this._asgPend.has(asgVal({ assigneeEmail: e.target.value }));
         this.state.assigneeEmail = e.target.value;
         this.state.assigneeSrvErr = "";
         this._assigneeShow(false);
-        had && this.renderFoot();
       }, el.onchange = () => this._assigneeShow(true), el.onblur = () => this._assigneeCheck();
     }
     _assigneeShow(raise) {
@@ -4009,6 +4006,7 @@
         const t = tag(e);
         if (t && e.target.tagName === "SELECT") this._touch(t);
       }, true);
+      ["input", "change"].forEach((k) => this.shadowRoot.addEventListener(k, (e) => (k === "input" || /^(checkbox|radio|file|select)/.test(e.target.type || "")) && !this._isGuest() && !(this.state.product === "catg" && this.state.step !== 1) && this.renderFoot()));
     }
   });
 

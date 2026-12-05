@@ -426,7 +426,8 @@
       std: ["Additional sessions beyond the weekly plan are requested"],
       alt: ["Standalone clinical treatment", "Crisis intervention"],
       addons: []
-    }
+    },
+    g: { name: "Growth", tag: "Small online group courses with a set academic goal, start date and end date" }
   };
   var PR_SHELL_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-shell.v2.js";
   var PR_CALENDAR_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-calendar.v1.js";
@@ -1083,7 +1084,7 @@ Subject: ${cut(x.subject, 300)}
   var hasCode = (reason, code) => typeof reason === "string" && reason.split(",").map((x) => x.trim()).indexOf(code) >= 0;
 
   // src/shared/us-face.js
-  var CARDS_GBP = ["a", "b", "c", "d", "e"];
+  var CARDS_GBP = ["a", "b", "c", "d", "e", "g"];
   var CARDS_CREDIT = ["b", "c", "d", "e"];
   var FEE_GBP = "\xA3200";
   var FEE_CREDIT = "15 credits";
@@ -2148,7 +2149,7 @@ Subject: ${cut(x.subject, 300)}
   var SBP_FAIL_SAY = "We couldn&rsquo;t load your billing data just now. Please try again shortly &mdash; if it keeps happening, contact the Purple Ruler support team.";
 
   // src/school-home/render/sections-06.js
-  var SKU_UN = { a: "English, Maths &amp; Science \xB7 15 lessons", b: "group of up to 6", c: "per subject, 1:1", d: "group of up to 6", e: "per learner, add-on" };
+  var SKU_UN = { a: "English, Maths &amp; Science \xB7 15 lessons", b: "group of up to 6", c: "per subject, 1:1", d: "group of up to 6", e: "per learner, add-on", g: "per pupil, group course" };
   var M_render_sections_06 = methodsOf(class {
     /** 汇总本次快照的 `joined` 留痕,命中的挂、没命中的**逐个精确**摘(别人的 token 不动)。
         只有「已连通且 items 是非空数组」才算有行;其余一律视为零行 ⇒ 四个全摘。 */
@@ -2188,8 +2189,8 @@ Subject: ${cut(x.subject, 300)}
     /** 组卡(小屏)。与表格行同源、同字段、同 fail-closed —— 只改载体不改判断。 */
     _secEnrol() {
       const u = this._usUnit(), keys = cardKeysOf(u), sku = (cat, un) => {
-        const p = this._product(cat, u);
-        return `<div class="pr2-sku"><div class="hd"><span class="pr2-cat lg ${cat}">${cat.toUpperCase()}</span><span class="nm">${p.name}</span></div><div class="ds">${p.tag}</div><div class="prwrap"><div class="pr">${u === "gbp" ? `${p.price} <small>${p.unit.replace(/ ex-VAT$/, "")}</small>` : this._usPrice(cat, u)}</div><div class="un">${un}</div></div><div class="ft"><button type="button" class="pd-open" data-prod="${cat}" aria-label="View ${esc(p.name)} details">Details</button><button type="button" data-write data-goto-url="/course-enrolment" aria-label="Enrol in ${esc(p.name)}">Enrol ${ic("i-arrow")}</button></div></div>`;
+        const p = this._product(cat, u), g = cat === "g", og = g && (this._lazyGot || {}).opengrp === true ? this._ogOf(sliceVis(this.S.snap, "groups")) : null, gm = og && this._ogFromHour(og), gf = gm ? `from ${money(gm)} / hour` : "";
+        return `<div class="pr2-sku"><div class="hd"><span class="pr2-cat lg ${cat}">${cat.toUpperCase()}</span><span class="nm">${p.name}</span></div><div class="ds">${p.tag}</div><div class="prwrap">${g && !gf ? "" : `<div class="pr">${g ? gf : u === "gbp" ? `${p.price} <small>${p.unit.replace(/ ex-VAT$/, "")}</small>` : this._usPrice(cat, u)}</div>`}<div class="un">${un}</div></div><div class="ft">${g ? "" : `<button type="button" class="pd-open" data-prod="${cat}" aria-label="View ${esc(p.name)} details">Details</button>`}<button type="button" data-write data-goto-url="/course-enrolment${g ? "?product=catg" : ""}" aria-label="Enrol in ${esc(p.name)}">Enrol ${ic("i-arrow")}</button></div></div>`;
       };
       return this._mast(
         "enrol",
@@ -2786,7 +2787,7 @@ Subject: ${cut(x.subject, 300)}
       if (sec === "credit") this._renderPo();
       if (sec === "credit") this._acctPaint();
       if (sec === "credit") this._sbpKick();
-      if (sec === "groups") this._ogKick(this.__ogPrev);
+      if (sec === "groups" || sec === "enrol") this._ogKick(this.__ogPrev);
       if (sec === "pupils") this._loadPupilStats();
       if (sec === "overview") this._loadAttOverview();
       if (sec === "overview") this._renderPoPrompt();
@@ -4161,10 +4162,10 @@ Subject: ${cut(x.subject, 300)}
       const n = (this._lazyGot || {}).opengrp, rs = prev !== "groups" && !!this._ogSel && !(this._ogSel = null);
       if (!this._ogOf(sliceVis(this.S.snap, "groups")) || n === true || this._ogWant) return void (rs && n === true && this._render());
       this._ogWant = true;
-      if (n && this.S.sec === "groups") this._render();
+      if (n && /^(groups|enrol)$/.test(this.S.sec)) this._render();
       this._lazyPart("opengrp").then((ok) => {
         this[ok ? "_dropDegraded" : "_markDegraded"](ok ? ["opengrp:load-failed"] : "opengrp:load-failed");
-        if (this.S.sec === "groups") this._render();
+        if (/^(groups|enrol)$/.test(this.S.sec)) this._render();
         this._ogWant = false;
       });
     }
