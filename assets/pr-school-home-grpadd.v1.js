@@ -635,22 +635,22 @@ var M_grpadd_own = methodsOf(class {
         });
         return;
       }
-      if (!e || code === "LARK_SYNC_FAILED") {
-        this._grpAddedPut(g.gid, { key: req.key, name: req.name, failed: !!e });
+      if (!e) {
+        this._grpAddedPut(g.gid, { key: req.key, name: req.name, failed: false });
         const b = this.sr.querySelector(`#groupAddGrps input[name="grp"][value="${CSS.escape(String(g.gid))}"]`);
         if (b) {
           const t = b.parentNode.lastChild;
           t.dataset.base = t.dataset.base || t.textContent;
-          t.textContent = t.dataset.base + (e ? " \u2014 Saved, sync failed" : " \u2014 Added");
+          t.textContent = t.dataset.base + " \u2014 Added";
           b.checked = true;
           b.disabled = true;
           b.dataset.done = "1";
         }
       }
       if (!e) return;
-      const why = code === "LARK_SYNC_FAILED" ? "Saved, but we couldn\u2019t sync it to Purple Ruler. Our team has been alerted." : code === "ALREADY_IN_GROUP" ? `${req.name} is already in this group.` : code === "DEACTIVATED_NOT_FOUND" ? DEACT_GONE_SAY : code === "ALREADY_REQUESTED" ? ALREADY_REQ_SAY : code === "VALIDATION_FAILED" && !e.detail ? GRP_VF_SAY : code === "VALIDATION_FAILED" && grpFullRe.test(e.detail) ? `${e.detail}. ${GRP_FULL_WAY}` : failMsg(e, "This isn\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team.").msg;
+      const why = grpRetryable(code) ? "We couldn't add this pupil just now. Please try again in a minute." : code === "ALREADY_IN_GROUP" ? `${req.name} is already in this group.` : code === "DEACTIVATED_NOT_FOUND" ? DEACT_GONE_SAY : code === "ALREADY_REQUESTED" ? ALREADY_REQ_SAY : code === "VALIDATION_FAILED" && !e.detail ? GRP_VF_SAY : code === "VALIDATION_FAILED" && grpFullRe.test(e.detail) ? `${e.detail}. ${GRP_FULL_WAY}` : failMsg(e, "This isn\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team.").msg;
       lines.push(req.groups.length > 1 ? `${g.gname}: ${why}` : why);
-      if (code !== "LARK_SYNC_FAILED") bad.push(`${g.gname} (${why})`);
+      bad.push(`${g.gname} (${why})`);
       if (req.reEnrol && code === "VALIDATION_FAILED" && e.detail === REENROL_REJECT_MSG) {
         reRej = true;
         return;
@@ -663,12 +663,7 @@ var M_grpadd_own = methodsOf(class {
     });
     this._render(), this._grpLiveArm();
     const okN = res.filter((r) => !r.e).map((r) => r.g.gname);
-    const syncN = res.filter((r) => r.e && codeOf(r.e) === "LARK_SYNC_FAILED").map((r) => r.g.gname);
-    const sum = () => [
-      okN.length ? `Added to ${okN.join(", ")}.` : "",
-      syncN.length ? `Saved to ${syncN.join(", ")}, but sync failed.` : "",
-      bad.length ? `Not added to ${bad.join(", ")}.` : ""
-    ].filter(Boolean).join(" ");
+    const sum = () => [okN.length ? `Added to ${okN.join(", ")}.` : "", bad.length ? `Not added to ${bad.join(", ")}.` : ""].filter(Boolean).join(" ");
     if (pRej) {
       const f = this._grpParentMark(pRej);
       if (f) f.focus();

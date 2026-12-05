@@ -148,11 +148,10 @@
   var formerPill = (it) => it && it.onRoll === false ? '<span class="pr2-pill ghost" data-former>Former pupil</span>' : "";
 
   // src/school-home/lib/grpadd.js
-  var REG_SAY = "Registering";
-  var REG_FAIL_SAY = "Sync failed \u2014 contact us";
   var nnInt = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
   var nnNum = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
-  var regTag = (st) => `<span class="pr2-pill${st === "failed" ? " amber" : ""}" data-reg-st="${st === "failed" ? "failed" : "pending"}">${st === "failed" ? REG_FAIL_SAY : REG_SAY}</span>`;
+  var regOf = (st) => st === "failed" ? ["failed", "Couldn't add \u2014 our team will contact you", " red"] : st === "delayed" ? ["delayed", "Delayed \u2014 our team is on it", " amber"] : ["pending", "Registering", ""];
+  var regTag = (st) => ((x) => `<span class="pr2-pill${x[2]}" data-reg-st="${x[0]}">${x[1]}</span>`)(regOf(st));
   var grpHeadcount = (it, added, names, own) => {
     const base = nnNum(it && it.enrolled);
     if (base == null) return `<span class="pr2-mono" style="color:var(--pr2-ink-300)">\u2014</span>`;
@@ -163,7 +162,7 @@
     const list = (Array.isArray(added) ? added : []).filter((e) => !(e && e.done));
     const pc = nnInt(it && it.pendingCount) || 0;
     if (!list.length && !pc) return "";
-    const names = list.map((a) => `${esc(a.name)}${a.failed ? " (sync failed \u2014 contact us)" : ""}`).join(" \xB7 ");
+    const names = list.map((a) => `${esc(a.name)}${a.failed ? " (couldn't add \u2014 our team will contact you)" : ""}`).join(" \xB7 ");
     const more = pc ? list.length ? ` \xB7 +${pc} more registering` : `${pc} registering` : "";
     return `<div class="pr2-tnote" data-grp-reg style="white-space:normal;overflow-wrap:anywhere">${list.length ? `Registering: ${names}` : ""}${more}. Usually a few minutes. Refresh to update.</div>`;
   };
@@ -2390,7 +2389,7 @@ Subject: ${cut(x.subject, 300)}
         const dc = d.degradedCount, who = Number.isInteger(dc) && dc > 0 ? `${dc} pupil${dc === 1 ? "" : "s"}` : "Some pupils";
         if (!rows.length && !regs.length) return void (d.members.length ? failed() : say(d.degraded === true ? `${who} on this group can\u2019t be matched to your school\u2019s records, so they can\u2019t be removed here \u2014 please contact the Purple Ruler team.` : "No pupils are on this group yet."));
         const pend = (m) => !!leavingSay(m.leaving);
-        w.innerHTML = rows.map((m) => `<option value="${esc(m.studentId)}"${pend(m) ? " disabled" : ""}>${esc(m.studentName)}${pend(m) ? " \u2014 " + leavingSay(m.leaving) : ""}</option>`).join("") + regs.map((m) => `<option value="" disabled data-reg-st="${m.syncStatus === "failed" ? "failed" : "pending"}">${esc(m.studentName)} \u2014 ${m.syncStatus === "failed" ? REG_FAIL_SAY : REG_SAY}</option>`).join("");
+        w.innerHTML = rows.map((m) => `<option value="${esc(m.studentId)}"${pend(m) ? " disabled" : ""}>${esc(m.studentName)}${pend(m) ? " \u2014 " + leavingSay(m.leaving) : ""}</option>`).join("") + regs.map((m) => `<option value="" disabled data-reg-st="${regOf(m.syncStatus)[0]}">${esc(m.studentName)} \u2014 ${regOf(m.syncStatus)[1]}</option>`).join("");
         if (!rows.length) return void (w.disabled = false, say("Pupils still registering can\u2019t be removed yet."));
         if (rows.every(pend)) return void say("Every pupil on this group already has a removal request in review.");
         this._grpRmvPrepDate(w.value);
