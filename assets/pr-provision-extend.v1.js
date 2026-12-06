@@ -644,13 +644,38 @@ const tcOf = (q) => {
   const t = isObj(q) && isObj(q.tc) ? q.tc : null;
   return t && [t.version, t.title, t.bodyHtml].every((v) => typeof v === 'string' && v) ? t : null;
 };
+/* 条款正文画不出来 ⇒ 不出勾选（PXR-TC-BODY-FAILCLOSED;规格
+   `docs/specs/SPEC-PXR-TC-BODY-FAILCLOSED-r0.md`，决策台 NO.8654;出处 NO.8480 / #2646）。
+   勾选框随精确报价立即出现、正文要点开才建 iframe ⇒ 勾选早于正文存在，所以这里先探一次。
+   🔴 改这段前先读规格 §四 与 §六:「判据为何只能是一句」、「为何不用 finally 统一清理」、
+   「探测件为何必须入文档」三条各有一把刀的实跑读数撑着，按「读起来更清楚」改回去会让格恒真。 */
+const tcProbeOk = (dlg, tc) => {
+  const want = TC_CSS + tc.bodyHtml;
+  const host = el('div');
+  host.innerHTML = '<iframe sandbox="" data-pxr-probe style="display:none"></iframe>';   // 同 tcBody:HTML 解析器建，不经 document.createElement
+  const probe = host.firstChild, stale = dlg.querySelector('iframe[data-pxr-probe]');
+  if (stale) stale.remove();   // 上一发被异常打断留下的；不用 finally —— 它会把「忘了摘」兼住
+  try {
+    dlg.appendChild(probe);   // 必须入文档:不入文档未必走到宿主那一层改写
+    probe.srcdoc = want;
+    const back = probe.srcdoc;
+    probe.remove();
+    return typeof back === 'string' && back === want;
+  } catch (e) { return false; }
+};
 function pricedOf(dlg, q) {
   const box = dlg.querySelector('.pr2-estimate');
   if (!box) return null;
   if (box.getAttribute('data-state') !== 'shown') return null;
   const t = tcOf(q);
   if (!t) { note(dlg, EXACT_UNAVAILABLE); return null; }
-  return { tc: t, keys: Object.assign({ tcVersion: t.version, expectedTotalPence: q.totalPence }, isObj(q.credit) ? { expectedNeedCcr: q.credit.needCcr } : {}) };
+  const priced = { tc: t, keys: Object.assign({ tcVersion: t.version, expectedTotalPence: q.totalPence }, isObj(q.credit) ? { expectedNeedCcr: q.credit.needCcr } : {}) };
+  /* 每一发报价重探一次，旧结论不沿用;结论挂弹窗本身而不挂 `.pxr-tcw`
+     （后者首发时还没建，两发会落在两个对象上 ⇒ 「沿用旧结论」量不出来）。 */
+  const wrap = dlg;
+  wrap.tcOk = tcProbeOk(dlg, priced.tc);
+  if (!wrap.tcOk) { note(dlg, EXACT_UNAVAILABLE); return null; }
+  return priced;
 }
 function tcBody(wrap) {
   const tc = wrap.tc, box = el('div', 'pxr-tcbody');
@@ -679,7 +704,11 @@ function tcBox(dlg, priced) {
     });
     dlg.querySelector('.pr2-estimate').after(wrap);
   }
+  /* 版本换了 ⇒ 对旧版的那一勾作废（规格 §二 While / T3 REQUOTE-RECHECK）:
+     不清等于替家长同意了他没读过的那份。 */
+  const prevTc = wrap.tc;
   wrap.tc = priced.tc;
+  if (!prevTc || prevTc.version !== priced.tc.version) { const b0 = wrap.querySelector('input'); if (b0) b0.checked = false; }
   const shown = wrap.querySelector('.pxr-tcbody');
   if (shown) shown.replaceWith(tcBody(wrap));   // 重报价换了版本 ⇒ 展开着的正文跟着换
   return wrap.querySelector('input');
