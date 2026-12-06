@@ -2643,6 +2643,9 @@ ${ICONS}
     return clockSample === null ? 0 : clockSample.offsetMs;
   }
 
+  // src/student-dashboard/lib/bound-pure.js
+  var boundFromSnapshot = (p) => typeof p.bound === "boolean" ? p.bound : false;
+
   // src/student-dashboard/lib/envelope.js
   var envelopeError = (d) => {
     const code = typeof d.code === "string" && d.code.trim() ? d.code.trim() : "INTERNAL";
@@ -2712,7 +2715,7 @@ ${ICONS}
         takeClockSample(p);
         this.S.error = null;
         this.S.errRetry = null;
-        this.S.cfg.bound = typeof p.bound === "boolean" ? p.bound : false;
+        this.S.cfg.bound = boundFromSnapshot(p);
         this.S.data = normalize(p);
         this.S.fed = true;
         this.S.repPage = 1;
