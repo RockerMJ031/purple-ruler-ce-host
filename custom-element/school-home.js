@@ -1046,7 +1046,7 @@ Subject: ${cut(x.subject, 300)}
             (2026-08-25 \u6211\u5728\u8FD9\u91CC\u7B2C\u56DB\u6B21\u683D\u5728\u540C\u4E00\u4EF6\u4E8B\u4E0A,\u62A5\u9519\u70B9\u8FD8\u79BB\u771F\u51F6\u5F88\u8FDC)\u3002 -->
     <div id="acctErr" hidden role="alert" style="margin:8px 10px 4px;padding:10px;border-radius:8px;background:var(--pr2-red-bg);color:var(--pr2-red);font-size:12.5px;line-height:1.5">
       <div id="acctErrMsg"></div>
-      <button type="button" class="pr2-btn quiet" id="acctRetry" hidden style="margin-top:8px;min-height:var(--pr2-tap)">Try again</button>
+      <button type="button" class="pr2-btn quiet" id="acctRetry" hidden style="margin-top:8px;min-height:var(--pr2-tap)"></button>
     </div>
   </div>
 </dialog>
@@ -4272,11 +4272,11 @@ Subject: ${cut(x.subject, 300)}
       if (!kind) {
         box.hidden = true;
         msg.textContent = "";
-        if (retry) retry.hidden = true;
+        if (retry) retry.hidden = true, retry.textContent = "";
         return;
       }
       msg.textContent = MSG[kind] || MSG.fail;
-      if (retry) retry.hidden = !RETRYABLE.has(kind);
+      if (retry) retry.hidden = !RETRYABLE.has(kind), retry.textContent = RETRYABLE.has(kind) ? "Try again" : "";
       box.hidden = false;
     }
     _logoutReset() {
