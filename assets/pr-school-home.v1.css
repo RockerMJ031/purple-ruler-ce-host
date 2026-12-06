@@ -258,10 +258,10 @@
 
 /* enrol SKU footer action buttons (link-styled, matches design proto) */
 .pr2-sku .ft button{font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:4px;
-  background:none;border:0;padding:0;cursor:pointer;color:var(--pr2-brand)}
+  background:none;border:0;padding:0;cursor:pointer;color:var(--pr2-brand);min-height:var(--pr2-tap);min-width:var(--pr2-tap);margin-block:calc((1lh - var(--pr2-tap)) / 2)}
 .pr2-sku .ft button:hover{text-decoration:underline}
 .pr2-sku .ft button:disabled{color:var(--pr2-ink-400);cursor:not-allowed;text-decoration:none}
-.pr2-sku .ft button .pr2-icon{width:12px;height:12px}
+.pr2-sku .ft button .pr2-icon{width:12px;height:12px} @media (min-width:641px) and (max-width:1024px){.pr2-sku .ft{flex-direction:row;justify-content:flex-end;align-items:center;gap:14px}}
 
 /* SCH-BATCH3:enrolment progress stepper 的 CSS 随「Requests in progress」一并撤(.steps 全仓零使用)。 */
 
