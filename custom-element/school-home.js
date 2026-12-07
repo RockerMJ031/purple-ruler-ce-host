@@ -159,10 +159,10 @@
   var nnNum = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
   var regOf = (st) => st === "failed" ? ["failed", "Couldn't add \u2014 our team will contact you", " red"] : st === "delayed" ? ["delayed", "Delayed \u2014 our team is on it", " amber"] : ["pending", "Registering", ""];
   var regTag = (st) => ((x) => `<span class="pr2-pill${x[2]}" data-reg-st="${x[0]}">${x[1]}</span>`)(regOf(st));
-  var grpHeadcount = (it, added, names, own) => {
+  var grpHeadcount = (it, added, names, own2) => {
     const base = nnNum(it && it.enrolled);
     if (base == null) return `<span class="pr2-mono" style="color:var(--pr2-ink-300)">\u2014</span>`;
-    const sh = !!(it.shared && typeof it.shared === "object"), pc = nnInt(it.pendingCount) || 0, a = Array.isArray(added) ? added : [], reg = pc + a.length, regN = pc + a.filter((e) => !(e && e.done)).length, tot = base + (sh ? a.length : reg), cnt = sh ? nnInt(own) : base, pu = names && cnt != null && Array.isArray(it.pupils) && (it.pupils.length || cnt) ? it.pupils : null, ov = it.otherPupils, otherOk = (o) => !!o && typeof o === "object" && !Array.isArray(o) && typeof o.initials === "string" && /^(?:[^\s.]\.){0,2}$/u.test(o.initials) && Object.keys(o).every((k) => k === "initials" || k === "schoolName") && (!Object.prototype.hasOwnProperty.call(o, "schoolName") || typeof o.schoolName === "string" && o.schoolName.trim() !== ""), oth = names && sh && Array.isArray(ov) && ov.length ? `<span data-grp-others style="color:var(--pr2-ink-400);font-size:12px">Pupils from other schools</span>` + (ov.every(otherOk) ? ov.map((o) => `<span data-grp-other style="white-space:normal;overflow-wrap:anywhere">${esc(o.initials || "\u2014")}${Object.prototype.hasOwnProperty.call(o, "schoolName") ? ` \xB7 ${esc(o.schoolName)}` : ""}</span>`).join("") : "<span>\u2014</span>") : "";
+    const sh = !!(it.shared && typeof it.shared === "object"), pc = nnInt(it.pendingCount) || 0, a = Array.isArray(added) ? added : [], reg = pc + a.length, regN = pc + a.filter((e) => !(e && e.done)).length, tot = base + (sh ? a.length : reg), cnt = sh ? nnInt(own2) : base, pu = names && cnt != null && Array.isArray(it.pupils) && (it.pupils.length || cnt) ? it.pupils : null, ov = it.otherPupils, otherOk = (o) => !!o && typeof o === "object" && !Array.isArray(o) && typeof o.initials === "string" && /^(?:[^\s.]\.){0,2}$/u.test(o.initials) && Object.keys(o).every((k) => k === "initials" || k === "schoolName") && (!Object.prototype.hasOwnProperty.call(o, "schoolName") || typeof o.schoolName === "string" && o.schoolName.trim() !== ""), oth = names && sh && Array.isArray(ov) && ov.length ? `<span data-grp-others style="color:var(--pr2-ink-400);font-size:12px">Pupils from other schools</span>` + (ov.every(otherOk) ? ov.map((o) => `<span data-grp-other style="white-space:normal;overflow-wrap:anywhere">${esc(o.initials || "\u2014")}${Object.prototype.hasOwnProperty.call(o, "schoolName") ? ` \xB7 ${esc(o.schoolName)}` : ""}</span>`).join("") : "<span>\u2014</span>") : "";
     return (pu || oth ? `<details class="grp-more grp-pup"><summary data-grp-pup aria-label="${esc(tot)} enrolled, show pupils">` : "") + `<span class="pr2-mono">${esc(tot)}${sh && nnInt(it.capacity) ? ` / ${esc(it.capacity)}` : ""}</span>` + (pu || oth ? `</summary><div class="grp-more-p">${pu ? `${sh ? `<span data-grp-own style="color:var(--pr2-ink-400);font-size:12px">Your school\u2019s pupils in this group (${cnt})</span>` : ""}${pu.length === cnt && (!sh || pu.every((p) => p && typeof p.name === "string")) ? pu.map((p) => `<span>${esc(p && typeof p.name === "string" && p.name.trim() ? p.name : "\u2014")}</span>`).join("") : "<span>\u2014</span>"}` : ""}${oth}</div></details>` : "") + (regN ? ` <span class="pr2-mono" data-grp-reg-n style="color:var(--pr2-ink-400)">(${regN} registering)</span>` : "");
   };
   var grpRegLine = (it, added) => {
@@ -540,9 +540,10 @@
   var AT_FMT = /* @__PURE__ */ new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "numeric" });
   var attOfRow = (a, o = !!a && typeof a === "object" && !Array.isArray(a), r = o ? a.ratePct : null, t = o ? a.asOfMs : null, d = Number.isSafeInteger(t) && t > 0 && t <= 864e13 ? Object.fromEntries(AT_FMT.formatToParts(t).map((x) => [x.type, x.value])) : null) => ({
     attPct: Number.isInteger(r) && r >= 0 && r <= 100 ? r : null,
-    attAsOf: d ? `as of ${Number(d.day)} ${MON[Number(d.month) - 1]}` : ""
+    attAsOf: d ? `as of ${Number(d.day)} ${MON[Number(d.month) - 1]}` : "",
+    attPending: o && a.pending === true
   });
-  var attCell = (p) => typeof p.attPct === "number" ? `<span class="pr2-att" data-st="${{ g: "att-high", a: "att-watch", r: "att-risk" }[pctClass(p.attPct)]}"><i></i>${p.attPct}%</span>` + (p.attAsOf ? `<span class="pr2-asof" style="display:block;font-size:11px;color:var(--pr2-ink-500);white-space:nowrap">${esc(p.attAsOf)}</span>` : "") : '<span class="pr2-att" data-st="att-none"><i></i>\u2014</span>';
+  var attCell = (p, k = "att") => p.attPending ? `<span class="pr2-att" data-st="${k}-loading"><i></i>Loading\u2026</span>` : typeof p.attPct === "number" ? `<span class="pr2-att" data-st="${{ g: "att-high", a: "att-watch", r: "att-risk" }[pctClass(p.attPct)]}"><i></i>${p.attPct}%</span>` + (p.attAsOf ? `<span class="pr2-asof" style="display:block;font-size:11px;color:var(--pr2-ink-500);white-space:nowrap">${esc(p.attAsOf)}</span>` : "") : '<span class="pr2-att" data-st="att-none"><i></i>\u2014</span>';
   var pupKey = (x, i, e, attOf, s = !!x && x.statusKey === "off" ? 2 : Number.isInteger(e) ? 0 : 1, a = s === 1 ? attOf(x) : null) => ({ x, i, s, e: s === 0 ? e : 0, a: pctOK(a) ? a : -1, n: String(x && x.name || "").toLowerCase() });
   var pupOrder = (xs, endsOf, attOf) => xs.map((x, i) => pupKey(x, i, !!x && x.statusKey === "on" ? endsOf(x) : null, attOf)).sort((p, q) => p.s - q.s || p.e - q.e || q.a - p.a || (p.n < q.n ? -1 : p.n > q.n ? 1 : 0) || p.i - q.i).map((o) => o.x);
   var pupOneStatus = (items) => items.length && (items[0].statusKey === "on" || items[0].statusKey === "off") && !items.some((p) => p.onboard === "pending" || p.statusKey !== items[0].statusKey) ? items[0].statusKey === "on" ? "active" : "inactive" : null;
@@ -1518,6 +1519,7 @@ Subject: ${cut(x.subject, 300)}
       return this._secOverview(s) + this._secPupils(s) + this._secAre(s) + this._secAiReports(s) + this._secCalendar(s) + this._secAttendance(s) + this._secFeedback(s) + this._secSafeguarding(s) + this._hide3HTML(s) + this._secGroups(s) + (this._newCourseAllowed() ? this._secEnrol(s) : "") + this._secCredit(s) + this._secTickets(s) + this._secTeam(s) + (this._sectionVisible(s, "teacherscr") ? this._secTeacherScr(s) : "") + `<footer class="pr2-foot"><div>Purple Ruler &middot; Schools</div>${/* @__PURE__ */ ((u) => u === "credit" ? US_FOOTER : u === "gbp" ? "<div>DfE-accredited online education &middot; safeguarding-first</div>" : "")(this._usUnit())}</footer>`;
     }
     _secOverview(s) {
+      var _a, _b, _c, _d, _e;
       const p = sliceVis(s, "pupils"), fb = sliceVis(s, "feedback"), tk = sliceVis(s, "tickets");
       const total = typeof p.total === "number" ? p.total : p.items ? p.items.length : 0;
       const fbTotal = fb.connected && fb.summary && typeof fb.summary.total === "number" ? fb.summary.total : null;
@@ -1551,12 +1553,12 @@ Subject: ${cut(x.subject, 300)}
         (this._newCourseAllowed() ? A001_LEAVES : "") + a002Btn(this._sectionVisible(s, "groups") && !((it) => Array.isArray(it) && !it.length)(sliceVis(s, "groups").items), this._grpAddVis(), this._grpAddWhy())
       ) + `<div class="pr2-stagger">
         <section class="pr2-kpis kpis-row" aria-label="Key figures">
-          <div class="pr2-kpi"><div class="lab">Pupils in provision</div><div class="val"><b>${active != null ? active : "\u2014"}</b></div><div class="sub">${p.connected ? "activated pupils" : "roll pending"}</div></div>
+          <div class="pr2-kpi"><div class="lab">Pupils in provision</div><div class="val"><b>${(_a = this._legKpi("roster", "pupilsPreview", ["provisions", "pupils"])) != null ? _a : active != null ? active : "\u2014"}</b></div><div class="sub">${p.connected ? "activated pupils" : "roll pending"}</div></div>
           <div class="pr2-kpi"><div class="lab">Attended sessions</div><div class="val"><b${av.isNum ? "" : ' style="color:var(--pr2-ink-400);font:500 15px var(--pr2-mono)"'}>${av.big}</b></div><div class="sub" data-att-ov${av.isNum ? "" : " data-att-none"}${av.title ? ` title="${esc(av.title)}"` : ""}>${av.sub}</div>${this.S.attOv && !av.isNum ? av.code === "attendance_overview_no_sessions" ? "" : attOvRetryBtn() : ""}</div>
-          <div class="pr2-kpi"><div class="lab">Enjoyed lessons</div><div class="val"><b>${fbHas ? fb.summary.enjoyed : "\u2014"}<span style="font:500 15px var(--pr2-mono);color:var(--pr2-ink-400)">${fbHas ? "%" : ""}</span></b></div><div class="sub">${fbSub || fbTotal + " responses"}</div></div>
-          <div class="pr2-kpi"><div class="lab">Learning needs met</div><div class="val"><b>${fbHas ? fb.summary.needsMet + '<span style="font:500 15px var(--pr2-mono);color:var(--pr2-ink-400)">%</span>' : "\u2014"}</b></div><div class="sub">${fbSub || fbTotal + " responses"}</div></div>
-          <div class="pr2-kpi"><div class="lab">Open tickets</div><div class="val"><b>${tkOpen != null ? tkOpen : "\u2014"}</b></div><div class="sub">support &amp; requests</div></div>
-          <div class="pr2-kpi"><div class="lab">Active pupils</div><div class="val"><b>${active != null ? active : "\u2014"}</b></div><div class="sub">${active != null ? "of " + total + " on roll" : "roll pending"}</div></div>
+          <div class="pr2-kpi"><div class="lab">Enjoyed lessons</div><div class="val"><b>${(_b = this._legKpi("feedback", "feedback")) != null ? _b : fbHas ? fb.summary.enjoyed : "\u2014"}<span style="font:500 15px var(--pr2-mono);color:var(--pr2-ink-400)">${fbHas ? "%" : ""}</span></b></div><div class="sub">${this._legKpi("feedback", "feedback") ? "" : fbSub || fbTotal + " responses"}</div></div>
+          <div class="pr2-kpi"><div class="lab">Learning needs met</div><div class="val"><b>${(_c = this._legKpi("feedback", "feedback")) != null ? _c : fbHas ? fb.summary.needsMet + '<span style="font:500 15px var(--pr2-mono);color:var(--pr2-ink-400)">%</span>' : "\u2014"}</b></div><div class="sub">${this._legKpi("feedback", "feedback") ? "" : fbSub || fbTotal + " responses"}</div></div>
+          <div class="pr2-kpi"><div class="lab">Open tickets</div><div class="val"><b>${(_d = this._legKpi("tickets", "tickets")) != null ? _d : tkOpen != null ? tkOpen : "\u2014"}</b></div><div class="sub">support &amp; requests</div></div>
+          <div class="pr2-kpi"><div class="lab">Active pupils</div><div class="val"><b>${(_e = this._legKpi("roster", "pupilsPreview", ["provisions", "pupils"])) != null ? _e : active != null ? active : "\u2014"}</b></div><div class="sub">${active != null ? "of " + total + " on roll" : "roll pending"}</div></div>
         </section>
         <div class="duo">
           <div id="ovLeft" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)">
@@ -2180,9 +2182,9 @@ Subject: ${cut(x.subject, 300)}
       const canAdd = this._grpAddVis();
       const rows = items.map((it, i) => {
         const gidAttr = it.groupId != null ? ` data-gid="${esc(it.groupId)}"` : "";
-        const own = !grpIsShared(it);
+        const own2 = !grpIsShared(it);
         const added = this._grpAddedOf(it.groupId);
-        return `<tr${gidAttr}><td class="pr2-c-grow" title="${grpDetail(it) ? `${esc(grpDetail(it))} \xB7 ` : ""}${grpLabel(it)}"><span class="pr2-pname">${grpDetail(it) ? `<span class="nm" data-grp-detail>${esc(grpDetail(it))}</span><span class="yr pr2-mono" data-grp-code>${grpLabel(it)}</span>` : `<span class="nm pr2-mono" data-grp-code-only>${grpLabel(it)}</span>`}${grpSharedTag(it)}</span>${grpRegLine(it, added)}</td><td class="pr2-c-date">${grpStarts(it)}</td><td class="pr2-c-num">${grpHeadcount(it, added, this._drillState() === "off", grpJoined(it).n)}</td><td class="pr2-c-date">${grpEnds(it)}</td><td class="pr2-c-act"><span class="pr2-rowacts">${grpAddBtn(it, canAdd, i)}${own ? grpExtendBtn(it, this._canWrite("submitProvisionExtension"), i) : ""}${grpMoreMenu(own ? "" + grpRmvFromMenu(it, this._canWrite("removeGroupStudent"), i) + grpRowBtn("groupRemove", "Remove group", canRemove, i, it) : grpShareRmvMenu(it, this._canWrite("submitPupilRemoval"), i))}</span></td></tr>`;
+        return `<tr${gidAttr}><td class="pr2-c-grow" title="${grpDetail(it) ? `${esc(grpDetail(it))} \xB7 ` : ""}${grpLabel(it)}"><span class="pr2-pname">${grpDetail(it) ? `<span class="nm" data-grp-detail>${esc(grpDetail(it))}</span><span class="yr pr2-mono" data-grp-code>${grpLabel(it)}</span>` : `<span class="nm pr2-mono" data-grp-code-only>${grpLabel(it)}</span>`}${grpSharedTag(it)}</span>${grpRegLine(it, added)}</td><td class="pr2-c-date">${grpStarts(it)}</td><td class="pr2-c-num">${grpHeadcount(it, added, this._drillState() === "off", grpJoined(it).n)}</td><td class="pr2-c-date">${grpEnds(it)}</td><td class="pr2-c-act"><span class="pr2-rowacts">${grpAddBtn(it, canAdd, i)}${own2 ? grpExtendBtn(it, this._canWrite("submitProvisionExtension"), i) : ""}${grpMoreMenu(own2 ? "" + grpRmvFromMenu(it, this._canWrite("removeGroupStudent"), i) + grpRowBtn("groupRemove", "Remove group", canRemove, i, it) : grpShareRmvMenu(it, this._canWrite("submitPupilRemoval"), i))}</span></td></tr>`;
       }).join("");
       const newOK = items.some((x) => x.groupId != null && x.canAdd === true);
       const hdrNew = !canAdd ? `<button class="pr2-btn quiet" disabled title="View only">Enrol pupils</button>` : !newOK ? `<button class="pr2-btn quiet" disabled title="${GRP_FULL_SAY}">Enrol pupils</button>` : `<button class="pr2-btn primary" data-write data-open="groupAdd" data-newpupil>Enrol pupils</button>`;
@@ -2232,7 +2234,7 @@ Subject: ${cut(x.subject, 300)}
         body = `<div class="pr2-msg" data-st="err" style="margin-top:16px">${SBP_FAIL_SAY}
           <span class="pr2-ref">Ref: ${esc(reason)}</span></div>`;
       } else if (unitBad) body = (markBad = true) && `<div class="pr2-msg" data-st="err" style="margin-top:16px">Your balance is unavailable. Please try again later. If it keeps happening, email ${SUPPORT_EMAIL}.</div>`;
-      else if (cr && d.hasData !== true) body = emptyState("Your credit balance is updating", "We update credit balances once a day. Check back tomorrow.");
+      else if (cr && d.hasData !== true) body = d.balanceWithPayer === true ? "" : emptyState("Your credit balance is updating", "We update credit balances once a day. Check back tomorrow.");
       else if (d.hasData !== true) {
         body = emptyState(
           "Billing data is being connected",
@@ -2840,9 +2842,9 @@ Subject: ${cut(x.subject, 300)}
       else if (k === "rejected" || k === "\u5DF2\u9A73\u56DE") status = `<span class="pr2-status off"><i></i>Rejected</span>`;
       else if (k === "invited" || k === "\u5DF2\u9080\u8BF7") status = `<span class="pr2-pill" data-st="new">Invite sent</span>`;
       else status = `<span class="pr2-pill" data-st="ticket-in-progress">${k === "approved" ? "Approved" : "Pending approval"}</span>`;
-      const own = (o, k2) => Object.prototype.hasOwnProperty.call(o || {}, k2);
-      const sTxt = own(m, "status") && typeof m.status === "string" ? m.status : "";
-      const rid = own(m, "requestId") && typeof m.requestId === "string" ? m.requestId.trim() : "";
+      const own2 = (o, k2) => Object.prototype.hasOwnProperty.call(o || {}, k2);
+      const sTxt = own2(m, "status") && typeof m.status === "string" ? m.status : "";
+      const rid = own2(m, "requestId") && typeof m.requestId === "string" ? m.requestId.trim() : "";
       let act;
       if (m.self) act = `<span class="pr2-mono" style="color:var(--pr2-ink-400)">you</span>`;
       else if (k === "rejected" || k === "\u5DF2\u9A73\u56DE") act = `<span class="subj" style="color:var(--pr2-ink-500)">${esc(m.rejectReason || m.reason || "Rejected")}</span>`;
@@ -2912,8 +2914,8 @@ Subject: ${cut(x.subject, 300)}
       const prog = p.programme || p.cat ? `<span class="pr2-prog">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}<span class="pn">${dashCell(p.programme)}</span></span>` : `<span class="date na">\u2014</span>`;
       const sid = p.studentId != null ? String(p.studentId) : "";
       const wsid = typeof p.studentId === "string" ? p.studentId : "";
-      const att = !pupilActive(p) ? `<span class="date na">\u2014</span>` : attCell(p);
-      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`, end = !pupilActive(p) ? this._pxrEnd(sid, "", true) || `<span class="date na">\u2014</span>` : this._pxrEnd(sid, endB) || endB;
+      const att = p.attPending ? attCell(p) : !pupilActive(p) ? `<span class="date na">\u2014</span>` : attCell(p);
+      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`, end = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || `<span class="date na">\u2014</span>` : this._pxrEnd(sid, endB) || endB;
       const login = canReset ? `<button class="pr2-btn quiet" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn quiet" disabled title="View only">Login</button>`;
       const cancel = canCancel ? `<button class="pr2-btn quiet danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn quiet danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
       const acts = pend ? `<span class="pr2-rowacts">${addPupilBtn(p, "pr2-btn quiet", canAdd)}</span>` : `<span class="pr2-rowacts">` + (pupilActive(p) ? login : "") + (sid ? `<button class="pr2-btn quiet" data-lrpupil="${esc(sid)}" data-lrname="${esc(p.name || "")}" title="See this pupil\u2019s lesson reports">Report</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t open their reports">Report</button>`) + (!pupilActive(p) ? "" : sid ? `<button class="pr2-btn quiet" data-advice="${esc(sid)}" data-advname="${esc(p.name || "")}" title="See the suggested next step for this pupil">Advice</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t look up their advice">Advice</button>`) + (pupilActive(p) ? cancel : "") + `</span>`;
@@ -2929,8 +2931,8 @@ Subject: ${cut(x.subject, 300)}
       const wsid = typeof p.studentId === "string" ? p.studentId : "";
       const login = canReset ? `<button class="pr2-btn ghost" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn ghost" disabled title="View only">Login</button>`;
       const cancel = canCancel ? `<button class="pr2-btn ghost danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn ghost danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
-      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : '<span style="color:var(--pr2-ink-300)">\u2014</span>', endV = !pupilActive(p) ? this._pxrEnd(sid, "", true) || '<span style="color:var(--pr2-ink-300)">\u2014</span>' : this._pxrEnd(sid, endB) || endB;
-      const attV = !pupilActive(p) ? '<span style="color:var(--pr2-ink-300)">\u2014</span>' : attCell(p);
+      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : '<span style="color:var(--pr2-ink-300)">\u2014</span>', endV = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || '<span style="color:var(--pr2-ink-300)">\u2014</span>' : this._pxrEnd(sid, endB) || endB;
+      const attV = p.attPending ? attCell(p) : !pupilActive(p) ? '<span style="color:var(--pr2-ink-300)">\u2014</span>' : attCell(p);
       return `<div class="pr2-pc" data-prog="${esc(p.programme || "")}" data-subj="${esc(p.subjects || "")}" data-st="${p.statusKey === "on" || p.statusKey === "off" ? p.statusKey : ""}"><div class="r1"><span class="nm">${esc(p.name)}</span><span class="yr">${dashCell(p.yearGroup)}</span>${p.ehcp ? '<span class="pr2-badge">EHCP</span>' : ""}${dupBadge(p)}${pend ? ONBOARDING_PILL : pupStatus(p)}</div>
         <div class="r2">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}${dashCell(p.programme)}<span class="sep">\xB7</span>${dashCell(p.subjects)}</div>
         <div class="stats"><div class="st"><div class="l">Attendance</div><div class="v">${attV}</div></div><div class="st"><div class="l">Start</div><div class="v">${startCell(p)}</div></div><div class="st"><div class="l">Last lesson</div><div class="v">${endV}</div></div></div>
@@ -3575,13 +3577,13 @@ Subject: ${cut(x.subject, 300)}
            ③ 零 PII 进 console(本 CE 全局法律)。 */
     _groupCard(it, i, canRemove, canAdd) {
       const gidAttr = it.groupId != null ? ` data-gid="${esc(it.groupId)}"` : "";
-      const own = !grpIsShared(it);
+      const own2 = !grpIsShared(it);
       const added = this._grpAddedOf(it.groupId);
       return `<div class="pr2-pc"${gidAttr}>
         <div class="r1">${grpDetail(it) ? `<span class="nm" data-grp-detail>${esc(grpDetail(it))}</span><span class="yr pr2-mono" data-grp-code>${grpLabel(it)}</span>` : `<span class="nm pr2-mono" data-grp-code-only>${grpLabel(it)}</span>`}${grpSharedTag(it)}</div>
         ${grpRegLine(it, added)}
         <div class="stats"><div class="st"><div class="l">Next lesson</div><div class="v">${grpStarts(it)}</div></div><div class="st"><div class="l">Enrolled</div><div class="v">${grpHeadcount(it, added, this._drillState() === "off", grpJoined(it).n)}</div></div><div class="st"><div class="l">Ends</div><div class="v">${grpEnds(it)}</div></div></div>
-        <div class="acts">${grpAddBtn(it, canAdd, i)}${own ? grpExtendBtn(it, this._canWrite("submitProvisionExtension"), i) : ""}${grpMoreMenu(own ? "" + grpRmvFromMenu(it, this._canWrite("removeGroupStudent"), i) + grpRowBtn("groupRemove", "Remove group", canRemove, i, it) : grpShareRmvMenu(it, this._canWrite("submitPupilRemoval"), i))}</div></div>`;
+        <div class="acts">${grpAddBtn(it, canAdd, i)}${own2 ? grpExtendBtn(it, this._canWrite("submitProvisionExtension"), i) : ""}${grpMoreMenu(own2 ? "" + grpRmvFromMenu(it, this._canWrite("removeGroupStudent"), i) + grpRowBtn("groupRemove", "Remove group", canRemove, i, it) : grpShareRmvMenu(it, this._canWrite("submitPupilRemoval"), i))}</div></div>`;
     }
     _creditFigures(d, fin) {
       const cr = d.displayUnit === "credit", credits = (n) => (n < 0 ? "\u2212" : "") + Math.abs(n).toLocaleString("en-GB", { maximumFractionDigits: 2 });
@@ -3821,7 +3823,7 @@ Subject: ${cut(x.subject, 300)}
       this._loadTimeoutMs = Math.max(0, parseInt(this.getAttribute("loading-timeout-ms"), 10) || 1e4);
       this._wireStatic();
       if (this.S.cfgFed) this._applyCfg();
-      this._render();
+      snapAttr && this._legsStart(), this._render();
       if (snapAttr) this._loadPricing();
       this._armLoadTimer();
       this._shellCleanup = null;
@@ -3953,13 +3955,14 @@ Subject: ${cut(x.subject, 300)}
         }
         this._calCache = {};
         this._calMonth = null;
-        this._calLoading = null;
+        this._calLoading = this._calFailed = null;
         this._calPupil = null;
         this._calInvalidate();
         this._resetPupilStatsState();
         this._clearLoadTimer();
         this.S.timedOut = false;
         this.S.error = null;
+        this._legsStart();
         this._render();
         this._loadPricing();
         return;
@@ -4058,7 +4061,8 @@ Subject: ${cut(x.subject, 300)}
       need: ["_loadTeacherScr", "_scrPaint", "_scrWhy", "_scrCard", "_scrDegraded"]
     },
     opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
-    rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] }
+    rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
+    legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legMark"] }
   };
   var OG_FAIL_SAY = "Open groups couldn\u2019t load. Please refresh the page to try again.";
   var M_wire_lazyparts = methodsOf(class {
@@ -4482,8 +4486,9 @@ Subject: ${cut(x.subject, 300)}
     _famttPaint() {
       const box = this.$("famTt"), sl = sliceVis(this.S.snap, "familyTimetables");
       if (!box) return;
+      const head = '<div class="pr2-card-h"><h2>Family timetables</h2></div>', pad = "padding:8px var(--pr2-pad) 14px;min-width:0", rows = [], k = this._legKind && this._legKind("familyTimetables", "familyTimetables");
+      if (k && k !== "ok") return void (box.innerHTML = head + (k === "loading" ? `<p role="status" data-leg-wait="familyTimetables" style="${pad};margin:0;font-size:13px;color:var(--pr2-ink-500)">Loading\u2026</p>` : `<div style="${pad}">${loadFail("family timetables", '<p><button type="button" class="pr2-btn quiet" data-leg-retry="familyTimetables">Try again</button></p>')}</div>`), box.hidden = false);
       const face = sl.visible !== true ? "absent" : sl.connected !== true ? "neutral" : listFace(sl.data);
-      const head = '<div class="pr2-card-h"><h2>Family timetables</h2></div>', pad = "padding:8px var(--pr2-pad) 14px;min-width:0", rows = [];
       if (face === "neutral") return void (box.innerHTML = `${head}<p data-ft-neutral style="${pad};margin:0;font-size:13px;color:var(--pr2-ink-500)">${FT_COPY.neutral}</p>`, box.hidden = false);
       for (const item of face === "list" ? goodItems(sl.data.items) : []) {
         const face2 = shFace(item);
@@ -4556,8 +4561,8 @@ Subject: ${cut(x.subject, 300)}
       }
     }
     _pxrActs(item) {
-      const own = item && typeof item === "object" ? item.own : false;
-      if (own !== true) return [];
+      const own2 = item && typeof item === "object" ? item.own : false;
+      if (own2 !== true) return [];
       const can = item.canExtend === true && !(this._pxrMod && typeof this._pxrMod.pendingOf === "function" && this._pxrMod.pendingOf(item)) && this._canWrite(methodOf(item.extendTarget));
       return can ? ["provisionExtend"] : [];
     }
@@ -4637,6 +4642,183 @@ Subject: ${cut(x.subject, 300)}
     }
     _lrxDrop() {
       if (this._lrx) this._lrx.drop();
+    }
+  });
+
+  // src/school-home/lib/leg-state.js
+  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var MODULE_KEYS = {
+    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
+    roster: ["pupilsPreview"],
+    attendance: ["attendanceOverview", "attendance"],
+    provisions: ["pupils", "provisions", "groups"],
+    feedback: ["feedback"],
+    tickets: ["tickets"],
+    finance: ["finance", "credits"],
+    safeguarding: ["safeguarding"],
+    familyTimetables: ["familyTimetables"]
+  };
+  var LEG_MODULES = ["roster", "attendance", "provisions", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+  function snapModeOf(snap) {
+    if (!isObj(snap) || !own(snap, "moduleAccess")) return "whole";
+    return isObj(snap.moduleAccess) ? "thin" : "bad";
+  }
+  function moduleAccessOf(access, mod) {
+    const keys = MODULE_KEYS[mod];
+    if (!keys || mod === "shell" || !isObj(access)) return "shape";
+    let vis = false;
+    for (const k of keys) {
+      const a = own(access, k) ? access[k] : void 0;
+      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
+      if (a.visible) vis = true;
+    }
+    return vis ? "call" : "hidden";
+  }
+  function legInit() {
+    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
+  }
+  function legReset() {
+    return legInit();
+  }
+  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
+  function legOk(st) {
+    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
+    const s = st.settled;
+    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
+    if (new Set(s).size !== s.length) return false;
+    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
+    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
+    if (st.phase === "loading" && s.includes(st.sent)) return false;
+    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
+    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
+  }
+  function legBegin(st) {
+    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
+    const seq = cur.sent + 1;
+    const phase = cur.phase === "ok" ? "ok" : "loading";
+    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
+  }
+  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "provisions.recent", "attendance.overview"]);
+
+  // src/school-home/wire/legs.js
+  var SEC_MOD = { pupils: ["roster", "pupilsPreview", "Pupils"], groups: ["provisions", "groups", "Groups"], attendance: ["attendance", "attendance", "Attendance"], feedback: ["feedback", "feedback", "Lesson reports"], tickets: ["tickets", "tickets", "Tickets"], credit: ["finance", "finance", "Billing"], safeguarding: ["safeguarding", "safeguarding", "Safeguarding"] };
+  var SEC_FN = { pupils: "_secPupils", groups: "_secGroups", attendance: "_secAttendance", feedback: "_secFeedback", tickets: "_secTickets", credit: "_secCredit", safeguarding: "_secSafeguarding" };
+  function installLegs(proto) {
+    Object.keys(SEC_FN).forEach((sec) => {
+      const orig = proto[SEC_FN[sec]];
+      proto[SEC_FN[sec]] = function(s) {
+        const h = this._legSecHtml(sec);
+        return h === null ? orig.call(this, s) : h;
+      };
+    });
+    const vis = proto._sectionVisible, ld = proto._loadAttOverview, ra = proto._retryAttOv, rd = proto._render;
+    proto._sectionVisible = function(s, sec) {
+      const v = this._legSecVisible(s, sec);
+      return v === null ? vis.call(this, s, sec) : v;
+    };
+    proto._loadAttOverview = function() {
+      return snapModeOf(this.S.snap) === "thin" ? void 0 : ld.call(this);
+    };
+    proto._retryAttOv = function() {
+      return snapModeOf(this.S.snap) === "thin" ? this._legRetry("attendance") : ra.call(this);
+    };
+    proto._render = function() {
+      if (this.S && snapModeOf(this.S.snap) === "bad" && !this.S.error) this.S.error = "MODULE_ACCESS_SHAPE";
+      return rd.call(this);
+    };
+    ["_render", "_calBodyNoData", "_renderCalendar", "_sendPricing", "_pricingGaveUp"].forEach((fn) => {
+      const o = proto[fn];
+      proto[fn] = function(...a) {
+        const r = o.apply(this, a);
+        if (this._legMark) this._legMark();
+        return r;
+      };
+    });
+  }
+  var M_wire_legs = methodsOf(class {
+    _legInflight(mod) {
+      const st = (this._legs || {})[mod];
+      return !!st && st.sent > 0 && !st.settled.includes(st.sent);
+    }
+    _legsReset() {
+      const old = this._legs || {};
+      this._legs = {};
+      LEG_MODULES.forEach((m) => {
+        this._legs[m] = legReset(old[m]);
+      });
+      this._legAccess = {};
+      this._legPartBad = false;
+    }
+    _legsStart() {
+      if (!this._legClick && this.sr) {
+        this._legClick = true;
+        this.sr.addEventListener("click", (e) => {
+          const b = e.target.closest && e.target.closest("[data-leg-retry]");
+          if (b) this._legRetry(b.getAttribute("data-leg-retry"));
+        });
+      }
+      this._legsReset();
+      const s = this.S.snap;
+      if (snapModeOf(s) === "thin") {
+        for (const mod of LEG_MODULES) {
+          const a = moduleAccessOf(s.moduleAccess, mod);
+          this._legAccess[mod] = a;
+          if (a === "call") this._legSend(mod);
+        }
+        this._lazyPart("legs").then((ok) => ok && this._legMark());
+      }
+      if (this._legMark) this._legMark();
+    }
+    _legSend(mod) {
+      if (this._legInflight(mod)) return;
+      const b = legBegin(this._legs[mod]);
+      this._legs[mod] = b.st;
+      const sid = ((this.S.snap || {}).school || {}).schoolId || "";
+      const done = (res) => this._lazyPart("legs").then((ok) => {
+        if (ok) return this._legGot(mod, b.req, res, sid);
+        this._legPartBad = true;
+        this._markDegraded("legs:load-failed");
+        if (this.sr) this._render();
+      });
+      this._bridgeCall("getSchoolHomeModule", { name: mod }).then(
+        (data) => done({ ok: true, data }),
+        (e) => done({ ok: false, error: { code: e && (e.code || e.message) || "INTERNAL" } })
+      );
+      if (this._legMark) this._legMark();
+    }
+    _legRetry(mod) {
+      const st = (this._legs || {})[mod];
+      if (!st) return;
+      if (this._legPartBad && !this._legViewOf) {
+        this._legs[mod] = legReset();
+        return void this._legSend(mod);
+      }
+      if (st.phase === "failed") this._legSend(mod);
+    }
+    _legSecHtml(sec) {
+      const m = SEC_MOD[sec];
+      if (!m || snapModeOf(this.S.snap) !== "thin") return null;
+      const k = this._legKind(m[0], m[1]);
+      if (!k || k === "ok") return null;
+      const head = this._mast(sec, "School", m[2], "");
+      if (k === "failed" || k === "gate") return head + loadFail(m[2].toLowerCase(), `<p><button type="button" class="pr2-btn quiet" data-leg-retry="${m[0]}">Try again</button></p>`) + "</section>";
+      return head + `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true"></div><p role="status" data-leg-wait="${m[0]}">Loading\u2026</p></section>`;
+    }
+    _legKind(mod, sub) {
+      const a = snapModeOf(this.S.snap) === "thin" ? (this._legAccess || {})[mod] : null;
+      if (!a || a === "hidden") return null;
+      return a === "shape" ? "failed" : this._legViewOf ? this._legViewOf(mod, sub).kind : this._legPartBad ? "failed" : "loading";
+    }
+    _legKpi(mod, sub, alt) {
+      const k = alt && this._legKind(alt[0], alt[1]) === "ok" ? "ok" : this._legKind(mod, sub);
+      if (!k || k === "ok") return null;
+      return k === "loading" ? '<span data-kpi="loading" role="status" aria-label="Loading">\u2026</span>' : `<button type="button" class="pr2-btn quiet" data-leg-retry="${mod}" data-kpi="failed">Try again</button>`;
+    }
+    _legSecVisible(s, sec) {
+      const key = SEC_SLICE[sec];
+      if (!key || snapModeOf(s) !== "thin" || Object.prototype.hasOwnProperty.call(s, key)) return null;
+      return [key, sec === "pupils" ? "pupilsPreview" : ""].some((k) => !!s.moduleAccess[k] && s.moduleAccess[k].visible === true);
     }
   });
 
@@ -5056,11 +5238,8 @@ Subject: ${cut(x.subject, 300)}
       this._calBodyNoData(`<section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>`);
       this._bridgeCall("getSchoolCalendar", monthKey ? { monthStart: monthKey } : {}).then((d) => {
         if (!live()) return;
-        this._calLoading = null;
-        if (!calShapeOk(d)) {
-          this._calBodyNoData(calFailHtml(null));
-          return;
-        }
+        this._calLoading = this._calFailed = null;
+        if (!calShapeOk(d)) return void (this._calFailed = true, this._calBodyNoData(calFailHtml(null)));
         const data = d || {};
         this._calCache = this._calCache || {};
         this._calCache[key] = data;
@@ -5071,7 +5250,7 @@ Subject: ${cut(x.subject, 300)}
         this._perfDone("cold", fetchMs, tRender, Array.isArray(data.sessions) ? data.sessions.length : -1);
       }).catch((e) => {
         if (!live()) return;
-        this._calLoading = null;
+        this._calLoading = null, this._calFailed = true;
         perfLog({ mode: "cold", at: this._perfAt, fetchMs: Math.round(nowMs() - tSend), outcome: "fail" });
         this._calBodyNoData(calFailHtml(e));
       });
@@ -6103,7 +6282,8 @@ Subject: ${cut(x.subject, 300)}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_state_lifecycle_01, M_state_degraded, M_state_helpers_01, M_state_helpers_grp, M_state_helpers_02, M_state_helpers_03, M_state_helpers_04, M_render_sections_01, M_render_sections_02, M_render_sections_03, M_render_sections_04, M_render_sections_05, M_render_sections_06, M_wire_actions_01, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_actions_03, M_wire_admins, M_wire_actions_04, M_wire_attoverview, M_wire_tkload, M_wire_actions_05, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_state_lifecycle_01, M_state_degraded, M_state_helpers_01, M_state_helpers_grp, M_state_helpers_02, M_state_helpers_03, M_state_helpers_04, M_render_sections_01, M_render_sections_02, M_render_sections_03, M_render_sections_04, M_render_sections_05, M_render_sections_06, M_wire_actions_01, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_actions_03, M_wire_admins, M_wire_actions_04, M_wire_attoverview, M_wire_tkload, M_wire_actions_05, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {
     customElements.define("school-home", SchoolHome);
   }
