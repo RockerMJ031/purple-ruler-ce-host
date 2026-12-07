@@ -989,6 +989,9 @@ export function makeQuoter(opts) {
   const academy = o.productId === 'academy';
   const unchecked = new Set();
   let gen = 0, offeredIds = null, last = null, brOk = true, priced = null, tick = null, chased = false, lfh = [], wait = false;   // PXR-TC-ROUTE:wait = 有一发报价在途
+  /* CT-056 v0.1.51 第二节(2026-12-07,续期弹窗两发并一发 S2):非 academy、学校本窗没取消过任何一段(cut 假)、没退回过(old 假)⇒ 报价不带 breaks 键,
+     后端按窗口全勾,回包 breaksApplied 与屏上勾选按集合比,相同不补发。不带键被拒 INVALID_BREAKS ⇒ 本窗退回今天的两发路(old),弹窗记 data-degraded。 */
+  let cut = false, old = false; if (o.dlg) o.dlg.removeAttribute('data-degraded');
   let noEnd = false;   // 2026-11-23 #2182 r1 nit④(编排者 12:50Z 裁 A):自选日被 badEnd 判掉、还没选出合法日期 ⇒ 这一选项没有价,钮灰;send 收到合法选项时清
   /* 2026-11-22 SPLIT PR-B(规格 SP1–SP3):补项件 F / Add support 件 A 用到才取。取件函数由宿主注入(包宿主自己的 importWithRetry);没传 / 不是函数 ⇒ 当取不到,壳自己不 import。
      partSt:'wait' 在途 / 'fail' 取不到、导出不合形或没传取件函数 / null;非 null ⇒ 确认钮不可点、通用句,弹窗 data-pxr-part 记同值(壳内常量,不含个人信息)。
@@ -1113,24 +1116,29 @@ export function makeQuoter(opts) {
     const args = Object.assign({ extendTarget: o.target, preset, newEndDate }, flow.start && start && !fillAsk.includes('startDate') ? { startDate: start } : {},
       fillAsk.length && F ? { fill: fillValues() } : {}, P.quoteExtra());
     sentFill = args.fill ? JSON.stringify(args.fill) : '';
-    if (!academy) args.breaks = offeredIds ? offeredIds.filter((id) => !unchecked.has(id)) : [];
+    if (!academy && (cut || old || auto)) args.breaks = offeredIds ? offeredIds.filter((id) => !unchecked.has(id)) : [];
+    const bare = !academy && !('breaks' in args);
     return Promise.resolve().then(() => o.call('getProvisionExtensionQuote', args)).then(
-      (data) => { if (my === gen) wait = false, took(data, args.breaks); },
-      (e) => { if (my === gen) wait = false, refused(e && typeof e.code === 'string' ? e.code : ''); });
+      (data) => { if (my === gen) wait = false, took(data, bare ? undefined : args.breaks, bare); },
+      (e) => { if (my !== gen) return; wait = false; const c = e && typeof e.code === 'string' ? e.code : '';
+        if (bare && c === 'INVALID_BREAKS') { old = true; if (o.dlg) o.dlg.setAttribute('data-degraded', 'pxr:breaks-bare-refused'); return send(last.preset, last.newEndDate); }   // 只退这一次:其后带键,再被拒照今天
+        refused(c); });
   }
 
-  function took(data, sent) {
+  function took(data, sent, bare) {
     const cal = isObj(data) && isObj(data.calendar) ? data.calendar : null;
     const win = windowOf(data);
     const shown = cal && win ? breaksInWindow(cal.breaksOffered, win) : null;   // 窗口算不出 ⇒ 与 breaksOffered 非数组同路(D17)
     const drawn = breaksPanel(o.dlg, { productId: o.productId, offered: shown, unchecked,
-      onChange: (ids) => { for (const id of offeredIds || []) { if (ids.includes(id)) unchecked.delete(id); else unchecked.add(id); } send(last.preset, last.newEndDate); } });
+      onChange: (ids) => { for (const id of offeredIds || []) { if (ids.includes(id)) unchecked.delete(id); else unchecked.add(id); } cut = cut || unchecked.size > 0; send(last.preset, last.newEndDate); } });
     brOk = drawn, ready(drawn && !priced);
     if (!drawn) return show(data);
     offeredIds = shown.map((b) => b.id);
     if (!academy) {
       const want = offeredIds.filter((id) => !unchecked.has(id));
-      const same = Array.isArray(sent) && sent.length === want.length && want.every((id) => sent.includes(id));
+      const got = bare ? cal.breaksApplied : sent;   // v0.1.51 第二节第 3 条:不带键那一发拿 breaksApplied 比;不是数组 ⇒ 不同
+      const gs = Array.isArray(got) ? new Set(got) : null, ws = new Set(want);   // 2026-12-07 #2777 r1:按集合比(重复成员 ['A','A'] 与 ['A'] 相同),不按长度
+      const same = !!gs && gs.size === ws.size && want.every((id) => gs.has(id));
       if (!same && !chased) { chased = true; ready(false); return send(last.preset, last.newEndDate, true); }   // 首发探区间 / 换了窗口:金额以对齐那一发为准
       if (!same) { brOk = false; terms(null); return estimateFailed(o.dlg); }
     }

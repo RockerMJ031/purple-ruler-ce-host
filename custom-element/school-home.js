@@ -4661,7 +4661,7 @@ Subject: ${cut(x.subject, 300)}
   };
   var LEG_MODULES = ["roster", "attendance", "provisions", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
   function snapModeOf(snap) {
-    if (!isObj(snap) || !own(snap, "moduleAccess")) return "whole";
+    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
     return isObj(snap.moduleAccess) ? "thin" : "bad";
   }
   function moduleAccessOf(access, mod) {
