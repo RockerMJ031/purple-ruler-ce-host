@@ -74,7 +74,7 @@ export const COPY = Object.freeze({
   schedAdd: 'Add another hour',
   schedRemove: 'Remove',
   derivedTitle: 'Current details',   /* 2026-12-04 EXT-PW(NO.8642,规格 docs/specs/SPEC-SCH-EXT-PASTWEEK-CONFIRM-CE-r0.md 第十节问 1–5,MJ 12:5xZ 定):下面五句逐字 */ pwOk: 'These lesson times are correct', pwWhy: 'Please confirm the lesson times before submitting.', pwChange: 'Need different times? 【Enrol for a new course】. Changing times may mean a different teacher.', pwWait: 'Loading this pupil\'s timetable and price…', pwReason: 'We couldn\'t confirm this pupil\'s weekly timetable from their recent lessons. Please enter it below.',
-  addonsTitle: 'Add-ons (optional)',
+  addonsTitle: 'Add-ons (optional)', sumEnd: 'New end date',
   finName: 'Finance contact name',
   finEmail: 'Finance contact email', itName: 'IT contact name (optional)', itEmail: 'IT contact email',
   recentTitle: 'Stopped or ended provisions',   // 2026-11-30 MJ 待办第 140 条「乙」:段里也收提前停课、原单未到期的学生(CT-056 e2 第 3 条),标题照实;副句未动
@@ -129,6 +129,14 @@ const STYLE = '.pxr-body{padding:4px var(--pr2-pad) 14px}.pxr-list{list-style:no
   + '.pxr-who{display:flex;flex-direction:column;flex:1 1 140px;min-width:0}.pxr-who b{font-weight:500;font-size:13px;color:var(--pr2-ink-900);overflow-wrap:anywhere}'
   + '.pxr-prog{font-size:11.5px;color:var(--pr2-ink-500)}.pxr-note,.pxr-foot{margin:6px 0 0;font-size:12px;color:var(--pr2-ink-500)}.pxr-all{margin-top:6px}'
   + '.pr2-estimate{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700)}.pr2-estimate[data-state=failed]{color:var(--pr2-red)}.pxr-amt{font-weight:600;color:var(--pr2-ink-900)}.pxr-crnote{display:block}'
+  /* 2026-12-08 PXR-DIALOG-LAYOUT(NO.8780,规格 docs/specs/SPEC-PXR-DIALOG-LAYOUT-r0.md):以下只在 .pxr-lay(学校首页学生型续期弹窗)生效 —— 标签行、提示条、并排、汇总卡、分节紫标;组卡 / 信托 / Add support 不带这个类,版面不变。 */
+  + '.pxr-vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}.pxr-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pxr-tag{display:inline-flex;align-items:center;max-width:100%;min-width:0;overflow-wrap:anywhere;min-height:22px;padding:0 9px;border-radius:999px;background:var(--pr2-p50);border:1px solid var(--pr2-p200);color:var(--pr2-p700);font-size:12px;font-weight:600}'
+  + '.pxr-lay .pr2-sheet-b{padding-top:12px;gap:10px 14px}.pxr-lay .pxr-tutor{order:-3;grid-column:1/-1;display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 12px;border-radius:8px;background:var(--pr2-amber-bg);color:var(--pr2-amber);font-size:12.5px;line-height:1.45}.pxr-lay .pxr-tutor::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-top:1px;border-radius:50%;background:var(--pr2-amber);color:#fff;font-size:11px;font-weight:700}'
+  + '.pxr-lay .pxr-start{order:-2}.pxr-lay .pxr-f-by{order:-1;grid-column:auto}.pxr-lay .pxr-f-desc{grid-column:auto}.pxr-lay .pxr-start~.pxr-f-desc,.pxr-lay #extCustomWrap:not([hidden])~.pxr-f-desc{grid-column:1/-1}.pxr-lay #extDesc{min-height:0;height:60px}.pxr-lay .pxr-esi{gap:10px;margin-top:0}.pxr-lay .pxr-addons,.pxr-lay .pxr-breaks{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start}.pxr-lay .pxr-addons>:not(.pxr-aopt),.pxr-lay .pxr-breaks>:not(.pxr-bopt){grid-column:1/-1}.pxr-lay .pxr-fin{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.pxr-lay .pxr-fin>.pr2-field{grid-column:auto;margin:0}'
+  + '.pxr-lay .pxr-f-by>label,.pxr-lay .pxr-f-desc>label,.pxr-lay .pxr-pw>label:first-child,.pxr-lay .pxr-addons>label:first-child,.pxr-lay .pxr-breaks>label:first-child{display:flex;align-items:center;gap:7px}.pxr-lay .pxr-f-by>label::before,.pxr-lay .pxr-f-desc>label::before,.pxr-lay .pxr-pw>label:first-child::before,.pxr-lay .pxr-addons>label:first-child::before,.pxr-lay .pxr-breaks>label:first-child::before{content:"";flex:none;width:3px;height:12px;border-radius:2px;background:var(--pr2-brand)}'
+  + '.pxr-lay .pxr-pw{background:var(--pr2-p50);border:1px solid var(--pr2-p100);border-radius:10px;padding:10px 12px}.pxr-lay .pxr-aopt,.pxr-lay .pxr-bopt{margin:0}.pxr-lay .pxr-aopt input,.pxr-lay .pxr-bopt input{margin-top:0;margin-bottom:0}.pxr-lay .pxr-aopt,.pxr-lay .pxr-bopt{min-width:0;overflow-wrap:anywhere}.pxr-lay .pxr-aopt{flex-wrap:wrap}.pxr-aname{flex:1 1 120px;min-width:0}.pxr-aprice{flex:0 1 auto;min-width:0;margin-left:auto;padding-left:12px;font-weight:600;color:var(--pr2-ink-900)}'
+  + '.pxr-sum{grid-column:1/-1;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:76px;box-sizing:border-box;padding:10px 14px;border:1px solid var(--pr2-p300);border-radius:12px;background:var(--pr2-p50)}.pxr-sumend{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0;font-size:12.5px;color:var(--pr2-ink-700)}.pxr-sumend b{font-size:15px;font-weight:600;color:var(--pr2-ink-900)}.pxr-sum .pr2-estimate{margin:0}.pxr-sum .pxr-amt{font-size:15px;color:var(--pr2-brand-deep)}'
+  + '.pxr-lay .pr2-sheet-f{margin-top:6px;padding-top:12px}.pxr-lay .pr2-sheet-f .pxr-why{flex:1 1 0}@media (max-width:640px){.pxr-lay .pxr-fin,.pxr-lay .pxr-addons,.pxr-lay .pxr-breaks{grid-template-columns:1fr}.pxr-lay .pr2-sheet-f .pxr-why{flex-basis:100%}}'
   + '.pxr-tcw{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}.pxr-tc{display:flex;align-items:center;flex-wrap:wrap;min-height:var(--pr2-tap);font-size:13px;color:var(--pr2-ink-700)}.pxr-tc label{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap)}'
   + '.pxr-tclink{all:unset;cursor:pointer;min-height:var(--pr2-tap);display:inline-flex;align-items:center;margin-left:.3em;text-decoration:underline;color:var(--pr2-ink-900)}.pxr-tclink:focus-visible{outline:2px solid var(--pr2-brand);outline-offset:2px}'
   + '.pxr-tcbody b{display:block;margin-bottom:4px;font-size:13px;color:var(--pr2-ink-900)}.pxr-tcbody iframe{width:100%;height:320px;max-height:50vh;border:1px solid var(--pr2-line);border-radius:8px;background:#fff}.pr2-sheet-f .pxr-why{flex-basis:100%;margin:0}'
@@ -387,12 +395,17 @@ export function renderEnding(host, opts) {
 }
 
 /* ── 估价行(D11)──────────────────────────────────────────────────────────────────────────── */
-/* 估价行住弹窗正文(`.pr2-sheet-b`)末尾;没有就造一个。 */
+/* 估价行住弹窗正文(`.pr2-sheet-b`)末尾;没有就造一个。2026-12-08 PXR-DIALOG-LAYOUT:弹窗带 .pxr-lay 时价行包在汇总卡 .pxr-sum 里,别的块按卡定位(cardOf)。 */
+const lay = (dlg) => !!(dlg && dlg.classList && dlg.classList.contains('pxr-lay'));
+const cardOf = (e) => (e && e.closest('.pxr-sum')) || e;
+/* 汇总卡日期位:回包 newEndDate 是真实日历日 ⇒ 写成「17 Dec 2026」;否则(缺、坏、没回、失败)⇒ 「—」(规格第二节 8)。 */
+const sumEnd = (dlg, q) => { const b = dlg && dlg.querySelector('.pxr-sumend b'); if (b) b.textContent = (isObj(q) && isIsoDay(q.newEndDate) && ymd(q.newEndDate)) || '—'; };
 function slot(dlg) {
   let box = dlg.querySelector('.pr2-estimate');
   if (!box) {
     box = el('p', 'pr2-estimate');
-    (dlg.querySelector('.pr2-sheet-b') || dlg).appendChild(box);
+    const at = dlg.querySelector('.pr2-sheet-b') || dlg, card = lay(dlg) && el('div', 'pxr-sum'), end = card && el('p', 'pxr-sumend');   // PXR-DIALOG-LAYOUT:学生型续期 ⇒ 价行住汇总卡(上行新结束日)
+    if (card) end.append(el('span', null, COPY.sumEnd), el('b', null, '—')), card.append(end, box), at.appendChild(card); else at.appendChild(box);
     styled(box);
   }
   box.removeAttribute('data-trace');
@@ -514,6 +527,7 @@ const crFaceOf = (cr) => {
 export function estimateLine(dlg, res, kinds = FILL_KINDS, abRowsOk = true) {
   const q = res && res.ok === true && isObj(res.data) ? res.data : null;
   const need = fillNeededOf(q);
+  if (lay(dlg)) slot(dlg), sumEnd(dlg, q);
   if (need === null) return note(dlg, EXACT_UNAVAILABLE);   // v0.1.24 §三:键在但坏 / 组合不合 ⇒ 通用句
   if (need !== undefined) {
     if (!need.every((k) => kinds.includes(k))) return note(dlg, EXACT_UNAVAILABLE);   // 闭集外的名 ⇒ 不出价、不出输入(GROUPNOW-C:闭集按目标给)
@@ -540,7 +554,7 @@ export function estimateLine(dlg, res, kinds = FILL_KINDS, abRowsOk = true) {
 
 /* 请求抛(INTERNAL / 超时 / 桥没路由):红 + 留痕。提交钮照旧可点(D11)。 */
 export function estimateFailed(dlg) {
-  note(dlg, EXACT_UNAVAILABLE);
+  note(dlg, EXACT_UNAVAILABLE), sumEnd(dlg, null);
   const box = slot(dlg);
   box.setAttribute('data-state', 'failed');
   box.setAttribute('data-trace', 'ext:quote-failed');
@@ -621,7 +635,7 @@ export function breaksPanel(dlg, { productId, offered, unchecked, onChange } = {
       panel.appendChild(lab);
     }
   }
-  const est = dlg.querySelector('.pr2-estimate');
+  const est = cardOf(dlg.querySelector('.pr2-estimate'));
   const at = dlg.querySelector('.pr2-sheet-b') || dlg;
   if (est && est.parentNode === at) at.insertBefore(panel, est); else at.appendChild(panel);
   return true;
@@ -702,7 +716,7 @@ function tcBox(dlg, priced) {
       if (shown) shown.remove(); else wrap.append(tcBody(wrap));
       open.setAttribute('aria-expanded', String(!shown));
     });
-    dlg.querySelector('.pr2-estimate').after(wrap);
+    cardOf(dlg.querySelector('.pr2-estimate')).after(wrap);
   }
   /* 版本换了 ⇒ 对旧版的那一勾作废（规格 §二 While / T3 REQUOTE-RECHECK）:
      不清等于替家长同意了他没读过的那份。 */
@@ -745,7 +759,7 @@ function lfhBox(dlg, list, sel, onPick) {
     row.append(el('b', 'pxr-lfhwho', who), opts);
     box.appendChild(row);
   });
-  dlg.querySelector('.pr2-estimate').after(box);
+  cardOf(dlg.querySelector('.pr2-estimate')).after(box);
 }
 /* 起算日框(v0.1.21 §五):放在正文最上面(「Extend by」之前);opt = { min, value, gap } | null(⇒ 收起)。
    默认值与最小值都来自回包,不拿浏览器日期;选到最小值之前 / 不合形 ⇒ 退回原值、不重取。gap === true ⇒ 框下一句 gapNotice。
@@ -801,7 +815,7 @@ const SCHED_MAX = 25, FIN_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; const CONTACT
 const ESI_ORDER = ['pxr-grp', 'pxr-derived', 'pxr-pw', 'pxr-fill', 'pxr-addons', 'pxr-fin'];   // pxr-pw:2026-12-04 EXT-PW 课表块(只读课表 / 等待句 / 原因句),住只读配置之后、补项输入之上
 function esiPart(dlg, cls) {
   let host = dlg.querySelector('.pxr-esi');
-  if (!host) { host = el('div', 'pxr-esi'); slot(dlg).before(host); styled(host); }
+  if (!host) { host = el('div', 'pxr-esi'); cardOf(slot(dlg)).before(host); styled(host); }
   let part = host.querySelector(`:scope > .${cls}`);
   if (!part) {
     part = el('div', cls);
@@ -815,7 +829,19 @@ function esiTidy(dlg) { const h = dlg.querySelector('.pxr-esi'); if (h && !h.chi
 function derivedBox(dlg, der, asked, wm) {
   /* 2026-11-24 PXR-WEEKLY-MINUTES:hoursPerWeek 为 null、weeklyMinutes 合形 ⇒ 那一行按分钟写;补项在问课表(schedule)时不出,同后端整小时那一支(问课表 ⇒ hoursPerWeek 置 null)。 */
   const val = (k) => (der[k] !== null ? String(der[k]) : k === 'hoursPerWeek' && wm !== null && !asked.includes('schedule') ? fmtWeekMin(wm) : null);
-  const rows = der ? DERIVED_SHOW.filter(([k]) => !asked.includes(k) && val(k) !== null) : [];
+  const rows = der ? DERIVED_SHOW.filter(([k]) => !asked.includes(k) && val(k) !== null && val(k).trim() !== '') : [], ctx = lay(dlg) && dlg.querySelector('#groupExtendCtx'), old = dlg.querySelector('.pxr-tags');
+  if (old) old.remove();
+  if (ctx) {   // 2026-12-08 PXR-DIALOG-LAYOUT:学生型续期 ⇒ 标题下一行标签(名字留给读屏);科目逗号分开各一枚;时长写「1 hr / week」
+    esiDrop(dlg, 'pxr-derived');
+    const tags = el('div', 'pxr-tags');
+    tags.setAttribute('data-derived', '');
+    for (const [k, t] of rows) for (const v of (k === 'subject' ? val(k).split(',') : [val(k)]).map((x) => x.trim()).filter(Boolean)) {
+      const g = el('span', 'pxr-tag');
+      g.setAttribute('data-derived-row', k), g.append(el('span', 'pxr-vh', t), el('span', 'v', v)), k === 'hoursPerWeek' && g.appendChild(el('span', 'u', `${der[k] !== null ? ' hr' : ''} / week`)), tags.appendChild(g);   // .v 仍是原值(与旧只读行同),单位另一枚 span
+    }
+    if (tags.children.length) ctx.after(tags);
+    return;
+  }
   if (!rows.length) return esiDrop(dlg, 'pxr-derived');
   const box = esiPart(dlg, 'pxr-derived');
   box.className = 'pxr-derived pr2-field full';
@@ -836,6 +862,12 @@ function pwBox(dlg, st, href, onTick) {   /* 2026-12-04 EXT-PW(规格第二、�
   for (const r of st) { const n = el('div', 'pxr-pwrow'); n.setAttribute('data-pw-row', ''), n.append(el('span', null, r.day), el('span', null, `${r.start}–${r.end}`)); if (r.subject) n.appendChild(el('span', 's', r.subject)); box.appendChild(n); }
   b.type = 'checkbox', b.setAttribute('data-pw-ok', ''), b.addEventListener('change', onTick), lab.append(b, ' ' + COPY.pwOk); return box.append(lab, linkSentence(COPY.pwChange, href)), b;
 }
+/* 加购单价字样(NO.8769 编排者转 MJ 裁,规格第十节字样表 13 种;本弹窗只有一名学生,略去 per student)。不在表里 ⇒ 不出价,不猜单位。 */
+const PRICE_UNIT = Object.freeze({ per_student_per_week: ' / week', per_student_per_month: ' / month', per_student_per_series: ' / series', per_student_per_document: ' / document',
+  per_student_per_subject_per_mock: ' / subject / mock', per_student_per_subject_per_month: ' / subject / month', per_paper: ' / paper', per_hour_uplift: ' / hour', per_student: '', per_group: ' / group',
+  per_cohort_per_month: ' / cohort / month', per_cohort: ' / cohort', flat: '' });
+const priceFace = (r) => (Object.prototype.hasOwnProperty.call(PRICE_UNIT, r.priceUnit) && typeof r.priceGbp === 'number' && Number.isFinite(r.priceGbp) && r.priceGbp >= 0
+  ? `${r.priceUnit === 'per_hour_uplift' ? '+' : ''}£${r.priceGbp.toLocaleString('en-GB', Number.isInteger(r.priceGbp) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${PRICE_UNIT[r.priceUnit]}` : '');
 function addonBox(dlg, list, sel, onToggle) {
   if (!list || !list.length) return esiDrop(dlg, 'pxr-addons');
   const box = esiPart(dlg, 'pxr-addons');
@@ -847,7 +879,9 @@ function addonBox(dlg, list, sel, onToggle) {
     lab.setAttribute('data-addon', '');
     b.type = 'checkbox', (b.value = r.addonId), (b.checked = sel.has(r.addonId));
     b.addEventListener('change', () => { if (b.checked) sel.add(r.addonId); else sel.delete(r.addonId); onToggle(); });
-    lab.append(b, ' ' + r.displayName);
+    const pr = lay(dlg) ? priceFace(r) : '';
+    lab.append(b, pr ? el('span', 'pxr-aname', ' ' + r.displayName) : ' ' + r.displayName);   // 有单价 ⇒ 名字包一层可收窄折行(字不变),单价贴右;名字留不足 120px 或单价放不下本行(值域内的极大有限数)⇒ 单价整块换到下一行再折(PXR-LAYOUT-LONGEST,2790 r1)
+    if (pr) lab.appendChild(el('span', 'pxr-aprice', pr));   // 2026-12-08 PXR-DIALOG-LAYOUT:单价(不含 VAT),白名单外 / 负价不出
     box.appendChild(lab);
   }
 }
@@ -1071,17 +1105,17 @@ export function makeQuoter(opts) {
       if (grp === null) { terms(null); return note(o.dlg, EXACT_UNAVAILABLE); }   // group 不合形 ⇒ 不出价(v0.1.28 第八节)
     }
     const r = pwStateOf(data) === 'bad' ? estimateFailed(o.dlg) : estimateLine(o.dlg, { ok: true, data }, flow.kinds, abRowsOk(data)); terms(data); if (order && isObj(data) && typeof data.endDiffers === 'boolean') diffLine(o.dlg, data.endDiffers, o.enrolHref); return r; };
-  if (o.dlg) o.dlg.querySelectorAll('.pr2-estimate, .pxr-breaks, .pxr-tcw, .pxr-why, .pxr-lfh, .pxr-start, .pxr-asdates, .pxr-esi').forEach((n) => n.remove()), flow.start && o.productId === 'compass' && P.wait(true);   // EXT-PW-WAIT 只在 Compass 学生型(规格第一节)
+  if (o.dlg) o.dlg.classList.toggle('pxr-lay', o.dlg.hasAttribute('data-pxr-lay') && flow === FLOW_STU), o.dlg.querySelectorAll('.pxr-sum, .pxr-tags, .pr2-estimate, .pxr-breaks, .pxr-tcw, .pxr-why, .pxr-lfh, .pxr-start, .pxr-asdates, .pxr-esi').forEach((n) => n.remove()), flow.start && o.productId === 'compass' && P.wait(true);   // EXT-PW-WAIT 只在 Compass 学生型(规格第一节)
   const say = (t) => { if (o.noteEl) o.noteEl.textContent = t; };
   /* 答卷第 13 条乙(MJ 2026-11-16「同意」):自选结束日空 / 不合形 / 早于日期框此刻的下限 ⇒ 不发这一发报价,清空框,出既有那句 pickEnd。 */
   const cust = () => (o.dlg ? o.dlg.querySelector('#extCustomDate') : null);
   const endOk = (d) => isIsoDay(d) && !(cust() && cust().min && d < cust().min);
   /* 2026-11-23 #2182 r1 nit④(编排者 12:50Z 裁 A):作废在途回包时一并清 wait 与 priced、撤价行与条款框,钮灰的理由从「在途」换成「这一选项还没价」(noEnd)——
      只清 wait 会让 gate 的 !(wait && priced) 失效、钮顶着旧价放亮。不调 terms(null):terms 末尾见自选日无效会回调 badEnd,会绕圈。 */
-  const badEnd = () => { ++gen; wait = false, priced = null, (tick = tcBox(o.dlg, null)), note(o.dlg, ''); noEnd = true; if (cust()) cust().value = ''; last = { preset: 'custom', newEndDate: '' }; say(COPY.pickEnd); gate(); };
+  const badEnd = () => { ++gen; wait = false, priced = null, (tick = tcBox(o.dlg, null)), note(o.dlg, ''), sumEnd(o.dlg, null); noEnd = true; if (cust()) cust().value = ''; last = { preset: 'custom', newEndDate: '' }; say(COPY.pickEnd); gate(); };
   /* SPLIT PR-B SP1 / SP3:在途 / 取不到 ⇒ 派生、加购、联系人照画(esi),补项输入不画、不出价、不可确认;件到了按当下回包重走 show。 */
   const wantsFill = (q) => flow.group ? true : isObj(q) && Array.isArray(q.fillNeeded) && q.fillNeeded.length > 0;
-  const partHold = (v, data) => { partMark(v); esi(data); terms(null); return note(o.dlg, v === 'fail' ? EXACT_UNAVAILABLE : ''); };   // 在途只清价行(还没判出取不到,不说「价格不可用」);失败才写通用句
+  const partHold = (v, data) => { partMark(v); esi(data); terms(null); sumEnd(o.dlg, null); return note(o.dlg, v === 'fail' ? EXACT_UNAVAILABLE : ''); };   // 在途只清价行(还没判出取不到,不说「价格不可用」);失败才写通用句
   const fillLoad = (data) => {
     const my = gen;
     partHold('wait', data);
@@ -1109,9 +1143,9 @@ export function makeQuoter(opts) {
     if (held) return Promise.resolve(gate());   // 已续:不再发(GN7)
     if (preset === 'custom' && !endOk(newEndDate)) return Promise.resolve(badEnd());
     noEnd = false;   // 2026-11-23 nit④:选项合法 ⇒ 撤掉「这一选项还没价」那道灰
-    if (F && fillAsk.length && fillOpen()) { last = { preset, newEndDate }; return Promise.resolve(gate()); }   // 补项没齐 ⇒ 不发,等补齐;2026-11-24 E-PXR-1:件没到(F 空)不在这里挡 —— 补项输入画不出、永远齐不了;照发不带 fill,回包经 show 重走取件
+    if (F && fillAsk.length && fillOpen()) { last = { preset, newEndDate }; sumEnd(o.dlg, null); return Promise.resolve(gate()); }   // 补项没齐 ⇒ 不发,等补齐;2026-11-24 E-PXR-1:件没到(F 空)不在这里挡 —— 补项输入画不出、永远齐不了;照发不带 fill,回包经 show 重走取件
     const my = ++gen;
-    if (!auto) chased = false; wait = true; if (priced) ready(false);   // PXR-TC-ROUTE:屏上有精确价时,新一发在途先灰
+    if (!auto) chased = false; wait = true, sumEnd(o.dlg, null); if (priced) ready(false);   // PXR-TC-ROUTE:屏上有精确价时,新一发在途先灰
     last = { preset, newEndDate };
     const args = Object.assign({ extendTarget: o.target, preset, newEndDate }, flow.start && start && !fillAsk.includes('startDate') ? { startDate: start } : {},
       fillAsk.length && F ? { fill: fillValues() } : {}, P.quoteExtra());

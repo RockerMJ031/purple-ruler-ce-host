@@ -894,12 +894,12 @@ Subject: ${cut(x.subject, 300)}
      description. Term boundaries are computed SERVER-side from the preset (legacy presetEndDate) \u2014
      the CE never hardcodes term dates (the "Summer term 2026" lesson). -->
 <dialog class="pr2-dialog" id="addSupDlg"></dialog>
-<dialog class="pr2-dialog" id="groupExtendDlg"><form method="dialog" class="pr2-sheet">
+<dialog class="pr2-dialog" id="groupExtendDlg" data-pxr-lay><form method="dialog" class="pr2-sheet">
   <div class="pr2-sheet-h"><div><h3>Request an extension</h3><div class="ctx" id="groupExtendCtx">Group</div></div><button value="cancel" class="x" aria-label="Close">${ic("i-x")}</button></div>
   <div class="pr2-sheet-b">
-    <div class="pr2-field full"><label>Extend by</label><div class="pr2-seg" id="extPreset" role="group" aria-label="Extension length"><button type="button" data-preset="6w" aria-pressed="true">6 weeks</button><button type="button" data-preset="12w" aria-pressed="false">12 weeks</button><button type="button" data-preset="custom" aria-pressed="false">Custom</button></div></div>
+    <div class="pr2-field full pxr-f-by"><label>Extend by</label><div class="pr2-seg" id="extPreset" role="group" aria-label="Extension length"><button type="button" data-preset="6w" aria-pressed="true">6 weeks</button><button type="button" data-preset="12w" aria-pressed="false">12 weeks</button><button type="button" data-preset="custom" aria-pressed="false">Custom</button></div></div>
     <div class="pr2-field" id="extCustomWrap" hidden><label id="extDateLabel">New end date</label><input class="pr2-input" type="date" id="extCustomDate"></div>
-    <div class="pr2-field full"><label>Updated focus areas</label><textarea class="pr2-input area" id="extDesc" placeholder="Updated focus areas or learning objectives..."></textarea><span class="pr2-mono" id="extNote" style="font-size:11px;color:var(--pr2-amber);display:block;margin-top:5px"></span></div>
+    <div class="pr2-field full pxr-f-desc"><label>Updated focus areas</label><textarea class="pr2-input area" id="extDesc" placeholder="Updated focus areas or learning objectives..."></textarea><span class="pr2-mono" id="extNote" style="font-size:11px;color:var(--pr2-amber);display:block;margin-top:5px"></span></div>
   </div>
   <div class="pr2-sheet-f"><button value="cancel" class="pr2-btn quiet">Cancel</button><button data-write type="button" class="pr2-btn primary" id="extGo">Request extension</button></div>
 </form></dialog>
