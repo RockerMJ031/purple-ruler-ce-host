@@ -229,8 +229,7 @@ var M_wire_tkraise = methodsOf(class {
       const pk = e.target.closest(".tkt-pick");
       if (pk) {
         e.preventDefault();
-        if (dlg.open) dlg.close();
-        this._pxrOpenKey(pk.getAttribute("data-pk"));
+        this._pxrOpenKey(pk.getAttribute("data-pk"), pk, () => dlg.open && dlg.close());
         return;
       }
       if (e.target.closest("[data-tk-pick-groups]")) {

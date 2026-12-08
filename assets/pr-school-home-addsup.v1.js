@@ -186,7 +186,7 @@ var M_wire_addsup = methodsOf(class {
     }
     if (!addsupArgsOk(a)) return void this._markDegraded("addsup:attr-bad");
     const name = btn.closest(".r") && btn.closest(".r").querySelector(".rt");
-    const go = (P) => P.mountExtendDialog(this.$("addSupDlg"), {
+    const go = (P, capMs) => P.mountExtendDialog(this.$("addSupDlg"), {
       target: { kind: "addSupport", studentId: a.studentId, item: a.item },
       ctx: name ? name.textContent.split(" \u2014 ")[0] : "",
       call: this._bridgeCall,
@@ -196,20 +196,19 @@ var M_wire_addsup = methodsOf(class {
       // gate r1 ②:弹窗重估用同一判据
       sayOf: (code, item) => sayOf(this, code, item),
       trace: (k) => this._markDegraded(k),
-      loadPart: (f) => this._pxrLoad(f)
+      loadPart: (f) => this._pxrLoad(f),
+      trigger: btn,
+      capMs
     });
     const usable = (m) => !!m && typeof m.mountExtendDialog === "function" && typeof m.makeQuoter === "function";
     if (usable(this._pxrMod)) return void go(this._pxrMod);
-    let over = false;
-    const fail = () => {
-      over = true;
-      this._toast(ADDSUP_GENERIC, true);
-    };
-    importWithRetry(this, [PXR_URL], () => over, ([m]) => {
+    let over = false, t0 = Date.now(), busy = (on) => (btn.disabled = on, on ? (btn.setAttribute("aria-busy", "true"), btn.style.setProperty("--pxr-cap", "6000ms"), btn.classList.add("pxr-wait"), btn.setAttribute("data-pxr-wait", ""), void btn.offsetWidth, btn.setAttribute("data-pxr-wait", "go")) : btn.removeAttribute("aria-busy")), cap = setTimeout(() => over || fail(), 6e3);
+    const fail = () => (over = true, busy(false), btn.removeAttribute("data-pxr-wait"), btn.classList.remove("pxr-wait"), this._toast(ADDSUP_GENERIC, true));
+    busy(true), importWithRetry(this, [PXR_URL], () => over, ([m]) => {
       if (!usable(m)) return fail();
       over = true;
       this._pxrMod = m;
-      go(m);
+      busy(false), go(m, Math.max(0, 6e3 - (Date.now() - t0)));
     }, fail);
   }
 });

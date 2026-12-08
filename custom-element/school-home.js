@@ -3392,7 +3392,7 @@ Subject: ${cut(x.subject, 300)}
         return `<div class="r"><span class="ri">${ic(evolve ? "i-heart" : "i-phone")}</span>
           <div style="min-width:0"><div class="rt">${esc(p.name)} \u2014 ${evolve ? "consider Evolve" : "add a Weekly Welfare &amp; Attendance Call"}</div>
           <div class="rd">${esc(p.weekPct)}% attendance ${attWeekPhrase(wk)}. ${evolve ? "A low, EBSA-pattern week \u2014 Evolve adds weekly therapeutic support alongside lessons." : "A weekly welfare call keeps home engaged before it slips further."}</div>${uk ? '<div class="rd"><span class="addsup-why" style="overflow-wrap:anywhere"></span></div>' : ""}</div>
-          <span class="pr2-rowacts" style="margin-left:auto;flex:none">${evolve ? `<button class="pr2-btn quiet pd-open" data-prod="e">What\u2019s Evolve?</button>` : ""}${uk ? `<button class="pr2-btn quiet" data-write data-addsup="${esc(JSON.stringify({ studentId: p.studentId, item: r.item }))}" disabled>Add support</button>` : ""}</span></div>`;
+          <span class="pr2-rowacts" style="margin-left:auto;flex:none">${evolve ? `<button class="pr2-btn quiet pd-open" data-prod="e">What\u2019s Evolve?</button>` : ""}${uk ? `<button class="pr2-btn quiet pxr-trig" data-write data-addsup="${esc(JSON.stringify({ studentId: p.studentId, item: r.item }))}" disabled>Add support</button>` : ""}</span></div>`;
       }).join("");
       return `<section class="pr2-card" data-cap="pupil-care" style="margin-top:16px" aria-label="Suggested support">
           <div class="pr2-card-h"><h2>Suggested support</h2><span class="meta">based on ${attWeekPossessive(wk)} register</span></div>
@@ -4581,6 +4581,7 @@ Subject: ${cut(x.subject, 300)}
   var PR_PXR_URL = pagesUrl("assets/pr-provision-extend.v1.js");
   var PXR_FAIL = "End dates are temporarily unavailable";
   var methodOf = (t) => t && t.kind === "student" ? "submitProvisionExtension" : t && t.kind === "order" ? "submitOrderExtension" : "";
+  var openDlg = (P, d, start, trigger, before) => P && typeof P.openWhenSettled === "function" ? P.openWhenSettled(d, start, trigger, void 0, before) : (start(), before && before(), d._pxrDlg = true, d.showModal());
   var M_wire_provisions = methodsOf(class {
     _pxrPaint() {
       const host = this.$("ovEnding"), snap = this.S.snap || {};
@@ -4591,7 +4592,7 @@ Subject: ${cut(x.subject, 300)}
       host.hidden = false;
       if (slice2.connected !== true || this._pxrModFailed) return this._neutral(host);
       if (!Array.isArray(slice2.items)) return this._neutral(host);
-      this._pxrMod.renderEnding(host, { items: this._pxrMod.withoutGroup(slice2.items), acts: (it) => this._pxrActs(it), onViewAll: () => this._show("pupils"), orders: this._pxrMod.orderView(slice2), canOrder: () => false, groups: () => ((g) => g && g.visible === true && g.connected === true && this._canWrite("submitProvisionExtension") ? g.items : null)((this.S.snap || {}).groups), onGroup: (gi) => this._pxrOpenGroup(gi), enrolHref: ENROL_URL, pointer: Array.isArray(slice2.recentlyEnded) && slice2.items.concat((recentRowsOf(slice2) || { rows: [] }).rows).some((it) => it && it.band === "ended" && it.extendTarget && it.extendTarget.kind === "student" && this._pxrActs(it).length > 0), onPointer: () => this._show("pupils") });
+      this._pxrMod.renderEnding(host, { items: this._pxrMod.withoutGroup(slice2.items), acts: (it) => this._pxrActs(it), onViewAll: () => this._show("pupils"), orders: this._pxrMod.orderView(slice2), canOrder: () => false, groups: () => ((g) => g && g.visible === true && g.connected === true && this._canWrite("submitProvisionExtension") ? g.items : null)((this.S.snap || {}).groups), onGroup: (gi, b) => this._pxrOpenGroup(gi, b), enrolHref: ENROL_URL, pointer: Array.isArray(slice2.recentlyEnded) && slice2.items.concat((recentRowsOf(slice2) || { rows: [] }).rows).some((it) => it && it.band === "ended" && it.extendTarget && it.extendTarget.kind === "student" && this._pxrActs(it).length > 0), onPointer: () => this._show("pupils") });
       this._pxrSentMark();
     }
     _neutral(host) {
@@ -4637,21 +4638,20 @@ Subject: ${cut(x.subject, 300)}
     _pxrLoad(f) {
       return f ? ["assets/pr-provision-extend-fill.v1.js", "assets/pr-provision-extend-addsup.v1.js"].includes("assets/" + f) ? importPart(PR_PXR_URL.replace("assets/pr-provision-extend.v1.js", "assets/" + f)) : Promise.reject(new Error("PART_UNKNOWN")) : importWithRetry(this, [PR_PXR_URL], () => !!this._pxrMod || !!this._pxrModFailed, ([m]) => (m && typeof m.renderEnding === "function" && typeof m.makeQuoter === "function" ? this._pxrMod = m : this._pxrModFailed = true, this.sr && this._render()), () => (this._pxrModFailed = true, this.sr && this._render()));
     }
-    _pxrOpenKey(pk) {
+    _pxrOpenKey(pk, trigger, before) {
       const sl = (this.S.snap || {}).provisions, it = [].concat(sl && Array.isArray(sl.items) ? sl.items : [], sl && Array.isArray(sl.recentlyEnded) ? sl.recentlyEnded : []).find((x) => x && x.provisionKey === pk);
       if (!it || !this._pxrActs(it).length) return;
-      this._dlgGroup = null, this.$("groupExtendCtx").textContent = `${it.displayName || ""} \xB7 ${it.programmeLabel || ""}`;
-      this._prepExtendDlg(it), this.$("groupExtendDlg").showModal();
+      openDlg(this._pxrMod, this.$("groupExtendDlg"), () => (this._dlgGroup = null, this.$("groupExtendCtx").textContent = `${it.displayName || ""} \xB7 ${it.programmeLabel || ""}`, this._prepExtendDlg(it)), trigger, before);
     }
-    _pxrOpenGroup(gi, g = (this.S.snap && this.S.snap.groups && this.S.snap.groups.items || [])[/^\d+$/.test(String(gi)) ? +gi : -1]) {
-      if (g && typeof g.groupId === "string" && g.groupId && !g.shared && (this._pxrMod || this._pxrLoad())) this._dlgGroup = null, this.$("groupExtendCtx").textContent = [g.name, g.groupId].filter(Boolean).join(" \xB7 "), this._prepExtendDlg(g, { kind: "groupNow", classId: g.groupId }), this.$("groupExtendDlg").showModal();
+    _pxrOpenGroup(gi, trigger, g = (this.S.snap && this.S.snap.groups && this.S.snap.groups.items || [])[/^\d+$/.test(String(gi)) ? +gi : -1]) {
+      if (g && typeof g.groupId === "string" && g.groupId && !g.shared && (this._pxrMod || this._pxrLoad())) openDlg(this._pxrMod, this.$("groupExtendDlg"), () => (this._dlgGroup = null, this.$("groupExtendCtx").textContent = [g.name, g.groupId].filter(Boolean).join(" \xB7 "), this._prepExtendDlg(g, { kind: "groupNow", classId: g.groupId })), trigger);
     }
     _pxrArm(target, it) {
       this._pxrItem = it || null, this._pxrTarget = target, this.$("extGo").disabled = false;
       this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").disabled = !b, onRefuse: () => this._toast("Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f) }) : null;
     }
     _pxrQuote(preset = this._extPreset || "6w", date = this.$("extCustomDate").value) {
-      if (this._pxrQ && (preset !== "custom" || date)) this._pxrQ.quote(preset, preset === "custom" ? date : null);
+      return this._pxrQ && (preset !== "custom" || date) ? this._pxrQ.quote(preset, preset === "custom" ? date : null) : null;
     }
   });
 
@@ -5123,7 +5123,7 @@ Subject: ${cut(x.subject, 300)}
       this.$("extDesc").value = "";
       this.$("extNote").textContent = "";
       this.$("extNote").removeAttribute("data-ext-refused");
-      this._pxrArm(tgt || it.extendTarget, it), this._pxrQuote();
+      return this._pxrArm(tgt || it.extendTarget, it), this._pxrQuote();
     }
     /* ══════ SCH-GRP-1 增员两口 ══════
        Programme 是【裸字母 A–E】—— 与后端 PROGRAMMES 同一份枚举。**不显示名称、不硬编码名称**
@@ -5944,7 +5944,7 @@ Subject: ${cut(x.subject, 300)}
         const wfb = e.target.closest("#ovWelfare [data-wfcall]");
         if (wfb) return void this._openDetail("_wfOpen", wfb.getAttribute("data-wfcall"));
         if (e.target.closest("#ovWelfare [data-wfall]")) return void this._wfShowAll();
-        if (e.target.closest('[data-act="provisionExtend"][data-pk], [data-pk] [data-act="provisionExtend"]')) return void this._pxrOpenKey(e.target.closest("[data-pk]").getAttribute("data-pk"));
+        if (e.target.closest('[data-act="provisionExtend"][data-pk], [data-pk] [data-act="provisionExtend"]')) return void this._pxrOpenKey(e.target.closest("[data-pk]").getAttribute("data-pk"), e.target.closest('[data-act="provisionExtend"]'));
         const nav = e.target.closest("[data-goto-url]");
         if (nav && !nav.disabled) {
           e.preventDefault();
@@ -6034,7 +6034,7 @@ Subject: ${cut(x.subject, 300)}
             if (d) d.showModal();
           });
           else if (kind === "groupPupilRemove") return this._openGrpPupilRmv(open.getAttribute("data-group"));
-          else if (kind === "groupRemoveFrom" || kind === "groupNowExtend") return kind === "groupNowExtend" ? this._pxrOpenGroup(open.getAttribute("data-group")) : this._openLazy("grprm", () => this._grmMenuOpen(open.getAttribute("data-group")));
+          else if (kind === "groupRemoveFrom" || kind === "groupNowExtend") return kind === "groupNowExtend" ? this._pxrOpenGroup(open.getAttribute("data-group"), open) : this._openLazy("grprm", () => this._grmMenuOpen(open.getAttribute("data-group")));
           if (kind === "assign") return this._openLazy("assign", () => this._assignOpen());
           if (kind === "groupAdd") {
             if (!this._grpAddGate()) return;

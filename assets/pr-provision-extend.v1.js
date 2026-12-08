@@ -228,7 +228,7 @@ function actButtons(item, acts, onAct) {
     const b = el('button', 'pr2-btn quiet', ACT_LABEL[a]);
     b.type = 'button';
     b.setAttribute('data-act', a);
-    if (typeof onAct === 'function') b.addEventListener('click', () => onAct(a, item));
+    if (typeof onAct === 'function') b.addEventListener('click', () => onAct(a, item, b));   // 第三参 = 触发钮(PXR-OPEN-FINAL-LAYOUT 忙碌态)
     return b;
   });
 }
@@ -301,7 +301,7 @@ function groupBtns(row, o) {
     b.type = 'button';
     b.setAttribute('data-act', 'orderGroupExtend');
     b.setAttribute('data-cid', s.classId);
-    b.addEventListener('click', () => { const gi = groupPick(o.groups(), s.classId, s[SUBJ_KEYS.order]); if (gi >= 0) o.onGroup(gi); });
+    b.addEventListener('click', () => { const gi = groupPick(o.groups(), s.classId, s[SUBJ_KEYS.order]); if (gi >= 0) o.onGroup(gi, b); });
     return b;
   });
 }
@@ -320,7 +320,7 @@ function orderLi(row, can, onOrder, href, o) {
     b.type = 'button';
     b.setAttribute('data-act', 'orderExtend');
     if (st === 'unknown') { b.disabled = true; b.title = COPY.noEndDate; li.appendChild(b); li.appendChild(el('span', 'pxr-why2', COPY.noEndDate)); return li; }
-    if (typeof onOrder === 'function') b.addEventListener('click', () => onOrder(row));
+    if (typeof onOrder === 'function') b.addEventListener('click', () => onOrder(row, b));
     li.appendChild(b);
   /* 2026-11-26 规格勘误 e2(决策台 NO.8406,编排者 13:41Z 裁):这一行出了按组 Extend ⇒ 不再接「can't be extended」那句 ——
      钮在就说明能续(MJ 11-23 口径:已结束学生可续),两句并存自相矛盾;没出组钮的行照旧接这句。 */
@@ -1099,7 +1099,7 @@ export function makeQuoter(opts) {
     return partOf(ADDSUP_FILE, ADDSUP_API, 'addsupPartOf').then((mk) => {
       if (my !== gen || !live()) return;
       if (!mk) return partHold('fail');
-      A = mk({ o, dlg: o.dlg, held: () => held, bump: () => ++gen, cur: (my) => my === gen, drop: () => { ++gen; }, unprice: () => { priced = null; }, ready, gate: () => gate(), terms: (q) => terms(q), show: (d) => show(d), say });
+      A = mk({ o, dlg: o.dlg, held: () => held, bump: () => ++gen, cur: (my) => my === gen && live(), drop: () => { ++gen; }, unprice: () => { priced = null; }, ready, gate: () => gate(), terms: (q) => terms(q), show: (d) => show(d), say });
       return partMark(null), A.send();
     });
   }
@@ -1119,8 +1119,8 @@ export function makeQuoter(opts) {
     if (!academy && (cut || old || auto)) args.breaks = offeredIds ? offeredIds.filter((id) => !unchecked.has(id)) : [];
     const bare = !academy && !('breaks' in args);
     return Promise.resolve().then(() => o.call('getProvisionExtensionQuote', args)).then(
-      (data) => { if (my === gen) wait = false, took(data, bare ? undefined : args.breaks, bare); },
-      (e) => { if (my !== gen) return; wait = false; const c = e && typeof e.code === 'string' ? e.code : '';
+      (data) => { if (my === gen && live()) return (wait = false), took(data, bare ? undefined : args.breaks, bare); },   // PXR-OPEN-FINAL-LAYOUT:回 took 的链(补发对齐那一发 / 取件),开窗等它落定;live():关窗重开后旧报价器的迟到回包不画进新窗
+      (e) => { if (my !== gen || !live()) return; wait = false; const c = e && typeof e.code === 'string' ? e.code : '';   // gate r3:失败支同一代次闸(迟到拒包不删新窗条款、不改新价行);Add support 件的 cur() 同闸
         if (bare && c === 'INVALID_BREAKS') { old = true; if (o.dlg) o.dlg.setAttribute('data-degraded', 'pxr:breaks-bare-refused'); return send(last.preset, last.newEndDate); }   // 只退这一次:其后带键,再被拒照今天
         refused(c); });
   }
@@ -1153,7 +1153,7 @@ export function makeQuoter(opts) {
     else if (code === 'END_DATE_UNKNOWN') { say(COPY.dateUnknown); for (const b of o.weekPresets || []) b.disabled = true; }
     else if (code === 'INVALID_BREAKS') say(COPY.badBreaks);
     if ((code === 'NOT_OWNER' || code === 'PROVISION_NOT_FOUND') && typeof o.onRefuse === 'function') o.onRefuse(code);
-    if (code === 'PROVISION_NOT_FOUND' && o.dlg && o.dlg.open) o.dlg.close();
+    if (code === 'PROVISION_NOT_FOUND' && o.dlg) { o.dlg._pxrNoOpen = true; if (o.dlg.open) o.dlg.close(); }   // 还没开窗 ⇒ 落定后也不开
     return estimateLine(o.dlg, { ok: false, code });
   }
 
@@ -1190,7 +1190,7 @@ const EXT_DONE = 'Extension requested', EXT_FAILED = 'We couldn’t send your re
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const extQuote = (dlg) => {
   const st = dlg._pxr, date = dlg.querySelector('#extCustomDate').value;
-  if (st && (st.preset !== 'custom' || date)) st.q.quote(st.preset, st.preset === 'custom' ? date : null);
+  return st && (st.preset !== 'custom' || date) ? st.q.quote(st.preset, st.preset === 'custom' ? date : null) : null;
 };
 function extWire(dlg) {
   if (dlg._pxrWired) return;
@@ -1286,9 +1286,29 @@ function extSubmit(dlg) {
     if (asup && !(isObj(e) && typeof e.code === 'string' && e.code)) note.setAttribute('data-trace', 'addsup:submit-bad');   // gate r1 ③:没码(超时、抛错)= 读失败,同坏成功帧留痕
   });
 }
+/* 2026-12-06 PXR-OPEN-FINAL-LAYOUT(NO.8642,规格 SPEC-PXR-OPEN-FINAL-LAYOUT-r0):start() 发开窗报价链,落定或到上限 6 秒才 showModal ⇒ 弹出即最终版式;等待期间触发钮灰 + aria-busy,在途再点不重入,已开着只重报价;链抛 / 不回 ⇒ 到点照开。
+   2026-12-07 勘误 e2(MJ 批):等待期间钮上 data-pxr-wait —— 设计稿按它画进度条(按上限减速到 90%)与「Getting price…」;落定先走满 80ms 再开窗,到上限不走满直接开;已是 go(Add support 冷加载时页里先起了条)就接着走。before():开窗前一刻做的事(工单弹层此时才关)。 */
+/* 2026-12-08 gate r10(NO.8798):单飞按「同一页根」算 —— 学校页 Extend(groupExtendDlg)与 Add support(addSupDlg)是两个 dialog,各自的 _pxrOpening 拦不住交叉入口。
+   页根(dialog 所在的 shadow root / document;取不到就用本件一把兜底键)上记「谁在等开窗」;别的续期类 dialog 在等、或已开着 ⇒ 拒:不发报价、不开窗。 */
+const SOLO = {};
+const rootOf = (dlg) => (dlg && typeof dlg.getRootNode === 'function' && dlg.getRootNode()) || SOLO;
+const rootBusy = (dlg, R = rootOf(dlg)) => !!((R._pxrOpening && R._pxrOpening !== dlg) || (typeof R.querySelectorAll === 'function' && [...R.querySelectorAll('dialog[open]')].some((d) => d !== dlg && d._pxrDlg)));   // 只认走过本函数的续期类弹窗(工单弹层等别的 dialog 不算,PXR-BAR-TICKET)
+export function openWhenSettled(dlg, start, trigger, capMs = 6000, before) {
+  if (!dlg || dlg._pxrOpening) return false;
+  if (dlg.open) return start(), true;
+  const R = rootOf(dlg);
+  if (rootBusy(dlg, R)) return false;
+  const btn = trigger && typeof trigger.setAttribute === 'function' ? trigger : null, was = !!(btn && btn.disabled); let t, capped = false; dlg._pxrOpening = true, (dlg._pxrNoOpen = false), (R._pxrOpening = dlg), (dlg._pxrDlg = true);
+  if (btn) btn.disabled = true, btn.setAttribute('aria-busy', 'true'), btn.getAttribute('data-pxr-wait') === 'go' || (btn.style.setProperty('--pxr-cap', capMs + 'ms'), btn.classList.add('pxr-wait'), btn.setAttribute('data-pxr-wait', ''), void btn.offsetWidth, btn.setAttribute('data-pxr-wait', 'go'));
+  const open = () => { dlg._pxrOpening = false; if (R._pxrOpening === dlg) R._pxrOpening = null; if (btn) btn.disabled = was, btn.removeAttribute('aria-busy'), btn.removeAttribute('data-pxr-wait'), btn.classList.remove('pxr-wait'); if (!dlg._pxrNoOpen && !dlg.open && typeof dlg.showModal === 'function') typeof before === 'function' && before(), dlg.showModal(); };
+  Promise.race([Promise.resolve().then(start).catch(() => null), new Promise((r) => { t = setTimeout(() => r((capped = true)), capMs); })]).then(() => (clearTimeout(t), capped || !btn ? open() : (btn.setAttribute('data-pxr-wait', 'done'), setTimeout(open, 80))));
+  return true;
+}
 export function mountExtendDialog(dlg, opts) {
   const o = isObj(opts) ? opts : {};
-  if (!dlg || typeof o.call !== 'function' || typeof o.submitOf !== 'function') return false;
+  if (!dlg || typeof o.call !== 'function' || typeof o.submitOf !== 'function') return false; if (dlg._pxrOpening) return true;   // 在途:不重画、不重发(PXR-OPEN-FINAL-LAYOUT)
+  const tb = o.trigger && typeof o.trigger.removeAttribute === 'function' ? o.trigger : null;
+  if (!dlg.open && rootBusy(dlg)) return tb && (tb.removeAttribute('data-pxr-wait'), tb.removeAttribute('aria-busy'), tb.classList.remove('pxr-wait')), false;   // gate r10:同页别的续期类弹窗在等 / 已开 ⇒ 不重画、不发报价;冷路径页里 busy(false) 不撤条(留给本件接着走),被拒就在这里撤(PXR-OPEN-SINGLE-FLIGHT-CROSS-COLD)
   if (!dlg.querySelector('.pr2-sheet')) dlg.innerHTML = EXT_FORM;   // 静态标记,不含任何数据
   extWire(dlg);
   const presets = dlg.querySelectorAll('#extPreset button'), go = dlg.querySelector('#extGo'), d = dlg.querySelector('#extCustomDate');
@@ -1307,8 +1327,7 @@ export function mountExtendDialog(dlg, opts) {
   const it = isObj(o.item) ? o.item : null;
   dlg._pxr = { o, target: o.target, preset: '6w', busy: false, q: makeQuoter({ dlg, call: o.call, target: o.target, productId: it && it.productId, order: it, enrolHref: o.enrolHref,
     noteEl: dlg.querySelector('#extNote'), weekPresets: dlg.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => { go.disabled = !b; }, onRefuse: o.onRefuse, accept: o.accept, sayOf: o.sayOf, trace: o.trace, loadPart: o.loadPart }) };
-  if (!dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
-  extQuote(dlg);
+  openWhenSettled(dlg, () => extQuote(dlg), o.trigger, o.capMs);   // PXR-OPEN-FINAL-LAYOUT:o.trigger = 触发钮(可缺);o.capMs = 剩余上限(缺省 6 秒,Add support 冷加载时扣掉取件耗时)
   return true;
 }
 
