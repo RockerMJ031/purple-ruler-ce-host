@@ -2073,40 +2073,6 @@
     }
   });
 
-  // src/course-enrolment/lib/us-credit.js
-  var US_KEYS = ["unit", "needCcr", "balanceCcr", "afterCcr", "alert"];
-  var usNum = (v) => v === null ? true : typeof v === "number" && Number.isSafeInteger(v);
-  var usBad = (c) => !c || typeof c !== "object" || Array.isArray(c) ? true : Object.keys(c).length !== US_KEYS.length ? true : !US_KEYS.every((k) => Object.prototype.hasOwnProperty.call(c, k)) ? true : c.unit !== "credit" ? true : !usNum(c.needCcr) || !usNum(c.balanceCcr) || !usNum(c.afterCcr) ? true : typeof c.alert !== "boolean";
-  var usCreditOf = (src) => !src || typeof src !== "object" || !Object.prototype.hasOwnProperty.call(src, "usCredit") ? { face: "missing" } : src.usCredit === null ? { face: "gbp" } : usBad(src.usCredit) ? { face: "credit", bad: true } : { face: "credit", c: src.usCredit };
-  var usCrText = (ccr, n = +(Math.abs(ccr) / 100).toFixed(2)) => (ccr < 0 ? "\u2212" : "") + n + (n === 1 ? " credit" : " credits");
-  var US_COPY = { confirm: "Credits for this course will be confirmed", updating: "Your credit balance is updating", alert: "This will take you to \u221250 credits or below \u2014 we\u2019ll be in touch about a top-up. You can still enrol." };
-
-  // src/course-enrolment/render/us-credit.js
-  var M_render_us_credit = methodsOf(class {
-    _usFace() {
-      return !!this._us && this._us.face === "credit";
-    }
-    _usNote(src, fromQuote) {
-      const s = usCreditOf(src);
-      if (s.face === "missing") return void (fromQuote && this._usFace() && this._usMark("uscredit:missing"));
-      if (this._usFace() && s.face === "gbp") return;
-      this._us = s, this._usFresh = !!fromQuote, s.bad && this._usMark("uscredit:bad");
-    }
-    _usPayPaint(body, amt) {
-      return amt.innerHTML = this._usLines(), (body.querySelector("[data-pay-est]") || {}).textContent = "", true;
-    }
-    _usMark(tag) {
-      this.setAttribute("data-trace", tag);
-    }
-    _usLines() {
-      if (!this._usFace()) return "";
-      if (this._us.bad) return '<div class="enr-us" data-uscredit="bad"><p data-us="need">' + US_COPY.confirm + "</p></div>";
-      const c = this._us.c, need = this._usFresh !== true ? US_COPY.confirm : c.needCcr === null ? US_COPY.confirm : "This course needs " + usCrText(c.needCcr);
-      const have = c.balanceCcr === null ? US_COPY.updating : "You have " + usCrText(c.balanceCcr) + " left";
-      return '<div class="enr-us" data-uscredit="ok"><p data-us="need">' + need + '</p><p data-us="have">' + have + "</p>" + (c.alert === true ? '<p data-us="alert">' + US_COPY.alert + "</p>" : "") + "</div>";
-    }
-  });
-
   // src/course-enrolment/lib/span-hint.js
   var SPAN_KEYS = ["schoolDays", "holidayDaysExcluded", "wholeWeekEnd"];
   var has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -2136,6 +2102,40 @@
     f.hidden = !f.textContent;
     return el.replaceChildren(m, f), el.hidden = false, el.toggleAttribute("data-span-short", s.l.schoolDays !== s.l.weeks * 5), true;
   };
+
+  // src/course-enrolment/lib/us-credit.js
+  var US_KEYS = ["unit", "needCcr", "balanceCcr", "afterCcr", "alert"];
+  var usNum = (v) => v === null || Number.isSafeInteger(v);
+  var usBad = (c, k = c && Object.keys(c), w = !!k && k.includes("balanceWithPayer")) => !c || typeof c !== "object" || Array.isArray(c) || k.length !== 5 + w || c.balanceWithPayer !== (w ? !!c.balanceWithPayer : void 0) || !US_KEYS.every((k2) => has(c, k2)) || c.unit !== "credit" ? true : !usNum(c.needCcr) || !usNum(c.balanceCcr) || !usNum(c.afterCcr) || typeof c.alert !== "boolean";
+  var usCreditOf = (src) => !src || typeof src !== "object" || !has(src, "usCredit") ? { face: "missing" } : src.usCredit === null ? { face: "gbp" } : usBad(src.usCredit) ? { face: "credit", bad: true } : { face: "credit", c: src.usCredit };
+  var usCrText = (ccr, n = +(Math.abs(ccr) / 100).toFixed(2)) => (ccr < 0 ? "\u2212" : "") + n + (n === 1 ? " credit" : " credits");
+  var US_COPY = { confirm: "Credits for this course will be confirmed", updating: "Your credit balance is updating", alert: "This will take you to \u221250 credits or below \u2014 we\u2019ll be in touch about a top-up. You can still enrol." };
+
+  // src/course-enrolment/render/us-credit.js
+  var M_render_us_credit = methodsOf(class {
+    _usFace() {
+      return !!this._us && this._us.face === "credit";
+    }
+    _usNote(src, fromQuote) {
+      const s = usCreditOf(src);
+      if (s.face === "missing") return void (fromQuote && this._usFace() && this._usMark("uscredit:missing"));
+      if (this._usFace() && s.face === "gbp") return;
+      this._us = s, this._usFresh = !!fromQuote, s.bad && this._usMark("uscredit:bad");
+    }
+    _usPayPaint(body, amt) {
+      return amt.innerHTML = this._usLines(), (body.querySelector("[data-pay-est]") || {}).textContent = "", true;
+    }
+    _usMark(tag) {
+      this.setAttribute("data-trace", tag);
+    }
+    _usLines() {
+      if (!this._usFace()) return "";
+      if (this._us.bad) return '<div class="enr-us" data-uscredit="bad"><p data-us="need">' + US_COPY.confirm + "</p></div>";
+      const c = this._us.c, need = this._usFresh !== true ? US_COPY.confirm : c.needCcr === null ? US_COPY.confirm : "This course needs " + usCrText(c.needCcr);
+      const have = c.balanceCcr === null ? US_COPY.updating : "You have " + usCrText(c.balanceCcr) + " left";
+      return '<div class="enr-us" data-uscredit="ok"><p data-us="need">' + need + '</p><p data-us="have">' + have + "</p>" + (c.alert === true ? '<p data-us="alert">' + US_COPY.alert + "</p>" : "") + "</div>";
+    }
+  });
 
   // src/course-enrolment/render/calendar.js
   var M_render_calendar = methodsOf(class {
