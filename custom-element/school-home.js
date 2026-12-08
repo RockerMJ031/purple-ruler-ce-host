@@ -97,6 +97,7 @@
   var PRICING_MAX_TRIES = 1;
   var PRICING_BACKOFF_MS = [];
   var SEC_SLICE = { pupils: "pupils", are: "are", aireports: "aiReports", calendar: "calendar", attendance: "attendance", feedback: "feedback", groups: "groups", credit: "finance", tickets: "tickets", safeguarding: "safeguarding", enrol: "enrolment", team: "team", behaviour: "behaviour", teacherscr: "teacherScr" };
+  var SEC_TITLE = { groups: "Groups \xB7 Blueprint and Distinction" };
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   var ic = (id, w) => `<svg class="pr2-icon"${w ? ` style="width:${w}px;height:${w}px"` : ""}><use href="#${id}"/></svg>`;
   var slice = (s, k) => s && s[k] || {};
@@ -2230,7 +2231,7 @@ Subject: ${cut(x.subject, 300)}
     _secGroups(s) {
       const g = sliceVis(s, "groups");
       this._grpJoinedTrace(g);
-      const head = this._mast("groups", "Manage \xB7 groups", "Groups", `Small-group provision for Blueprint and Distinction \xB7 seats fill to lower your per-pupil share`);
+      const head = this._mast("groups", "Manage \xB7 groups", SEC_TITLE.groups, "Seats fill to lower your per-pupil share");
       if (!g.connected) {
         const msg = s.groupsSource === "INSUFFICIENT_CMS" ? "Small-group provision \u2014 seats, schedules and self-serve add \u2014 is being set up alongside the Trust rollout. Your groups will appear here once connected." : "Your groups are being connected \u2014 seats, schedules and self-serve add will appear here.";
         return head + placeholder(msg) + `</section>`;
@@ -4808,7 +4809,7 @@ Subject: ${cut(x.subject, 300)}
       if (!m || snapModeOf(this.S.snap) !== "thin") return null;
       const k = this._legKind(m[0], m[1]);
       if (!k || k === "ok") return null;
-      const head = this._mast(sec, "School", m[2], "");
+      const head = this._mast(sec, "School", SEC_TITLE[sec] || m[2], "");
       if (k === "failed" || k === "gate") return head + loadFail(m[2].toLowerCase(), legRetryable((this._legAccess || {})[m[0]], k) ? `<p><button type="button" class="pr2-btn quiet" data-leg-retry="${m[0]}">Try again</button></p>` : "") + "</section>";
       return head + `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true"></div><p role="status" data-leg-wait="${m[0]}">Loading\u2026</p></section>`;
     }
