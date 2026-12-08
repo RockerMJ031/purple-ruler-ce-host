@@ -1987,6 +1987,36 @@
     }
   });
 
+  // src/course-enrolment/lib/span-hint.js
+  var SPAN_KEYS = ["schoolDays", "holidayDaysExcluded", "wholeWeekEnd"];
+  var has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var spanInt = (v, min) => typeof v === "number" && Number.isSafeInteger(v) && v >= min;
+  var spanIso = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && (/* @__PURE__ */ new Date(v + "T00:00:00Z")).toISOString().slice(0, 10) === v;
+  var spanFixOk = (w) => w === null || !!w && typeof w === "object" && Object.keys(w).length === 2 && spanIso(w.endDate) && spanInt(w.weeks, 1);
+  var spanOf = (l) => SPAN_KEYS.every((k) => !has(l, k)) ? { kind: "old" } : spanInt(l.schoolDays, 1) && spanInt(l.weeks, 1) && spanInt(l.holidayDaysExcluded, 0) && spanFixOk(l.wholeWeekEnd) ? { kind: "ok", l } : { kind: "bad" };
+  var DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var spanDate = (iso) => ((d) => DOW[d.getUTCDay()] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()])(/* @__PURE__ */ new Date(iso + "T00:00:00Z"));
+  var cnt = (k, w) => k + " " + w + (k === 1 ? "" : "s");
+  var spanMain = (l) => cnt(l.schoolDays, "school day") + " \xB7 " + (l.schoolDays === l.weeks * 5 ? cnt(l.weeks, "week") : "charged as " + cnt(l.weeks, "week")) + (l.holidayDaysExcluded > 0 ? " \xB7 excludes school holidays" : "") + (Number.isFinite(l.sessions) ? " \xB7 " + cnt(l.sessions, "session") : "");
+  var spanFix = (l) => l.wholeWeekEnd === null ? "" : l.wholeWeekEnd.weeks === l.weeks ? "Extend to " + spanDate(l.wholeWeekEnd.endDate) + " to get the full week at the same price" : "End on " + spanDate(l.wholeWeekEnd.endDate) + " for exactly " + cnt(l.wholeWeekEnd.weeks, "week");
+  var spanPaint = (host, el, l, n, datesOk) => {
+    const hide = () => (el.hidden = true, el.textContent = "", el.removeAttribute("data-span-short"), true);
+    if (!l) return hide();
+    const s = l && typeof l === "object" ? spanOf(l) : { kind: "bad" };
+    if (s.kind === "old") return false;
+    if (s.kind === "bad") return host.setAttribute("data-span-trace", "bad"), hide();
+    if (n !== 1) return hide();
+    if (!datesOk) return hide();
+    const m = document.createElement("span"), f = document.createElement("span");
+    m.setAttribute("data-span-main", "");
+    m.textContent = spanMain(s.l);
+    f.setAttribute("data-span-fix", "");
+    f.textContent = spanFix(s.l);
+    f.hidden = !f.textContent;
+    return el.replaceChildren(m, f), el.hidden = false, el.toggleAttribute("data-span-short", s.l.schoolDays !== s.l.weeks * 5), true;
+  };
+
   // src/course-enrolment/render/credits.js
   var CR_UNIT_GBP = 35;
   var ACCOUNT_STATES = ["ok", "pending_topup", "overdrawn_alert"];
@@ -1997,11 +2027,11 @@
     _creditsEnv() {
       const b = this._boot;
       if (!b || typeof b !== "object") return null;
-      if (!Object.prototype.hasOwnProperty.call(b, "credits")) return null;
+      if (!has(b, "credits")) return null;
       const c = b.credits;
       if (c === null || Array.isArray(c) || typeof c !== "object") return "bad";
       for (const k of ["tierState", "accountState", "balanceCcr", "reservedCcr", "availableCcr"]) {
-        if (!Object.prototype.hasOwnProperty.call(c, k)) return "bad";
+        if (!has(c, k)) return "bad";
       }
       if (c.tierState !== "credit") return "bad";
       if (ACCOUNT_STATES.indexOf(c.accountState) < 0) return "bad";
@@ -2073,36 +2103,6 @@
     }
   });
 
-  // src/course-enrolment/lib/span-hint.js
-  var SPAN_KEYS = ["schoolDays", "holidayDaysExcluded", "wholeWeekEnd"];
-  var has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  var spanInt = (v, min) => typeof v === "number" && Number.isSafeInteger(v) && v >= min;
-  var spanIso = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && (/* @__PURE__ */ new Date(v + "T00:00:00Z")).toISOString().slice(0, 10) === v;
-  var spanFixOk = (w) => w === null || !!w && typeof w === "object" && Object.keys(w).length === 2 && spanIso(w.endDate) && spanInt(w.weeks, 1);
-  var spanOf = (l) => SPAN_KEYS.every((k) => !has(l, k)) ? { kind: "old" } : spanInt(l.schoolDays, 1) && spanInt(l.weeks, 1) && spanInt(l.holidayDaysExcluded, 0) && spanFixOk(l.wholeWeekEnd) ? { kind: "ok", l } : { kind: "bad" };
-  var DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var spanDate = (iso) => ((d) => DOW[d.getUTCDay()] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()])(/* @__PURE__ */ new Date(iso + "T00:00:00Z"));
-  var cnt = (k, w) => k + " " + w + (k === 1 ? "" : "s");
-  var spanMain = (l) => cnt(l.schoolDays, "school day") + " \xB7 " + (l.schoolDays === l.weeks * 5 ? cnt(l.weeks, "week") : "charged as " + cnt(l.weeks, "week")) + (l.holidayDaysExcluded > 0 ? " \xB7 excludes school holidays" : "") + (Number.isFinite(l.sessions) ? " \xB7 " + cnt(l.sessions, "session") : "");
-  var spanFix = (l) => l.wholeWeekEnd === null ? "" : l.wholeWeekEnd.weeks === l.weeks ? "Extend to " + spanDate(l.wholeWeekEnd.endDate) + " to get the full week at the same price" : "End on " + spanDate(l.wholeWeekEnd.endDate) + " for exactly " + cnt(l.wholeWeekEnd.weeks, "week");
-  var spanPaint = (host, el, l, n, datesOk) => {
-    const hide = () => (el.hidden = true, el.textContent = "", el.removeAttribute("data-span-short"), true);
-    if (!l) return hide();
-    const s = l && typeof l === "object" ? spanOf(l) : { kind: "bad" };
-    if (s.kind === "old") return false;
-    if (s.kind === "bad") return host.setAttribute("data-span-trace", "bad"), hide();
-    if (n !== 1) return hide();
-    if (!datesOk) return hide();
-    const m = document.createElement("span"), f = document.createElement("span");
-    m.setAttribute("data-span-main", "");
-    m.textContent = spanMain(s.l);
-    f.setAttribute("data-span-fix", "");
-    f.textContent = spanFix(s.l);
-    f.hidden = !f.textContent;
-    return el.replaceChildren(m, f), el.hidden = false, el.toggleAttribute("data-span-short", s.l.schoolDays !== s.l.weeks * 5), true;
-  };
-
   // src/course-enrolment/lib/us-credit.js
   var US_KEYS = ["unit", "needCcr", "balanceCcr", "afterCcr", "alert"];
   var usNum = (v) => v === null || Number.isSafeInteger(v);
@@ -2132,8 +2132,8 @@
       if (!this._usFace()) return "";
       if (this._us.bad) return '<div class="enr-us" data-uscredit="bad"><p data-us="need">' + US_COPY.confirm + "</p></div>";
       const c = this._us.c, need = this._usFresh !== true ? US_COPY.confirm : c.needCcr === null ? US_COPY.confirm : "This course needs " + usCrText(c.needCcr);
-      const have = c.balanceCcr === null ? US_COPY.updating : "You have " + usCrText(c.balanceCcr) + " left";
-      return '<div class="enr-us" data-uscredit="ok"><p data-us="need">' + need + '</p><p data-us="have">' + have + "</p>" + (c.alert === true ? '<p data-us="alert">' + US_COPY.alert + "</p>" : "") + "</div>";
+      const have = c.balanceWithPayer === true ? "" : '<p data-us="have">' + (c.balanceCcr === null ? US_COPY.updating : "You have " + usCrText(c.balanceCcr) + " left") + "</p>";
+      return '<div class="enr-us" data-uscredit="ok"><p data-us="need">' + need + "</p>" + have + (c.alert === true ? '<p data-us="alert">' + US_COPY.alert + "</p>" : "") + "</div>";
     }
   });
 

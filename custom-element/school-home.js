@@ -1093,6 +1093,7 @@ Subject: ${cut(x.subject, 300)}
     safeguarding: ["safeguarding"],
     familyTimetables: ["familyTimetables"]
   };
+  var ACCESS_ITEMS = ["pupilsPreview", "attendanceOverview", "attendance", "pupils", "provisions", "groups", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
   var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
   function snapModeOf(snap) {
     if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
@@ -1100,8 +1101,8 @@ Subject: ${cut(x.subject, 300)}
   }
   var legRetryable = (access, kind) => access === "call" && kind === "failed";
   function moduleAccessOf(access, mod) {
-    const keys = MODULE_KEYS[mod];
-    if (!keys || mod === "shell" || !isObj(access)) return "shape";
+    const keys = (MODULE_KEYS[mod] || []).filter((x) => ACCESS_ITEMS.includes(x));
+    if (!keys.length || mod === "shell" || !isObj(access)) return "shape";
     let vis = false;
     for (const k of keys) {
       const a = own(access, k) ? access[k] : void 0;
@@ -1569,7 +1570,7 @@ Subject: ${cut(x.subject, 300)}
        writable!==false is enforced separately ([data-write] hidden by the .readonly rule). */
     _sectionVisible(s, sec) {
       const key = SEC_SLICE[sec];
-      if (sec === "enrol" && !this._newCourseAllowed()) return false;
+      if (sec === "enrol" && !this._newCourseAllowed() || sec === "teacherscr" && !!s && s.usClient === true && this._drillState() === "off") return false;
       if (key) return slice(s, key).visible === true;
       return true;
     }
@@ -3774,12 +3775,12 @@ Subject: ${cut(x.subject, 300)}
 </defs></svg>`;
 
   // src/school-home/state/lifecycle-01.js
-  var BRIDGE_RESEND = /* @__PURE__ */ new Set(["getSchoolEnrolmentProgress", "getSchoolPricingBootstrap", "getSchoolAttendanceOverview", "getSchoolCalendar", "getSchoolAttendance", "getSchoolTickets"]);
+  var BRIDGE_RESEND = /* @__PURE__ */ new Set(["getSchoolEnrolmentProgress", "getSchoolPricingBootstrap", "getSchoolAttendanceOverview", "getSchoolCalendar", "getSchoolAttendance", "getSchoolTickets", "getSchoolHomeModule"]);
   var INST = { n: 0 };
   var BRIDGE_RESEND_MS = [400, 1200, 2500, 8e3, 2e4];
   var M_state_lifecycle_01 = methodsOf(class {
     connectedCallback() {
-      if (this._wired) return void (this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? this._loadAttOverview() : 0, this.S.sec === "tickets" ? this._loadTickets() : 0);
+      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? this._loadAttOverview() : 0, this.S.sec === "tickets" ? this._loadTickets() : 0);
       this._wired = true;
       this._fitFallback();
       this._seq = 0, this._calGen = 0, this._rid = `${++INST.n}.${Math.random().toString(36).slice(2, 8)}`;
@@ -3916,7 +3917,7 @@ Subject: ${cut(x.subject, 300)}
       this._clearLoadTimer();
       this._clearPricingTimer();
       this._pending.forEach((p) => (clearTimeout(p.timer), p.rs.forEach(clearTimeout)));
-      this._pending.clear(), clearTimeout(this._grpLiveT), this._grpLiveT = 0, this._grpLiveGen = (this._grpLiveGen || 0) + 1, this._hostAlive = false, this._eppAsked = false, this._pricingDone ? 0 : this._pricingNewRound(), this.S.attOv ? 0 : this._attOvReset();
+      this._pending.clear(), this._legs ? this._legsReset() : 0, clearTimeout(this._grpLiveT), this._grpLiveT = 0, this._grpLiveGen = (this._grpLiveGen || 0) + 1, this._hostAlive = false, this._eppAsked = false, this._pricingDone ? 0 : this._pricingNewRound(), this.S.attOv ? 0 : this._attOvReset();
       if (this.S.tk && this.S.tk.loading) this._resetTickets();
       if (this._shellCleanup) this._shellCleanup();
       if (this._onCalResize) {
@@ -3986,7 +3987,7 @@ Subject: ${cut(x.subject, 300)}
           this._resetBfuState();
           this._resetGrpAdded();
           this._resetSticky();
-          this._resetPupilStatsState();
+          this._resetPupilStatsState(), this._legsStart();
           this._render();
           return;
         }
@@ -4007,7 +4008,7 @@ Subject: ${cut(x.subject, 300)}
           this._resetBfuState();
           this._resetGrpAdded();
           this._resetSticky();
-          this._resetPupilStatsState();
+          this._resetPupilStatsState(), this._legsStart();
           this._render();
           return;
         }
@@ -4756,7 +4757,7 @@ Subject: ${cut(x.subject, 300)}
         this._legs[m] = legReset(old[m]);
       });
       this._legAccess = {};
-      this._legPartBad = false;
+      this._legPartBad = false, (this._pending || /* @__PURE__ */ new Map()).forEach((p) => p.m === "getSchoolHomeModule" && (p.rs.forEach(clearTimeout), p.rs = []));
     }
     _legsStart() {
       if (!this._legClick && this.sr) {
@@ -4789,10 +4790,10 @@ Subject: ${cut(x.subject, 300)}
         this._markDegraded("legs:load-failed");
         if (this.sr) this._render();
       });
-      this._bridgeCall("getSchoolHomeModule", { name: mod }).then(
+      setTimeout(() => this.isConnected && (this._legs[mod] || {}).gen === b.req.gen && this._bridgeCall("getSchoolHomeModule", { name: mod }).then(
         (data) => done({ ok: true, data }),
         (e) => done({ ok: false, error: { code: e && (e.code || e.message) || "INTERNAL" } })
-      );
+      ), 0);
       if (this._legMark) this._legMark();
     }
     _legRetry(mod) {
