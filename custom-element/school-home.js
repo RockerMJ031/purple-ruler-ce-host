@@ -1078,6 +1078,65 @@ Subject: ${cut(x.subject, 300)}
     };
   };
 
+  // src/school-home/lib/leg-state.js
+  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var MODULE_KEYS = {
+    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
+    roster: ["pupilsPreview"],
+    attendance: ["attendanceOverview", "attendance"],
+    provisions: ["pupils", "provisions", "groups"],
+    recentlyEnded: ["recentlyEnded"],
+    // 2026-12-06 规格勘误 e1(velo 增补 A1):近期结束拆成第十个模块
+    feedback: ["feedback"],
+    tickets: ["tickets"],
+    finance: ["finance", "credits"],
+    safeguarding: ["safeguarding"],
+    familyTimetables: ["familyTimetables"]
+  };
+  var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+  function snapModeOf(snap) {
+    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
+    return isObj(snap.moduleAccess) ? "thin" : "bad";
+  }
+  var legRetryable = (access, kind) => access === "call" && kind === "failed";
+  function moduleAccessOf(access, mod) {
+    const keys = MODULE_KEYS[mod];
+    if (!keys || mod === "shell" || !isObj(access)) return "shape";
+    let vis = false;
+    for (const k of keys) {
+      const a = own(access, k) ? access[k] : void 0;
+      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
+      if (a.visible) vis = true;
+    }
+    return vis ? "call" : "hidden";
+  }
+  function legInit() {
+    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
+  }
+  function legReset() {
+    return legInit();
+  }
+  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
+  function legOk(st) {
+    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
+    const s = st.settled;
+    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
+    if (new Set(s).size !== s.length) return false;
+    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
+    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
+    if (st.phase === "loading" && s.includes(st.sent)) return false;
+    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
+    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
+  }
+  function legBegin(st) {
+    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
+    const seq = cur.sent + 1;
+    const phase = cur.phase === "ok" ? "ok" : "loading";
+    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
+  }
+  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
+
   // src/school-home/lib/gate-copy.js
   var DENIED_GATE_TITLE = "Access unavailable";
   var ADMIN_DATA_CODES = ["ADMIN_ROW_CONFLICT", "ADMIN_ROW_PROBE_SATURATED"];
@@ -1538,7 +1597,7 @@ Subject: ${cut(x.subject, 300)}
       const wlCard = low.length ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Worth a look</h2><span class="meta">attendance</span></div>
               <div style="padding:6px var(--pr2-pad) 8px">${low.map((x) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(x.name)}</div><div class="t2">${esc(x.yearGroup)} \xB7 ${esc(x.programme)}</div></div><span class="pr2-att" data-st="${esc(x.attBand)}"><i></i>${esc(x.attendancePct)}%</span></div>`).join("")}</div>
               <div class="pr2-card-f"><a data-goto="pupils">All pupils \u2192</a></div></section>` : "";
-      const av = attOvView(this.S.attOv || (s && s.attendanceOverview ? attOvFromPayload(s.attendanceOverview) : null));
+      const ak = this._legKind ? this._legKind("attendance", "attendanceOverview") : null, akBad = ak === "failed" && !this.S.attOv, acc = (this._legAccess || {}).attendance, av = attOvView(ak === "loading" ? null : this.S.attOv || (akBad ? { code: "attendance_overview_" + (acc === "shape" ? "shape" : "unavailable") } : s && s.attendanceOverview ? attOvFromPayload(s.attendanceOverview) : null));
       const schCtx = s && s.school || {};
       const tkOpen = typeof schCtx.openTicketCount === "number" ? schCtx.openTicketCount : typeof tk.openCount === "number" ? tk.openCount : null;
       const first = this._viewerName(s).split(/\s+/)[0] || "";
@@ -1554,7 +1613,7 @@ Subject: ${cut(x.subject, 300)}
       ) + `<div class="pr2-stagger">
         <section class="pr2-kpis kpis-row" aria-label="Key figures">
           <div class="pr2-kpi"><div class="lab">Pupils in provision</div><div class="val"><b>${(_a = this._legKpi("roster", "pupilsPreview", ["provisions", "pupils"])) != null ? _a : active != null ? active : "\u2014"}</b></div><div class="sub">${p.connected ? "activated pupils" : "roll pending"}</div></div>
-          <div class="pr2-kpi"><div class="lab">Attended sessions</div><div class="val"><b${av.isNum ? "" : ' style="color:var(--pr2-ink-400);font:500 15px var(--pr2-mono)"'}>${av.big}</b></div><div class="sub" data-att-ov${av.isNum ? "" : " data-att-none"}${av.title ? ` title="${esc(av.title)}"` : ""}>${av.sub}</div>${this.S.attOv && !av.isNum ? av.code === "attendance_overview_no_sessions" ? "" : attOvRetryBtn() : ""}</div>
+          <div class="pr2-kpi"><div class="lab">Attended sessions</div><div class="val"><b${av.isNum ? "" : ' style="color:var(--pr2-ink-400);font:500 15px var(--pr2-mono)"'}>${av.big}</b></div><div class="sub" data-att-ov${av.isNum ? "" : " data-att-none"}${av.title ? ` title="${esc(av.title)}"` : ""}>${av.sub}</div>${(this.S.attOv || akBad) && !av.isNum ? av.code === "attendance_overview_no_sessions" || ak && !legRetryable(acc, ak) ? "" : attOvRetryBtn() : ""}</div>
           <div class="pr2-kpi"><div class="lab">Enjoyed lessons</div><div class="val"><b>${(_b = this._legKpi("feedback", "feedback")) != null ? _b : fbHas ? fb.summary.enjoyed : "\u2014"}<span style="font:500 15px var(--pr2-mono);color:var(--pr2-ink-400)">${fbHas ? "%" : ""}</span></b></div><div class="sub">${this._legKpi("feedback", "feedback") ? "" : fbSub || fbTotal + " responses"}</div></div>
           <div class="pr2-kpi"><div class="lab">Learning needs met</div><div class="val"><b>${(_c = this._legKpi("feedback", "feedback")) != null ? _c : fbHas ? fb.summary.needsMet + '<span style="font:500 15px var(--pr2-mono);color:var(--pr2-ink-400)">%</span>' : "\u2014"}</b></div><div class="sub">${this._legKpi("feedback", "feedback") ? "" : fbSub || fbTotal + " responses"}</div></div>
           <div class="pr2-kpi"><div class="lab">Open tickets</div><div class="val"><b>${(_d = this._legKpi("tickets", "tickets")) != null ? _d : tkOpen != null ? tkOpen : "\u2014"}</b></div><div class="sub">support &amp; requests</div></div>
@@ -4062,7 +4121,7 @@ Subject: ${cut(x.subject, 300)}
     },
     opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
     rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
-    legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legMark"] }
+    legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legRecentHtml", "_legMark"] }
   };
   var OG_FAIL_SAY = "Open groups couldn\u2019t load. Please refresh the page to try again.";
   var M_wire_lazyparts = methodsOf(class {
@@ -4487,7 +4546,7 @@ Subject: ${cut(x.subject, 300)}
       const box = this.$("famTt"), sl = sliceVis(this.S.snap, "familyTimetables");
       if (!box) return;
       const head = '<div class="pr2-card-h"><h2>Family timetables</h2></div>', pad = "padding:8px var(--pr2-pad) 14px;min-width:0", rows = [], k = this._legKind && this._legKind("familyTimetables", "familyTimetables");
-      if (k && k !== "ok") return void (box.innerHTML = head + (k === "loading" ? `<p role="status" data-leg-wait="familyTimetables" style="${pad};margin:0;font-size:13px;color:var(--pr2-ink-500)">Loading\u2026</p>` : `<div style="${pad}">${loadFail("family timetables", '<p><button type="button" class="pr2-btn quiet" data-leg-retry="familyTimetables">Try again</button></p>')}</div>`), box.hidden = false);
+      if (k && k !== "ok") return void (box.innerHTML = head + (k === "loading" ? `<p role="status" data-leg-wait="familyTimetables" style="${pad};margin:0;font-size:13px;color:var(--pr2-ink-500)">Loading\u2026</p>` : `<div style="${pad}">${loadFail("family timetables", legRetryable((this._legAccess || {}).familyTimetables, k) ? '<p><button type="button" class="pr2-btn quiet" data-leg-retry="familyTimetables">Try again</button></p>' : "")}</div>`), box.hidden = false);
       const face = sl.visible !== true ? "absent" : sl.connected !== true ? "neutral" : listFace(sl.data);
       if (face === "neutral") return void (box.innerHTML = `${head}<p data-ft-neutral style="${pad};margin:0;font-size:13px;color:var(--pr2-ink-500)">${FT_COPY.neutral}</p>`, box.hidden = false);
       for (const item of face === "list" ? goodItems(sl.data.items) : []) {
@@ -4645,62 +4704,6 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/lib/leg-state.js
-  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  var MODULE_KEYS = {
-    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
-    roster: ["pupilsPreview"],
-    attendance: ["attendanceOverview", "attendance"],
-    provisions: ["pupils", "provisions", "groups"],
-    feedback: ["feedback"],
-    tickets: ["tickets"],
-    finance: ["finance", "credits"],
-    safeguarding: ["safeguarding"],
-    familyTimetables: ["familyTimetables"]
-  };
-  var LEG_MODULES = ["roster", "attendance", "provisions", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
-  function snapModeOf(snap) {
-    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
-    return isObj(snap.moduleAccess) ? "thin" : "bad";
-  }
-  function moduleAccessOf(access, mod) {
-    const keys = MODULE_KEYS[mod];
-    if (!keys || mod === "shell" || !isObj(access)) return "shape";
-    let vis = false;
-    for (const k of keys) {
-      const a = own(access, k) ? access[k] : void 0;
-      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
-      if (a.visible) vis = true;
-    }
-    return vis ? "call" : "hidden";
-  }
-  function legInit() {
-    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
-  }
-  function legReset() {
-    return legInit();
-  }
-  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
-  function legOk(st) {
-    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
-    const s = st.settled;
-    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
-    if (new Set(s).size !== s.length) return false;
-    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
-    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
-    if (st.phase === "loading" && s.includes(st.sent)) return false;
-    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
-    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
-  }
-  function legBegin(st) {
-    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
-    const seq = cur.sent + 1;
-    const phase = cur.phase === "ok" ? "ok" : "loading";
-    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
-  }
-  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "provisions.recent", "attendance.overview"]);
-
   // src/school-home/wire/legs.js
   var SEC_MOD = { pupils: ["roster", "pupilsPreview", "Pupils"], groups: ["provisions", "groups", "Groups"], attendance: ["attendance", "attendance", "Attendance"], feedback: ["feedback", "feedback", "Lesson reports"], tickets: ["tickets", "tickets", "Tickets"], credit: ["finance", "finance", "Billing"], safeguarding: ["safeguarding", "safeguarding", "Safeguarding"] };
   var SEC_FN = { pupils: "_secPupils", groups: "_secGroups", attendance: "_secAttendance", feedback: "_secFeedback", tickets: "_secTickets", credit: "_secCredit", safeguarding: "_secSafeguarding" };
@@ -4712,7 +4715,13 @@ Subject: ${cut(x.subject, 300)}
         return h === null ? orig.call(this, s) : h;
       };
     });
-    const vis = proto._sectionVisible, ld = proto._loadAttOverview, ra = proto._retryAttOv, rd = proto._render;
+    const vis = proto._sectionVisible, ld = proto._loadAttOverview, ra = proto._retryAttOv, rd = proto._render, rc = proto._pxrRecent;
+    proto._pxrRecent = function() {
+      const k = this._legKind("recentlyEnded", "recentlyEnded");
+      const h = !k ? rc.call(this) : k !== "loading" && this._legRecentHtml ? this._legRecentHtml(rc.call(this), k) : null;
+      if (h !== null) return h;
+      return k === "loading" ? '<p role="status" data-leg-wait="recentlyEnded" style="margin-top:16px">Loading recently ended provisions\u2026</p>' : loadFail("recently ended provisions", legRetryable((this._legAccess || {}).recentlyEnded, k) ? '<p><button type="button" class="pr2-btn quiet" data-leg-retry="recentlyEnded">Try again</button></p>' : "");
+    };
     proto._sectionVisible = function(s, sec) {
       const v = this._legSecVisible(s, sec);
       return v === null ? vis.call(this, s, sec) : v;
@@ -4777,7 +4786,7 @@ Subject: ${cut(x.subject, 300)}
       const sid = ((this.S.snap || {}).school || {}).schoolId || "";
       const done = (res) => this._lazyPart("legs").then((ok) => {
         if (ok) return this._legGot(mod, b.req, res, sid);
-        this._legPartBad = true;
+        this._legPartBad = true, this._legRetrying && this._legRetrying.delete(mod);
         this._markDegraded("legs:load-failed");
         if (this.sr) this._render();
       });
@@ -4788,13 +4797,11 @@ Subject: ${cut(x.subject, 300)}
       if (this._legMark) this._legMark();
     }
     _legRetry(mod) {
-      const st = (this._legs || {})[mod];
-      if (!st) return;
-      if (this._legPartBad && !this._legViewOf) {
-        this._legs[mod] = legReset();
-        return void this._legSend(mod);
-      }
-      if (st.phase === "failed") this._legSend(mod);
+      if (!(MODULE_KEYS[mod] || []).some((k) => legRetryable((this._legAccess || {})[mod], this._legKind(mod, k)))) return;
+      this._legs[mod] = legReset();
+      (this._legRetrying = this._legRetrying || /* @__PURE__ */ new Set()).add(mod);
+      this._legSend(mod);
+      if (this.sr) this._render();
     }
     _legSecHtml(sec) {
       const m = SEC_MOD[sec];
@@ -4802,18 +4809,18 @@ Subject: ${cut(x.subject, 300)}
       const k = this._legKind(m[0], m[1]);
       if (!k || k === "ok") return null;
       const head = this._mast(sec, "School", m[2], "");
-      if (k === "failed" || k === "gate") return head + loadFail(m[2].toLowerCase(), `<p><button type="button" class="pr2-btn quiet" data-leg-retry="${m[0]}">Try again</button></p>`) + "</section>";
+      if (k === "failed" || k === "gate") return head + loadFail(m[2].toLowerCase(), legRetryable((this._legAccess || {})[m[0]], k) ? `<p><button type="button" class="pr2-btn quiet" data-leg-retry="${m[0]}">Try again</button></p>` : "") + "</section>";
       return head + `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true"></div><p role="status" data-leg-wait="${m[0]}">Loading\u2026</p></section>`;
     }
     _legKind(mod, sub) {
       const a = snapModeOf(this.S.snap) === "thin" ? (this._legAccess || {})[mod] : null;
       if (!a || a === "hidden") return null;
-      return a === "shape" ? "failed" : this._legViewOf ? this._legViewOf(mod, sub).kind : this._legPartBad ? "failed" : "loading";
+      return a === "shape" ? "failed" : this._legRetrying && this._legRetrying.has(mod) && this._legInflight(mod) ? "loading" : this._legViewOf ? this._legViewOf(mod, sub).kind : this._legPartBad ? "failed" : "loading";
     }
     _legKpi(mod, sub, alt) {
       const k = alt && this._legKind(alt[0], alt[1]) === "ok" ? "ok" : this._legKind(mod, sub);
       if (!k || k === "ok") return null;
-      return k === "loading" ? '<span data-kpi="loading" role="status" aria-label="Loading">\u2026</span>' : `<button type="button" class="pr2-btn quiet" data-leg-retry="${mod}" data-kpi="failed">Try again</button>`;
+      return k === "loading" ? '<span data-kpi="loading" role="status" aria-label="Loading">\u2026</span>' : legRetryable((this._legAccess || {})[mod], k) ? `<button type="button" class="pr2-btn quiet" data-leg-retry="${mod}" data-kpi="failed">Try again</button>` : '<span data-kpi="failed" role="status" aria-label="Couldn\u2019t load">\u2014</span>';
     }
     _legSecVisible(s, sec) {
       const key = SEC_SLICE[sec];

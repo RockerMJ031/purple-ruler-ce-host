@@ -12,18 +12,21 @@ function methodsOf(cls) {
 
 // src/school-home/lib/leg-state.js
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 var MODULE_KEYS = {
   shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
   roster: ["pupilsPreview"],
   attendance: ["attendanceOverview", "attendance"],
   provisions: ["pupils", "provisions", "groups"],
+  recentlyEnded: ["recentlyEnded"],
+  // 2026-12-06 规格勘误 e1(velo 增补 A1):近期结束拆成第十个模块
   feedback: ["feedback"],
   tickets: ["tickets"],
   finance: ["finance", "credits"],
   safeguarding: ["safeguarding"],
   familyTimetables: ["familyTimetables"]
 };
-var LEG_MODULES = ["roster", "attendance", "provisions", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
 var GATE_CODES = ["NOT_LOGGED_IN", "FORBIDDEN"];
 var isGate = (c) => GATE_CODES.includes(c) || /^ADMIN_ROW_/.test(c);
 var codeOf = (res) => isObj(res) && typeof res.error === "string" && res.error ? res.error : isObj(res) && isObj(res.error) && typeof res.error.code === "string" && res.error.code ? res.error.code : "UNKNOWN";
@@ -72,7 +75,7 @@ function legView(st, sub, countOf) {
   return { kind: "ok", n };
 }
 var LEG_CAUSES = ["load-failed", "unavailable", "shape", "denied"];
-var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "provisions.recent", "attendance.overview"]);
+var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
 function legStateToken(block, view) {
   if (!view || !LEG_BLOCKS.includes(block)) return null;
   if (view.kind === "loading") return block + ":loading";
@@ -82,9 +85,33 @@ function legStateToken(block, view) {
   return null;
 }
 var rosterCountOf = (p) => isObj(p) && p.connected !== false && Array.isArray(p.items) ? p.items.length : -1;
+var RECENT_STATES = ["ok", "b_cut", "cut", "failed"];
+var RECENT_DOWN = ["cut", "failed"];
+var RECENT_DOWN_SAY = "We couldn\u2019t load recently ended provisions this time. Please refresh the page to try again.";
+var RECENT_BCUT_SAY = "Some recently ended provisions may be missing. Please refresh the page to see the full list.";
+var strMapOk = (m) => isObj(m) && Object.keys(m).every((k) => typeof m[k] === "string" && m[k] !== "");
+function recentSliceOk(sl) {
+  if (!isObj(sl) || sl.visible !== true) return false;
+  if (!RECENT_STATES.includes(sl.state) || typeof sl.connected !== "boolean") return false;
+  if (RECENT_DOWN.includes(sl.state) !== (sl.connected === false)) return false;
+  const dates = sl.stoppedDates, subs = sl.subjects;
+  return sl.connected === false || strMapOk(dates) && strMapOk(subs);
+}
+var recentCountOf = (sl, rowsOf) => isObj(sl) && Array.isArray(sl.rows) ? rowsOf(sl.rows).length : -1;
+var recentViewOf = (sl, rowsOf) => !recentSliceOk(sl) ? -1 : sl.visible === false || sl.connected === false ? 0 : recentCountOf(sl, rowsOf);
+var recentNoteOf = (sl) => recentViewOf(sl, (r) => r) >= 0 && sl.visible !== false ? RECENT_DOWN.includes(sl.state) ? RECENT_DOWN_SAY : sl.state === "b_cut" ? RECENT_BCUT_SAY : null : null;
+function recentFillOf(snap, sl) {
+  if (!isObj(snap) || recentViewOf(sl, (r) => r) < 0 || sl.visible === false || sl.connected === false) return null;
+  const dates = sl.stoppedDates, subs = sl.subjects;
+  const out = {}, prov = snap.provisions, pup = snap.pupils;
+  if (isObj(prov)) out.provisions = { ...prov, recentlyEnded: sl.rows, items: Array.isArray(prov.items) ? prov.items.map((r) => isObj(r) && typeof r.provisionKey === "string" ? { ...r, stoppedDateStr: own(dates, r.provisionKey) ? dates[r.provisionKey] : r.stoppedDateStr } : r) : prov.items };
+  if (isObj(pup)) out.pupils = { ...pup, items: Array.isArray(pup.items) ? pup.items.map((p) => isObj(p) && typeof p.studentId === "string" ? { ...p, subjects: own(subs, p.studentId) ? subs[p.studentId] : p.subjects } : p) : pup.items };
+  return out;
+}
 
 // src/school-home/wire/legsrecv.js
-var viewOf = (sub) => sub === "pupilsPreview" ? rosterCountOf : sub ? (v) => v === void 0 ? -1 : 0 : () => 0;
+var recentView = (sl) => recentViewOf(sl, (r) => r);
+var viewOf = (sub) => sub === "pupilsPreview" ? rosterCountOf : sub === "recentlyEnded" ? recentView : sub ? (v) => v === void 0 ? -1 : 0 : () => 0;
 var M_wire_legsrecv = methodsOf(class {
   _legGot(mod, req, res, sid) {
     this._legs[mod] = legSettle(this._legs[mod], req, res, { mod, schoolId: sid });
@@ -106,10 +133,16 @@ var M_wire_legsrecv = methodsOf(class {
     if (mod === "roster" && (this._legs.provisions || {}).phase !== "ok" && data.pupilsPreview && Array.isArray(data.pupilsPreview.items)) {
       add.pupils = Object.assign({}, data.pupilsPreview, { items: data.pupilsPreview.items.map((r) => Object.assign({}, r, { attendance: { pending: true } })) });
     }
-    this.S.snap = Object.assign({}, this.S.snap, add);
+    const sn = Object.assign({}, this.S.snap, add);
+    this.S.snap = Object.assign(sn, recentFillOf(sn, sn.recentlyEnded) || {});
   }
   _legViewOf(mod, sub) {
     return legView(this._legs[mod], sub, viewOf(sub));
+  }
+  _legRecentHtml(orig, k) {
+    const sl = (this.S.snap || {}).recentlyEnded, note = recentNoteOf(sl);
+    if (!note && k !== "ok") return null;
+    return (note ? `<p class="pr2-msg" role="status" data-recent-note="${sl.state}" style="margin-top:16px">${note}</p>` : "") + (k === "ok" ? orig : "");
   }
   _legMark() {
     const toks = [], acc = this._legAccess || {}, thin = LEG_MODULES.some((m) => acc[m]);
