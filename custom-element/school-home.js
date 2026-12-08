@@ -535,15 +535,14 @@
   var onboardVisible = (st) => st === "pending" || st === "active";
   var END_BAD = ' title="We couldn\u2019t read this pupil\u2019s last lesson date"';
   var endCell = (v, f = fmtDateStr(v)) => f ? `<span class="date"${f.includes(" \xB7 ") ? ` title="${esc(f)}"` : ""}>${esc(f.split(" \xB7 ")[0])}</span>` : `<span class="date na"${v == null || String(v).trim() === "" ? "" : END_BAD}>\u2014</span>`;
+  var endPick = (r, sl, sid, v = r ? r.endTime : void 0, ok = !fmtDateStr(v) && typeof sid === "string" && sid.trim() !== "" && !!sl && sl.visible === true && sl.connected === true && Array.isArray(sl.items), b = ok ? sl.items.reduce((m, it) => it && it.studentId === sid && it.endSource === "timetable" && Number.isInteger(it.endDateMs) && (!m || it.endDateMs > m.endDateMs) ? it : m, null) : null) => b && typeof b.endDateStr === "string" ? b.endDateStr : v;
   var pctOK = (v) => Number.isFinite(v) && v >= 0 && v <= 100;
   var pctClass = (n) => typeof n !== "number" ? "" : n >= 90 ? "g" : n >= 75 ? "a" : "r";
-  var AT_FMT = /* @__PURE__ */ new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "numeric" });
-  var attOfRow = (a, o = !!a && typeof a === "object" && !Array.isArray(a), r = o ? a.ratePct : null, t = o ? a.asOfMs : null, d = Number.isSafeInteger(t) && t > 0 && t <= 864e13 ? Object.fromEntries(AT_FMT.formatToParts(t).map((x) => [x.type, x.value])) : null) => ({
+  var attOfRow = (a, o = !!a && typeof a === "object" && !Array.isArray(a), r = o ? a.ratePct : null) => ({
     attPct: Number.isInteger(r) && r >= 0 && r <= 100 ? r : null,
-    attAsOf: d ? `as of ${Number(d.day)} ${MON[Number(d.month) - 1]}` : "",
     attPending: o && a.pending === true
   });
-  var attCell = (p, k = "att") => p.attPending ? `<span class="pr2-att" data-st="${k}-loading"><i></i>Loading\u2026</span>` : typeof p.attPct === "number" ? `<span class="pr2-att" data-st="${{ g: "att-high", a: "att-watch", r: "att-risk" }[pctClass(p.attPct)]}"><i></i>${p.attPct}%</span>` + (p.attAsOf ? `<span class="pr2-asof" style="display:block;font-size:11px;color:var(--pr2-ink-500);white-space:nowrap">${esc(p.attAsOf)}</span>` : "") : '<span class="pr2-att" data-st="att-none"><i></i>\u2014</span>';
+  var attCell = (p, k = "att") => p.attPending ? `<span class="pr2-att" data-st="${k}-loading"><i></i>Loading\u2026</span>` : typeof p.attPct === "number" ? `<span class="pr2-att" data-st="${{ g: "att-high", a: "att-watch", r: "att-risk" }[pctClass(p.attPct)]}"><i></i>${p.attPct}%</span>` : '<span class="pr2-att" data-st="att-none"><i></i>\u2014</span>';
   var pupKey = (x, i, e, attOf, s = !!x && x.statusKey === "off" ? 2 : Number.isInteger(e) ? 0 : 1, a = s === 1 ? attOf(x) : null) => ({ x, i, s, e: s === 0 ? e : 0, a: pctOK(a) ? a : -1, n: String(x && x.name || "").toLowerCase() });
   var pupOrder = (xs, endsOf, attOf) => xs.map((x, i) => pupKey(x, i, !!x && x.statusKey === "on" ? endsOf(x) : null, attOf)).sort((p, q) => p.s - q.s || p.e - q.e || q.a - p.a || (p.n < q.n ? -1 : p.n > q.n ? 1 : 0) || p.i - q.i).map((o) => o.x);
   var pupOneStatus = (items) => items.length && (items[0].statusKey === "on" || items[0].statusKey === "off") && !items.some((p) => p.onboard === "pending" || p.statusKey !== items[0].statusKey) ? items[0].statusKey === "on" ? "active" : "inactive" : null;
@@ -3318,7 +3317,7 @@ Subject: ${cut(x.subject, 300)}
         if (!cache.has(String(id))) return;
         const r = cache.get(String(id));
         host.querySelectorAll(`[data-pstat="end"][data-sid="${id.replace(/"/g, '\\"')}"]`).forEach((el) => {
-          el.outerHTML = endCell(r && r.endTime);
+          el.outerHTML = endCell(endPick(r, (this.S.snap || {}).provisions, String(id)));
         });
       });
     }
@@ -5411,7 +5410,7 @@ Subject: ${cut(x.subject, 300)}
       const ids = [...new Set((this.S.pupAll || []).map((o) => o.x).filter((x) => x && x.studentId != null && String(x.studentId) !== "" && pupilActive(x)).map((x) => String(x.studentId)))];
       if (!ids.length) return;
       const sid = (this.S.snap && this.S.snap.school || {}).schoolId || "";
-      if (this.S.pstatFor === sid) return;
+      if (this.S.pstatFor === sid) return void this._paintPupilStats([...(this.S.pstatById || /* @__PURE__ */ new Map()).keys()]);
       this.S.pstatFor = sid;
       const gen = this._pstatGen = (this._pstatGen || 0) + 1;
       const batches = [];
