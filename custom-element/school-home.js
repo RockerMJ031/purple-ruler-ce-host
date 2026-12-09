@@ -3778,7 +3778,7 @@ Subject: ${cut(x.subject, 300)}
   // src/school-home/state/lifecycle-01.js
   var BRIDGE_RESEND = /* @__PURE__ */ new Set(["getSchoolEnrolmentProgress", "getSchoolPricingBootstrap", "getSchoolAttendanceOverview", "getSchoolCalendar", "getSchoolAttendance", "getSchoolTickets", "getSchoolHomeModule"]);
   var INST = { n: 0 };
-  var BRIDGE_RESEND_MS = [400, 1200, 2500, 8e3, 2e4];
+  var BRIDGE_RESEND_MS = [1500, 3e3, 4500, 8e3, 2e4];
   var M_state_lifecycle_01 = methodsOf(class {
     connectedCallback() {
       if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? this._loadAttOverview() : 0, this.S.sec === "tickets" ? this._loadTickets() : 0);
