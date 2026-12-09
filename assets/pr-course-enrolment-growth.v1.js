@@ -59,12 +59,14 @@ var ogCreditOk = (r) => ogCreditNum(r.termCredits) && ogCreditNum(r.proratedCred
 function ogJoinKeysOk(r) {
   if (!(Number.isInteger(r.termWeeks) && r.termWeeks >= 1)) return false;
   if (!(Number.isInteger(r.termPricePence) && r.termPricePence > 0 && r.termPricePence % r.termWeeks === 0)) return false;
-  if (!(Number.isInteger(r.proratedPence) && r.proratedPence >= 0)) return false;
+  if (!(Number.isInteger(r.proratedPence) && r.proratedPence >= 0 && r.proratedPence <= r.termPricePence)) return false;
   if (!(Number.isInteger(r.remainingWeeks) && r.remainingWeeks >= 1 && r.remainingWeeks <= r.termWeeks)) return false;
   if (!(isoDay(r.earliestStartIso) && isoDay(r.latestStartIso) && r.earliestStartIso <= r.latestStartIso)) return false;
   const w = r.weekEnds;
   return Array.isArray(w) && w.every((d, i) => isoDay(d) && (i === 0 || w[i - 1] < d)) && r.weekEnds.length === r.remainingWeeks;
 }
+var OG_MID_SAY = "Joining part-way through? You pay only for the weeks left, but the 40% refund does not apply.";
+var ogMid = (start, r) => isObj(r) && isoDay(r.firstLessonIso) && isoDay(r.termStartIso) && isoDay(r.termEndIso) && r.termStartIso <= r.firstLessonIso && r.firstLessonIso <= r.termEndIso && isoDay(start) ? start > r.firstLessonIso ? "mid" : "not" : null;
 function ogJoinCtx(og, mode) {
   const has = own(og, "tc"), tcOk = has && isObj(og.tc) && TC_KEYS.every((k) => typeof og.tc[k] === "string" && og.tc[k] !== ""), pay = Array.isArray(og.paymentPaths) ? [...new Set(og.paymentPaths.filter((p) => PAY_OFFER.has(p)))] : [];
   return { tc: tcOk ? og.tc : null, badTc: has && !tcOk, pay, mode, credit: mode === "ukcredit" || mode === "us" };
@@ -74,10 +76,10 @@ function ogPerHour(r, mode) {
   const n = r.lessonCount, h = mode === "gbp" ? r.termPricePence : mode === "ukcredit" && ogCreditOk(r) ? Math.round(r.termCredits * 100) : null;
   return h === null || h % n ? null : { gbp: mode === "gbp", v: h / n };
 }
-function ogJoinNow(r, mode) {
+function ogJoinNow(r, mode, short) {
   if (!isObj(r) || !JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r) || r.remainingWeeks >= r.termWeeks) return null;
-  if (mode === "gbp") return `Joining now: ${r.remainingWeeks} weeks left \xB7 ${gbpOf(r.proratedPence)} per pupil (excluding VAT)`;
-  return mode === "ukcredit" && ogCreditOk(r) ? `Joining now: ${r.remainingWeeks} weeks left \xB7 ${credits(Math.round(r.proratedCredits * 100))} per pupil` : null;
+  if (mode === "gbp") return `Joining now: ${r.remainingWeeks} weeks left${short ? "" : ` \xB7 ${gbpOf(r.proratedPence)} per pupil (excluding VAT)`}`;
+  return mode === "ukcredit" && ogCreditOk(r) ? `Joining now: ${r.remainingWeeks} weeks left${short ? "" : ` \xB7 ${credits(Math.round(r.proratedCredits * 100))} per pupil`}` : null;
 }
 
 // src/school-home/render/opengrp-join-body.js
@@ -244,7 +246,7 @@ var keyOf = (r) => r.classId + "\n" + r.termCode;
 var grwRowOk = (r) => ogRowOk(r) && typeof r.termCode === "string" && r.termCode.trim() !== "" && typeof r.termStartIso === "string" && ISO.test(r.termStartIso) && fmtDateStr(r.termStartIso) !== null && r.termStartIso <= r.termEndIso;
 function grwJoinOf(r, rows, ctx) {
   if (!ctx.tc || !ctx.pay.length || ctx.mode === null || !(Number.isInteger(r.seatsLeft) && r.seatsLeft > 0 && r.seatsLeft <= 6) || !ogGrade(r) || JOIN_KEYS.every((k) => !own(r, k))) return "no";
-  if (!JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r) || ctx.credit && !ogCreditOk(r)) return "bad";
+  if (!JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r) || ctx.credit && !ogCreditOk(r) || ogMid(r.earliestStartIso, r) === null) return "bad";
   return rows.filter((x) => keyOf(x) === keyOf(r)).length === 1 ? "ok" : "bad";
 }
 var grwMode = (face, cp) => typeof cp !== "boolean" ? null : face === "credit" ? cp ? "us" : null : cp ? "ukcredit" : "gbp";
@@ -327,7 +329,7 @@ function growthPart({ esc: esc2, REQ_TIMEOUT, HPW }) {
       if (!v.shown || !v.shown.length) return deg + qs + (v.shown ? say("nomatch", GRW_SAY.noMatch) : none ? "" : say("pick", GRW_SAY.pick));
       return deg + qs + '<div class="pr-prods" role="radiogroup" aria-label="Open groups">' + v.shown.map(({ x, i, gb }) => {
         const r = x.r, on = this._g.sel === x.key, ok = x.j === "ok", seats = Number.isInteger(r.seatsLeft) && r.seatsLeft >= 0 && r.seatsLeft <= 6 ? r.seatsLeft === 0 ? GRW_SAY.full : `${r.seatsLeft} left` : "\u2014", lines = ok ? priceLines(r, c.ctx.mode) : "";
-        return `<div class="pr-prod${on ? " sel" : ""}" role="radio" aria-checked="${on}" aria-disabled="${!ok}" tabindex="${ok ? 0 : -1}" data-grw-row="${i}"${ok ? "" : ' style="opacity:.6"'}><div><span class="cat">${esc2(r.subject)} \xB7 ${esc2(r.timeText)}</span><div class="pr2-tnote" data-grw-grade>${ogAimHtml(gb)}</div>${lines}` + (lines ? `<div class="pr2-tnote" data-grw-40>40% of the course price is refundable if the conditions in our <button type="button" class="pr2-btn quiet sm" data-grw-tc40 aria-expanded="false">terms</button> are met.</div>` : "") + `</div><div style="text-align:right">${ok ? "" : `<div data-grw-price>${GRW_SAY.noPrice}</div>`}<div class="pr2-tnote" data-grw-seats>${seats}</div></div></div>`;
+        return `<div class="pr-prod${on ? " sel" : ""}" role="radio" aria-checked="${on}" aria-disabled="${!ok}" tabindex="${ok ? 0 : -1}" data-grw-row="${i}"${ok ? "" : ' style="opacity:.6"'}><div><span class="cat">${esc2(r.subject)} \xB7 ${esc2(r.timeText)}</span><div class="pr2-tnote" data-grw-grade>${ogAimHtml(gb)}</div>${lines}` + (lines ? `<div class="pr2-tnote" data-grw-40>40% of the course price is refundable if the conditions in our <button type="button" class="pr2-btn quiet sm" data-grw-tc40 aria-expanded="false">terms</button> are met.</div>` : "") + (ogMid(r.earliestStartIso, r) === "mid" ? `<div class="pr2-tnote" data-grw-mid>${OG_MID_SAY}</div>` : "") + `</div><div style="text-align:right">${ok ? "" : `<div data-grw-price>${GRW_SAY.noPrice}</div>`}<div class="pr2-tnote" data-grw-seats>${seats}</div></div></div>`;
       }).join("") + "</div><div data-grw-cattc></div>";
     }
     _grwRow() {

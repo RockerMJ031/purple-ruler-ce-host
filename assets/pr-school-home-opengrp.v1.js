@@ -35,7 +35,7 @@ var OG_SAY = {
   degraded: "Some open groups couldn\u2019t be loaded right now. Please refresh the page to try again.",
   alt: "Places in:"
 };
-var OG_COL = { starts: "Course starts", ends: "Course ends", price: "Price per course" };
+var OG_COL = { starts: "Course starts", ends: "Course ends", price: "Price per pupil" };
 var ISO = /^\d{4}-\d{2}-\d{2}$/;
 var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 var ogRowOk = (r) => isObj(r) && typeof r.classId === "string" && r.classId !== "" && typeof r.subject === "string" && typeof r.timeText === "string" && typeof r.termEndIso === "string" && ISO.test(r.termEndIso) && fmtDateStr(r.termEndIso) !== null;
@@ -142,12 +142,17 @@ var ogCreditOk = (r) => ogCreditNum(r.termCredits) && ogCreditNum(r.proratedCred
 function ogJoinKeysOk(r) {
   if (!(Number.isInteger(r.termWeeks) && r.termWeeks >= 1)) return false;
   if (!(Number.isInteger(r.termPricePence) && r.termPricePence > 0 && r.termPricePence % r.termWeeks === 0)) return false;
-  if (!(Number.isInteger(r.proratedPence) && r.proratedPence >= 0)) return false;
+  if (!(Number.isInteger(r.proratedPence) && r.proratedPence >= 0 && r.proratedPence <= r.termPricePence)) return false;
   if (!(Number.isInteger(r.remainingWeeks) && r.remainingWeeks >= 1 && r.remainingWeeks <= r.termWeeks)) return false;
   if (!(isoDay(r.earliestStartIso) && isoDay(r.latestStartIso) && r.earliestStartIso <= r.latestStartIso)) return false;
   const w = r.weekEnds;
   return Array.isArray(w) && w.every((d, i) => isoDay(d) && (i === 0 || w[i - 1] < d)) && r.weekEnds.length === r.remainingWeeks;
 }
+var OG_MID_SAY = "Joining part-way through? You pay only for the weeks left, but the 40% refund does not apply.";
+var OG_MID_J3 = "You're paying for the remaining weeks only. The 40% refund does not apply to pupils who join after the course has started.";
+var ogMid = (start, r) => isObj(r) && isoDay(r.firstLessonIso) && isoDay(r.termStartIso) && isoDay(r.termEndIso) && r.termStartIso <= r.firstLessonIso && r.firstLessonIso <= r.termEndIso && isoDay(start) ? start > r.firstLessonIso ? "mid" : "not" : null;
+var ogNextLesson = (r, m = typeof r.nextLessonAt === "string" && /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/.exec(r.nextLessonAt)) => m && isoDay(m[1]) && isoDay(r.earliestStartIso) && m[1] >= r.earliestStartIso ? `Next lesson: ${"Sun Mon Tue Wed Thu Fri Sat".split(" ")[(/* @__PURE__ */ new Date(m[1] + "T00:00:00Z")).getUTCDay()]} ${fmtDateStr(m[1]).replace(/ \d{4}$/, "")}, ${m[2]}:${m[3]}` : null;
+var ogCatPrice = (r, mode, ok = JOIN_KEYS.every((k) => own(r, k)) && ogJoinKeysOk(r)) => mode === "gbp" ? !ok || r.proratedPence > r.termPricePence ? "\u2014" : r.proratedPence < r.termPricePence ? `${pounds(r.proratedPence)}<div class="pr2-tnote" data-og-full>${gbpOf(r.termPricePence)} for the full course</div>` : pounds(r.termPricePence) : mode === "ukcredit" ? !ok || !ogCreditOk(r) || r.proratedCredits > r.termCredits ? "\u2014" : r.proratedCredits < r.termCredits ? `${credits(Math.round(r.proratedCredits * 100))}<div class="pr2-tnote" data-og-full>${credits(Math.round(r.termCredits * 100))} for the full course</div>` : ogPrice(r, mode) : ogPrice(r, mode);
 function ogJoinOf(r, cat, ctx) {
   if (!(typeof r.termCode === "string" && r.termCode.trim() !== "")) return BAD_JOIN;
   if (!ctx.tc) return NO_JOIN;
@@ -157,7 +162,7 @@ function ogJoinOf(r, cat, ctx) {
   if (!ogGrade(r)) return NO_JOIN;
   if (JOIN_KEYS.every((k) => !own(r, k))) return NO_JOIN;
   if (!JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r)) return BAD_JOIN;
-  if (ctx.credit && !ogCreditOk(r)) return BAD_JOIN;
+  if (ctx.credit && !ogCreditOk(r) || ogMid(r.earliestStartIso, r) === null) return BAD_JOIN;
   return cat.filter((x) => x.classId === r.classId).length === 1 ? OK_JOIN : BAD_JOIN;
 }
 function ogJoinCtx(og, mode) {
@@ -171,14 +176,14 @@ function ogPerHour(r, mode) {
   const n = r.lessonCount, h = mode === "gbp" ? r.termPricePence : mode === "ukcredit" && ogCreditOk(r) ? Math.round(r.termCredits * 100) : null;
   return h === null || h % n ? null : { gbp: mode === "gbp", v: h / n };
 }
-function ogJoinNow(r, mode) {
+function ogJoinNow(r, mode, short) {
   if (!isObj(r) || !JOIN_KEYS.every((k) => own(r, k)) || !ogJoinKeysOk(r) || r.remainingWeeks >= r.termWeeks) return null;
-  if (mode === "gbp") return `Joining now: ${r.remainingWeeks} weeks left \xB7 ${gbpOf(r.proratedPence)} per pupil (excluding VAT)`;
-  return mode === "ukcredit" && ogCreditOk(r) ? `Joining now: ${r.remainingWeeks} weeks left \xB7 ${credits(Math.round(r.proratedCredits * 100))} per pupil` : null;
+  if (mode === "gbp") return `Joining now: ${r.remainingWeeks} weeks left${short ? "" : ` \xB7 ${gbpOf(r.proratedPence)} per pupil (excluding VAT)`}`;
+  return mode === "ukcredit" && ogCreditOk(r) ? `Joining now: ${r.remainingWeeks} weeks left${short ? "" : ` \xB7 ${credits(Math.round(r.proratedCredits * 100))} per pupil`}` : null;
 }
 var SUBJ_TONE = { Maths: ["--pr2-p500", "--pr2-p50", "--pr2-p700"], English: ["--pr2-green", "--pr2-green-bg", "--pr2-green"] };
 function ogSubjHtml(r, at) {
-  const t = SUBJ_TONE[typeof r.subject === "string" ? r.subject.trim() : ""], jn = ogJoinNow(r, at.mode);
+  const t = SUBJ_TONE[typeof r.subject === "string" ? r.subject.trim() : ""], jn = ogJoinNow(r, at.mode, true);
   const name = t ? `<span data-og-chip style="display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(${t[1]});color:var(${t[2]})">${esc(r.subject)}</span>` : esc(r.subject);
   return `<span style="display:flex;gap:12px;align-items:center">${t ? `<span data-og-bar style="flex:none;align-self:stretch;width:4px;min-height:38px;border-radius:3px;background:var(${t[0]})"></span>` : ""}<span>${name}${ogGradeLine(r, at.grade)}${jn ? `<div class="pr2-tnote" data-og-joinnow>${esc(jn)}</div>` : ""}</span></span>`;
 }
@@ -195,7 +200,7 @@ var longDay = (d, y) => (/* @__PURE__ */ new Date(d + "T00:00:00Z")).toLocaleDat
 var andList = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 var termsBtn = (tc, k, st) => tc ? `<button type="button" data-og-terms="${k}" aria-expanded="false" style="${st}">terms</button>` : "terms";
 var LINK = "all:unset;cursor:pointer;text-decoration:underline;color:inherit";
-function ogBannerHtml(rows, mode, tc) {
+function ogBannerHtml(rows, mode, tc, mid = rows.some((r) => ogMid(r.earliestStartIso, r) === "mid")) {
   const subj = andList([...new Set(rows.map((r) => r.subject.trim()).filter(Boolean))]), cap = same(rows, (r) => Number.isInteger(r.capacity) && r.capacity >= 1 ? r.capacity : null);
   const s = same(rows, (r) => isoDay(r.termStartIso) ? r.termStartIso : null), e = same(rows, (r) => r.termEndIso), gbp2 = mode === "gbp";
   const tot = same(rows, (r) => gbp2 ? Number.isInteger(r.termPricePence) && r.termPricePence > 0 ? r.termPricePence : null : mode === "ukcredit" && ogCreditNum(r.termCredits) ? Math.round(r.termCredits * 100) : null);
@@ -205,7 +210,7 @@ function ogBannerHtml(rows, mode, tc) {
   }), money = (v) => gbp2 ? gbpOf(v) : credits(v);
   const when = s && e && s <= e ? ` from ${longDay(s, s.slice(0, 4) !== e.slice(0, 4))} to ${longDay(e, true)}` : "";
   const price = tot === null ? "" : `: <b style="color:#fff">${money(tot)} per pupil for the whole course</b>${gbp2 ? " (excl. VAT)" : ""}${ph === null ? "" : `, just <b data-og-bhour style="color:#fff;background:rgba(255,255,255,.16);padding:1px 7px;border-radius:6px;white-space:nowrap">${money(ph)} an hour</b>`}`;
-  return `<div data-og-banner style="margin:4px var(--pr2-pad) 16px;border-radius:12px;padding:20px 24px;background:linear-gradient(120deg,var(--pr2-p800),var(--pr2-p600) 55%,var(--pr2-p500))"><span data-og-badge style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#fff;color:var(--pr2-p700);border-radius:999px;padding:3px 10px;margin-bottom:10px">New${s ? ` \xB7 Spring ${s.slice(0, 4)}` : ""}</span><h3 data-og-btitle style="margin:0 0 8px;font-size:22px;line-height:1.25;font-weight:700;color:#fff">Growth: one GCSE grade up, <span style="color:var(--pr2-green-bg)">or 40% back</span></h3><p data-og-bbody style="margin:0;max-width:860px;line-height:1.55;font-size:14px;color:var(--pr2-p100)">Live online GCSE ${subj ? esc(subj) + " " : ""}in small groups${cap ? ` of up to ${cap} pupils` : ""}. Two one-hour lessons a week${when}${price}. Each group starts at one grade and aims for the next. If a pupil attends more than 80% of lessons and still misses the target grade, we refund 40% of the price \u2014 see our ${termsBtn(tc, "b", LINK + ";color:#fff")}. Choose a group below and press Join to add your pupils.</p></div><div data-og-tcbody="b" style="margin:0 var(--pr2-pad)"></div>`;
+  return `<div data-og-banner style="margin:4px var(--pr2-pad) 16px;border-radius:12px;padding:20px 24px;background:linear-gradient(120deg,var(--pr2-p800),var(--pr2-p600) 55%,var(--pr2-p500))"><span data-og-badge style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#fff;color:var(--pr2-p700);border-radius:999px;padding:3px 10px;margin-bottom:10px">New${s ? ` \xB7 Spring ${s.slice(0, 4)}` : ""}</span><h3 data-og-btitle style="margin:0 0 8px;font-size:22px;line-height:1.25;font-weight:700;color:#fff">Growth: one GCSE grade up, <span style="color:var(--pr2-green-bg)">or 40% back</span></h3><p data-og-bbody style="margin:0;max-width:860px;line-height:1.55;font-size:14px;color:var(--pr2-p100)">Live online GCSE ${subj ? esc(subj) + " " : ""}in small groups${cap ? ` of up to ${cap} pupils` : ""}. Two one-hour lessons a week${when}${price}. Each group starts at one grade and aims for the next. If a pupil attends more than 80% of lessons and still misses the target grade, we refund 40% of the price \u2014 see our ${termsBtn(tc, "b", LINK + ";color:#fff")}.${mid ? ` <span data-og-mid>${OG_MID_SAY}</span>` : ""} Choose a group below and press Join to add your pupils.</p></div><div data-og-tcbody="b" style="margin:0 var(--pr2-pad)"></div>`;
 }
 var OGF = [["s", "Subject", "All subjects"], ["y", "Year", "Year 10 or 11"], ["g", "Pupil's current grade", "Any grade"]];
 function ogFilter(rows, sel) {
@@ -228,13 +233,13 @@ function ogSectionHtml(og, mode, act) {
     if (j2 === OK_JOIN) joinRows.set(r.classId, r);
     return j2;
   };
-  const cell = (r) => ({ subject: ogSubjHtml(r, { grade: "data-og-grade", mode }), starts: isoDay(r.termStartIso) ? fmtDateStr(r.termStartIso) : "\u2014", course: ogCourseHtml(r, mode), time: esc(r.timeText).split(", ").map((t) => `<span style="white-space:nowrap">${t}</span>`).join(", "), ends: fmtDateStr(r.termEndIso), places: ogPlaces(r, byId), price: ogPrice(r, mode), j: jOf(r) });
+  const cell = (r) => ({ subject: ogSubjHtml(r, { grade: "data-og-grade", mode }), starts: ogMid(r.earliestStartIso, r) === "mid" && ogSeats(r) >= 1 && ogNextLesson(r) ? `<span data-og-next>${esc(ogNextLesson(r))}</span>` : isoDay(r.termStartIso) ? fmtDateStr(r.termStartIso) : "\u2014", course: ogCourseHtml(r, mode), time: esc(r.timeText).split(", ").map((t) => `<span style="white-space:nowrap">${t}</span>`).join(", "), ends: fmtDateStr(r.termEndIso), places: ogPlaces(r, byId), price: ogCatPrice(r, mode), j: jOf(r) });
   const say = bad || deg ? `<div class="pr2-msg" data-st="err" data-og-say="degraded" style="margin-top:10px">${OG_SAY.degraded}</div>` : rows.length ? "" : `<p class="pr2-tnote" data-og-say="empty" style="margin-top:10px">${OG_SAY.empty}</p>`;
   const all = rows.map((r) => [r.classId, cell(r)]), cells = all.filter(([id]) => f.shown.some((r) => r.classId === id)), jcol = (id, c) => jc ? `<td data-og-col="join">${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</td>` : "";
   const unav = jc && (!jc.tc || !jc.pay.length) ? `<p class="pr2-tnote" data-ogjn-say="unavailable" style="margin-top:10px">${OGJN_UNAVAILABLE}</p>` : "";
   const table = `<div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th class="pr2-c-grow">Subject</th><th class="pr2-c-date">${OG_COL.starts}</th><th>Course</th><th>Time</th><th class="pr2-c-date">${OG_COL.ends}</th><th class="pr2-c-num">Places</th><th class="pr2-c-num" style="white-space:normal">${OG_COL.price}</th>${jc ? '<th aria-label="Join"></th>' : ""}</tr></thead><tbody>` + cells.map(([id, c]) => `<tr data-og-row="${esc(id)}"><td class="pr2-c-grow" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</td><td class="pr2-c-date" data-og-col="starts">${c.starts}</td><td data-og-col="course">${c.course}</td><td data-og-col="time" style="white-space:normal">${c.time}</td><td class="pr2-c-date" data-og-col="ends">${c.ends}</td><td class="pr2-c-num" data-og-col="places">${c.places}</td><td class="pr2-c-num" data-og-col="price">${c.price}</td>${jcol(id, c)}</tr>`).join("") + "</tbody></table></div>";
   const cards = '<div class="pr2-pcards">' + cells.map(([id, c]) => `<div class="pr2-pc" data-og-row="${esc(id)}"><div class="r1"><span class="nm" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</span>${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</div><div data-og-col="course" style="display:flex;flex-wrap:wrap;gap:2px 10px;margin:6px 0">${c.course}</div><div class="stats"><div class="st"><div class="l">${OG_COL.starts}</div><div class="v" data-og-col="starts">${c.starts}</div></div><div class="st"><div class="l">Time</div><div class="v" data-og-col="time">${c.time}</div></div><div class="st"><div class="l">${OG_COL.ends}</div><div class="v" data-og-col="ends">${c.ends}</div></div><div class="st"><div class="l">Places</div><div class="v" data-og-col="places">${c.places}</div></div><div class="st"><div class="l">${OG_COL.price}</div><div class="v" data-og-col="price">${c.price}</div></div></div></div>`).join("") + "</div>";
-  const html = `<section class="pr2-card pr2-tcard" data-fold data-og-section style="margin-top:16px"><div class="pr2-card-h"><h2 data-og-title>${esc(title)}</h2><span class="meta">${rows.length} open</span></div>${ogBannerHtml(rows, mode, tc)}${say}${unav}` + (rows.length ? f.html + (cells.length ? table + cards : `<p class="pr2-tnote og-p" data-og-say="nomatch">${OG_NOMATCH}</p>`) + `<p class="pr2-tnote og-p" data-og-40 style="border-top:1px solid var(--pr2-line)">40% of the course price is refundable if the conditions in our ${termsBtn(tc, "f", LINK + ";color:var(--pr2-p600)")} are met.</p><div data-og-tcbody="f" class="og-p"></div>` : "") + "</section>";
+  const html = `<section class="pr2-card pr2-tcard" data-fold data-og-section style="margin-top:16px"><div class="pr2-card-h"><h2 data-og-title>${esc(title)}</h2><span class="meta">${rows.length} open</span></div>${ogBannerHtml(rows, mode, tc)}${say}${unav}` + (rows.length ? f.html + (cells.length ? table + cards : `<p class="pr2-tnote og-p" data-og-say="nomatch">${OG_NOMATCH}</p>`) + `<p class="pr2-tnote og-p" data-og-40 style="border-top:1px solid var(--pr2-line)">40% of the course price is refundable if the conditions in our ${termsBtn(tc, "f", LINK + ";color:var(--pr2-p600)")} are met.${rows.some((r) => ogMid(r.earliestStartIso, r) === "mid") ? ` <span data-og-mid>${OG_MID_SAY}</span>` : ""}</p><div data-og-tcbody="f" class="og-p"></div>` : "") + "</section>";
   const ctx = act && act.leave === true ? { leave: true, gone: act.gone, acts: [], badHeld: false } : { leave: false, gone: /* @__PURE__ */ new Set(), acts: [], badHeld: false };
   const j = ogJoinedHtml(og, deg, ctx);
   return {
@@ -561,7 +566,7 @@ var M_wire_ogjoin = methodsOf(class {
       h.textContent = hint, h.hidden = g.hidden || !(v !== "" && v !== n || g.hasAttribute("data-ogjn-gnamed"));
     });
     const s = this._ogjState(), rd = ogJoinReady(s), inb = s.start && s.start >= s.min && s.start <= s.max;
-    d.querySelector("[data-ogjn-pricebox]").innerHTML = !inb ? "" : s.weeks ? `<p data-ogjn-price>${esc(ogPriceLine(s, this._ogjCtx.credit))}</p>` : `<p class="pr2-msg" data-st="err" data-ogjn-say="noweeks">${esc(OGJ_TXT.noWeeks)}</p>`;
+    d.querySelector("[data-ogjn-pricebox]").innerHTML = !inb ? "" : s.weeks ? `<p data-ogjn-price>${esc(ogPriceLine(s, this._ogjCtx.credit))}</p>${ogMid(s.start, this._ogjRow) === "mid" ? `<p class="pr2-tnote" data-ogjn-mid>${esc(OG_MID_J3)}</p>` : ""}` : `<p class="pr2-msg" data-st="err" data-ogjn-say="noweeks">${esc(OGJ_TXT.noWeeks)}</p>`;
     const go = d.querySelector("[data-ogjn-go]");
     go.disabled = !rd.ok;
     go.toggleAttribute("aria-disabled", !!this._ogjBusy);
