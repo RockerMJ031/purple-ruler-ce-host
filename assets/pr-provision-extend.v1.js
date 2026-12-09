@@ -543,7 +543,7 @@ export function estimateLine(dlg, res, kinds = FILL_KINDS, abRowsOk = true) {
   const cf = crFaceOf(q.credit);
   if (cf.k === 'bad') return note(dlg, EXACT_UNAVAILABLE);
   const amount = cf.k === 'read' ? `${ccr(cf.need)} credits · balance ${ccr(cf.bal)}` : cf.k === 'unread' ? `${ccr(cf.need)} credits` : `${gbp(q.subtotalPence)} + VAT ${gbp(q.vatPence)} = ${gbp(q.totalPence)}`;
-  const crNote = cf.k === 'read' && cf.bal < cf.need ? COPY.creditAfter.replace('<n>', ccr(cf.after)) : cf.k === 'unread' ? COPY.creditUnread : '';
+  const crNote = cf.k === 'read' && cf.bal < cf.need ? COPY.creditAfter.replace('<n>', ccr(cf.after)) : cf.k === 'unread' && q.credit.balanceWithPayer !== true ? COPY.creditUnread : '';   // 2026-12-08 PXR-PAYER-HIDE(CT-056 credit.balanceWithPayer):学区统一付(严格 true)⇒ 读不出那句不出;缺键 / 非布尔照旧出
   const box = slot(dlg);
   box.setAttribute('data-state', 'shown');
   box.textContent = '';
