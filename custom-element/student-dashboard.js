@@ -972,7 +972,7 @@ ${ICONS}
         startUtc: s.toISOString(),
         endUtc: e.toISOString(),
         status: e < now ? "completed" : "scheduled",
-        joinUrl: null,
+        canJoin: false,
         feedbackEligible: false,
         // REC-01 dev mock: a finished lesson carries the per-lesson recording mapping (the keys SD-V2-Velo
         // will ship). Real snapshots omit them until then → the button stays hidden (fail-safe).
@@ -989,7 +989,7 @@ ${ICONS}
       "Quadratics \u2014 factorising",
       /* SFA-CE 2026-11-14:正在上的这一节标成可评 —— SFA-VELO 上线后 E1 的口径是「开课到下课后 30 分钟,
          名单上的学生都能评」,演示数据照这个常态走;四处入口(课行 / 今日提醒条 / 往日提醒条 / 下拉)现在只认 feedbackEligible。 */
-      { lessonId: "les_live", status: "scheduled", feedbackEligible: true, joinUrl: "https://classroom.example.com/pr/maths-y10" }
+      { lessonId: "les_live", status: "scheduled", feedbackEligible: true, canJoin: true }
     );
     const lat = new Date(now.getTime() + 3 * 36e5);
     push(
@@ -2121,7 +2121,7 @@ ${ICONS}
             startUtc: s.toISOString(),
             endUtc: e.toISOString(),
             status: "scheduled",
-            joinUrl: null,
+            canJoin: false,
             feedbackEligible: false
           });
         }
@@ -2188,6 +2188,8 @@ ${ICONS}
         // → { url } | reject(NOT_LOGGED_IN/FORBIDDEN/EXPIRED). Only reached from a Recording button, which
         // only shows once the snapshot ships hasRecording. dev/offline mock: 'expired-*' sid → EXPIRED.
         getLessonRecordingUrl: (arg) => this.IS_MOCK ? mockRecordingUrl(arg) : bridgeCall("getLessonRecordingUrl", arg),
+        // CT-066 §四:点 Join 时现换进课链接 → { url, embed } | reject(<code>)[+ retryable]。不进 REDISPATCHABLE(每次调用都签发一条)。
+        getStudentJoinLink: (arg) => this.IS_MOCK ? new Promise((res) => setTimeout(() => res({ url: "https://classroom.example.com/pr/" + encodeURIComponent(arg && arg.lessonId || "x"), embed: true }), 250)) : bridgeCall("getStudentJoinLink", arg),
         /* 形态 A(MJ 07-28 拍板):录像列表不再从「这一周的课」里推,改由后端一次给全量。
            后端 src/backend/lessonRecordings.web.js:571 getMyRecordings(webMethod, Permissions.SiteMember),
            返回 { recordings: [{ classId, subject, lessonDateStr, timeStr, sessionUuid }] } —— subject 自带,
@@ -2476,6 +2478,7 @@ ${ICONS}
       clearTimeout(this._cssTimer);
       this._clearLoadWatch();
       if (this._onHash) window.removeEventListener("hashchange", this._onHash);
+      if (this._lsnWarn) window.removeEventListener("beforeunload", this._lsnWarn);
       if (this._onVis) document.removeEventListener("visibilitychange", this._onVis);
       if (this._shellCleanup) this._shellCleanup();
       if (this._jhCleanup) this._jhCleanup();
@@ -3013,7 +3016,159 @@ ${ICONS}
       }
       return true;
     }
+    /* CT-066 §五(NO.8831):进课链接点的时候经后端现换(getStudentJoinLink),失败绝不回落任何存着的链接。
+       照录像按钮那套(wire/recordings.js):按课的在飞闸 —— 同一节课在飞期间再点不发第二个请求;按钮置灰 + 页内「正在打开」;
+       等待只用桥自己的 9 秒(不另加上限,不重发:方法不在 REDISPATCHABLE);桥超时后迟到的回包被桥丢弃,走不到这里。
+       成功且 url 是合法的 https 地址(能解析、协议恰是 https:、主机不空)⇒ 按第六节开弹层(wire/lesson.js),嵌不嵌只看
+       `embed === true`;其余成功形 ⇒ 不开、按不可重试说。可重试只认 err.retryable === true 或桥超时 isTimeout。
+       链接只交给弹层:不上屏成文字、不进存储、不进日志。弹层开着时任何 Join 都不发请求(同一时刻只进一间课堂)。 */
+    _joinLesson(l, btn) {
+      if (this._lsnLive) return;
+      const key = String(l.lessonId);
+      const busy = this._joinBusy || (this._joinBusy = /* @__PURE__ */ new Set());
+      if (busy.has(key)) return;
+      busy.add(key);
+      if (btn) {
+        btn.disabled = true;
+        btn.setAttribute("aria-busy", "true");
+      }
+      const gen = this._joinGen = (this._joinGen || 0) + 1;
+      const done = () => {
+        busy.delete(key);
+        if (btn) {
+          btn.disabled = false;
+          btn.removeAttribute("aria-busy");
+        }
+        return gen === this._joinGen;
+      };
+      this._recBusy("Opening your lesson\u2026");
+      this._api.getStudentJoinLink({ classId: l.classId, lessonId: l.lessonId }).then((res) => {
+        if (!done()) return;
+        const url = res && typeof res.url === "string" ? res.url : "";
+        let ok = false;
+        try {
+          const u = new URL(url);
+          ok = u.protocol === "https:" && !!u.hostname;
+        } catch (_) {
+          ok = false;
+        }
+        if (!ok) {
+          this._joinFail(false);
+          return;
+        }
+        this._recHide();
+        this._lsnOpen(url, res.embed === true);
+      }, (err) => {
+        if (!done()) return;
+        if (err && err.message === "NOT_LOGGED_IN") {
+          this._recNote("Please sign in to join your lesson.");
+          return;
+        }
+        this._joinFail(!!err && (err.retryable === true || err.isTimeout === true));
+      });
+    }
+    _joinFail(retry) {
+      this._recNote(retry ? "We couldn\u2019t open your lesson just now \u2014 please tap Join again." : "We couldn\u2019t open this lesson \u2014 please contact us.");
+    }
     /* hard block: access denied (not signed in) → full lockout, no sections. */
+  });
+
+  // src/student-dashboard/wire/lesson.js
+  var LSN_CSS = `dialog.pr2-dialog.lsn{box-sizing:border-box;width:min(560px,100%)}dialog.pr2-dialog.lsn.embed[open]{display:flex;flex-direction:column;width:calc(100% - 32px);height:calc(100% - 32px);max-width:none;max-height:none;padding:12px}.lsn .lsn-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.lsn .lsn-bar .pr2-btn{min-height:var(--pr2-tap)}.lsn .lsn-msg:empty{display:none}.lsn .lsn-stage{flex:1;min-height:0;margin-top:8px}.lsn .lsn-stage:empty{display:none}.lsn .lsn-stage iframe{display:block;width:100%;height:100%;border:0;border-radius:8px}
+@media (max-width:640px){dialog.pr2-dialog.lsn.embed[open]{width:100%;height:100%;margin:0;border-radius:0}}`;
+  var LSN_HTML = `<div class="lsn-bar"><button type="button" class="pr2-btn ghost sm" id="lsnFull">Full screen</button><button type="button" class="pr2-btn ghost sm" id="lsnTab">Open in a new tab</button><button type="button" class="pr2-btn primary sm" id="lsnLeave">Leave lesson</button></div>
+<p class="lsn-msg" id="lsnMsg" role="status"></p><div class="lsn-stage" id="lsnStage"></div>
+<div class="lsn-bar" id="lsnExt"><button type="button" class="pr2-btn primary" id="lsnOpen">Open lesson</button><button type="button" class="pr2-btn ghost" id="lsnClose">Close</button></div>`;
+  var ALLOW = "camera; microphone; display-capture; autoplay; fullscreen; clipboard-read; clipboard-write";
+  var M_wire_lesson = methodsOf(class {
+    _lsnDlg() {
+      let d = this.$("lsnDlg");
+      if (d) return d;
+      const st = document.createElement("style");
+      st.textContent = LSN_CSS;
+      d = document.createElement("dialog");
+      d.id = "lsnDlg";
+      d.className = "pr2-dialog lsn";
+      d.setAttribute("aria-label", "Your lesson");
+      d.setAttribute("closedby", "none");
+      d.innerHTML = LSN_HTML;
+      (this.sr.querySelector(".sh-root") || this.sr).append(st, d);
+      this._lsnWarn = (e) => {
+        e.preventDefault();
+        e.returnValue = "";
+      };
+      d.addEventListener("cancel", (e) => e.preventDefault());
+      d.addEventListener("close", () => {
+        if (this._lsnLive) d.showModal();
+      });
+      const on = (id, fn) => this.$(id).addEventListener("click", fn);
+      on("lsnLeave", (e) => {
+        const b = e.currentTarget;
+        if (b.dataset.sure) this._lsnShut();
+        else {
+          b.dataset.sure = "1";
+          b.textContent = "Tap again to leave";
+        }
+      });
+      on("lsnClose", () => this._lsnShut());
+      on("lsnFull", () => {
+        const s = this.$("lsnStage"), f = s.requestFullscreen || s.webkitRequestFullscreen;
+        try {
+          const p = f && f.call(s);
+          if (p && p.catch) p.catch(() => {
+          });
+        } catch (_) {
+        }
+      });
+      on("lsnTab", () => {
+        const fr = this.$("lsnStage").querySelector("iframe"), url = fr ? fr.getAttribute("src") : "";
+        this._lsnDrop();
+        this.$("lsnTab").hidden = this.$("lsnFull").hidden = true;
+        this.$("lsnMsg").textContent = url && this._openExternal(url) ? "Your lesson is open in a new tab." : "We couldn\u2019t open a new tab \u2014 leave and tap Join again.";
+      });
+      return d;
+    }
+    _lsnOpen(url, embed) {
+      const d = this._lsnDlg(), lv = this.$("lsnLeave");
+      this._lsnDrop();
+      d.classList.toggle("embed", embed);
+      this.$("lsnFull").hidden = !embed || !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+      this.$("lsnTab").hidden = lv.hidden = !embed;
+      this.$("lsnExt").hidden = embed;
+      delete lv.dataset.sure;
+      lv.textContent = "Leave lesson";
+      this.$("lsnMsg").textContent = embed ? "" : "This lesson opens in a new tab.";
+      if (embed) {
+        const f = document.createElement("iframe");
+        f.title = "Your lesson";
+        f.setAttribute("allow", ALLOW);
+        f.setAttribute("allowfullscreen", "");
+        f.src = url;
+        this.$("lsnStage").appendChild(f);
+        window.addEventListener("beforeunload", this._lsnWarn);
+      } else {
+        this.$("lsnOpen").onclick = () => {
+          this.$("lsnMsg").textContent = this._openExternal(url) ? "Your lesson is open in a new tab." : "We couldn\u2019t open a new tab \u2014 please tap Open lesson again.";
+        };
+      }
+      this._lsnLive = true;
+      d.showModal();
+    }
+    /* 拆内嵌框:地址置空 + 节点移除,两样都做(只清地址不拆节点的框可能还占着摄像头)。 */
+    _lsnDrop() {
+      const s = this.$("lsnStage"), f = s && s.querySelector("iframe");
+      if (f) {
+        f.removeAttribute("src");
+        f.remove();
+      }
+    }
+    _lsnShut() {
+      this._lsnDrop();
+      this.$("lsnOpen").onclick = null;
+      window.removeEventListener("beforeunload", this._lsnWarn);
+      this._lsnLive = false;
+      this.$("lsnDlg").close();
+    }
   });
 
   // src/student-dashboard/state/flags.js
@@ -3450,18 +3605,7 @@ ${ICONS}
         const join = t.closest("[data-join]");
         if (join) {
           const l = D.schedule.lessons.find((x) => String(x.lessonId) === join.getAttribute("data-join"));
-          if (l && l.joinUrl) {
-            if (!this._openExternal(l.joinUrl)) {
-              this._recNote(
-                "Your browser blocked the lesson window. Use the link below to join.",
-                { label: "Join lesson", href: l.joinUrl }
-              );
-              return;
-            }
-            this._call("joinLesson", { lessonId: l.lessonId, classId: l.classId || null, subject: l.subject, dateStr: l.dateStr, timeStr: l.timeStr });
-          } else if (l) {
-            this._recNote("We don\u2019t have a joining link for this lesson yet \u2014 please ask us.");
-          }
+          if (l && l.canJoin === true) this._joinLesson(l, join);
           return;
         }
         if (t.closest("[data-recclear]")) {
@@ -3847,7 +3991,7 @@ ${ICONS}
         const now = new Date(this._nowMs());
         const todayK = dKey(now);
         const todays = this.S.data.schedule.lessons.filter((l) => l.dateStr === todayK && l.status !== "cancelled");
-        const live = todays.find((l) => lessonState(l, now) === "live" && l.joinUrl);
+        const live = todays.find((l) => lessonState(l, now) === "live" && l.canJoin === true);
         const next = todays.find((l) => lessonState(l, now) === "next");
         const nextStart = next ? startInstant(next) : NaN;
         const nextMins = Number.isFinite(nextStart) ? Math.round((nextStart - now.getTime()) / 6e4) : Infinity;
@@ -3879,7 +4023,7 @@ ${ICONS}
       const st = lessonState(l, now);
       let right = "";
       if (st === "live") {
-        right = l.joinUrl ? `<button class="pr2-btn ${o.quietJoin ? "ghost sm" : "primary"}" data-join="${esc(l.lessonId)}"><svg class="pr2-icon" style="width:14px;height:14px"><use href="#i-video"/></svg>Join lesson</button>${JH_LINK}` : "";
+        right = l.canJoin === true ? `<button class="pr2-btn ${o.quietJoin ? "ghost sm" : "primary"}" data-join="${esc(l.lessonId)}"><svg class="pr2-icon" style="width:14px;height:14px"><use href="#i-video"/></svg>Join lesson</button>${JH_LINK}` : "";
       } else if (st === "next") right = `<span class="pr2-pill" data-st="lesson-upcoming">Starts ${esc(l.timeStr)}</span>`;
       else if (st === "cancelled") right = `<span class="pr2-pill" data-st="lesson-cancelled">Cancelled</span>`;
       else right = recordingButton(l, now, o.recStyle) + (l.feedbackEligible === true ? `<button class="pr2-btn quiet" data-hw="${esc(l.lessonId)}">How was it?</button>` : `<span class="pr2-pill" data-st="lesson-finished">Finished</span>`);
@@ -4249,7 +4393,7 @@ ${ICONS}
           const cells = dl.length ? dl.map((l) => {
             const st = lessonState(l, now);
             let extra = "";
-            if (st === "live") extra = `<div class="cx"><span class="pr2-status" data-st="lesson-live"><i></i>Live</span>${l.joinUrl ? `<button class="pr2-btn primary sm" data-join="${esc(l.lessonId)}">Join</button>` : ""}</div>`;
+            if (st === "live") extra = `<div class="cx"><span class="pr2-status" data-st="lesson-live"><i></i>Live</span>${l.canJoin === true ? `<button class="pr2-btn primary sm" data-join="${esc(l.lessonId)}">Join</button>` : ""}</div>`;
             else if (st === "cancelled") extra = `<div class="cx"><span class="pr2-status" data-st="lesson-cancelled"><i></i>Cancelled</span></div>`;
             else {
               const rico = recordingButton(l, now, "icon");
@@ -4726,7 +4870,7 @@ ${ICONS}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "pr-host-ready", "loading-timeout-ms"];
     }
   };
-  Object.assign(StudentDashboard.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_wire_report, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_week, M_state_recordings_queue, M_render_lessons, M_render_resources, M_render_reports, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup);
+  Object.assign(StudentDashboard.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_wire_report, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_week, M_state_recordings_queue, M_render_lessons, M_render_resources, M_render_reports, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup);
   if (!customElements.get("student-dashboard")) {
     customElements.define("student-dashboard", StudentDashboard);
   }
