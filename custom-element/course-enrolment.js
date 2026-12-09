@@ -713,7 +713,7 @@
       this._wireCsvUpload();
       this.$("btnAddPool").onclick = () => {
         const s = this._newStudent();
-        this.state.students.unshift(s);
+        this.state.students.unshift(s), this._poolJoin(s);
         this.state.page = 1;
         this.renderNeeds();
         this._revealNewStudent(s._id);
@@ -3321,6 +3321,9 @@
       });
       this._wireAb(body, groupOf);
     }
+    _poolJoin(s, gs = this._mode() === "group" && Array.isArray(this.state.groups) ? this.state.groups : [], g = gs.length === 1 ? gs[0] : null) {
+      g && s && Array.isArray(g.selectedStudentIds) && g.selectedStudentIds.indexOf(s._id) < 0 && (g.selectedStudentIds.push(s._id), purgePerPupilFrom(this), this._scheduleQuote());
+    }
     renderMembers() {
       this.$("stepBody").querySelectorAll("[data-members]").forEach((host) => {
         const g = this.state.groups.find((x) => x._id === host.dataset.members);
@@ -3792,7 +3795,7 @@
          <p class="pr-stepsub">Last check. Submitting creates a request our team will action.</p>
          <div class="pr-card" style="padding:18px 20px;display:flex;flex-direction:column;gap:12px">
            ${row("Product", `${esc(p.displayName || "")} \u2014 ${esc(p.description || "")}`)}
-           ${group ? row("Groups", groupsCell(this.state.groups, (g) => this._gLabel(g))) + this.reviewGroupDetail(this.state.groups, q) : ""}
+           ${(group ? row("Groups", groupsCell(this.state.groups, (g) => this._gLabel(g))) : "") + this.reviewGroupDetail(group ? this.state.groups : [], q)}
            ${row(group ? "Students in pool" : "Students", String(this.state.students.length))}${ttReviewRows(row, this.state.product, this.state.students, fullName)}
            ${row("Add-ons", addonsCell({ us: this._usFace(), q: this.state.quote || {}, group, groups: this.state.groups, students: this.state.students, addons: this._addonsByProduct[this.state.product] || [] }))}
            ${group && setupFee > 0 && !this._usFace() ? row("Setup fee", "\xA3" + setupFee.toFixed(2)) : ""}
@@ -4016,12 +4019,12 @@
   var ttOk = (r) => schedRowOk(r) && computeHours(r.start, r.end) > 0;
   var ttSort = (a, b) => DOWS.indexOf(a.day) - DOWS.indexOf(b.day) || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
   var ttSlots = (rows) => rows.filter(ttOk).sort(ttSort).map((r) => r.day + " " + r.start + "\u2013" + r.end);
-  var stuName = (s) => s ? [s.first, s.last].filter((x) => typeof x === "string").join(" ").trim() : "";
+  var stuName = (s) => s ? [s.first, s.last].filter((x) => typeof x === "string").map((x) => x.trim()).filter(Boolean).join(" ") : "";
   var M_render_review_detail = methodsOf(class {
     reviewGroupDetail(groups, q) {
       const byId = new Map((Array.isArray(q && q.groupLines) ? q.groupLines : []).map((l) => [l && l.groupId, l]));
-      const cell = (k, v) => v ? `<div style="display:flex;gap:12px;justify-content:space-between"><span style="color:var(--pr2-ink-500);font-size:12px">${esc(k)}</span><span style="font-size:12.5px;text-align:right;overflow-wrap:anywhere;min-width:0">${v}</span></div>` : "";
-      return (groups || []).map((g) => {
+      const cell = (k, v) => v ? `<div style="display:flex;gap:12px;justify-content:space-between"><span style="color:var(--pr2-ink-500);font-size:12px">${esc(k)}</span><span style="font-size:12.5px;text-align:right;overflow-wrap:anywhere;min-width:0">${v}</span></div>` : "", inG = new Set((groups || []).flatMap((g) => g && Array.isArray(g.selectedStudentIds) ? g.selectedStudentIds : [])), loose = (Array.isArray(this.state.students) ? this.state.students : []).filter((s) => s && !inG.has(s._id)), nm = loose.map(stuName).filter((x) => x.length > 0), u = loose.length - nm.length, parts = [nm.slice(0, 3).join(", "), nm.length > 3 ? nm.length - 3 + " more" : "", u ? u + " unnamed student" + (u === 1 ? "" : "s") : ""].filter(Boolean), say = parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts.join("");
+      return (this._mode() === "group" && loose.length > 0 ? `<div data-pool-unassigned role="status" class="enr-other-note">${esc("Not in a group yet: " + say + ". Assign them to a group in Step 3 so we know which class each student joins.")}</div>` : "") + (groups || []).map((g) => {
         const l = byId.get(g._id), span = l && Number.isFinite(l.weeks) && Number.isFinite(l.sessions) ? `\u2248 ${l.weeks} week${l.weeks === 1 ? "" : "s"} \xB7 ${l.sessions} session${l.sessions === 1 ? "" : "s"}${this._abSpanTag(g)}` : "", dates = g.startDate && g.endDate ? `${esc(dayLabel(g.startDate))} \u2013 ${esc(dayLabel(g.endDate))}` : "", sets = this._abReviewSets(g).map(([wk, rows]) => [wk, ttSlots(rows)]), tt = sets.some(([, x]) => x.length) ? sets.map(([wk, x]) => "<div>" + esc((wk ? wk + ": " : "") + (x.length ? x.join(" \xB7 ") : TT_NONE)) + "</div>").join("") : "", ids = Array.isArray(g.selectedStudentIds) ? g.selectedStudentIds : [], pool = Array.isArray(this.state.students) ? this.state.students : [], names = ids.map((id) => stuName(pool.find((s) => s && s._id === id))).filter((x) => x.length > 0), k = ids.length - names.length, who = ids.length === 0 ? "" : esc(names.length ? ids.length + " \u2014 " + names.join(", ") + (k ? " + " + k + " unnamed" : "") : String(ids.length));
         return `<div data-review-group="${esc(g._id)}" style="border:1px solid var(--pr2-line-soft);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px"><div style="font-weight:600;font-size:13px">${esc(g.groupName || "New group")}</div>` + cell("Subject", g.subject ? esc(this._gLabel(g) || g.subject) : "") + cell("Dates", dates) + cell("Schedule", tt + (this._abReviewRule(g) ? "<div data-ab-review-rule>" + esc(this._abReviewRule(g)) + "</div>" : "") + (span ? '<div style="color:var(--pr2-ink-500);font-size:12px">' + span + "</div>" : "")) + cell("Students", who) + `</div>`;
       }).join("");

@@ -156,7 +156,7 @@ var csvPart = ({ PAGE, PLACEMENT_REASONS, PRIMARY_NEEDS, SEND_CODES, normYear, s
       else if (lfh) lv.learningFromHome = lfh;
       const both = pn && Object.keys(two).length > 0;
       if (both) notes.push({ note: true, line: i + 2, text: pn, why: "This row fills both the old Primary Need column and the new two \u2014 we kept the new ones and left Primary Need blank. The old column is being retired; please use Placement Reason and Primary SEND." });
-      this.state.students.push(this._newStudent(Object.assign({
+      this._poolJoin(this.state.students[this.state.students.push(this._newStudent(Object.assign({
         first: at(c, "firstName"),
         last: at(c, "surname"),
         email: at(c, "email"),
@@ -165,7 +165,7 @@ var csvPart = ({ PAGE, PLACEMENT_REASONS, PRIMARY_NEEDS, SEND_CODES, normYear, s
         gName: at(c, "parentName"),
         gEmail: at(c, "parentEmail"),
         phone: at(c, "parentPhone")
-      }, lv, two)));
+      }, lv, two))) - 1]);
     });
     const shown = notes.slice(0, 10);
     if (notes.length > shown.length) shown.push({ note: true, line: 0, text: "", why: `\u2026and ${notes.length - shown.length} more rows had a cell we couldn\u2019t use. Everything else was imported.` });

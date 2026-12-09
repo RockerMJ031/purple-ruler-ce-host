@@ -2479,6 +2479,7 @@ ${ICONS}
       this._clearLoadWatch();
       if (this._onHash) window.removeEventListener("hashchange", this._onHash);
       if (this._lsnWarn) window.removeEventListener("beforeunload", this._lsnWarn);
+      this._joinQ = null;
       if (this._onVis) document.removeEventListener("visibilitychange", this._onVis);
       if (this._shellCleanup) this._shellCleanup();
       if (this._jhCleanup) this._jhCleanup();
@@ -3018,22 +3019,23 @@ ${ICONS}
     }
     /* CT-066 §五(NO.8831):进课链接点的时候经后端现换(getStudentJoinLink),失败绝不回落任何存着的链接。
        照录像按钮那套(wire/recordings.js):按课的在飞闸 —— 同一节课在飞期间再点不发第二个请求;按钮置灰 + 页内「正在打开」;
-       等待只用桥自己的 9 秒(不另加上限,不重发:方法不在 REDISPATCHABLE);桥超时后迟到的回包被桥丢弃,走不到这里。
+       等待从点击起 9 秒(与桥自己的 9 秒同长,不另加更长的上限;不重发:方法不在 REDISPATCHABLE);桥超时后迟到的回包被桥丢弃,走不到这里。
        成功且 url 是合法的 https 地址(能解析、协议恰是 https:、主机不空)⇒ 按第六节开弹层(wire/lesson.js),嵌不嵌只看
        `embed === true`;其余成功形 ⇒ 不开、按不可重试说。可重试只认 err.retryable === true 或桥超时 isTimeout。
        链接只交给弹层:不上屏成文字、不进存储、不进日志。弹层开着时任何 Join 都不发请求(同一时刻只进一间课堂)。 */
     _joinLesson(l, btn) {
       if (this._lsnLive) return;
       const key = String(l.lessonId);
-      const busy = this._joinBusy || (this._joinBusy = /* @__PURE__ */ new Set());
+      const busy = this._joinBusy || (this._joinBusy = /* @__PURE__ */ new Map());
       if (busy.has(key)) return;
-      busy.add(key);
       if (btn) {
         btn.disabled = true;
         btn.setAttribute("aria-busy", "true");
       }
       const gen = this._joinGen = (this._joinGen || 0) + 1;
+      busy.set(key, gen);
       const done = () => {
+        if (busy.get(key) !== gen) return false;
         busy.delete(key);
         if (btn) {
           btn.disabled = false;
@@ -3042,7 +3044,7 @@ ${ICONS}
         return gen === this._joinGen;
       };
       this._recBusy("Opening your lesson\u2026");
-      this._api.getStudentJoinLink({ classId: l.classId, lessonId: l.lessonId }).then((res) => {
+      const go = () => busy.get(key) === gen && this._api.getStudentJoinLink({ classId: l.classId, lessonId: l.lessonId }).then((res) => {
         if (!done()) return;
         const url = res && typeof res.url === "string" ? res.url : "";
         let ok = false;
@@ -3066,6 +3068,9 @@ ${ICONS}
         }
         this._joinFail(!!err && (err.retryable === true || err.isTimeout === true));
       });
+      setTimeout(() => done() && this._joinFail(true), 9e3);
+      if (this.IS_MOCK || this._hostSeen) return void go();
+      this._joinQ = go;
     }
     _joinFail(retry) {
       this._recNote(retry ? "We couldn\u2019t open your lesson just now \u2014 please tap Join again." : "We couldn\u2019t open this lesson \u2014 please contact us.");
@@ -4279,6 +4284,7 @@ ${ICONS}
     }
     /* D2 出队:只在这里真派发;出队前撤销「宿主沉默」的结论(格 HOSTSILENT-REVOKED-ON-LATE-FRAME)。 */
     _flushRecordingsQueue() {
+      this._joinQ = this._joinQ && void this._joinQ();
       if (this._recQueued !== true) return;
       this._recState = "loading";
       this._recQueued = false;
