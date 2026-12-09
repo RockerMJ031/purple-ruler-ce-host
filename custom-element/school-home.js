@@ -2156,13 +2156,13 @@ Subject: ${cut(x.subject, 300)}
     const k = it && it.addReason;
     return typeof k === "string" && Object.prototype.hasOwnProperty.call(ADD_WHY, k) ? ADD_WHY[k] : ADD_WHY_FALLBACK;
   };
-  var grpAddBtn = (it, can, i) => {
+  var grpAddBtn = (it, can, i, fullSay = (e, o, p, sh) => "Full \xB7 " + [e > 0 && `${e} on roll`, o > 0 && `${o} pending${sh ? " from your school" : ""}`, p > 0 && `${p} registering`].filter(Boolean).join(" + ")) => {
     if (!can) return `<button class="pr2-btn quiet" disabled title="View only">Add pupil</button>`;
     if (!it || it.canAdd !== true) {
       const why = addWhyOf(it);
       if (it && it.addReason === "full") {
-        const n = typeof it.enrolled === "number" ? it.enrolled : null;
-        return `<span class="pr2-pill amber" data-grp-full title="${esc(why)}">Full${n != null ? ` (${n} pupil${n === 1 ? "" : "s"})` : ""}</span>`;
+        const n = typeof it.enrolled === "number" ? it.enrolled : null, say = ((sh = grpIsShared(it), e = it.enrolled, o = it.openAddCount, c = it.capacity, p = sh || !Object.prototype.hasOwnProperty.call(it, "pendingCount") ? 0 : it.pendingCount, ok = (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0) => [e, o, c, p].every(ok) && c > 0 && !(o === 0 && p === 0) && Number.isSafeInteger(e + o + p) && e + o + p >= c ? fullSay(e, o, p, sh) : null)();
+        return `<span class="pr2-pill amber" data-grp-full title="${esc(why)}">${say !== null ? say : `Full${n != null ? ` (${n} pupil${n === 1 ? "" : "s"})` : ""}`}</span>`;
       }
       return `<button class="pr2-btn quiet" disabled title="${esc(why)}">Add pupil</button>`;
     }
