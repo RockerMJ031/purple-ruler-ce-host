@@ -4657,37 +4657,36 @@ Subject: ${cut(x.subject, 300)}
   });
 
   // src/school-home/wire/lrx.js
-  var LRX_URL = pagesUrl("assets/pr-lsnprint.v1.js");
+  var LRX_URL = pagesUrl("assets/pr-lsnprint.v2.js");
+  var LRX_MAX = 300;
   var LRX_FAIL = "We couldn\u2019t prepare the printout. Please try again.";
   var M_wire_lrx = methodsOf(class {
     _lrArgs() {
       const f = this.S.lrFilter || {}, a = {};
-      for (const k of ["studentId", "fromDate", "toDate", "subject", "status"]) if (f[k]) a[k] = f[k];
+      for (const k of ["studentId", "fromDate", "toDate", "subject", "status"]) if (k === "studentId" ? typeof f[k] === "string" && f[k].trim() : f[k]) a[k] = f[k];
       return a;
     }
     _lrxSync() {
       const busy = !!(this._lrx && this._lrx.isBusy()), one = this.$("lsnPrint"), all = this.$("lrPrintAll"), hint = this.$("lrPrintHint");
-      const loading = this._lsnLoading === true, f = this.S.lrFilter || {}, d = loading || this.S.lsnErr ? null : this.S.lsnData, n = d && Array.isArray(d.items) ? d.items.length : 0;
+      const loading = this._lsnLoading === true, d = loading || this.S.lsnErr ? null : this.S.lsnData, n = d && Array.isArray(d.items) ? d.items.length : 0, tot = n && Number.isSafeInteger(d.total) && d.total >= 0 ? d.total : null, over = tot !== null && !("studentId" in this._lrArgs()) && tot > LRX_MAX;
       for (const b of [one, all]) if (b) b.setAttribute("aria-busy", String(busy));
       if (one) one.disabled = busy;
       if (!all || !hint) return;
-      all.disabled = busy || !f.studentId || !n;
-      (all.querySelector("[data-lbl]") || all).textContent = "Print all" + (n && typeof d.total === "number" ? " (" + d.total + ")" : "");
-      hint.textContent = !f.studentId ? "Choose one pupil to print all of their reports." : all.disabled && !busy ? "Nothing to print in this view yet." : "";
+      all.disabled = busy || !n || over;
+      (all.querySelector("[data-lbl]") || all).textContent = "Print all" + (tot !== null ? " (" + tot + ")" : "");
+      hint.textContent = over ? "More than " + new Intl.NumberFormat("en-GB").format(LRX_MAX) + " reports in this view. Choose a pupil or narrow the date range." : !n && !busy ? "Nothing to print in this view yet." : "";
       hint.hidden = !hint.textContent;
     }
     _lrxPrint(single) {
       const it = single ? this._lsnOpen : null, s = this.S.snap || {};
-      if (single && !it) {
-        this._toast(LRX_FAIL, true);
-        return;
-      }
+      if (single && !it) return void this._toast(LRX_FAIL, true);
       importWithRetry(this, [LRX_URL], () => false, ([m]) => {
         if (!m || typeof m.run !== "function") throw new Error("bad lrx module");
         this._lrx = m;
         m.run({
           item: it,
           args: this._lrArgs(),
+          max: LRX_MAX,
           host: this.sr,
           title: lessonTitle,
           sections: (x) => this._lsnSections(x),
