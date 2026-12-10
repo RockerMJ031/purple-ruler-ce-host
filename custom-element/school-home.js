@@ -4593,7 +4593,7 @@ Subject: ${cut(x.subject, 300)}
       host.hidden = false;
       if (slice2.connected !== true || this._pxrModFailed) return this._neutral(host);
       if (!Array.isArray(slice2.items)) return this._neutral(host);
-      this._pxrMod.renderEnding(host, { emphasis: true, items: this._pxrMod.withoutGroup(slice2.items), acts: (it) => this._pxrActs(it), onViewAll: () => this._show("pupils"), orders: this._pxrMod.orderView(slice2), canOrder: () => false, groups: () => ((g) => g && g.visible === true && g.connected === true && this._canWrite("submitProvisionExtension") ? g.items : null)((this.S.snap || {}).groups), onGroup: (gi, b) => this._pxrOpenGroup(gi, b), enrolHref: ENROL_URL, pointer: Array.isArray(slice2.recentlyEnded) && slice2.items.concat((recentRowsOf(slice2) || { rows: [] }).rows).some((it) => it && it.band === "ended" && it.extendTarget && it.extendTarget.kind === "student" && this._pxrActs(it).length > 0), onPointer: () => this._show("pupils") });
+      this._pxrMod.renderEnding(host, { emphasis: true, items: this._pxrMod.withoutGroup(slice2.items), acts: (it) => this._pxrActs(it), onViewAll: () => this._show("pupils"), orders: this._pxrMod.orderView(slice2), canOrder: () => this._canWrite("submitOrderExtension"), ordersNow: () => this._pxrMod.orderView((this.S.snap || {}).provisions), onOrder: (r, b) => openDlg(this._pxrMod, this.$("groupExtendDlg"), () => (this._dlgGroup = null, this.$("groupExtendCtx").textContent = r.orderRequestId, this._prepExtendDlg(r, { kind: "order", orderRequestId: r.orderRequestId })), b), groups: () => ((g) => g && g.visible === true && g.connected === true && this._canWrite("submitProvisionExtension") ? g.items : null)((this.S.snap || {}).groups), onGroup: (gi, b) => this._pxrOpenGroup(gi, b), enrolHref: ENROL_URL, pointer: Array.isArray(slice2.recentlyEnded) && slice2.items.concat((recentRowsOf(slice2) || { rows: [] }).rows).some((it) => it && it.band === "ended" && it.extendTarget && it.extendTarget.kind === "student" && this._pxrActs(it).length > 0), onPointer: () => this._show("pupils") });
       this._pxrSentMark();
     }
     _neutral(host) {
@@ -4649,7 +4649,7 @@ Subject: ${cut(x.subject, 300)}
     }
     _pxrArm(target, it) {
       this._pxrItem = it || null, this._pxrTarget = target, this.$("extGo").disabled = false, this.$("extGo").removeAttribute("aria-disabled");
-      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: () => this._toast("Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f) }) : null;
+      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, pick: true, enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: () => this._toast("Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f) }) : null;
     }
     _pxrQuote(preset = this._extPreset || "6w", date = this.$("extCustomDate").value) {
       return this._pxrQ && (preset !== "custom" || date) ? this._pxrQ.quote(preset, preset === "custom" ? date : null) : null;
@@ -5890,9 +5890,9 @@ Subject: ${cut(x.subject, 300)}
           return;
         }
         note.textContent = "";
-        const it = this._pxrItem, t = this._pxrTarget, stu = !!it && !!t && t.kind === "student", gn = !!it && !!t && t.kind === "groupNow", br = this._pxrQ ? this._pxrQ.breaks() : null, d = this.$("groupExtendDlg"), q = this._pxrQ || { args: (a) => a, regate: () => {
+        const it = this._pxrItem, t = this._pxrTarget, stu = !!it && !!t && t.kind === "student", gn = !!it && !!t && t.kind === "groupNow", ord = !!it && !!t && t.kind === "order", br = this._pxrQ ? this._pxrQ.breaks() : null, d = this.$("groupExtendDlg"), q = this._pxrQ || { args: (a) => a, regate: () => {
         } }, go = this.$("extGo");
-        if ((stu || gn) && !go.disabled) go.disabled = true, this._submitProvision("submitProvisionExtension", q.args(Object.assign(gn ? { extendTarget: t } : { provisionKey: it.provisionKey }, { preset, newEndDate: needsDate ? customDate : null, description }, br === void 0 ? {} : Array.isArray(br) ? { breaks: br } : { breaks: [] })), "Extension requested", q.placed, q.refused, true).then((r) => (go.disabled = false, q.regate(), this._pxrResult(r, d, note, stu ? it.provisionKey : t.classId, q), r.k === "EXT_GROUP_ALREADY_EXTENDED" && (go.disabled = true)));
+        if ((stu || gn || ord) && !go.disabled) go.disabled = true, this._submitProvision(ord ? "submitOrderExtension" : "submitProvisionExtension", q.args(Object.assign(gn || ord ? { extendTarget: t } : { provisionKey: it.provisionKey }, { preset, newEndDate: needsDate ? customDate : null, description }, br === void 0 ? {} : Array.isArray(br) ? { breaks: br } : { breaks: [] })), "Extension requested", q.placed, q.refused, true).then((r) => (go.disabled = false, q.regate(), this._pxrResult(r, d, note, stu ? it.provisionKey : ord ? t.orderRequestId : t.classId, q), r.k === "EXT_GROUP_ALREADY_EXTENDED" && (go.disabled = true)));
         else this._toast("Something went wrong preparing this request. Please close this window and try again.", true);
       });
       this.$("content").addEventListener("keydown", (e) => {

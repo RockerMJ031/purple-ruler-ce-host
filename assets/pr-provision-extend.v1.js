@@ -96,6 +96,8 @@ export const COPY = Object.freeze({
   orderEndDiffers: 'The subjects in this order currently end on different dates. Extending will set the same end date for all of them. If you need different end dates, 【make a new enrolment】 instead.',
   orderExpired: 'This order ended more than 14 days ago and can\'t be extended. 【Make a new enrolment】 to continue.',
   ordersTitle: 'Group orders',
+  /* CT-056 v0.1.57 3.3:订单型弹窗组清单四句逐字。 */
+  pickTitle: 'Groups to extend', pickDone: 'Extended', pickNone: 'Choose at least one group.', pickGroup: 'Group <n>',
   noPupils: 'No pupils listed',
   ordersIncomplete: 'We can’t show all your group orders right now',
   /* GROUPNOW-C(CT-056 v0.1.28 第七节 / v0.1.29.1 第三节;pages docs/SPEC-SCH-GROUPNOW-EXTEND-CE-r0.md):以下英文为草拟,随实施 PR 交 MJ 过目。 */
@@ -154,6 +156,7 @@ const STYLE = '.pr2-why.pxr-why{font-size:13.5px;line-height:1.45;color:var(--pr
   + '.pxr-lfh .pxr-lfhopt{display:flex;align-items:center;gap:6px;min-height:var(--pr2-tap);font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700)}'
   + '.pxr-start input{min-height:var(--pr2-tap)}.pxr-endin{min-height:var(--pr2-tap)}.pxr-gap{margin:6px 0 0;font-size:12px;color:var(--pr2-amber)}.pxr-ptr{display:flex;flex-wrap:wrap;align-items:center}'
   + '.pxr-oh{margin:10px 0 0;font-size:12px;font-weight:600;color:var(--pr2-ink-700)}.pxr-why2{flex-basis:100%;font-size:12px;color:var(--pr2-ink-500)}.pxr-olist{margin:0 0 4px;padding-left:18px;font-size:12.5px;color:var(--pr2-ink-700);overflow-wrap:anywhere}'
+  + '.pxr-gpick{list-style:none;margin:0 0 4px;padding:0}.pxr-gpick label{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap,44px);margin:0;font-size:12.5px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700);min-width:0;overflow-wrap:anywhere}.pxr-gpick input{flex:none;margin:0}.pxr-gx{margin-left:auto;flex:none;font-size:11.5px;color:var(--pr2-ink-500)}'
   + '.pxr-say{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700);flex-basis:100%}.pxr-enrol{color:var(--pr2-brand);text-decoration:underline;cursor:pointer}.pxr-enrol:focus-visible{outline:2px solid var(--pr2-brand);outline-offset:2px}'
   + '.pr2-sheet-b>.pxr-esi,.pr2-sheet-b>.pxr-tutor{grid-column:1/-1}.pxr-esi{display:flex;flex-direction:column;gap:10px;margin-top:10px}.pxr-esi .pr2-field input,.pxr-esi .pr2-field select,.pxr-esi .pr2-field button{min-height:var(--pr2-tap)}'
   + '.pxr-fill{display:flex;flex-direction:column;gap:8px}.pxr-fill-sched { max-width: 100%; display:flex;flex-direction:column;gap:6px}.pxr-srow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pxr-srow select,.pxr-srow input{flex:1 1 110px;min-width:0}.pxr-fill-sched>[data-sched-add]{align-self:flex-start}'
@@ -316,9 +319,17 @@ export function groupPick(groups, cid, sk) {
   return hit.length === 1 && !groups[hit[0]].shared && groups[hit[0]][SUBJ_KEYS.group] === sk ? hit[0] : -1;
 }
 const labelOf = (s) => (typeof s.subject === 'string' ? s.subject.trim() : '');
-function groupBtns(row, o) {
-  if (typeof o.groups !== 'function' || typeof o.onGroup !== 'function') return [];
-  return row.subjects.filter((s) => labelOf(s) && groupPick(o.groups(), s.classId, s[SUBJ_KEYS.order]) >= 0).map((s) => {
+const grpHit = (s, o) => typeof o.groups === 'function' && typeof o.onGroup === 'function' && !!labelOf(s) && groupPick(o.groups(), s.classId, s[SUBJ_KEYS.order]) >= 0;
+/* 2026-12-09 CT-056 v0.1.57 第三节 3.1(订单行出什么钮):只看 extended 不是恰 true 的科目项,N = 项数,K = 其中按上面 v0.1.42 判法出得了按组钮的项。
+   自上而下第一条命中:1 N = 0 ⇒ 什么都不出;2 K = N ⇒ 只出 K 颗按组钮;3 订单状态 extend ⇒ 只出一颗可点的整单钮;4 unknown ⇒ K 颗 + 灰钮与原因句;
+   5 expired ⇒ K 颗,K = 0 才接过期那句;6 其余 ⇒ K 颗。可点的整单钮与按组钮从不同时出现。回 { no: 行次, hit: 出按组钮的科目项 }。 */
+export function orderSlot(row, can, o) {
+  const live = row.subjects.filter((s) => !(isObj(s) && s.extended === true)), hit = live.filter((s) => grpHit(s, isObj(o) ? o : {})), st = orderState(row, can);
+  const no = !live.length ? 1 : hit.length === live.length ? 2 : st === 'extend' ? 3 : st === 'unknown' ? 4 : st === 'expired' ? 5 : 6;
+  return { no, hit: no === 1 || no === 3 ? [] : hit };
+}
+function groupBtns(subjects, o) {
+  return subjects.map((s) => {
     const b = el('button', extCls(o), `${COPY.extend} ${labelOf(s)}`);
     b.type = 'button';
     b.setAttribute('data-act', 'orderGroupExtend');
@@ -329,24 +340,26 @@ function groupBtns(row, o) {
 }
 /* 到期卡里的订单行:只出到期带内(amber / red / ended)或结束日未知的单,按 daysLeft 升序、未知排后。 */
 function orderLi(row, can, onOrder, href, o) {
-  const li = el('li', 'pxr-row pxr-ord'), t = orderText(row), who = el('span', 'pxr-who'), st = orderState(row, can);
+  const li = el('li', 'pxr-row pxr-ord'), t = orderText(row), who = el('span', 'pxr-who'), sl = orderSlot(row, can, o);
   li.setAttribute('data-ork', row.orderRequestId);
   who.append(el('b', null, row.orderRequestId), el('span', 'pxr-prog', [typeof row.programmeLabel === 'string' ? row.programmeLabel : '', t.subjects].filter(Boolean).join(' · ')),
     el('span', 'pxr-prog pxr-pupils', t.pupils), el('span', 'pxr-prog pxr-oend', t.end));
   li.appendChild(who);
   li.insertAdjacentHTML('beforeend', bandPill(row));
-  const gb = groupBtns(row, o);
+  const gb = groupBtns(sl.hit, o);
   li.append(...gb);
-  if (st === 'extend' || st === 'unknown') {
+  if (sl.no === 3 || sl.no === 4) {
     const b = el('button', extCls(o), COPY.extend);
     b.type = 'button';
     b.setAttribute('data-act', 'orderExtend');
-    if (st === 'unknown') { b.disabled = true; b.title = COPY.noEndDate; li.appendChild(b); li.appendChild(el('span', 'pxr-why2', COPY.noEndDate)); return li; }
-    if (typeof onOrder === 'function') b.addEventListener('click', () => onOrder(row, b));
+    if (sl.no === 4) { b.disabled = true; b.title = COPY.noEndDate; li.appendChild(b); li.appendChild(el('span', 'pxr-why2', COPY.noEndDate)); return li; }
+    /* 3.1 末条:宿主给了 ordersNow()(当下 orderView 的结果)⇒ 点的那一刻按订单号回查这一行、把出钮表再判一遍,不落在第 3 行 ⇒ 不开窗;同号不恰一条(零条 / 多条)⇒ 也不开窗(2026-12-10 gate r1);
+       没给(信托看板)⇒ 照旧直接交 onOrder。 */
+    if (typeof onOrder === 'function') b.addEventListener('click', () => { if (typeof o.ordersNow !== 'function') return onOrder(row, b); const v = o.ordersNow(), m = isObj(v) && Array.isArray(v.rows) ? v.rows.filter((x) => x.orderRequestId === row.orderRequestId) : [], now = m.length === 1 ? m[0] : null; if (now && orderSlot(now, typeof o.canOrder === 'function' && o.canOrder(now) === true, o).no === 3) onOrder(now, b); });
     li.appendChild(b);
   /* 2026-11-26 规格勘误 e2(决策台 NO.8406,编排者 13:41Z 裁):这一行出了按组 Extend ⇒ 不再接「can't be extended」那句 ——
      钮在就说明能续(MJ 11-23 口径:已结束学生可续),两句并存自相矛盾;没出组钮的行照旧接这句。 */
-  } else if (st === 'expired' && !gb.length) li.appendChild(linkSentence(COPY.orderExpired, href));
+  } else if (sl.no === 5 && !gb.length) li.appendChild(linkSentence(COPY.orderExpired, href));
   return li;
 }
 const inBand = (r) => r.endSource === 'unknown' || (BANDS.includes(r.band) && Number.isInteger(r.daysLeft));
@@ -942,7 +955,31 @@ function diffLine(dlg, on, href) {
   if (old) old.remove();
   if (on === true && foot) foot.prepend(linkSentence(COPY.orderEndDiffers, href, 'pxr-say pxr-diff'));
 }
-function dlgNotes(dlg, order, href) {
+/* 2026-12-09 CT-056 v0.1.57 第三节 3.2(只在宿主传 pick === true 的订单型弹窗出,学校首页传、信托看板不传):一行一个组,顺序 = subjects 顺序,已续的也列。
+   M = 可续项(extended 不是恰 true)个数;G = 每个可续项的 groupId 去空白后非空、且原串两两不同。自上而下第一条命中:
+   1 G 不成立 ⇒ 可续全勾、全不可改、目标恰两键;2 G 且 M = 1 ⇒ 那项勾上不可改、恰三键;3 G 且 M ≥ 2 ⇒ 默认全勾、可续项可改、恰三键(groupIds 按清单顺序,全勾也带)。
+   已续项:不勾、不可改、行尾 Extended。pickOf 回 { rows, g, sel(勾中项下标), edit, target() }。 */
+export function pickOf(order, ork) {
+  const rows = order.subjects.map((s, i) => ({ s, i, done: s.extended === true })), live = rows.filter((r) => !r.done);
+  const g = live.every((r) => typeof r.s.groupId === 'string' && r.s.groupId.trim() !== '') && new Set(live.map((r) => r.s.groupId)).size === live.length;
+  const sel = new Set(live.map((r) => r.i));
+  return { rows, g, sel, edit: g && live.length >= 2, target: () => Object.assign({ kind: 'order', orderRequestId: ork }, g ? { groupIds: rows.filter((r) => sel.has(r.i)).map((r) => r.s.groupId) } : {}) };
+}
+function pickList(pk, onPick) {
+  const ul = el('ul', 'pxr-gpick');
+  for (const r of pk.rows) {
+    const li = el('li'), lab = el('label'), b = el('input'), nm = typeof r.s.groupName === 'string' && r.s.groupName.trim() ? r.s.groupName.trim() : fill(COPY.pickGroup, r.i + 1);
+    b.type = 'checkbox', (b.checked = pk.sel.has(r.i)), (b.disabled = r.done || !pk.edit);
+    li.setAttribute('data-gi', String(r.i));
+    if (r.done) li.setAttribute('data-done', '');
+    b.addEventListener('change', () => { if (b.checked) pk.sel.add(r.i); else pk.sel.delete(r.i); onPick(); });
+    lab.append(b, el('span', null, [nm, labelOf(r.s)].filter(Boolean).join(' · ')));
+    if (r.done) lab.appendChild(el('span', 'pxr-gx', COPY.pickDone));
+    li.appendChild(lab), ul.appendChild(li);
+  }
+  return ul;
+}
+function dlgNotes(dlg, order, href, pk, onPick) {
   dlg.querySelectorAll('.pxr-ordbox, .pxr-tutor, .pxr-diff').forEach((n) => n.remove());
   const at = dlg.querySelector('.pr2-sheet-b');
   if (!at) return;
@@ -953,7 +990,7 @@ function dlgNotes(dlg, order, href) {
   const t = orderText(order), box = el('div', 'pr2-field full pxr-ordbox'), subj = el('ul', 'pxr-olist'), pup = el('ul', 'pxr-olist');
   for (const s of t.subjects.split(' · ').filter(Boolean)) subj.appendChild(el('li', null, s));
   if (order.pupils.length) order.pupils.forEach((p, i) => pup.appendChild(el('li', null, p || fill(COPY.lfhPupil, i + 1)))); else pup.appendChild(el('li', null, COPY.noPupils));
-  box.append(el('label', null, 'Subjects'), subj, el('label', null, 'Pupils'), pup, linkSentence(COPY.orderWhole, href));
+  box.append(el('label', null, pk ? COPY.pickTitle : 'Subjects'), pk ? pickList(pk, onPick) : subj, el('label', null, 'Pupils'), pup, linkSentence(COPY.orderWhole, href));
   at.insertBefore(box, tutor);
   diffLine(dlg, order.endDiffers, href);
 }
@@ -1033,7 +1070,12 @@ export function makeQuoter(opts) {
   enterGuard(o.dlg);
   const flow = flowOf(o.target);
   const order = flow === FLOW_ORDER && isObj(o.order) ? o.order : null;
-  if (o.dlg && flow.notes) dlgNotes(o.dlg, order, o.enrolHref);
+  /* 2026-12-09 CT-056 v0.1.57 3.2:pk = 组清单(宿主 pick === true 的订单型才有);okT = 最后一次成功报价(回包到了)所用的目标。
+     G 成立时提交的目标必须逐字等于 okT,勾选一变就重报价、回包前提交钮灰;一个都没勾 ⇒ 不发报价、价行出 pickNone、钮灰。 */
+  const pk = order && o.pick === true && isObj(o.target) ? pickOf(order, o.target.orderRequestId) : null;
+  let okT = null;
+  const tgt = () => (pk ? pk.target() : o.target), pkBad = () => !!pk && (!pk.sel.size || !(okT && JSON.stringify(okT) === JSON.stringify(tgt())));   // 2026-12-10 gate r3(pages#2814):G 成不成立都要有一次成功报价、且其目标与当下勾选逐字相同(首发挂住 / 被拒 ⇒ 没有 okT ⇒ 灰)
+  if (o.dlg && flow.notes) dlgNotes(o.dlg, order, o.enrolHref, pk, () => (pk.sel.size ? (last ? send(last.preset, last.newEndDate) : gate()) : pickNone()));
   let held = false;   // ADDSUP-EVO-C EC6:ORDER_UNCONFIRMED 后锁窗;GROUPNOW-C GN7:组已续 ⇒ 专句、不可确认、不再发(两单共用这一个)
   const academy = o.productId === 'academy';
   const unchecked = new Set();
@@ -1082,7 +1124,7 @@ export function makeQuoter(opts) {
     const fm = P.contactsMissing(), ask = lfhOpen(), need = !!priced && !(tick && tick.checked), open = fillOpen() || fm.length > 0, pwq = P.pwOpen();
     const miss = (partSt ? [] : fillAsk.filter((k) => !fillOk.has(k)).map((k) => FILL_LABEL[k])).concat(fm).join(', ');   // gate r4:补项件在取 / 取不到 ⇒ 补项输入没画,不点名补项(状态句由下面 waitWhy / noPriceWhy 说)
     const exactGate = flow.needsExact ? !!priced : true;   // 2026-11-22 PR-A:精确价闸由 ready 行的两项拆成具名量(取流程件 needsExact),原注见下一行
-    const ok = !partSt && !held && brOk && !need && !ask && !open && exactGate && !(!priced && fillAsk.length > 0) && !(wait && priced) && !(wait && flow.grayFirst && !seen) && !noEnd && !pwq && pw !== 'bad';   // 2026-12-09 gate r1(pages#2809):学生型 / 组型一次包都没回过、首发在途 ⇒ 灰(原来只靠 grayFirst 那一下撑着,need() 点击重算会放开);回过包后无精确价的重报价在途照旧可点(Q3 人工路,PXR-TCR-NOPRICE-INFLIGHT-OPEN);补项清单在而还没出价(补项未齐,或补齐后那一发被拒 / 失败)⇒ 提交钮灰;EXT-PW-CONFIRM:确认并进这一道门;addSupport / groupNow:没出精确价就不可确认;PXR-TC-ROUTE:屏上是精确价、新一发在途 ⇒ 灰,回包前不许拿旧价提交
+    const ok = !partSt && !held && brOk && !need && !ask && !open && exactGate && !(!priced && fillAsk.length > 0) && !(wait && priced) && !(wait && flow.grayFirst && !seen) && !noEnd && !pwq && pw !== 'bad' && !pkBad();   // 2026-12-09 gate r1(pages#2809):学生型 / 组型一次包都没回过、首发在途 ⇒ 灰(原来只靠 grayFirst 那一下撑着,need() 点击重算会放开);回过包后无精确价的重报价在途照旧可点(Q3 人工路,PXR-TCR-NOPRICE-INFLIGHT-OPEN);补项清单在而还没出价(补项未齐,或补齐后那一发被拒 / 失败)⇒ 提交钮灰;EXT-PW-CONFIRM:确认并进这一道门;addSupport / groupNow:没出精确价就不可确认;PXR-TC-ROUTE:屏上是精确价、新一发在途 ⇒ 灰,回包前不许拿旧价提交
     whyLine(o.dlg, ok || held ? '' : miss ? fill(COPY.fillWhy, miss) : pwq ? COPY.pwWhy : ask ? COPY.lfhRequired : need ? COPY.tcWhy : noEnd ? endWhy() : wait || partSt === 'wait' ? COPY.waitWhy : COPY.noPriceWhy);
     ready(ok);
   };
@@ -1163,6 +1205,7 @@ export function makeQuoter(opts) {
   const endOk = (d) => isIsoDay(d) && !(cust() && cust().min && d < cust().min);
   /* 2026-11-23 #2182 r1 nit④(编排者 12:50Z 裁 A):作废在途回包时一并清 wait 与 priced、撤价行与条款框,钮灰的理由从「在途」换成「这一选项还没价」(noEnd)——
      只清 wait 会让 gate 的 !(wait && priced) 失效、钮顶着旧价放亮。不调 terms(null):terms 末尾见自选日无效会回调 badEnd,会绕圈。 */
+  const pickNone = () => { ++gen; wait = false, priced = null, (tick = tcBox(o.dlg, null)), sumEnd(o.dlg, null); note(o.dlg, COPY.pickNone); gate(); };   // v0.1.57 3.2:零勾,作废在途回包(同 badEnd 的清法)
   const badEnd = () => { ++gen; wait = false, priced = null, (tick = tcBox(o.dlg, null)), note(o.dlg, ''), sumEnd(o.dlg, null); noEnd = true; if (cust() && cust().getRootNode().activeElement !== cust()) cust().value = '';   /* EXT-GO-REACT:框有焦点(学校正在手输)不清,否则年份第一位(0002-…)就把整格吃掉 */ last = { preset: 'custom', newEndDate: '' }; say(COPY.pickEnd); gate(); };
   /* SPLIT PR-B SP1 / SP3:在途 / 取不到 ⇒ 派生、加购、联系人照画(esi),补项输入不画、不出价、不可确认;件到了按当下回包重走 show。 */
   const wantsFill = (q) => flow.group ? true : isObj(q) && Array.isArray(q.fillNeeded) && q.fillNeeded.length > 0;
@@ -1193,18 +1236,19 @@ export function makeQuoter(opts) {
     if (flow.addsup) return A ? A.send() : addsupLoad();   // SPLIT PR-B SP2
     if (held) return Promise.resolve(gate());   // 已续:不再发(GN7)
     if (preset === 'custom' && !endOk(newEndDate)) return Promise.resolve(badEnd());
+    if (pk && !pk.sel.size) { last = { preset, newEndDate }; return Promise.resolve(pickNone()); }
     noEnd = false;   // 2026-11-23 nit④:选项合法 ⇒ 撤掉「这一选项还没价」那道灰
     if (F && fillAsk.length && fillOpen()) { last = { preset, newEndDate }; sumEnd(o.dlg, null); return Promise.resolve(gate()); }   // 补项没齐 ⇒ 不发,等补齐;2026-11-24 E-PXR-1:件没到(F 空)不在这里挡 —— 补项输入画不出、永远齐不了;照发不带 fill,回包经 show 重走取件
     const my = ++gen;
-    if (!auto) chased = false; else seen = false; wait = true, sumEnd(o.dlg, null); if (priced || flow.grayFirst) gate();   // PXR-TC-ROUTE:屏上有精确价时,新一发在途先灰;2026-12-09 EXT-GO-REACT:经 gate 灰(同一个 ok),按钮旁同时出 waitWhy,不再只灰不说;gate r1:学生型 / 组型首发也经 gate,灰时句子有字
+    if (!auto) chased = false; else seen = false; wait = true, sumEnd(o.dlg, null); if (priced || flow.grayFirst) gate(); if (pk) ready(false);   // 2026-12-10 跟主干 #2809(pages#2814 冲突解法):两单各留 —— gate r3(#2814)pick 流程每一发在途都灰(回包前没有与当下勾选相同的 okT);PXR-TC-ROUTE:屏上有精确价时,新一发在途先灰;2026-12-09 EXT-GO-REACT:经 gate 灰(同一个 ok),按钮旁同时出 waitWhy,不再只灰不说;gate r1:学生型 / 组型首发也经 gate,灰时句子有字
     last = { preset, newEndDate };
-    const args = Object.assign({ extendTarget: o.target, preset, newEndDate }, flow.start && start && !fillAsk.includes('startDate') ? { startDate: start } : {},
+    const args = Object.assign({ extendTarget: tgt(), preset, newEndDate }, flow.start && start && !fillAsk.includes('startDate') ? { startDate: start } : {},
       fillAsk.length && F ? { fill: fillValues() } : {}, P.quoteExtra());
     sentFill = args.fill ? JSON.stringify(args.fill) : '';
     if (!academy && (cut || old || auto)) args.breaks = offeredIds ? offeredIds.filter((id) => !unchecked.has(id)) : [];
     const bare = !academy && !('breaks' in args);
     return Promise.resolve().then(() => o.call('getProvisionExtensionQuote', args)).then(
-      (data) => { if (my === gen && live()) return (wait = false), (seen = true), took(data, bare ? undefined : args.breaks, bare); },   // PXR-OPEN-FINAL-LAYOUT:回 took 的链(补发对齐那一发 / 取件),开窗等它落定;live():关窗重开后旧报价器的迟到回包不画进新窗
+      (data) => { if (my === gen && live()) return (wait = false), (okT = args.extendTarget), (seen = true), took(data, bare ? undefined : args.breaks, bare); },   // PXR-OPEN-FINAL-LAYOUT:回 took 的链(补发对齐那一发 / 取件),开窗等它落定;live():关窗重开后旧报价器的迟到回包不画进新窗
       (e) => { if (my !== gen || !live()) return; wait = false; const c = e && typeof e.code === 'string' ? e.code : '';   // gate r3:失败支同一代次闸(迟到拒包不删新窗条款、不改新价行);Add support 件的 cur() 同闸
         if (bare && c === 'INVALID_BREAKS') { old = true; if (o.dlg) o.dlg.setAttribute('data-degraded', 'pxr:breaks-bare-refused'); return send(last.preset, last.newEndDate); }   // 只退这一次:其后带键,再被拒照今天
         seen = true; refused(c); });   // 2026-12-09 gate r2:兼容补发那一支不算回过包(链还没到终态)
@@ -1246,6 +1290,7 @@ export function makeQuoter(opts) {
     quote: (preset, newEndDate) => send(preset, newEndDate),
     breaks: () => (academy ? undefined : (offeredIds ? offeredIds.filter((id) => !unchecked.has(id)) : null)),
     args: (base) => {
+      if (pk && isObj(base) && 'extendTarget' in base) base = Object.assign({}, base, { extendTarget: pk.g && okT ? okT : tgt() });   // v0.1.57 3.2:提交目标 = 最后一次成功报价那一发(gate 已保证与当下勾选相同)
       const more = Object.assign({}, fillAsk.length > 0 ? { fill: fillValues() } : {}, P.submitExtra());
       return priced && tick && tick.checked && !lfhOpen() && !fillOpen() && !P.contactsMissing().length
         ? Object.assign({}, base, priced.keys, A ? A.submitExtra() : {}, lfh.length ? { learningFromHome: Object.fromEntries(lfh.map((r) => [r.ref, lfhSel.get(r.ref)])) } : {}, startOn ? { startDate: start } : {}, more)
