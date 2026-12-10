@@ -230,10 +230,10 @@ function pointerLine(go) {
   return p;
 }
 
-function actButtons(item, acts, onAct) {
+function actButtons(item, acts, onAct, o) {
   const names = typeof acts === 'function' ? acts(item) : [];
   return (Array.isArray(names) ? names : []).filter((a) => Object.prototype.hasOwnProperty.call(ACT_LABEL, a)).map((a) => {
-    const b = el('button', 'pr2-btn quiet', ACT_LABEL[a]);
+    const b = el('button', extCls(o), ACT_LABEL[a]);
     b.type = 'button';
     b.setAttribute('data-act', a);
     if (typeof onAct === 'function') b.addEventListener('click', () => onAct(a, item, b));   // 第三参 = 触发钮(PXR-OPEN-FINAL-LAYOUT 忙碌态)
@@ -293,7 +293,9 @@ export function linkSentence(text, href, cls) {
    2026-11-26 规格勘误 e1(决策台 NO.8238,编排者 10:17Z / 10:19Z / 10:28Z 定;CT-056 v0.1.43):钮上写的科目必须就是目标班的科目 —— 不比科目原文
    (English 与 English Combined 是同科),只比后端给的一对规范科目键 subjectCanon:订单项一个、组卡一个,都是非空且无首尾空白的串、逐字相等才算对上;
    任一边缺、畸形或不等 ⇒ 不出。钮上的字取订单项 subject,去首尾空白后为空 ⇒ 不出(不再回落 groupName)。挡后端把组认成别科的班时续错班。 */
-const cidOk = (v) => typeof v === 'string' && v !== '' && v === v.trim();
+/* 2026-12-09 NO.8972(MJ「这里 extend 这个按钮都给一个视觉重点」;编排者裁乙):到期卡里三种 Extend(学生行 / 订单行按组 / 订单行整单)由宿主 opts.emphasis === true 换成主按钮
+   (实底品牌紫,比页头主按钮小一档 sm);不给或不是严格 true ⇒ 照旧 quiet(信托看板不传,外观不变)。只改样式,不改出不出、点了做什么。Pupils END 格不走这里,不变。 */
+const cidOk = (v) => typeof v === 'string' && v !== '' && v === v.trim(), extCls = (o) => (isObj(o) && o.emphasis === true ? 'pr2-btn primary sm' : 'pr2-btn quiet');
 /* 规范科目键的键名只住这一处(CT-056 v0.1.43:orderRows[].subjects[].subjectCanon 与 Groups 组卡 subjectCanon,判不出为空串 ⇒ 不出钮)。 */
 const SUBJ_KEYS = { order: 'subjectCanon', group: 'subjectCanon' };
 export function groupPick(groups, cid, sk) {
@@ -305,7 +307,7 @@ const labelOf = (s) => (typeof s.subject === 'string' ? s.subject.trim() : '');
 function groupBtns(row, o) {
   if (typeof o.groups !== 'function' || typeof o.onGroup !== 'function') return [];
   return row.subjects.filter((s) => labelOf(s) && groupPick(o.groups(), s.classId, s[SUBJ_KEYS.order]) >= 0).map((s) => {
-    const b = el('button', 'pr2-btn quiet', `${COPY.extend} ${labelOf(s)}`);
+    const b = el('button', extCls(o), `${COPY.extend} ${labelOf(s)}`);
     b.type = 'button';
     b.setAttribute('data-act', 'orderGroupExtend');
     b.setAttribute('data-cid', s.classId);
@@ -324,7 +326,7 @@ function orderLi(row, can, onOrder, href, o) {
   const gb = groupBtns(row, o);
   li.append(...gb);
   if (st === 'extend' || st === 'unknown') {
-    const b = el('button', 'pr2-btn quiet', COPY.extend);
+    const b = el('button', extCls(o), COPY.extend);
     b.type = 'button';
     b.setAttribute('data-act', 'orderExtend');
     if (st === 'unknown') { b.disabled = true; b.title = COPY.noEndDate; li.appendChild(b); li.appendChild(el('span', 'pxr-why2', COPY.noEndDate)); return li; }
@@ -371,7 +373,7 @@ export function renderEnding(host, opts) {
       who.appendChild(el('span', 'pxr-prog', typeof it.programmeLabel === 'string' ? it.programmeLabel : ''));
       li.appendChild(who);
       li.insertAdjacentHTML('beforeend', bandPill(it));
-      for (const b of actButtons(it, o.acts, o.onAct)) li.appendChild(b);
+      for (const b of actButtons(it, o.acts, o.onAct, o)) li.appendChild(b);
       ul.appendChild(li);
     }
     if (top.length) body.appendChild(ul);

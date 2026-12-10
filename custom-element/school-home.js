@@ -2187,13 +2187,13 @@ Subject: ${cut(x.subject, 300)}
   var grpLabel = (it, withDetail) => esc(it && it.groupId != null ? it.groupId : it && it.name || "Group") + (withDetail && grpDetail(it) ? ` \u2014 ${esc(grpDetail(it))}` : "");
   var grpEnds = (it) => it && it.endDateStr ? `<span class="date">${esc(it.endDateStr)}</span>` : `<span class="pr2-mono" style="color:var(--pr2-ink-300)">\u2014</span>`;
   var grpRowBtn = (kind, label, can, i, it) => {
-    const danger = kind === "groupRemove" ? " danger" : "";
+    const cls = kind === "groupRemove" ? "pr2-btn quiet danger" : kind === "groupNowExtend" ? "pr2-btn primary sm" : "pr2-btn quiet";
     const usable = can && !!it && it.groupId != null;
     if (!usable) {
       const why = can && it && it.groupId == null ? "This group has no ID yet \u2014 we can\u2019t route the request safely. Contact the Purple Ruler team." : "View only";
-      return `<button class="pr2-btn quiet${danger}" disabled title="${esc(why)}">${label}</button>`;
+      return `<button class="${cls}" disabled title="${esc(why)}">${label}</button>`;
     }
-    return `<button class="pr2-btn quiet${danger}" data-write data-open="${kind}" data-group="${i}">${label}</button>`;
+    return `<button class="${cls}" data-write data-open="${kind}" data-group="${i}">${label}</button>`;
   };
   var grpShareRmvMenu = (it, canWrite, i) => canWrite === true && grpJoined(it).n > 0 ? grpRowBtn("groupPupilRemove", "Remove pupil", true, i, it) : "";
   var grpRmvFromMenu = (it, canWrite, i) => grmCan(it, canWrite) ? grpRowBtn("groupRemoveFrom", "Remove from this group", true, i, it) : "";
@@ -4593,7 +4593,7 @@ Subject: ${cut(x.subject, 300)}
       host.hidden = false;
       if (slice2.connected !== true || this._pxrModFailed) return this._neutral(host);
       if (!Array.isArray(slice2.items)) return this._neutral(host);
-      this._pxrMod.renderEnding(host, { items: this._pxrMod.withoutGroup(slice2.items), acts: (it) => this._pxrActs(it), onViewAll: () => this._show("pupils"), orders: this._pxrMod.orderView(slice2), canOrder: () => false, groups: () => ((g) => g && g.visible === true && g.connected === true && this._canWrite("submitProvisionExtension") ? g.items : null)((this.S.snap || {}).groups), onGroup: (gi, b) => this._pxrOpenGroup(gi, b), enrolHref: ENROL_URL, pointer: Array.isArray(slice2.recentlyEnded) && slice2.items.concat((recentRowsOf(slice2) || { rows: [] }).rows).some((it) => it && it.band === "ended" && it.extendTarget && it.extendTarget.kind === "student" && this._pxrActs(it).length > 0), onPointer: () => this._show("pupils") });
+      this._pxrMod.renderEnding(host, { emphasis: true, items: this._pxrMod.withoutGroup(slice2.items), acts: (it) => this._pxrActs(it), onViewAll: () => this._show("pupils"), orders: this._pxrMod.orderView(slice2), canOrder: () => false, groups: () => ((g) => g && g.visible === true && g.connected === true && this._canWrite("submitProvisionExtension") ? g.items : null)((this.S.snap || {}).groups), onGroup: (gi, b) => this._pxrOpenGroup(gi, b), enrolHref: ENROL_URL, pointer: Array.isArray(slice2.recentlyEnded) && slice2.items.concat((recentRowsOf(slice2) || { rows: [] }).rows).some((it) => it && it.band === "ended" && it.extendTarget && it.extendTarget.kind === "student" && this._pxrActs(it).length > 0), onPointer: () => this._show("pupils") });
       this._pxrSentMark();
     }
     _neutral(host) {
