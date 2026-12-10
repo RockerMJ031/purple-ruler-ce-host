@@ -1358,7 +1358,7 @@
   var CBRK_CAP = 4;
   var CBRK_COPY = {
     head: "Term breaks",
-    hint: "Add the dates your school is closed. We will not schedule lessons in these weeks, and you will not be charged for them.",
+    hint: "Add the dates your school is closed. We won't schedule lessons on these dates. Your price is worked out from the school days that are left.",
     add: "Add a break",
     capped: "Up to " + CBRK_CAP + " breaks \u2014 remove one before adding another.",
     ack: "We have no term break dates for your school. If you continue without them, we\u2019ll schedule every week in your date range \u2014 including school holidays. Tick to confirm you understand.",
