@@ -4648,8 +4648,8 @@ Subject: ${cut(x.subject, 300)}
       if (g && typeof g.groupId === "string" && g.groupId && !g.shared && (this._pxrMod || this._pxrLoad())) openDlg(this._pxrMod, this.$("groupExtendDlg"), () => (this._dlgGroup = null, this.$("groupExtendCtx").textContent = [g.name, g.groupId].filter(Boolean).join(" \xB7 "), this._prepExtendDlg(g, { kind: "groupNow", classId: g.groupId })), trigger);
     }
     _pxrArm(target, it) {
-      this._pxrItem = it || null, this._pxrTarget = target, this.$("extGo").disabled = false;
-      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").disabled = !b, onRefuse: () => this._toast("Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f) }) : null;
+      this._pxrItem = it || null, this._pxrTarget = target, this.$("extGo").disabled = false, this.$("extGo").removeAttribute("aria-disabled");
+      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: () => this._toast("Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f) }) : null;
     }
     _pxrQuote(preset = this._extPreset || "6w", date = this.$("extCustomDate").value) {
       return this._pxrQ && (preset !== "custom" || date) ? this._pxrQ.quote(preset, preset === "custom" ? date : null) : null;
@@ -5118,7 +5118,7 @@ Subject: ${cut(x.subject, 300)}
       this.sr.querySelectorAll("#extPreset button").forEach((b) => (b.disabled = false, b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === "6w"))));
       this.$("extCustomWrap").hidden = true;
       const d = this.$("extCustomDate");
-      d.value = "";
+      d.value = this._extD = "";
       d.min = dayPlus(1);
       this.$("extDesc").value = "";
       this.$("extNote").textContent = "";
@@ -5877,25 +5877,23 @@ Subject: ${cut(x.subject, 300)}
         this.$("extCustomWrap").hidden = this._extPreset !== "custom";
         this._pxrQuote();
       }));
-      this.$("extCustomDate").addEventListener("change", () => this._pxrQuote());
+      ["change", "blur"].forEach((ev) => this.$("extCustomDate").addEventListener(ev, (e) => (ev === "blur" || /^(|[1-9]\d{3}-\d\d-\d\d)$/.test(e.target.value)) && e.target.value !== this._extD && (this._extD = e.target.value, this._pxrQuote())));
       this.$("extGo").addEventListener("click", () => {
         const preset = this._extPreset || "6w";
         const description = this.$("extDesc").value.trim();
         const note = this.$("extNote");
         const customDate = this.$("extCustomDate").value;
         const needsDate = preset === "custom";
-        if (!description) {
-          note.textContent = "Add a line on the updated focus areas \u2014 the teaching team plans from it.";
-          return;
-        }
-        if (needsDate && !customDate) {
-          note.textContent = "Pick the new end date for the custom extension.";
+        const miss = { desc: description ? null : this.$("extDesc"), end: needsDate && !customDate ? this.$("extCustomDate") : null };
+        if (miss.desc || miss.end || this.$("extGo").getAttribute("aria-disabled") === "true") {
+          if (!(this._pxrQ && this._pxrQ.need(miss))) note.textContent = miss.desc ? "Add a line on the updated focus areas \u2014 the teaching team plans from it." : miss.end ? "Pick the new end date for the custom extension." : "Something went wrong preparing this request. Please close this window and try again.";
           return;
         }
         note.textContent = "";
         const it = this._pxrItem, t = this._pxrTarget, stu = !!it && !!t && t.kind === "student", gn = !!it && !!t && t.kind === "groupNow", br = this._pxrQ ? this._pxrQ.breaks() : null, d = this.$("groupExtendDlg"), q = this._pxrQ || { args: (a) => a, regate: () => {
         } }, go = this.$("extGo");
         if ((stu || gn) && !go.disabled) go.disabled = true, this._submitProvision("submitProvisionExtension", q.args(Object.assign(gn ? { extendTarget: t } : { provisionKey: it.provisionKey }, { preset, newEndDate: needsDate ? customDate : null, description }, br === void 0 ? {} : Array.isArray(br) ? { breaks: br } : { breaks: [] })), "Extension requested", q.placed, q.refused, true).then((r) => (go.disabled = false, q.regate(), this._pxrResult(r, d, note, stu ? it.provisionKey : t.classId, q), r.k === "EXT_GROUP_ALREADY_EXTENDED" && (go.disabled = true)));
+        else this._toast("Something went wrong preparing this request. Please close this window and try again.", true);
       });
       this.$("content").addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
