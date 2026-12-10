@@ -11,51 +11,18 @@ function methodsOf(cls) {
 }
 
 // src/school-home/lib/billing-key.js
-function hasBillingPage(slice2) {
-  const data = slice2 && typeof slice2 === "object" ? slice2 : null;
+function hasBillingPage(slice) {
+  const data = slice && typeof slice === "object" ? slice : null;
   return !!data && typeof data === "object" && Object.prototype.hasOwnProperty.call(data, "billingPage");
 }
 
 // src/school-home/lib/core.js
 var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-var ic = (id, w) => `<svg class="pr2-icon"${w ? ` style="width:${w}px;height:${w}px"` : ""}><use href="#${id}"/></svg>`;
 
-// src/school-home/lib/support.js
-var SUPPORT_EMAIL = "support@purpleruler.com";
-
-// src/school-home/lib/misc.js
-var ENROL_URL = "/course-enrolment";
-var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
-var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
-  ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
-  week: "/ student / week ex-VAT",
-  month: "/ student / month ex-VAT"
-});
-var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
-
-// src/school-home/lib/listshape.js
+// src/school-home/lib/own-key.js
 function ownKey(o, k) {
   return !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
 }
-var TEAM_DEG = Object.freeze({
-  reqShape: "team-shape:requests",
-  reqRead: "team-read:requests",
-  admShape: "team-shape:admins",
-  admRead: "team-read:admins"
-});
 
 // src/school-home/lib/billing-read.js
 var DASH = "\u2014";
@@ -167,8 +134,19 @@ function readPay(bp) {
     invoices: bp.invoices.map((inv) => invoiceRow(inv, currency))
   };
 }
+var CONTRACT_CREDIT_KEYS = ["boughtCcr", "giftCcr"];
+function contractCreditOf(bp) {
+  if (!ownKey(bp, "contractCredit")) return null;
+  const cc = bp.contractCredit;
+  return isPlainObject(cc) && blockKeysUsable(cc, CONTRACT_CREDIT_KEYS.map((k) => [k, isCount])) ? cc : null;
+}
+function readContractCredit(bp) {
+  const cc = contractCreditOf(bp);
+  if (cc === null) return { state: BLOCK_NEUTRAL };
+  return { state: BLOCK_OK, accountType: "contractCredit", bought: toCredit(cc.boughtCcr), gift: toCredit(cc.giftCcr) };
+}
 function readCredit(bp) {
-  if (stateOf(bp.creditState) !== BLOCK_OK) return { state: BLOCK_NEUTRAL };
+  if (stateOf(bp.creditState) !== BLOCK_OK) return readContractCredit(bp);
   const type = bp.accountType;
   if (type !== "contract" && type !== "payg") return { state: BLOCK_NEUTRAL };
   const money = (pennies) => toMoney(pennies, bp.currency);
@@ -370,6 +348,7 @@ function payBlock(pay) {
 }
 function creditBlock(credit) {
   if (credit.state !== BLOCK_OK) return neutral(COPY2.creditTitle, COPY2.neutral);
+  if (credit.accountType === "contractCredit") return card2(COPY2.creditTitle, `<div style="padding:8px var(--pr2-pad) 16px;display:flex;gap:24px;flex-wrap:wrap" data-acct="contractCredit">${amountCell("Contract", credit.bought) + amountCell("Gift", credit.gift)}</div>`);
   const cells = credit.accountType === "contract" ? amountCell("Unused", credit.unused) + amountCell("Used", credit.used) + amountCell("Contract", credit.contract) + amountCell("Gift", credit.gift) : amountCell("Prepaid credits", credit.paygCredit === null ? DASH : credit.paygCredit);
   const unit = credit.unitPrice === null ? "" : amountCell("Unit price", credit.unitPrice);
   return card2(COPY2.creditTitle, `<div style="padding:8px var(--pr2-pad) 16px;display:flex;gap:24px;flex-wrap:wrap" data-acct="${esc(credit.accountType)}">${cells}${unit}</div>`);

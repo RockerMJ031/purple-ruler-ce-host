@@ -1022,7 +1022,7 @@ ${ICONS}
       if (ds === todayK || ds === dKey(yest)) return;
       push(ds, t, addMin(t, 30), s, tea, null);
     });
-    const items = [];
+    const items2 = [];
     const contents = [
       "Confident, focused session. Worked through factorising quadratics and finished with two exam-style questions, both correct.",
       "We recapped PEEL paragraphs and drafted one together. Independent drafting is getting noticeably stronger.",
@@ -1035,7 +1035,7 @@ ${ICONS}
       const d = new Date(now.getTime() - (k * 2 + 1) * DAY_MS);
       const maths = k % 2 === 0;
       const missed = k % 9 === 5;
-      items.push({
+      items2.push({
         reportId: `rep_m${k}`,
         subject: maths ? "Maths" : "English",
         teacher: maths ? "Ben Carter" : "Naomi Frost",
@@ -1159,7 +1159,7 @@ ${ICONS}
           }
         ] }
       ],
-      reports: { items, totalCount: items.length, termlyComingSoon: true },
+      reports: { items: items2, totalCount: items2.length, termlyComingSoon: true },
       notifications: [
         {
           notifId: "n_1",
@@ -1177,7 +1177,7 @@ ${ICONS}
           body: "Maths with Ben Carter \xB7 tap to read it",
           createdAt: new Date(now.getTime() - DAY_MS).toISOString(),
           unread: true,
-          action: { type: "openReport", reportId: items[0].reportId }
+          action: { type: "openReport", reportId: items2[0].reportId }
         },
         {
           notifId: "n_3",
@@ -2132,12 +2132,12 @@ ${ICONS}
       const mockLessonReports = (arg) => new Promise((res) => setTimeout(() => {
         const offset = Math.max(0, arg && Number(arg.offset) || 0);
         const limit = Math.max(1, arg && Number(arg.limit) || 20);
-        const items = [];
+        const items2 = [];
         for (let i = 0; i < limit; i++) {
           const k = offset + i;
           const d = new Date(Date.now() - (k * 2 + 90) * 864e5);
           const maths = k % 2 === 0, missed = k % 9 === 5;
-          items.push({
+          items2.push({
             reportId: `rep_more_${k}`,
             subject: maths ? "Maths" : "English",
             teacher: maths ? "Ben Carter" : "Naomi Frost",
@@ -2153,7 +2153,7 @@ ${ICONS}
             quizEnd: missed ? null : [1, 0.9, 0.8, 0.85][k % 4]
           });
         }
-        res({ items, hasMore: offset + limit < 50 });
+        res({ items: items2, hasMore: offset + limit < 50 });
       }, 300));
       const mockRecordingUrl = (arg) => new Promise((res, rej) => setTimeout(() => {
         const sid = arg && arg.sessionUuid || "";
@@ -4066,6 +4066,32 @@ ${ICONS}
     }
   });
 
+  // src/student-dashboard/lib/class-changes.js
+  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
+  var subj = (v) => {
+    if (typeof v !== "string") return null;
+    const s = v.trim(), n = Array.from(s).length;
+    return n >= 1 && n <= 80 ? s : null;
+  };
+  var day = (v) => {
+    const m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    if (!m) return null;
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? d : null;
+  };
+  var items = (cc, k) => own(cc, k) && Array.isArray(cc[k]) ? cc[k].filter(plain) : [];
+  function classChangeLines(snap) {
+    if (!plain(snap) || !own(snap, "classChanges") || !plain(snap.classChanges)) return [];
+    const cc = snap.classChanges, out = [];
+    items(cc, "ended").map((x) => ({ s: subj(x.subject), d: day(x.lastLessonDate) })).filter((x) => x.s && x.d).sort((a, b) => b.d - a.d).forEach(({ s, d }) => out.push(`Your ${s} class ended on ${d.getUTCDate()} ${MMMM[d.getUTCMonth()]}. Please speak to your school if you need more lessons.`));
+    items(cc, "removed").map((x) => subj(x.subject)).filter(Boolean).forEach((s) => out.push(`Your school has taken you off the ${s} class, so it no longer shows here. Please speak to your school if you think this is a mistake.`));
+    const n = own(cc, "nextLesson") && plain(cc.nextLesson) ? cc.nextLesson : null;
+    const ns = n && subj(n.subject), nd = n && day(n.dateStr);
+    if (ns && nd) out.push(`No lessons this week. Your next lesson is ${ns} on ${WDF[nd.getUTCDay()]} ${nd.getUTCDate()} ${MMMM[nd.getUTCMonth()]}.`);
+    return out.slice(0, 5);
+  }
+
   // src/student-dashboard/render/home.js
   var M_render_home = methodsOf(class {
     _renderHome() {
@@ -4157,7 +4183,9 @@ ${ICONS}
       this.$("todayRows").innerHTML = rows;
       const homeEmpty = this.$("homeEmpty");
       if (!rows && weekStrip.hidden) {
-        homeEmpty.textContent = "No lessons scheduled yet \u2014 they\u2019ll appear here.";
+        const why = classChangeLines(this._snapshot);
+        if (why.length) homeEmpty.innerHTML = why.map((t) => `<div class="sdr-why" style="overflow-wrap:anywhere">${esc(t)}</div>`).join("");
+        else homeEmpty.textContent = "No lessons scheduled yet \u2014 they\u2019ll appear here.";
         homeEmpty.hidden = false;
       } else homeEmpty.hidden = true;
       const fbNudge = this.$("fbNudge");
@@ -4388,7 +4416,7 @@ ${ICONS}
         list.style.display = "none";
         empty.hidden = false;
         legend.style.display = "none";
-        empty.innerHTML = `<span class="we-t">${isCurrent ? "No lessons scheduled this week." : "No lessons scheduled for this week."}</span>` + (isCurrent ? ` <button type="button" class="pr2-btn ghost sm" id="weekEmptyAsk"><span class="lbl">Ask us to check</span></button>` : "");
+        empty.innerHTML = `<span class="we-t">${isCurrent ? "No lessons scheduled this week." : "No lessons scheduled for this week."}</span>` + (isCurrent ? ` <button type="button" class="pr2-btn ghost sm" id="weekEmptyAsk"><span class="lbl">Ask us to check</span></button>` : "") + (isCurrent ? classChangeLines(this._snapshot).map((t) => `<div class="sdr-why" style="margin-top:6px;overflow-wrap:anywhere">${esc(t)}</div>`).join("") : "");
       } else {
         grid.style.display = "";
         list.style.display = "";
@@ -4434,6 +4462,7 @@ ${ICONS}
           ${nextTxt || attPill ? `<div class="crs-ft"><span class="nx">${nextTxt}</span>${attPill}</div>` : ""}
         </div>`;
       }).join("");
+      const courseWhy = D.courses.length ? [] : classChangeLines(this._snapshot);
       cards += D.courses.length ? `<div class="pr2-card" style="grid-column:1/-1"><div class="pr2-empty">
             <div class="disc"><svg class="pr2-icon"><use href="#i-book"/></svg></div>
             <h3>That&rsquo;s everything for this term</h3>
@@ -4441,7 +4470,7 @@ ${ICONS}
             <a data-goto="support" data-anchor="add-subject" href="#support/add-subject">Go to Support &rarr;</a></div></div>` : `<div class="pr2-card" style="grid-column:1/-1"><div class="pr2-empty">
             <div class="disc"><svg class="pr2-icon"><use href="#i-book"/></svg></div>
             <h3>No courses yet</h3>
-            <p>Your school is setting things up. Your courses and timetable will appear here as soon as they&rsquo;re confirmed.</p></div></div>`;
+            ${courseWhy.length ? courseWhy.map((t) => `<p class="sdr-why" style="overflow-wrap:anywhere">${esc(t)}</p>`).join("") : "<p>Your school is setting things up. Your courses and timetable will appear here as soon as they&rsquo;re confirmed.</p>"}</div></div>`;
       this.$("courses").innerHTML = cards;
     }
   });
@@ -4575,8 +4604,8 @@ ${ICONS}
       this._syncRepFilter(allItems);
       const f = this.S.repFilter;
       const active = !!(f.subject || f.status || f.from || f.to);
-      const items = allItems.filter((r) => (!f.subject || r.subject === f.subject) && (!f.status || r.status === f.status) && (!f.from || String(r.dateStr) >= f.from) && (!f.to || String(r.dateStr) <= f.to));
-      const total2 = items.length;
+      const items2 = allItems.filter((r) => (!f.subject || r.subject === f.subject) && (!f.status || r.status === f.status) && (!f.from || String(r.dateStr) >= f.from) && (!f.to || String(r.dateStr) <= f.to));
+      const total2 = items2.length;
       this.$("repMeta").textContent = active ? `${total2} of ${shownTotal} lesson${shownTotal === 1 ? "" : "s"} match` : `${shownTotal} lesson${shownTotal === 1 ? "" : "s"}${D.reports.termlyComingSoon ? " \xB7 termly summaries arrive next term" : ""}`;
       const missedN = allItems.filter((r) => r.status === "Missed").length;
       const attendedN = allItems.filter((r) => r.status === "Attended").length;
@@ -4611,9 +4640,9 @@ ${ICONS}
       const pages = serverMode ? 1 : Math.max(1, Math.ceil(total2 / PAGE_SIZE));
       if (this.S.repPage > pages) this.S.repPage = pages;
       const page = this.S.repPage;
-      const slice = serverMode ? items : items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+      const slice = serverMode ? items2 : items2.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
       const mStats = {};
-      for (const r of items) {
+      for (const r of items2) {
         const m = monthLabel(r.dateStr);
         (mStats[m] = mStats[m] || { n: 0, miss: 0 }).n++;
         if (r.status === "Missed") mStats[m].miss++;
@@ -4736,12 +4765,12 @@ ${ICONS}
         return;
       }
       if (this.getAttribute("data-degraded") === DEG_TK_READ) this.removeAttribute("data-degraded");
-      const items = this._tickets;
-      meta.textContent = items.length ? `${items.length} total` : "";
-      const openN = items.filter((t) => t.status === "open" || t.status === "in-progress").length;
+      const items2 = this._tickets;
+      meta.textContent = items2.length ? `${items2.length} total` : "";
+      const openN = items2.filter((t) => t.status === "open" || t.status === "in-progress").length;
       count.hidden = openN === 0;
       count.textContent = String(openN);
-      if (!items.length) {
+      if (!items2.length) {
         list.innerHTML = `<div class="pr2-empty">
           <div class="disc"><svg class="pr2-icon"><use href="#i-ticket"/></svg></div>
           <h3>No tickets yet</h3>
@@ -4749,7 +4778,7 @@ ${ICONS}
         </div>`;
         return;
       }
-      list.innerHTML = items.map((t) => {
+      list.innerHTML = items2.map((t) => {
         const s = TK_STATUS[t.status] || { label: t.status || "Open" };
         const closed = TK_CLOSED.has(t.status);
         const loopSt = closed ? "tkloop-closed" : "tkloop-open";
@@ -4812,13 +4841,13 @@ ${ICONS}
 
   // src/student-dashboard/wire/tickets.js
   var M_wire_tickets = methodsOf(class {
-    _reopenTicket(id, subj) {
+    _reopenTicket(id, subj2) {
       const form = this.$("tkForm"), confirm = this.$("tkConfirm");
       const ref = this.$("tkRef"), subject = this.$("tkSubject"), detail = this.$("tkDetail");
       if (confirm) confirm.classList.remove("on");
       if (form) form.classList.remove("hidden");
       if (ref) ref.value = String(id || "");
-      if (subject) subject.value = ("Re: " + String(subj || "")).slice(0, 60);
+      if (subject) subject.value = ("Re: " + String(subj2 || "")).slice(0, 60);
       if (form) {
         try {
           form.scrollIntoView({ behavior: "smooth", block: "start" });

@@ -45,10 +45,12 @@ var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
 });
 var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
 
-// src/school-home/lib/listshape.js
+// src/school-home/lib/own-key.js
 function ownKey(o, k) {
   return !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
 }
+
+// src/school-home/lib/listshape.js
 function ownArray(o, k) {
   return ownKey(o, k) && Array.isArray(o[k]);
 }

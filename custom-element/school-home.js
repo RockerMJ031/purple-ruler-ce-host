@@ -5013,10 +5013,12 @@ Subject: ${cut(x.subject, 300)}
     /* ---------- shell ---------- */
   });
 
-  // src/school-home/lib/listshape.js
+  // src/school-home/lib/own-key.js
   function ownKey(o, k) {
     return !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
   }
+
+  // src/school-home/lib/listshape.js
   function listShapeBad(d) {
     return !d || typeof d !== "object" || !Array.isArray(d.items);
   }
