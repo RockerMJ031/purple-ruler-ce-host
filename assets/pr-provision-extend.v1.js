@@ -150,7 +150,13 @@ const STYLE = '.pxr-body{padding:4px var(--pr2-pad) 14px}.pxr-list{list-style:no
   + '.pxr-fill{display:flex;flex-direction:column;gap:8px}.pxr-fill-sched { max-width: 100%; display:flex;flex-direction:column;gap:6px}.pxr-srow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pxr-srow select,.pxr-srow input{flex:1 1 110px;min-width:0}.pxr-fill-sched>[data-sched-add]{align-self:flex-start}'
   + '.pxr-drow{display:grid;grid-template-columns:8em minmax(0,1fr);gap:10px;font-size:13px;color:var(--pr2-ink-700)}.pxr-drow .v{color:var(--pr2-ink-900);font-weight:500;overflow-wrap:anywhere}'
   + '.pxr-addons .pxr-aopt,.pxr-pw .pxr-aopt{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap);margin:0;font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700)}.pxr-esi .pr2-field-err{display:block;margin-top:4px;font-size:12px;color:var(--pr2-red)}.pxr-fin .pr2-input{width:100%}.pxr-pwrow{display:grid;grid-template-columns:3em 7em minmax(0,1fr);gap:10px;font-size:13px;color:var(--pr2-ink-900)}.pxr-pwrow .s{color:var(--pr2-ink-700);overflow-wrap:anywhere}.pxr-pw .pxr-enrol{display:inline-flex;align-items:center;min-height:var(--pr2-tap)}.pxr-pw .pr2-sk{height:10px;margin-top:8px}'
-  + '.pxr-breaks .pxr-bopt{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap);font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700)}.pxr-blist{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--pr2-ink-700)}';
+  + '.pxr-breaks .pxr-bopt{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap);font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700)}.pxr-blist{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--pr2-ink-700)}'
+  /* 2026-12-09 TRUST-EXT-GO-REACT(决策台 NO.9012;MJ 12-09 三句:缺项提示要醒目 / 信息多要视觉分区 / 按钮要有视觉重点):只作用于信托看板续课弹窗(mountExtendDialog 非 Add support 那一支挂 data-pxr-gr)。
+     缺项句正常字号、点了未就绪的钮 ⇒ 红字加粗;两项及以上按组分行;第一处缺项描红框;未就绪的提交钮仍是实底主色、只淡到 .6、指针照常(点得到、点了列缺项)。描述框下那行回码句从 11px 放到 12.5px(行内样式,只能 !important 盖)。 */
+  + '[data-pxr-gr] .pr2-sheet-f .pxr-why{font-size:13.5px;line-height:1.45;color:var(--pr2-ink-900)}[data-pxr-gr] .pr2-sheet-f .pxr-why.pxr-why-on{font-weight:600;color:var(--pr2-red)}'
+  + '[data-pxr-gr] .pxr-why .pxr-whyh,[data-pxr-gr] .pxr-why .pxr-whyg{display:block}[data-pxr-gr] .pxr-why .pxr-whyg{margin-top:3px;padding-left:10px;border-left:3px solid var(--pr2-red-bg);font-weight:500}[data-pxr-gr] .pxr-why .pxr-whyg b{font-weight:700}'
+  + '[data-pxr-gr] [data-pxr-miss]{outline:2px solid var(--pr2-red);outline-offset:3px;border-radius:8px;box-shadow:0 0 0 4px var(--pr2-red-bg)}[data-pxr-gr] #extNote{font-size:12.5px !important}'
+  + '[data-pxr-gr] .pr2-sheet-f .pr2-btn.primary[aria-disabled="true"]:not([aria-busy="true"]){opacity:.6;cursor:pointer}';
 function styled(node) {
   const root = node && node.getRootNode ? node.getRootNode() : null;
   if (!root || !root.querySelector || root.querySelector('style[data-pxr]')) return;
@@ -1099,6 +1105,20 @@ export function makeQuoter(opts) {
     gate();
   };
   const hold = (text) => { held = true, terms(null); return note(o.dlg, text); };
+  /* 2026-12-09 TRUST-EXT-GO-REACT(决策台 NO.9012):只读出口,给信托看板宿主(mountExtendDialog 非 Add support 那一支)列缺项;不画、不改任何状态。
+     items = 按本报价器自己的判据此刻缺的项(补项 / 课表确认 / 每名学生地点 / 条款 / 联系人),各带屏上节点与组(course / where / who);
+     state = 钮灰而列不出缺项时的原因:held 已锁 / end 自选日被判掉 / wait 报价或补项件在途 / noPrice 其余(没有精确价、假期段画不出、件取不到、课表坏)。 */
+  const missing = () => {
+    const d = o.dlg, items = [], add = (label, node, g) => items.push({ label, g, node: node && node.isConnected ? node : null });
+    if (d) {
+      for (const k of fillAsk) if (!fillOk.has(k)) add(FILL_LABEL[k], d.querySelector(`.pxr-fill [data-fill="${k}"]`), 'course');
+      if (P.pwOpen()) add(COPY.pwOk, d.querySelector('[data-pw-ok]'), 'course');
+      if (lfhOpen()) add(GO_COPY.missLfh, [...d.querySelectorAll('.pxr-lfhrow')].find((r) => !r.querySelector('input:checked')), 'where');
+      if (priced && !(tick && tick.checked)) add(GO_COPY.missTc, tick, 'where');
+      const fm = P.contactsMissing(); for (const k of CONTACT_FIELDS) if (fm.includes(CONTACT_LABEL[k])) add(CONTACT_LABEL[k], d.querySelector(`[data-fin="${k}"]`), 'who');
+    }
+    return { items, state: held ? 'held' : noEnd ? 'end' : wait || partSt === 'wait' ? 'wait' : 'noPrice' };
+  };
   const show = (data) => {
     if (!F && wantsFill(data)) return fillLoad(data);   // SPLIT PR-B SP1:要补项(或 groupNow)而补项件还没到 ⇒ 先取件
     if (flow.group) {
@@ -1205,6 +1225,7 @@ export function makeQuoter(opts) {
     placed: placedText, regate: () => gate(),   // PXR-TC-ROUTE:宿主提交回包后(失败留窗)按当前报价重算提交钮
     refused: refusedText,
     hold: () => { held = true; gate(); },   // EC6
+    missing,   // TRUST-EXT-GO-REACT(NO.9012):信托宿主列缺项的只读出口
   };
 }
 
@@ -1228,6 +1249,80 @@ const extQuote = (dlg) => {
   const st = dlg._pxr, date = dlg.querySelector('#extCustomDate').value;
   return st && (st.preset !== 'custom' || date) ? st.q.quote(st.preset, st.preset === 'custom' ? date : null) : null;
 };
+/* 2026-12-09 TRUST-EXT-GO-REACT(决策台 NO.9012;规格 docs/specs/SPEC-TRUST-EXT-GO-REACT-CE-r0.md):信托看板续课弹窗(mountExtendDialog 非 Add support 那一支,弹窗挂 data-pxr-gr)的提交钮点了一定有反应。
+   英文句 = MJ 2026-12-09 17:52Z 为 NO.9000 定稿的 a–f;三个组名与 NO.9000 同为草拟,随 PR 交 MJ 过目。学校页 pages#2809 合入后与它的 COPY 键对齐一次、删本表。
+   钮不再用 disabled(浏览器对 disabled 的钮连点击事件都不发),改 aria-disabled:未就绪时点 ⇒ 按钮上方列缺项(总述 + 两项及以上按组分行)、第一处描红框滚到视野中间并聚焦;列不出缺项 ⇒ 出状态句。
+   自选结束日:四位年且不早于下限才报价;年份还在敲(0 开头 —— 手输年份打到第一位时 Chrome 已给出 0002-…)⇒ 什么都不动;
+   空、早于下限、或带着半截年离开框 ⇒ 照旧经报价器 badEnd 撤掉旧价与在途那一发、钮灰,但把学校敲的字放回框里(不吃字),缺日期只在按钮旁说一次(endWhy)。 */
+const GO_COPY = Object.freeze({ goWhy: 'To send this request, complete: <n>.', goHead: 'To send this request, complete:', missDesc: 'Updated focus areas', missEnd: 'New end date',
+  missLfh: 'Where each pupil will learn', missTc: 'Terms and conditions', waitWhy: 'Updating the price — please wait a moment.',
+  noPriceWhy: 'We can’t show a price for these details yet, so this can’t be sent. Check the details above or try again.', endWhy: 'Enter a new end date after <d>.',
+  goFail: 'Something went wrong preparing this request. Please close this window and try again.', course: 'Course details', where: 'Learning location and terms', who: 'Contact details' });
+const goOn = (dlg) => dlg.hasAttribute('data-pxr-gr');
+/* 自选结束日此刻能不能报价:'' 能(或不是自选);'empty' 空;'early' 半截年 / 早于下限 */
+const goEnd = (dlg) => {
+  const st = dlg._pxr, c = dlg.querySelector('#extCustomDate');
+  if (!st || st.preset !== 'custom' || !c) return '';
+  return !c.value ? 'empty' : !/^[1-9]\d{3}-/.test(c.value) || (c.min && c.value < c.min) ? 'early' : '';
+};
+const goEndWhy = (dlg) => {   // 「after <下限前一天>」:下限 = 明天(或起算日之后),判不出 ⇒ pickEnd
+  const c = dlg.querySelector('#extCustomDate'), m = c && /^\d{4}-\d{2}-\d{2}$/.test(c.min) ? new Date(c.min + 'T00:00:00Z') : null;
+  if (m) m.setUTCDate(m.getUTCDate() - 1);
+  const d = m ? ymd(m.toISOString().slice(0, 10)) : '';
+  return d ? fill(GO_COPY.endWhy, d, '<d>') : COPY.pickEnd;
+};
+/* 报价在途(首发、换选项、自选日合法后那一发)也算未就绪:报价器只在屏上已有价时才为在途置灰(send 里 if (priced) ready(false)),
+   首发与撤价后那一发在途时它不回调 ⇒ 信托这支自己发报价后当场重画一次,并把在途并进「能不能确认」(gate r2,NO.9012)。 */
+const goWait = (dlg) => { const st = dlg._pxr; return !!(st && st.q && typeof st.q.missing === 'function' && st.q.missing().state === 'wait'); };
+const goReady = (dlg) => !!dlg._pxrGoOk && !goEnd(dlg) && !goWait(dlg);
+const goQuote = (dlg) => { const r = extQuote(dlg); if (goOn(dlg)) goPaint(dlg, dlg._pxrGoOk); return r; };
+const goStateWhy = (dlg, state) => (state === 'wait' ? GO_COPY.waitWhy : state === 'end' ? goEndWhy(dlg) : state === 'noPrice' ? GO_COPY.noPriceWhy : '');
+/* 报价器每次重判(onReady)与宿主自己的两格变动都走这里:b = 报价器判的能否确认;再叠宿主的自选日判。 */
+function goPaint(dlg, b) {
+  const go = dlg.querySelector('#extGo'), st = dlg._pxr, w0 = dlg.querySelector('.pxr-why');
+  dlg._pxrGoOk = !!b;
+  const end = goEnd(dlg), ok = goReady(dlg);
+  go.disabled = !!(st && st.busy), go.setAttribute('aria-disabled', String(!ok));
+  if (w0) w0.classList.remove('pxr-why-on'), w0.removeAttribute('role');   // 点击时的强调只到下一次重判
+  const mine = !!w0 && w0.textContent === dlg._pxrGoWhy;   // 这一行是本段写的(不是报价器那句)⇒ 本段负责换掉 / 撤掉
+  if (w0 && !mine && !ok) return;   // 报价器那句(补项 / 联系人 / 课表 / 地点 / 条款)在就不盖
+  const m = ok || !st || !st.q || typeof st.q.missing !== 'function' ? null : st.q.missing();
+  const t = ok ? '' : end ? goEndWhy(dlg) : m ? goStateWhy(dlg, m.state) : '';
+  if (t || mine) dlg._pxrGoWhy = t, whyLine(dlg, t);
+}
+function goDate(dlg, typing) {
+  const st = dlg._pxr, c = dlg.querySelector('#extCustomDate'), v = c.value;
+  if (!st || !goEnd(dlg)) return void goQuote(dlg);
+  if (typing && /^0/.test(v)) return void goPaint(dlg, dlg._pxrGoOk);   // 年份还在敲:不报价、不碰框(碰了会打断日期框的逐段输入)
+  st.q.quote('custom', '');   // 报价器 badEnd:作废在途那一发、撤价行与条款框、noEnd 置灰
+  if (c.value !== v) c.value = v;   // badEnd 清了框 ⇒ 放回学校敲的字
+  const n = dlg.querySelector('#extNote'); if (n.textContent === COPY.pickEnd) n.textContent = '';   // badEnd 那句与按钮旁 endWhy 重复,只留按钮旁
+}
+function goMiss(dlg, descEmpty) {
+  const st = dlg._pxr, m = st.q.missing(), list = [], end = goEnd(dlg), cust = dlg.querySelector('#extCustomDate');
+  const add = (label, node, g) => list.push({ label, g, node: node && node.isConnected ? node : null });
+  if (descEmpty) add(GO_COPY.missDesc, dlg.querySelector('#extDesc'), 'course');
+  if (end || m.state === 'end') add(GO_COPY.missEnd, cust, 'course');
+  for (const r of m.items) list.push(r);
+  list.sort((a, b) => (!a.node ? 1 : !b.node ? -1 : a.node.compareDocumentPosition(b.node) & 4 ? -1 : 1));   // 按屏上先后;4 = b 在 a 之后
+  const est = dlg.querySelector('.pr2-estimate');
+  const text = list.length ? fill(GO_COPY.goWhy, list.map((r) => r.label).join(', ')) : (m.state === 'held' && est && est.textContent.trim()) || goStateWhy(dlg, m.state) || GO_COPY.goFail;
+  whyLine(dlg, text);
+  const w = dlg.querySelector('.pxr-why');
+  if (!w) return;
+  w.classList.add('pxr-why-on'), w.setAttribute('role', 'alert');
+  dlg._pxrGoWhy = text;   // 本段写的:下一次 goPaint 可换掉
+  if (list.length > 1) {   // 视觉分区:总述一行 + 每组一行(组名加粗,组内按屏上先后);组的先后取组内第一项在屏上的先后
+    w.textContent = '';
+    w.appendChild(el('span', 'pxr-whyh', GO_COPY.goHead));
+    for (const g of [...new Set(list.map((r) => r.g))]) { const row = el('span', 'pxr-whyg'); row.setAttribute('data-grp', g); row.append(el('b', null, GO_COPY[g] + ': '), list.filter((r) => r.g === g).map((r) => r.label).join(', ')); w.appendChild(row); }
+    dlg._pxrGoWhy = w.textContent;
+  }
+  dlg.querySelectorAll('[data-pxr-miss]').forEach((n) => n.removeAttribute('data-pxr-miss'));
+  const first = list.length ? list[0].node : null, f = first && (first.matches('input, textarea, select') ? first : first.querySelector('input, textarea, select'));
+  if (first) first.setAttribute('data-pxr-miss', ''), first.scrollIntoView({ block: 'center' }), f && f.focus({ preventScroll: true });
+  else w.scrollIntoView({ block: 'nearest' });
+}
 function extWire(dlg) {
   if (dlg._pxrWired) return;
   dlg._pxrWired = true;
@@ -1237,10 +1332,13 @@ function extWire(dlg) {
     dlg._pxr.preset = b.getAttribute('data-preset');
     presets.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     dlg.querySelector('#extCustomWrap').hidden = dlg._pxr.preset !== 'custom';
+    if (goOn(dlg)) return void goDate(dlg, false);   // TRUST-EXT-GO-REACT:选 Custom 而日期空 / 不合 ⇒ 撤上一档的价、钮灰、出 endWhy(原来沿用上一档的价、钮亮着);合法 ⇒ goQuote
     extQuote(dlg);
   }));
-  dlg.querySelector('#extCustomDate').addEventListener('change', () => extQuote(dlg));
+  dlg.querySelector('#extCustomDate').addEventListener('change', () => (goOn(dlg) ? goDate(dlg, true) : extQuote(dlg)));   // TRUST-EXT-GO-REACT:不吃字,见 goDate
+  dlg.querySelector('#extCustomDate').addEventListener('blur', () => { if (goOn(dlg) && dlg._pxr && dlg._pxr.preset === 'custom' && /^0/.test(dlg.querySelector('#extCustomDate').value)) goDate(dlg, false); });   // 带着半截年离开框 ⇒ 撤旧价、钮灰,字留着
   dlg.querySelector('#extGo').addEventListener('click', () => extSubmit(dlg));
+  dlg.addEventListener('input', (ev) => { const m = ev.target && ev.target.closest ? ev.target.closest('[data-pxr-miss]') : null; if (m) m.removeAttribute('data-pxr-miss'); });   // 改了那一处就撤红框
   enterGuard(dlg);
 }
 /* EXT-RESULT-BOX(决策台 NO.8204,MJ 2026-11-20;Q1–Q5 编排者 17:3x 裁全甲):续课提交回包后的结果 lightbox。
@@ -1282,6 +1380,7 @@ function extSubmit(dlg) {
   const note = dlg.querySelector('#extNote'), description = dlg.querySelector('#extDesc').value.trim(), date = dlg.querySelector('#extCustomDate').value;
   const custom = st.preset === 'custom', stu = isObj(st.target) && st.target.kind === 'student', br = st.q.breaks();
   const asup = isObj(st.target) && st.target.kind === 'addSupport';
+  if (goOn(dlg) && (!description || !goReady(dlg))) return void goMiss(dlg, !description);   // TRUST-EXT-GO-REACT:未就绪、描述空、自选日空 / 不合 ⇒ 列缺项,不发
   if (!asup && !description) { note.textContent = 'Add a line on the updated focus areas — the teaching team plans from it.'; return; }
   if (custom && !date) { note.textContent = COPY.pickEnd; return; }
   note.textContent = '';
@@ -1359,11 +1458,13 @@ export function mountExtendDialog(dlg, opts) {
   go.textContent = asup ? 'Add support' : 'Request extension';
   dlg.querySelector('#extPreset').closest('.pr2-field').hidden = asup, (dlg.querySelector('#extDesc').hidden = asup), (dlg.querySelector('#extDesc').previousElementSibling.hidden = asup);   // ADDSUP-EVO-C:提示行 #extNote 与描述框同一格，只藏框与标签(整格藏 = 拒码句看不见)
   if (asup) go.disabled = true;
+  dlg.toggleAttribute('data-pxr-gr', !asup), go.removeAttribute('aria-disabled'), (dlg._pxrGoOk = true), dlg.querySelectorAll('[data-pxr-miss]').forEach((n) => n.removeAttribute('data-pxr-miss'));   // TRUST-EXT-GO-REACT:只信托那几支;学生型 / 按班首发回包前由报价器 ready(false) 置灰
   if (typeof o.ctx === 'string') dlg.querySelector('#groupExtendCtx').textContent = o.ctx;
   const it = isObj(o.item) ? o.item : null;
+  dlg._pxr = null, (dlg._pxrGoWhy = null);   // TRUST-EXT-GO-REACT:造报价器时 ready(false) 回调 goPaint,别读到上一次开窗的旧状态
   dlg._pxr = { o, target: o.target, preset: '6w', busy: false, q: makeQuoter({ dlg, call: o.call, target: o.target, productId: it && it.productId, order: it, enrolHref: o.enrolHref,
-    noteEl: dlg.querySelector('#extNote'), weekPresets: dlg.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => { go.disabled = !b; }, onRefuse: o.onRefuse, accept: o.accept, sayOf: o.sayOf, trace: o.trace, loadPart: o.loadPart }) };
-  openWhenSettled(dlg, () => extQuote(dlg), o.trigger, o.capMs);   // PXR-OPEN-FINAL-LAYOUT:o.trigger = 触发钮(可缺);o.capMs = 剩余上限(缺省 6 秒,Add support 冷加载时扣掉取件耗时)
+    noteEl: dlg.querySelector('#extNote'), weekPresets: dlg.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => (asup ? (go.disabled = !b) : goPaint(dlg, b)), onRefuse: o.onRefuse, accept: o.accept, sayOf: o.sayOf, trace: o.trace, loadPart: o.loadPart }) };
+  openWhenSettled(dlg, () => goQuote(dlg), o.trigger, o.capMs);   // PXR-OPEN-FINAL-LAYOUT:o.trigger = 触发钮(可缺);o.capMs = 剩余上限(缺省 6 秒,Add support 冷加载时扣掉取件耗时)
   return true;
 }
 
