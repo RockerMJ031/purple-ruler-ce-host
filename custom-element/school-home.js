@@ -4658,7 +4658,7 @@ Subject: ${cut(x.subject, 300)}
 
   // src/school-home/wire/lrx.js
   var LRX_URL = pagesUrl("assets/pr-lsnprint.v2.js");
-  var LRX_MAX = 300;
+  var LRX_MAX = 1e3;
   var LRX_FAIL = "We couldn\u2019t prepare the printout. Please try again.";
   var M_wire_lrx = methodsOf(class {
     _lrArgs() {
