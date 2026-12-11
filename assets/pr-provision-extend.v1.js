@@ -101,7 +101,9 @@ export const COPY = Object.freeze({
   noPupils: 'No pupils listed',
   ordersIncomplete: 'We can’t show all your group orders right now',
   /* GROUPNOW-C(CT-056 v0.1.28 第七节 / v0.1.29.1 第三节;pages docs/SPEC-SCH-GROUPNOW-EXTEND-CE-r0.md):以下英文为草拟,随实施 PR 交 MJ 过目。 */
-  groupCount: 'Priced for <n> pupils currently in this group.',
+  groupCount: 'This extension covers the <n> pupils currently in this group.',   // 2026-12-10 MJ 待办 200 定甲:组型按组按小时计价、不乘人数,旧句「Priced for …」像按人头收(NO.9135)
+  /* 2026-12-10 GLC(CT-056 v0.1.60;规格 docs/specs/SPEC-SCH-EXT-LESSON-COUNT-CE-r0.md 第十节,MJ 待办 204 定乙):价格框金额之后的节数句与银行假日句逐字。 */
+  lessonsSay: 'Covers <n> lessons.', lessonsOne: 'Covers 1 lesson.', bankHolSay: 'Not included (bank holiday): <d>.',
   ctYes: 'Yes', ctNo: 'No',
   abWeekly: 'Every week', abFortnightly: 'Fortnightly (Week A / Week B)',
   abStart: 'Week A starts on (Monday)', abRule: 'After each school break',
@@ -139,7 +141,7 @@ const STYLE = '.pr2-why.pxr-why{font-size:13.5px;line-height:1.45;color:var(--pr
   + '.pxr-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:8px 0;border-top:1px solid var(--pr2-line)}.pxr-row:first-child{border-top:0}'
   + '.pxr-who{display:flex;flex-direction:column;flex:1 1 140px;min-width:0}.pxr-who b{font-weight:500;font-size:13px;color:var(--pr2-ink-900);overflow-wrap:anywhere}'
   + '.pxr-prog{font-size:11.5px;color:var(--pr2-ink-500)}.pxr-note,.pxr-foot{margin:6px 0 0;font-size:12px;color:var(--pr2-ink-500)}.pxr-all{margin-top:6px}'
-  + '.pr2-estimate{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700)}.pr2-estimate[data-state=failed]{color:var(--pr2-red)}.pxr-amt{font-weight:600;color:var(--pr2-ink-900)}.pxr-crnote{display:block}'
+  + '.pr2-estimate{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700)}.pr2-estimate[data-state=failed]{color:var(--pr2-red)}.pxr-amt{font-weight:600;color:var(--pr2-ink-900)}.pxr-crnote,.pxr-lessons,.pxr-bankhol{display:block}'
   /* 2026-12-08 PXR-DIALOG-LAYOUT(NO.8780,规格 docs/specs/SPEC-PXR-DIALOG-LAYOUT-r0.md):以下只在 .pxr-lay(学校首页学生型续期弹窗)生效 —— 标签行、提示条、并排、汇总卡、分节紫标;组卡 / 信托 / Add support 不带这个类,版面不变。 */
   + '.pxr-vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}.pxr-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pxr-tag{display:inline-flex;align-items:center;max-width:100%;min-width:0;overflow-wrap:anywhere;min-height:22px;padding:0 9px;border-radius:999px;background:var(--pr2-p50);border:1px solid var(--pr2-p200);color:var(--pr2-p700);font-size:12px;font-weight:600}'
   + '.pxr-lay .pr2-sheet-b{padding-top:12px;gap:10px 14px}.pxr-lay .pxr-tutor{order:-3;grid-column:1/-1;display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 12px;border-radius:8px;background:var(--pr2-amber-bg);color:var(--pr2-amber);font-size:12.5px;line-height:1.45}.pxr-lay .pxr-tutor::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-top:1px;border-radius:50%;background:var(--pr2-amber);color:#fff;font-size:11px;font-weight:700}'
@@ -550,6 +552,14 @@ const crFaceOf = (cr) => {
   if (Number.isSafeInteger(cr.balanceCcr) && Number.isSafeInteger(cr.afterCcr) && cr.afterCcr === cr.balanceCcr - cr.needCcr) return { k: 'read', need: cr.needCcr, bal: cr.balanceCcr, after: cr.afterCcr };
   return { k: 'bad' };
 };
+/* 2026-12-10 GLC(CT-056 v0.1.60 第一节 2–3、第二节;规格 docs/specs/SPEC-SCH-EXT-LESSON-COUNT-CE-r0.md 第四节):两键成对、都合形才回 { n, days } ——
+   lessonCount 正整数;bankHolidaysSkipped 数组、每项真实 YYYY-MM-DD、严格升序。只带一个 / 任一坏 ⇒ null,两句都不出(页面不替后端补救,不跳过坏项)。 */
+export const lessonFaceOf = (q) => {
+  const n = isObj(q) ? q.lessonCount : null, d = isObj(q) ? q.bankHolidaysSkipped : null;
+  if (!Number.isSafeInteger(n) || n < 1) return null;
+  if (!Array.isArray(d)) return null;
+  return d.every((v, i) => isIsoDay(v) && (i === 0 || v > d[i - 1])) ? { n, days: d.slice() } : null;
+};
 /* res = { ok:true, data } | { ok:false, code }。exact 为真、三项 pence 是整数且相加自洽、credit 形状合才画金额(规格 §3.4 (f) 逐字)。 */
 export function estimateLine(dlg, res, kinds = FILL_KINDS, abRowsOk = true) {
   const q = res && res.ok === true && isObj(res.data) ? res.data : null;
@@ -576,6 +586,8 @@ export function estimateLine(dlg, res, kinds = FILL_KINDS, abRowsOk = true) {
   box.textContent = '';
   box.append(el('span', 'pxr-amt', amount), ` · ${EXACT_NOTE}`);
   if (crNote) box.append(el('span', 'pxr-crnote', crNote));
+  const lf = lessonFaceOf(q);   // GLC:只在出价这一支画;判不出 ⇒ 不画
+  if (lf) box.append(el('span', 'pxr-lessons', lf.n === 1 ? COPY.lessonsOne : fill(COPY.lessonsSay, lf.n))), lf.days.length && box.append(el('span', 'pxr-bankhol', fill(COPY.bankHolSay, lf.days.map(ymd).join(', '), '<d>')));
   return true;
 }
 
