@@ -10,158 +10,6 @@
     return out;
   }
 
-  // src/student-dashboard/lib/tickets-pure.js
-  var str = (v, fallback) => typeof v === "string" ? v : fallback || "";
-  var iso = (v) => typeof v === "string" && isFinite(Date.parse(v)) ? v : "";
-  var lgcy = (v) => {
-    const z = (typeof v === "string" ? v : "").trim();
-    if (!isFinite(Date.parse(z))) return null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(z)) return { day: z };
-    return /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(z) ? { at: z } : null;
-  };
-  var dayText = (v, withYear) => new Date(Date.parse(v)).toLocaleDateString("en-GB", withYear ? { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" } : { day: "numeric", month: "short", timeZone: "UTC" });
-  var normTicket = (t) => {
-    if (!t || typeof t !== "object") return null;
-    const status = str(t.status, "open").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "open";
-    const response = str(t.response).trim();
-    return {
-      // contract TicketItem field names, tolerant of the submitTicket-return shape (id/createdAt/updatedAt)
-      id: str(t.ticketId) || str(t.id),
-      title: str(t.title),
-      category: str(t.category),
-      priority: str(t.priority),
-      status,
-      subIso: iso(t.submittedAtIso) || null,
-      updIso: iso(t.updatedAtIso) || null,
-      // SD-TICKET-AGO:绝对时刻,与下面两个【旧】键分开带
-      submittedAt: str(t.submittedDateStr) || str(t.createdAt) || null,
-      updatedAt: str(t.updatedAtStr) || str(t.updatedAt) || str(t.createdAt) || null,
-      // a reply only "exists" if there is real text to show — a junk response must not promise one
-      response,
-      hasReply: t.hasReply === true && !!response
-    };
-  };
-
-  // src/student-dashboard/lib/time.js
-  var pad2 = (n) => String(n).padStart(2, "0");
-  var dKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  var tKey = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-  var DAY_MS = 864e5;
-  var WDS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var WDF = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  var MMM = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var MMMM = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  function parseLocal(dateStr, timeStr) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
-    if (!m) return null;
-    const t = /^(\d{1,2}):(\d{2})/.exec(String(timeStr || "00:00")) || [0, 0, 0];
-    return new Date(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]);
-  }
-  var addDays = (ymd, n) => {
-    const d = parseLocal(ymd, "00:00");
-    if (!d) return ymd;
-    d.setDate(d.getDate() + n);
-    return dKey(d);
-  };
-  function lessonStart(l) {
-    return parseLocal(l.dateStr, l.timeStr);
-  }
-  function lessonEnd(l) {
-    const s = lessonStart(l);
-    if (!s) return null;
-    const e = l.endTimeStr ? parseLocal(l.dateStr, l.endTimeStr) : null;
-    return e && e > s ? e : new Date(s.getTime() + 30 * 6e4);
-  }
-  function startInstant(l) {
-    if (Number.isFinite(l.startMs)) return l.startMs;
-    const s = lessonStart(l);
-    return s ? s.getTime() : NaN;
-  }
-  function endInstant(l) {
-    if (Number.isFinite(l.endMs)) return l.endMs;
-    if (Number.isFinite(l.startMs)) return l.startMs + 30 * 6e4;
-    const e = lessonEnd(l);
-    return e ? e.getTime() : NaN;
-  }
-
-  // src/student-dashboard/lib/dates.js
-  function dayShort(dateStr) {
-    const d = parseLocal(dateStr, "00:00");
-    return d ? `${WDS[d.getDay()]} ${d.getDate()} ${MMM[d.getMonth()]}` : String(dateStr || "");
-  }
-  function dMon(dateStr) {
-    const d = parseLocal(dateStr, "00:00");
-    return d ? `${d.getDate()} ${MMM[d.getMonth()]}` : String(dateStr || "");
-  }
-  function monthLabel(dateStr) {
-    const d = parseLocal(dateStr, "00:00");
-    return d ? `${MMMM[d.getMonth()]} ${d.getFullYear()}` : "Earlier";
-  }
-  function rel(iso2, now) {
-    const t = Date.parse(iso2 || "");
-    if (isNaN(t)) return "";
-    const s = Math.max(0, (now.getTime() - t) / 1e3);
-    if (s < 90) return "now";
-    if (s < 3600) return `${Math.round(s / 60)}m`;
-    if (s < 86400) return `${Math.round(s / 3600)}h`;
-    return `${Math.round(s / 86400)}d`;
-  }
-  function mondayOf(d) {
-    const m = new Date(d);
-    m.setHours(0, 0, 0, 0);
-    m.setDate(m.getDate() - (m.getDay() + 6) % 7);
-    return m;
-  }
-
-  // src/student-dashboard/lib/format.js
-  var yyyymmdd = () => {
-    const d = /* @__PURE__ */ new Date();
-    return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
-  };
-  var shortCode = () => {
-    const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    let s = "";
-    for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)];
-    return s;
-  };
-  var ago = (iso2) => {
-    const t = Date.parse(iso2 || "");
-    if (!isFinite(t)) return "";
-    const s = Math.max(0, (Date.now() - t) / 1e3);
-    if (s < 90) return "now";
-    if (s < 3600) return `${Math.round(s / 60)}m`;
-    if (s < 86400) return `${Math.round(s / 3600)}h`;
-    if (s < 7 * 86400) return `${Math.round(s / 86400)}d`;
-    const d = new Date(t);
-    return `${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]}`;
-  };
-  var absDateTime = (iso2) => {
-    const t = Date.parse(iso2 || "");
-    if (isNaN(t)) return "";
-    try {
-      return new Date(t).toLocaleString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-    } catch (_) {
-      return "";
-    }
-  };
-  var ticketWhen = (t) => {
-    const sIso = t && t.subIso;
-    if (sIso) return { text: ago(sIso), title: `Raised ${absDateTime(sIso)}` };
-    const uIso = t && t.updIso;
-    if (uIso) return { text: ago(uIso), title: `Last updated ${absDateTime(uIso)} \u2014 submitted time unavailable` };
-    const lSub = lgcy(t && t.submittedAt);
-    if (lSub) return lSub.at ? { text: ago(lSub.at), title: `Raised ${absDateTime(lSub.at)}` } : { text: dayText(lSub.day), title: `Raised ${dayText(lSub.day, 1)} (date only \u2014 exact time unavailable)` };
-    const lUpd = lgcy(t && t.updatedAt);
-    if (lUpd) return lUpd.at ? { text: ago(lUpd.at), title: `Last updated ${absDateTime(lUpd.at)} \u2014 submitted time unavailable` } : { text: dayText(lUpd.day), title: `Last updated ${dayText(lUpd.day, 1)} (date only) \u2014 submitted time unavailable` };
-    return { text: "", title: "" };
-  };
-
   // src/student-dashboard/lib/inline.js
   var PR_INLINE = typeof window !== "undefined" && window.__PR_INLINE__ || null;
   var inlineVal = (k, shapeOk) => {
@@ -932,265 +780,6 @@ ${ICONS}
 </dialog>
 </div><!-- /sh-root -->
 `;
-
-  // src/student-dashboard/mock/index.js
-  var SAMPLE = () => ({
-    student: { firstName: "Ava", fullName: "Ava Whitfield", school: "Example Academy", yearLabel: "Year 10 \xB7 Compass 1:1", termLabel: "Summer term 2026" },
-    tickets: [
-      { id: "PR-4821", title: "Lesson link not working for Tuesday Maths", category: "lesson-access", status: "in-progress", updatedAt: new Date(Date.now() - 2 * 36e5).toISOString(), response: "Thanks for flagging \u2014 we\u2019ve re-issued your Tuesday Maths link. Try joining again from My Lessons and let us know if it still doesn\u2019t open.", hasReply: true },
-      { id: "PR-4790", title: "Camera won\u2019t turn on in lessons", category: "technical", status: "open", updatedAt: new Date(Date.now() - 26 * 36e5).toISOString() },
-      { id: "PR-4772", title: "Move Maths lessons to mornings", category: "scheduling", status: "resolved", updatedAt: new Date(Date.now() - 3 * 864e5).toISOString(), response: "All sorted \u2014 your Maths lessons now run in the mornings from next week.", hasReply: true }
-    ]
-  });
-  function buildMock() {
-    const now = /* @__PURE__ */ new Date();
-    const todayK = dKey(now);
-    const monday = mondayOf(now);
-    const dayK = (i) => {
-      const d = new Date(monday);
-      d.setDate(d.getDate() + i);
-      return dKey(d);
-    };
-    const addMin = (t, mins) => {
-      const p = t.split(":");
-      const d = new Date(2e3, 0, 1, +p[0], +p[1] + mins);
-      return tKey(d);
-    };
-    let seq = 0;
-    const lessons = [];
-    const push = (dateStr, timeStr, endTimeStr, subject, teacherName, topic, extra) => {
-      const s = parseLocal(dateStr, timeStr), e = parseLocal(dateStr, endTimeStr);
-      lessons.push(Object.assign({
-        lessonId: `les_m${++seq}`,
-        classId: subject === "Maths" ? "POOL-CP1-Y10-MATHS-G1" : "POOL-CP1-Y10-ENGLISH-G1",
-        subject,
-        teacherName,
-        topic: topic || null,
-        dateStr,
-        timeStr,
-        endTimeStr,
-        startUtc: s.toISOString(),
-        endUtc: e.toISOString(),
-        status: e < now ? "completed" : "scheduled",
-        canJoin: false,
-        feedbackEligible: false,
-        // REC-01 dev mock: a finished lesson carries the per-lesson recording mapping (the keys SD-V2-Velo
-        // will ship). Real snapshots omit them until then → the button stays hidden (fail-safe).
-        ...e < now ? { hasRecording: true, sessionUuid: `sess-${dateStr}-${timeStr}` } : {}
-      }, extra || {}));
-    };
-    const liveS = new Date(now.getTime() - 10 * 6e4), liveE = new Date(now.getTime() + 20 * 6e4);
-    push(
-      dKey(liveS),
-      tKey(liveS),
-      tKey(liveE),
-      "Maths",
-      "Ben Carter",
-      "Quadratics \u2014 factorising",
-      /* SFA-CE 2026-11-14:正在上的这一节标成可评 —— SFA-VELO 上线后 E1 的口径是「开课到下课后 30 分钟,
-         名单上的学生都能评」,演示数据照这个常态走;四处入口(课行 / 今日提醒条 / 往日提醒条 / 下拉)现在只认 feedbackEligible。 */
-      { lessonId: "les_live", status: "scheduled", feedbackEligible: true, canJoin: true }
-    );
-    const lat = new Date(now.getTime() + 3 * 36e5);
-    push(
-      dKey(lat),
-      tKey(lat),
-      addMin(tKey(lat), 30),
-      "English",
-      "Naomi Frost",
-      "Blood Brothers \u2014 context",
-      { lessonId: "les_next" }
-    );
-    const yest = new Date(now.getTime() - DAY_MS);
-    push(
-      dKey(yest),
-      "13:30",
-      "14:00",
-      "English",
-      "Naomi Frost",
-      "PEEL paragraphs \u2014 recap",
-      { lessonId: "les_fb", status: "completed", feedbackEligible: true }
-    );
-    [
-      [0, "09:30", "English", "Naomi Frost"],
-      [0, "13:30", "Maths", "Ben Carter"],
-      [1, "09:30", "Maths", "Ben Carter"],
-      [2, "09:30", "English", "Naomi Frost"],
-      [3, "13:30", "English", "Naomi Frost"]
-    ].forEach(([i, t, s, tea]) => {
-      const ds = dayK(i);
-      if (ds === todayK || ds === dKey(yest)) return;
-      push(ds, t, addMin(t, 30), s, tea, null);
-    });
-    const items2 = [];
-    const contents = [
-      "Confident, focused session. Worked through factorising quadratics and finished with two exam-style questions, both correct.",
-      "We recapped PEEL paragraphs and drafted one together. Independent drafting is getting noticeably stronger.",
-      "Ratio and proportion practice \u2014 secure on sharing problems, slight hesitation on inverse proportion, which we will revisit.",
-      "Read the opening of Blood Brothers and discussed context. Ava offered her own interpretation unprompted \u2014 great progress.",
-      "Linear equations with unknowns on both sides. Methodical working, one small sign slip corrected independently.",
-      "Unseen inference practice. Picked out supporting quotations quickly; next step is layering analysis of word choice."
-    ];
-    for (let k = 0; k < 34; k++) {
-      const d = new Date(now.getTime() - (k * 2 + 1) * DAY_MS);
-      const maths = k % 2 === 0;
-      const missed = k % 9 === 5;
-      items2.push({
-        reportId: `rep_m${k}`,
-        subject: maths ? "Maths" : "English",
-        teacher: maths ? "Ben Carter" : "Naomi Frost",
-        dateStr: dKey(d),
-        timeStr: maths ? "09:30" : "13:30",
-        status: missed ? "Missed" : "Attended",
-        lessonContent: missed ? null : contents[k % contents.length],
-        studentNote: missed ? "Unwell \u2014 school notified in advance." : null,
-        // a quiz only exists for a lesson the student actually sat — never a Missed one (STU-11 fix B).
-        examType: k % 6 === 2 && !missed ? "Topic quiz" : null,
-        examScore: k % 6 === 2 && !missed ? `${7 + k % 3}/10` : null,
-        overallGrade: k % 6 === 2 && !missed ? "On track" : null,
-        // pre/post-lesson quiz — raw 0–1 unit values (CE → %). Missed lessons have none; some older
-        // lessons predate the feature (null → CE shows "—"). SD-V2 lesson-reports contract.
-        quizStart: missed ? null : k % 5 === 4 ? null : [1, 0.75, 0.5, 0.6][k % 4],
-        quizEnd: missed ? null : k % 5 === 4 ? null : [1, 0.9, 0.8, 0.85][k % 4]
-      });
-    }
-    return {
-      generatedAt: now.toISOString(),
-      profile: {
-        studentId: "011512286",
-        firstName: "Ava",
-        lastName: "Whitfield",
-        yearGroup: "Year 10",
-        schoolName: "Example Academy",
-        productLabel: "Compass 1:1",
-        termLabel: "Summer term 2026",
-        attendance: { ratePct: 94, attended: 30, total: 32, targetPct: 90 }
-      },
-      courses: [
-        {
-          courseId: "POOL-CP1-Y10-MA",
-          classId: "POOL-CP1-Y10-MATHS-G1",
-          subject: "Maths",
-          teacherName: "Ben Carter",
-          productLabel: "Compass 1:1",
-          daysLabel: "Mon, Tue & Fri",
-          nowStudying: "Quadratics: factorising",
-          recentTopics: ["linear equations", "ratio & proportion"],
-          progress: { done: 11, total: 16 },
-          attendancePct: 92,
-          nextLessonId: "les_live"
-        },
-        {
-          courseId: "POOL-CP1-Y10-EN",
-          classId: "POOL-CP1-Y10-ENGLISH-G1",
-          subject: "English",
-          teacherName: "Naomi Frost",
-          productLabel: "Compass 1:1",
-          daysLabel: "Mon, Wed & Fri",
-          nowStudying: "Blood Brothers: context",
-          recentTopics: ["PEEL paragraphs", "unseen inference"],
-          progress: { done: 12, total: 16 },
-          attendancePct: 96,
-          nextLessonId: "les_next"
-        }
-      ],
-      schedule: { weekStart: dKey(monday), lessons },
-      resources: [
-        { groupId: "english", subject: "English", curatorName: "Naomi Frost", items: [
-          {
-            resourceId: "res_e1",
-            title: "A Christmas Carol \u2014 revision guide",
-            kind: "pdf",
-            metaLabel: "PDF \xB7 1.2 MB \xB7 added 1 Jul",
-            url: "https://files.example.com/pr/acc-guide.pdf",
-            downloadUrl: "https://files.example.com/pr/acc-guide.pdf?dl=1"
-          },
-          {
-            resourceId: "res_e2",
-            title: "PEEL paragraph writing frame",
-            kind: "pdf",
-            metaLabel: "PDF \xB7 240 KB \xB7 added 19 Jun",
-            url: "https://files.example.com/pr/peel-frame.pdf",
-            downloadUrl: "https://files.example.com/pr/peel-frame.pdf?dl=1"
-          },
-          {
-            resourceId: "res_e3",
-            title: "Blood Brothers \u2014 context booklet",
-            kind: "pdf",
-            metaLabel: "PDF \xB7 2.8 MB \xB7 added 12 Jun",
-            url: "https://files.example.com/pr/bb-context.pdf",
-            downloadUrl: "https://files.example.com/pr/bb-context.pdf?dl=1"
-          }
-        ] },
-        { groupId: "maths", subject: "Maths", curatorName: "Ben Carter", items: [
-          {
-            resourceId: "res_m1",
-            title: "Ratio & proportion \u2014 practice pack",
-            kind: "pdf",
-            metaLabel: "PDF \xB7 860 KB \xB7 added 27 Jun",
-            url: "https://files.example.com/pr/ratio-pack.pdf",
-            downloadUrl: "https://files.example.com/pr/ratio-pack.pdf?dl=1"
-          },
-          {
-            resourceId: "res_m2",
-            title: "Linear equations \u2014 worked examples",
-            kind: "pdf",
-            metaLabel: "PDF \xB7 540 KB \xB7 added 16 Jun",
-            url: "https://files.example.com/pr/linear-worked.pdf",
-            downloadUrl: "https://files.example.com/pr/linear-worked.pdf?dl=1"
-          }
-        ] },
-        { groupId: "study-skills", subject: "Study skills", curatorName: null, items: [
-          {
-            resourceId: "res_s1",
-            title: "Exam technique \u2014 timed practice checklist",
-            kind: "pdf",
-            metaLabel: "PDF \xB7 190 KB \xB7 added 20 Jun",
-            url: "https://files.example.com/pr/exam-technique.pdf",
-            downloadUrl: "https://files.example.com/pr/exam-technique.pdf?dl=1"
-          },
-          {
-            resourceId: "res_s2",
-            title: "Getting the best from online lessons",
-            kind: "link",
-            metaLabel: "Guide \xB7 5 min read",
-            url: "https://guides.example.com/pr/online-lessons",
-            downloadUrl: null
-          }
-        ] }
-      ],
-      reports: { items: items2, totalCount: items2.length, termlyComingSoon: true },
-      notifications: [
-        {
-          notifId: "n_1",
-          kind: "timetable",
-          title: "Next week\u2019s timetable is ready",
-          body: "Same times as this week \xB7 5 lessons",
-          createdAt: new Date(now.getTime() - 2 * 36e5).toISOString(),
-          unread: true,
-          action: { type: "goSection", section: "lessons" }
-        },
-        {
-          notifId: "n_2",
-          kind: "report",
-          title: "Your latest lesson report is ready",
-          body: "Maths with Ben Carter \xB7 tap to read it",
-          createdAt: new Date(now.getTime() - DAY_MS).toISOString(),
-          unread: true,
-          action: { type: "openReport", reportId: items2[0].reportId }
-        },
-        {
-          notifId: "n_3",
-          kind: "resource",
-          title: "New English revision guide",
-          body: "A Christmas Carol \u2014 added to Resources",
-          createdAt: new Date(now.getTime() - 2 * DAY_MS).toISOString(),
-          unread: false,
-          action: { type: "goSection", section: "resources", anchor: "english" }
-        }
-      ]
-    };
-  }
 
   // src/student-dashboard/styles.js
   var STYLE = `
@@ -1993,8 +1582,9 @@ ${ICONS}
       if (this._mounted) return;
       this._mounted = true;
       this._fitFallback();
+      this._mockMod = this._mockInline();
       this.S = {
-        data: normalize(buildMock()),
+        data: normalize(this._mockMod ? this._mockMod.buildMock() : {}),
         fed: false,
         cfg: { authed: false, bound: true },
         sec: "home",
@@ -2091,112 +1681,31 @@ ${ICONS}
       });
       this._bridgeCall = bridgeCall;
       this._test_bridgeCall = bridgeCall;
-      const mockReceipt = (prefix) => new Promise((res) => setTimeout(() => res({ receiptId: `${prefix}-${yyyymmdd()}-${shortCode()}`, receivedAt: (/* @__PURE__ */ new Date()).toISOString() }), 450));
-      const mockTicket = (p) => new Promise((res) => setTimeout(() => {
-        const id = `PR-${4800 + Math.floor(Math.random() * 199)}`;
-        res({
-          receiptId: id,
-          receivedAt: (/* @__PURE__ */ new Date()).toISOString(),
-          ticket: { id, title: (p && (p.subject || p.detail) || "Your new request").slice(0, 90), category: p && p.category || "other", status: "open", createdAt: (/* @__PURE__ */ new Date()).toISOString() }
-        });
-      }, 450));
-      const mockSchedule = (range) => new Promise((res) => setTimeout(() => {
-        const mon = mondayOf(parseLocal(range && range.weekStart || "", "00:00") || /* @__PURE__ */ new Date());
-        const subs = [["Maths", "Ben Carter"], ["English", "Naomi Frost"]];
-        const lessons = [];
-        for (let i = 0; i < 5; i++) {
-          const d = new Date(mon);
-          d.setDate(d.getDate() + i);
-          const [subject, teacherName] = subs[i % 2];
-          const tt = i % 2 ? "13:30" : "09:30", et = i % 2 ? "14:00" : "10:00";
-          const s = parseLocal(dKey(d), tt), e = parseLocal(dKey(d), et);
-          lessons.push({
-            lessonId: `les_${dKey(d)}_${i}`,
-            subject,
-            teacherName,
-            topic: null,
-            dateStr: dKey(d),
-            timeStr: tt,
-            endTimeStr: et,
-            startUtc: s.toISOString(),
-            endUtc: e.toISOString(),
-            status: "scheduled",
-            canJoin: false,
-            feedbackEligible: false
-          });
-        }
-        const end = new Date(mon);
-        end.setDate(end.getDate() + 6);
-        res({ weekStart: dKey(mon), weekEnd: dKey(end), lessons });
-      }, 350));
-      const mockLessonReports = (arg) => new Promise((res) => setTimeout(() => {
-        const offset = Math.max(0, arg && Number(arg.offset) || 0);
-        const limit = Math.max(1, arg && Number(arg.limit) || 20);
-        const items2 = [];
-        for (let i = 0; i < limit; i++) {
-          const k = offset + i;
-          const d = new Date(Date.now() - (k * 2 + 90) * 864e5);
-          const maths = k % 2 === 0, missed = k % 9 === 5;
-          items2.push({
-            reportId: `rep_more_${k}`,
-            subject: maths ? "Maths" : "English",
-            teacher: maths ? "Ben Carter" : "Naomi Frost",
-            dateStr: dKey(d),
-            timeStr: maths ? "09:30" : "13:30",
-            status: missed ? "Missed" : "Attended",
-            lessonContent: missed ? null : "Archived lesson.",
-            studentNote: missed ? "Unwell." : null,
-            examType: null,
-            examScore: null,
-            overallGrade: null,
-            quizStart: missed ? null : [1, 0.75, 0.5, 0.6][k % 4],
-            quizEnd: missed ? null : [1, 0.9, 0.8, 0.85][k % 4]
-          });
-        }
-        res({ items: items2, hasMore: offset + limit < 50 });
-      }, 300));
-      const mockRecordingUrl = (arg) => new Promise((res, rej) => setTimeout(() => {
-        const sid = arg && arg.sessionUuid || "";
-        if (/^expired/i.test(sid)) return rej(new Error("EXPIRED"));
-        if (/^course-ended/i.test(sid)) return rej(Object.assign(new Error("FORBIDDEN"), { reason: "COURSE_ENDED" }));
-        if (/^forbidden/i.test(sid)) return rej(new Error("FORBIDDEN"));
-        res({ url: `https://recordings.example.com/pr/playback/${encodeURIComponent(sid)}` });
-      }, 250));
-      const mockMyRecordings = () => new Promise((res) => setTimeout(() => res({
-        recordings: [
-          { classId: "c1", subject: "Maths", lessonDateStr: "2026-07-13", timeStr: "13:00", sessionUuid: "mockonly-m1" },
-          /* 单 SC:内置 mock 里恰一行带 group:'catchup',其余三行【不带这个键】—— 这样 dev 宿主页
-             一开就同时看得见两组,而那三行正好走契约 §4.3.1 的「缺键如实归 Cat D」那条路(= 旧后端形状)。 */
-          { classId: "c2", subject: "Physics", lessonDateStr: "2026-07-06", timeStr: "09:00", sessionUuid: "mockonly-p1", group: "catchup" },
-          { classId: "c3", subject: "Maths", lessonDateStr: "2026-06-15", timeStr: "11:00", sessionUuid: "mockonly-m2" },
-          { classId: "c4", subject: "English", lessonDateStr: "2026-05-20", timeStr: "15:00", sessionUuid: "mockonly-e1" }
-        ]
-      }), 260));
       this._api = {
-        submitWellbeing: (p) => this.IS_MOCK ? mockReceipt("WB") : bridgeCall("submitWellbeing", p),
-        submitConcern: (p) => this.IS_MOCK ? mockReceipt("SG") : bridgeCall("submitConcern", p),
-        submitTicket: (p) => this.IS_MOCK ? mockTicket(p) : bridgeCall("submitTicket", p),
-        submitFeedback: (p) => this.IS_MOCK ? mockReceipt("FB") : bridgeCall("submitFeedback", p),
+        submitWellbeing: (p) => this.IS_MOCK ? this._mockCall("receipt", "WB") : bridgeCall("submitWellbeing", p),
+        submitConcern: (p) => this.IS_MOCK ? this._mockCall("receipt", "SG") : bridgeCall("submitConcern", p),
+        submitTicket: (p) => this.IS_MOCK ? this._mockCall("ticket", p) : bridgeCall("submitTicket", p),
+        submitFeedback: (p) => this.IS_MOCK ? this._mockCall("receipt", "FB") : bridgeCall("submitFeedback", p),
         // ranged week fetch for My Lessons prev/next — NEW bridge route (Velo must add;
         // see liaison log). Backend webMethod getStudentSchedule(range) already exists.
-        getStudentSchedule: (range) => this.IS_MOCK ? mockSchedule(range) : bridgeCall("getStudentSchedule", range),
+        getStudentSchedule: (range) => this.IS_MOCK ? this._mockCall("schedule", range) : bridgeCall("getStudentSchedule", range),
         // "load more" server pagination (proposed contract; SD-V2-Velo to confirm the method name +
         // { offset, limit } → { items, hasMore } shape via the liaison log). Only reached when the
         // snapshot set reports.hasMore === true, so pre-release the button never appears.
-        getStudentLessonReports: (arg) => this.IS_MOCK ? mockLessonReports(arg) : bridgeCall("getStudentLessonReports", arg),
+        getStudentLessonReports: (arg) => this.IS_MOCK ? this._mockCall("lessonReports", arg) : bridgeCall("getStudentLessonReports", arg),
         // REC-01 (SPEC §3): server-side authorised recording URL. bridge → getLessonRecordingUrl({sessionUuid})
         // → { url } | reject(NOT_LOGGED_IN/FORBIDDEN/EXPIRED). Only reached from a Recording button, which
         // only shows once the snapshot ships hasRecording. dev/offline mock: 'expired-*' sid → EXPIRED.
-        getLessonRecordingUrl: (arg) => this.IS_MOCK ? mockRecordingUrl(arg) : bridgeCall("getLessonRecordingUrl", arg),
+        getLessonRecordingUrl: (arg) => this.IS_MOCK ? this._mockCall("recordingUrl", arg) : bridgeCall("getLessonRecordingUrl", arg),
         // CT-066 §四:点 Join 时现换进课链接 → { url, embed } | reject(<code>)[+ retryable]。不进 REDISPATCHABLE(每次调用都签发一条)。
-        getStudentJoinLink: (arg) => this.IS_MOCK ? new Promise((res) => setTimeout(() => res({ url: "https://classroom.example.com/pr/" + encodeURIComponent(arg && arg.lessonId || "x"), embed: true }), 250)) : bridgeCall("getStudentJoinLink", arg),
+        getStudentJoinLink: (arg) => this.IS_MOCK ? this._mockCall("joinLink", arg) : bridgeCall("getStudentJoinLink", arg),
         /* 形态 A(MJ 07-28 拍板):录像列表不再从「这一周的课」里推,改由后端一次给全量。
            后端 src/backend/lessonRecordings.web.js:571 getMyRecordings(webMethod, Permissions.SiteMember),
            返回 { recordings: [{ classId, subject, lessonDateStr, timeStr, sessionUuid }] } —— subject 自带,
            不用 CE 再 join。**服务端已按登录学生自己 scope,所以这里不传任何身份参数**(权限在服务端强制)。 */
-        getMyRecordings: () => this.IS_MOCK ? mockMyRecordings() : bridgeCall("getMyRecordings"),
+        getMyRecordings: () => this.IS_MOCK ? this._mockCall("myRecordings") : bridgeCall("getMyRecordings"),
         // CT-041 a(2026-10-05 冻结,无参):重取首屏快照;data 与首屏同一个 adapter 产出。
-        getStudentHomeSnapshot: () => this.IS_MOCK ? Promise.resolve(Object.assign({ bound: true }, SAMPLE())) : bridgeCall("getStudentHomeSnapshot")
+        getStudentHomeSnapshot: () => this.IS_MOCK ? this._mockCall("homeSnapshot") : bridgeCall("getStudentHomeSnapshot")
       };
       this._wire();
       ["wbForm", "sgForm", "tkForm"].forEach((id) => {
@@ -2210,10 +1719,7 @@ ${ICONS}
         const v = this.getAttribute(n);
         if (v != null) this._consume(n, v);
       });
-      if (this.IS_MOCK && !this._snapshotSeen) {
-        this._sample = true;
-        this._applySnapshot(SAMPLE());
-      }
+      this._mockStart();
       this._onHash = () => this._route(true);
       window.addEventListener("hashchange", this._onHash);
       this._route(false);
@@ -2298,6 +1804,7 @@ ${ICONS}
   var PR_JOINHELP_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-student-dashboard-joinhelp.v1.js";
   var PR_CARE_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-student-dashboard-care.v1.js";
   var CARE_FAIL_SAY = "We couldn\u2019t load this form just now \u2014 please try again.";
+  var PR_MOCK_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-student-dashboard-mock.v1.js";
   var JH_LINK = '<button type="button" class="jh-open" data-jh-open>Having trouble joining?</button>';
 
   // src/student-dashboard/lib/shell-loader.js
@@ -2345,6 +1852,107 @@ ${ICONS}
        handoff —— 把 this 交出去,实栽两轮):改成壳自己先看 _careReady。件装好之后真方法是实例属性、
        把原型上的壳遮住,所以正常路径根本走不到壳;真走到了,只能是件没挂这个方法,停在这里不转圈。 */
   });
+
+  // src/student-dashboard/lib/tickets-pure.js
+  var str = (v, fallback) => typeof v === "string" ? v : fallback || "";
+  var iso = (v) => typeof v === "string" && isFinite(Date.parse(v)) ? v : "";
+  var lgcy = (v) => {
+    const z = (typeof v === "string" ? v : "").trim();
+    if (!isFinite(Date.parse(z))) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(z)) return { day: z };
+    return /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(z) ? { at: z } : null;
+  };
+  var dayText = (v, withYear) => new Date(Date.parse(v)).toLocaleDateString("en-GB", withYear ? { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" } : { day: "numeric", month: "short", timeZone: "UTC" });
+  var normTicket = (t) => {
+    if (!t || typeof t !== "object") return null;
+    const status = str(t.status, "open").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "open";
+    const response = str(t.response).trim();
+    return {
+      // contract TicketItem field names, tolerant of the submitTicket-return shape (id/createdAt/updatedAt)
+      id: str(t.ticketId) || str(t.id),
+      title: str(t.title),
+      category: str(t.category),
+      priority: str(t.priority),
+      status,
+      subIso: iso(t.submittedAtIso) || null,
+      updIso: iso(t.updatedAtIso) || null,
+      // SD-TICKET-AGO:绝对时刻,与下面两个【旧】键分开带
+      submittedAt: str(t.submittedDateStr) || str(t.createdAt) || null,
+      updatedAt: str(t.updatedAtStr) || str(t.updatedAt) || str(t.createdAt) || null,
+      // a reply only "exists" if there is real text to show — a junk response must not promise one
+      response,
+      hasReply: t.hasReply === true && !!response
+    };
+  };
+
+  // src/student-dashboard/lib/time.js
+  var pad2 = (n) => String(n).padStart(2, "0");
+  var dKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  var WDS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var WDF = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var MMM = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var MMMM = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function parseLocal(dateStr, timeStr) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+    if (!m) return null;
+    const t = /^(\d{1,2}):(\d{2})/.exec(String(timeStr || "00:00")) || [0, 0, 0];
+    return new Date(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]);
+  }
+  var addDays = (ymd, n) => {
+    const d = parseLocal(ymd, "00:00");
+    if (!d) return ymd;
+    d.setDate(d.getDate() + n);
+    return dKey(d);
+  };
+  function lessonStart(l) {
+    return parseLocal(l.dateStr, l.timeStr);
+  }
+  function lessonEnd(l) {
+    const s = lessonStart(l);
+    if (!s) return null;
+    const e = l.endTimeStr ? parseLocal(l.dateStr, l.endTimeStr) : null;
+    return e && e > s ? e : new Date(s.getTime() + 30 * 6e4);
+  }
+  function startInstant(l) {
+    if (Number.isFinite(l.startMs)) return l.startMs;
+    const s = lessonStart(l);
+    return s ? s.getTime() : NaN;
+  }
+  function endInstant(l) {
+    if (Number.isFinite(l.endMs)) return l.endMs;
+    if (Number.isFinite(l.startMs)) return l.startMs + 30 * 6e4;
+    const e = lessonEnd(l);
+    return e ? e.getTime() : NaN;
+  }
+
+  // src/student-dashboard/lib/dates.js
+  function dayShort(dateStr) {
+    const d = parseLocal(dateStr, "00:00");
+    return d ? `${WDS[d.getDay()]} ${d.getDate()} ${MMM[d.getMonth()]}` : String(dateStr || "");
+  }
+  function dMon(dateStr) {
+    const d = parseLocal(dateStr, "00:00");
+    return d ? `${d.getDate()} ${MMM[d.getMonth()]}` : String(dateStr || "");
+  }
+  function monthLabel(dateStr) {
+    const d = parseLocal(dateStr, "00:00");
+    return d ? `${MMMM[d.getMonth()]} ${d.getFullYear()}` : "Earlier";
+  }
+  function rel(iso2, now) {
+    const t = Date.parse(iso2 || "");
+    if (isNaN(t)) return "";
+    const s = Math.max(0, (now.getTime() - t) / 1e3);
+    if (s < 90) return "now";
+    if (s < 3600) return `${Math.round(s / 60)}m`;
+    if (s < 86400) return `${Math.round(s / 3600)}h`;
+    return `${Math.round(s / 86400)}d`;
+  }
+  function mondayOf(d) {
+    const m = new Date(d);
+    m.setHours(0, 0, 0, 0);
+    m.setDate(m.getDate() - (m.getDay() + 6) % 7);
+    return m;
+  }
 
   // src/student-dashboard/wire/care.js
   var M_wire_care = methodsOf(class {
@@ -2749,6 +2357,10 @@ ${ICONS}
           return;
         }
         this.S.cfg = Object.assign({}, this.S.cfg, c);
+        if (c.authed === true && this._mockTimedOut) {
+          this._mockTimedOut = false;
+          this.S.timedOut = false;
+        }
         this._armLoadWatch();
         if (c.authed === true) {
           this.IS_MOCK = false;
@@ -3825,7 +3437,7 @@ ${ICONS}
       this._renderClockSkew();
       this._renderGate();
       this._renderChrome();
-      if (this._gated() || this._error() || this._timedOut() || this._loading()) return;
+      if (this._gated() || this._error() || this._timedOut() || this._loading() || this._mockWait()) return;
       this._renderHome();
       this._renderLessons();
       this._renderResources();
@@ -3875,7 +3487,7 @@ ${ICONS}
         wrap.hidden = true;
         return;
       }
-      if (this._loading()) {
+      if (this._loading() || this._mockWait()) {
         g.innerHTML = `<div class="pr2-card" role="status" aria-label="Loading your learning space">
           <span class="pr2-sr">Loading your learning space&hellip;</span>
           <div class="pr2-skel sk-home">
@@ -3950,7 +3562,7 @@ ${ICONS}
   var M_render_chrome = methodsOf(class {
     _renderChrome() {
       const ub = this._unbound();
-      const blank = this._gated() || this._error() || this._timedOut() || this._loading() || ub;
+      const blank = this._gated() || this._error() || this._timedOut() || this._loading() || this._mockWait() || ub;
       const p = !blank && this.S.data.profile || {};
       this.$("topSchool").textContent = p.schoolName || "Purple Ruler";
       const firstName = strOrEmpty(p.firstName);
@@ -3965,7 +3577,7 @@ ${ICONS}
       this.$("avatar").textContent = blank ? "\u2013" : initials || "\u2013";
       this.$("userNm").textContent = blank ? "Student" : [p.firstName, p.lastName].map(strOrEmpty).filter(Boolean).join(" ") || "Student";
       this.$("userRo").textContent = blank ? "\u2014" : [p.yearGroup, p.productLabel].map(strOrEmpty).filter(Boolean).join(" \xB7 ") || "Student";
-      this.$("mockBadge").hidden = this.S.fed || this.S.cfg.authed;
+      this.$("mockBadge").hidden = this.S.fed || this.S.cfg.authed || !this._mockMod;
       const unread = blank ? 0 : this.S.data.notifications.filter((n) => n.unread).length;
       this.$("bellDot").hidden = unread === 0;
       this.$("bellBtn").setAttribute("aria-label", unread ? `${unread} unread notifications` : "Notifications");
@@ -4744,6 +4356,45 @@ ${ICONS}
     }
   });
 
+  // src/student-dashboard/lib/format.js
+  var ago = (iso2) => {
+    const t = Date.parse(iso2 || "");
+    if (!isFinite(t)) return "";
+    const s = Math.max(0, (Date.now() - t) / 1e3);
+    if (s < 90) return "now";
+    if (s < 3600) return `${Math.round(s / 60)}m`;
+    if (s < 86400) return `${Math.round(s / 3600)}h`;
+    if (s < 7 * 86400) return `${Math.round(s / 86400)}d`;
+    const d = new Date(t);
+    return `${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]}`;
+  };
+  var absDateTime = (iso2) => {
+    const t = Date.parse(iso2 || "");
+    if (isNaN(t)) return "";
+    try {
+      return new Date(t).toLocaleString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    } catch (_) {
+      return "";
+    }
+  };
+  var ticketWhen = (t) => {
+    const sIso = t && t.subIso;
+    if (sIso) return { text: ago(sIso), title: `Raised ${absDateTime(sIso)}` };
+    const uIso = t && t.updIso;
+    if (uIso) return { text: ago(uIso), title: `Last updated ${absDateTime(uIso)} \u2014 submitted time unavailable` };
+    const lSub = lgcy(t && t.submittedAt);
+    if (lSub) return lSub.at ? { text: ago(lSub.at), title: `Raised ${absDateTime(lSub.at)}` } : { text: dayText(lSub.day), title: `Raised ${dayText(lSub.day, 1)} (date only \u2014 exact time unavailable)` };
+    const lUpd = lgcy(t && t.updatedAt);
+    if (lUpd) return lUpd.at ? { text: ago(lUpd.at), title: `Last updated ${absDateTime(lUpd.at)} \u2014 submitted time unavailable` } : { text: dayText(lUpd.day), title: `Last updated ${dayText(lUpd.day, 1)} (date only) \u2014 submitted time unavailable` };
+    return { text: "", title: "" };
+  };
+
   // src/student-dashboard/render/tickets.js
   var M_render_tickets = methodsOf(class {
     _renderTickets() {
@@ -4890,6 +4541,78 @@ ${ICONS}
     }
   });
 
+  // src/student-dashboard/state/mock-port.js
+  var MOCK_EXPORTS = ["SAMPLE", "buildMock", "homeSnapshot", "joinLink", "lessonReports", "myRecordings", "receipt", "recordingUrl", "schedule", "ticket"];
+  var M_state_mock_port = methodsOf(class {
+    _mockShape(m) {
+      return !!m && typeof m === "object" && !Array.isArray(m) && MOCK_EXPORTS.every((k) => typeof m[k] === "function");
+    }
+    /* 内联表里的件:inlineModule 已过三层形状(表是对象 / modules 非数组对象 / 键是自有的非数组对象),这里再核导出。 */
+    _mockInline() {
+      const m = inlineModule(PR_MOCK_URL);
+      return this._mockShape(m) ? m : null;
+    }
+    /* 启动时调一次(属性消费完之后)。同步件在手 ⇒ 直接套;否则仍是 mock 态、没见过快照才取件。 */
+    _mockStart() {
+      if (this._mockMod) return this._mockApply(false);
+      if (!this.IS_MOCK || this._snapshotSeen) return;
+      this._mockPending = true;
+      this._mockKick();
+    }
+    _mockWait() {
+      return this._mockPending === true && this.IS_MOCK === true && !this.S.fed && !this._snapshotSeen;
+    }
+    /* 返回 Promise:件到 resolve(件),取不到 resolve(null)。在途再调返回同一个 Promise(不重复取)。
+       失败过再取换 URL(?n=):ES module map 记住失败的那条 URL,不换就只是表面上重跑(care 取件口同一个坑)。 */
+    _mockKick() {
+      if (this._mockMod) return Promise.resolve(this._mockMod);
+      if (this._mockWaiting) return this._mockWaiting;
+      const url = this._mockFails ? PR_MOCK_URL + "?n=" + this._mockFails : PR_MOCK_URL;
+      this._mockWaiting = new Promise((resolve) => this._loadShared({
+        url,
+        exportName: "buildMock",
+        installed: () => !!this._mockMod,
+        onReady: (m) => {
+          if (!this._mockShape(m)) throw new Error("bad module: mock");
+          this._mockMod = m;
+          this._mockWaiting = null;
+          resolve(m);
+          this._mockApply(true);
+        },
+        onFail: () => {
+          this._mockFails = (this._mockFails || 0) + 1;
+          this._mockWaiting = null;
+          resolve(null);
+          const shown = this._mockWait();
+          this._mockPending = false;
+          if (!shown) return;
+          this._mockTimedOut = true;
+          this.S.timedOut = true;
+          if (this.sr) this._renderAll();
+        }
+      }));
+      return this._mockWaiting;
+    }
+    /* 唯一的套 mock 入口。fromFetch:网络取来的件还要补 mock 首屏数据(同步那条轨在构造时已套过)。 */
+    _mockApply(fromFetch) {
+      this._mockPending = false;
+      if (!this.IS_MOCK || this._snapshotSeen || !this.isConnected || this.S.fed) return;
+      if (fromFetch) this.S.data = normalize(this._mockMod.buildMock());
+      this._sample = true;
+      this._applySnapshot(this._mockMod.SAMPLE());
+      if (fromFetch && this.sr) this._renderAll();
+    }
+    /* mock 应答一律经这里:件在手 ⇒ 同步调,回包与搬走之前同一个 Promise;件在路上 ⇒ 等件到了再答(乙 11);
+       取不到 ⇒ 拒绝,走各调用点现有的「调用失败」出口。 */
+    _mockCall(name, ...a) {
+      if (this._mockMod) return this._mockMod[name](...a);
+      return this._mockKick().then((m) => {
+        if (!m) throw new Error("MOCK_UNAVAILABLE");
+        return m[name](...a);
+      });
+    }
+  });
+
   // src/student-dashboard/index.js
   var StudentDashboard = class extends HTMLElement {
     /* 'pr-host-ready' —— 宿主就绪信号(REC-BRIDGE1,契约名固定、不带载荷)。
@@ -4905,7 +4628,7 @@ ${ICONS}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "pr-host-ready", "loading-timeout-ms"];
     }
   };
-  Object.assign(StudentDashboard.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_wire_report, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_week, M_state_recordings_queue, M_render_lessons, M_render_resources, M_render_reports, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup);
+  Object.assign(StudentDashboard.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_wire_report, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_week, M_state_recordings_queue, M_render_lessons, M_render_resources, M_render_reports, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup, M_state_mock_port);
   if (!customElements.get("student-dashboard")) {
     customElements.define("student-dashboard", StudentDashboard);
   }
