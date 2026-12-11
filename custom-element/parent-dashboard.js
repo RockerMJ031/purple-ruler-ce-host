@@ -4219,7 +4219,7 @@ ${ICONS}
   // src/parent-dashboard/lib/leave-copy.js
   var LEAVE_SENT = "Request sent \u2014 we\u2019ll let you know once it\u2019s confirmed.";
   var LEAVE_REPLAY = "No need to send again \u2014 your request for this lesson is already in.";
-  var LEAVE_TICKETED = "Your request has gone to our team to sort out \u2014 we\u2019ll confirm it with you.";
+  var LEAVE_TICKETED = "We\u2019ve received your request. Our team will check a few details and confirm it with you \u2014 no need to send it again.";
   var LEAVE_UNKNOWN_STATUS = "Your request went through, but we can\u2019t show its status just now.";
   var LEAVE_ERR_FALLBACK = "We couldn\u2019t send your request just now \u2014 please try again.";
   var ERR_COPY2 = {
@@ -4253,7 +4253,7 @@ ${ICONS}
 
   // src/parent-dashboard/render/leave.js
   var REASON_CAP = 2e3;
-  var LEAVE_CSS = ".leave-dlg .leave-ta{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--pr2-ink-300);border-radius:8px}.leave-dlg .leave-cnt{font-size:11.5px;color:var(--pr2-ink-500);margin-top:4px}.leave-dlg .leave-msg{font-size:13px;margin:10px 0 0;color:var(--pr2-ink-700)}.leave-dlg .leave-act{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}@media (max-width:640px){.leave-go{min-height:var(--pr2-tap,44px)}}";
+  var LEAVE_CSS = ".leave-dlg .leave-form{padding:20px 22px}.leave-dlg .leave-ta{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--pr2-ink-300);border-radius:8px}.leave-dlg .leave-cnt{font-size:11.5px;color:var(--pr2-ink-500);margin-top:4px}.leave-dlg .leave-msg{font-size:13px;margin:10px 0 0;color:var(--pr2-ink-700)}.leave-dlg .leave-act{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}@media (max-width:640px){.leave-go{min-height:var(--pr2-tap,44px)}}";
   var line = (r) => {
     const s = r && typeof r.leaveStatus === "string" ? r.leaveStatus : "";
     if (s === "ticketed") return LEAVE_TICKETED;
@@ -4266,7 +4266,7 @@ ${ICONS}
       if (this._leaveDlg) return this._leaveDlg;
       const d = document.createElement("dialog");
       d.className = "pr2-dialog leave-dlg";
-      d.innerHTML = '<form method="dialog" class="leave-form"><h3 class="leave-ttl">Request leave</h3><p class="leave-les" data-leave="lesson"></p><label class="leave-lab" for="leaveReason">Reason (optional)</label><textarea id="leaveReason" class="leave-ta" data-leave="reason" rows="4"></textarea><div class="leave-cnt" data-leave="count"></div><p class="leave-msg" data-leave="msg"></p><div class="leave-act"><button type="button" class="pr2-btn ghost" data-leave="cancel">Cancel</button><button type="button" class="pr2-btn" data-leave="submit">Send request</button></div></form>';
+      d.innerHTML = '<div class="pr2-sheet"><form method="dialog" class="leave-form"><h3 class="leave-ttl">Request leave</h3><p class="leave-les" data-leave="lesson"></p><label class="leave-lab" for="leaveReason">Reason (optional)</label><textarea id="leaveReason" class="leave-ta" data-leave="reason" rows="4"></textarea><div class="leave-cnt" data-leave="count"></div><p class="leave-msg" data-leave="msg"></p><div class="leave-act"><button type="button" class="pr2-btn ghost" data-leave="cancel">Cancel</button><button type="button" class="pr2-btn" data-leave="submit">Send request</button></div></form></div>';
       d.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") e.preventDefault();
       });
