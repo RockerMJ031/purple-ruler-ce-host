@@ -169,8 +169,8 @@
   </defs>
 </svg>`;
 
-  // src/student-dashboard/markup.js
-  var MARKUP = `
+  // src/student-dashboard/markup.p1.js
+  var MARKUP_1 = `
 <div class="pr2-base sh-root">
 ${ICONS}
 <!-- REC-01: transient error surface for a recording click (EXPIRED/FORBIDDEN/NOT_LOGGED_IN). Absolute
@@ -442,7 +442,10 @@ ${ICONS}
         </div>
       </section>
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 SAFEGUARDING (FT-025, ported from student-care) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+`;
+
+  // src/student-dashboard/markup.p2.js
+  var MARKUP_2 = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 SAFEGUARDING (FT-025, ported from student-care) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-safeguarding" aria-label="Safeguarding">
         <div class="pr2-masthead ctr">
           <div class="eyebrow">Care &amp; support</div>
@@ -781,8 +784,11 @@ ${ICONS}
 </div><!-- /sh-root -->
 `;
 
-  // src/student-dashboard/styles.js
-  var STYLE = `
+  // src/student-dashboard/markup.js
+  var MARKUP = MARKUP_1 + MARKUP_2;
+
+  // src/student-dashboard/styles.p1.js
+  var STYLE_1 = `
 /* CSS gate:\u8868\u5C31\u7EEA\u524D\u85CF\u4F4F,\u7531 connectedCallback \u4E09\u8DEF\u653E\u884C(load / error / ${CSS_REVEAL_TIMEOUT_MS}ms \u8D85\u65F6)\u3002
    \u26A0\uFE0F \u7528 visibility \u800C\u4E0D\u662F display:none \u2014\u2014 display:none \u4F1A\u8BA9 host \u9AD8\u5EA6\u584C\u6210 0,fitHost \u91CF\u5230\u7684\u5C31\u662F\u9519\u7684
    (\u5B83\u9760 innerHeight \u2212 top \u7B97\u5730\u677F)\u3002\u8FD9\u4E00\u884C\u6700\u5BB9\u6613\u88AB\u540E\u4EBA"\u4F18\u5316"\u6389,spec \u91CC\u5DF2\u9489\u6B7B\u3002
@@ -1050,7 +1056,10 @@ ${ICONS}
   width:30%;height:1.5px;background:var(--pr2-ink-300);border-radius:1px}
 @media (max-width:640px){ .pr2-kpis.wk{grid-template-columns:repeat(5,1fr)} .pr2-kpis.wk .pr2-kpi{padding:10px 4px 12px} }
 
-/* \u2014\u2014\u2014 lesson rows \u2014\u2014\u2014 */
+`;
+
+  // src/student-dashboard/styles.p2.js
+  var STYLE_2 = `/* \u2014\u2014\u2014 lesson rows \u2014\u2014\u2014 */
 .lrows{padding:6px var(--pr2-pad) 14px}
 .lrow{display:flex;align-items:center;gap:14px;padding:13px 0}
 .lrow+.lrow{border-top:1px solid var(--pr2-line-soft)}
@@ -1314,7 +1323,10 @@ ${ICONS}
 .rep-sub p{margin:0;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-700)}
 .rep-scroll{max-height:56vh;overflow:auto}
 
-/* \u2014\u2014\u2014 top bar bell + sample badge \u2014\u2014\u2014 */
+`;
+
+  // src/student-dashboard/styles.p3.js
+  var STYLE_3 = `/* \u2014\u2014\u2014 top bar bell + sample badge \u2014\u2014\u2014 */
 .pr2-menu-btn{flex:none}   /* crowded embed topbar must not squeeze the 44px touch target */
 .bellbtn{position:relative;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;
   border-radius:var(--pr2-r-ctl);color:var(--pr2-ink-700);flex:none}
@@ -1575,6 +1587,9 @@ ${ICONS}
   .sc-err .pr2-btn { flex:1 1 100%; }
 }
 `;
+
+  // src/student-dashboard/styles.js
+  var STYLE = STYLE_1 + STYLE_2 + STYLE_3;
 
   // src/student-dashboard/state/lifecycle.js
   var M_state_lifecycle = methodsOf(class {
