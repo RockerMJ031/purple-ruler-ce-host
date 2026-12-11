@@ -104,10 +104,7 @@ export const COPY = Object.freeze({
   groupCount: 'This extension covers the <n> pupils currently in this group.',   // 2026-12-10 MJ 待办 200 定甲:组型按组按小时计价、不乘人数,旧句「Priced for …」像按人头收(NO.9135)
   /* 2026-12-10 GLC(CT-056 v0.1.60;规格 docs/specs/SPEC-SCH-EXT-LESSON-COUNT-CE-r0.md 第十节,MJ 待办 204 定乙):价格框金额之后的节数句与银行假日句逐字。 */
   lessonsSay: 'Covers <n> lessons.', lessonsOne: 'Covers 1 lesson.', bankHolSay: 'Not included (bank holiday): <d>.',
-  ctYes: 'Yes', ctNo: 'No',
-  abWeekly: 'Every week', abFortnightly: 'Fortnightly (Week A / Week B)',
-  abStart: 'Week A starts on (Monday)', abRule: 'After each school break',
-  abTagOpts: 'Every week|Week A|Week B',
+  ctYes: 'Yes', ctNo: 'No',   // 2026-12-10 CT-056 v0.1.59:组续不再问隔周,隔周五句随输入删(规格 docs/specs/SPEC-SCH-GROUPNOW-PASTWEEK-CE-r0.md)
 });
 /* GROUPNOW-C(CT-056 v0.1.29.2 第二节):已续的组 —— 报价回包 exactRefuse 与写腿同名码共用这一句(一处定义,两处引用)。 */
 const GROUP_ALREADY = 'This group has already been extended. The new dates will show here once they are confirmed.';
@@ -474,8 +471,9 @@ export function startOf(q) {
    键在而不是数组、元素重复、或与 exact / exactRefuse 的组合不合 §一 ⇒ null(调用方退通用句、不出价、不出输入);
    合形 ⇒ 数组原样(元素是否都在闭集里由 estimateLine 判,判不出也退通用句)。 */
 export const FILL_KINDS = Object.freeze(['yearGroup', 'schedule', 'subject', 'subCategory', 'startDate']);
-/* GROUPNOW-C(CT-056 v0.1.28 第四节):groupNow 七名 = 学生型五名 + customTiming + abPattern;学生型仍只认五名。 */
-export const FILL_KINDS_GN = Object.freeze([...FILL_KINDS, 'customTiming', 'abPattern']);
+/* GROUPNOW-C(CT-056 v0.1.28 第四节;v0.1.59 第一节 3 去掉隔周那一名):groupNow 六名 = 学生型五名 + customTiming;学生型仍只认五名。
+   回包补项仍要隔周(旧后端或回滚)⇒ 闭集外 ⇒ 不出输入、不出价、钮灰(规格 GNP-NO-AB)。 */
+export const FILL_KINDS_GN = Object.freeze([...FILL_KINDS, 'customTiming']);
 /* 回包里的 group(CT-056 v0.1.28 第三节;groupNow 才有):键不在 ⇒ undefined(旧后端:不显示人数);
    恰两键、memberCount 正整数、schedule 为 null 或合形行数组(每行恰 { day, start })⇒ 拷贝;其余 ⇒ null(调用方不出价、退通用句)。 */
 export function groupOf(q) {
@@ -561,14 +559,13 @@ export const lessonFaceOf = (q) => {
   return d.every((v, i) => isIsoDay(v) && (i === 0 || v > d[i - 1])) ? { n, days: d.slice() } : null;
 };
 /* res = { ok:true, data } | { ok:false, code }。exact 为真、三项 pence 是整数且相加自洽、credit 形状合才画金额(规格 §3.4 (f) 逐字)。 */
-export function estimateLine(dlg, res, kinds = FILL_KINDS, abRowsOk = true) {
+export function estimateLine(dlg, res, kinds = FILL_KINDS) {
   const q = res && res.ok === true && isObj(res.data) ? res.data : null;
   const need = fillNeededOf(q);
   if (lay(dlg)) slot(dlg), sumEnd(dlg, q);
   if (need === null) return note(dlg, EXACT_UNAVAILABLE);   // v0.1.24 §三:键在但坏 / 组合不合 ⇒ 通用句
   if (need !== undefined) {
     if (!need.every((k) => kinds.includes(k))) return note(dlg, EXACT_UNAVAILABLE);   // 闭集外的名 ⇒ 不出价、不出输入(GROUPNOW-C:闭集按目标给)
-    if (need.includes('abPattern') && !abRowsOk) return note(dlg, EXACT_UNAVAILABLE);   // GROUPNOW-C(v0.1.28 第八节末行):要补隔周却取不到课表行 ⇒ 组合不合
     if (need.includes('subCategory') && !subOptionsOf(q).length) return note(dlg, EXACT_UNAVAILABLE);   // v0.1.24.1 §三:要补子类却没有可选行 ⇒ 补不了
     if (need.length) { note(dlg, COPY.fillFirst); slot(dlg).setAttribute('data-state', 'fill'); return false; }
   }
@@ -849,7 +846,7 @@ export const ADDSUP_PRICE_CHANGED_SAY = 'The price has changed since you opened 
 /* ── ESI-CE 四块(补项输入 / 只读配置 / 加购勾选 / 联系人四格)──────────────────────────────────────
    都住价行之前的同一个容器 .pxr-esi(固定顺序:只读、补项、加购、财务);四块都空 ⇒ 容器拿掉(旧后端时弹窗 DOM 与改动前逐字同)。 */
 const FILL_LABEL = Object.freeze({ yearGroup: 'Year group', schedule: 'Weekly timetable', subject: 'Subject', subCategory: 'Sub-category', startDate: 'Start date',
-  customTiming: 'Do these sessions run at custom times?', abPattern: 'How often does this timetable repeat?' });   // 后两名 GROUPNOW-C:照 r0 规格 §十 待裁 1 草稿逐字,MJ 过目后改定稿
+  customTiming: 'Do these sessions run at custom times?' });   // 末一名 GROUPNOW-C:照 r0 规格 §十 待裁 1 草稿逐字;隔周那一问 2026-12-10 随 CT-056 v0.1.59 删
 const DAYS = Object.freeze(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);   // 照抄后端 sessionDerive.js DAY_TOKENS,逐字
 const SCHED_MAX = 25, FIN_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; const CONTACT_FIELDS = PREFILL_KEYS; const CONTACT_REQUIRED = ['financeName', 'financeEmail', 'itEmail'];   // 邮箱形与报名页 lib/copy.js valErr 同
 const ESI_ORDER = ['pxr-grp', 'pxr-derived', 'pxr-pw', 'pxr-fill', 'pxr-addons', 'pxr-fin'];   // pxr-pw:2026-12-04 EXT-PW 课表块(只读课表 / 等待句 / 原因句),住只读配置之后、补项输入之上
@@ -1119,7 +1116,6 @@ export function makeQuoter(opts) {
      2026-11-22 PR-B(编排者 NO.8238 裁甲):addonOff / fin 回到壳里的 esiShell(c)(P),补项件 F 只剩补项输入与人数句;F 没到时 fillValues 回 {}、fillOk 为空。 */
   let fillAsk = [], subOpts = [], sentFill = '', fillOk = new Set();
   const P = esiShell({ dlg: o.dlg, flow, href: o.enrolHref, gate: () => gate(), resend: () => send(last.preset, last.newEndDate) }); let pw = null;   // pw:2026-12-04 EXT-PW 本发回包的课表态(pwStateOf);'bad' ⇒ 不出价、不可确认
-  const abRowsOk = (q) => { const w = fillNeededOf(q); return !(Array.isArray(w) && w.includes('abPattern') && !w.includes('schedule') && !(grp && grp.schedule)); };
   const fillOpen = () => fillAsk.some((k) => !fillOk.has(k));
   const fillValues = () => (F ? F.values(fillAsk) : {});
   const fillCheck = () => { fillOk = F ? F.check(fillAsk) : new Set(); };
@@ -1177,7 +1173,7 @@ export function makeQuoter(opts) {
     const want = fillNeededOf(q);
     subOpts = subOptionsOf(q);
     const kinds = flow.kinds; pw = pwStateOf(q);
-    const bad = pw === 'bad' || want === null || !abRowsOk(q) || (Array.isArray(want) && (!want.every((k) => kinds.includes(k)) || (want.includes('subCategory') && !subOpts.length)));
+    const bad = pw === 'bad' || want === null || (Array.isArray(want) && (!want.every((k) => kinds.includes(k)) || (want.includes('subCategory') && !subOpts.length)));
     if (bad) fillAsk = [];
     else if (Array.isArray(want) && want.length) fillAsk = want.slice();
     P.draw(q, fillAsk, F, onFill, pw);
@@ -1209,7 +1205,7 @@ export function makeQuoter(opts) {
       if (isObj(data) && data.exact === false && data.exactRefuse === 'EXT_GROUP_ALREADY_EXTENDED') return hold(GROUP_ALREADY);   // v0.1.29.2 第二节
       if (grp === null) { terms(null); return note(o.dlg, EXACT_UNAVAILABLE); }   // group 不合形 ⇒ 不出价(v0.1.28 第八节)
     }
-    const r = pwStateOf(data) === 'bad' ? estimateFailed(o.dlg) : estimateLine(o.dlg, { ok: true, data }, flow.kinds, abRowsOk(data)); terms(data); if (order && isObj(data) && typeof data.endDiffers === 'boolean') diffLine(o.dlg, data.endDiffers, o.enrolHref); return r; };
+    const r = pwStateOf(data) === 'bad' ? estimateFailed(o.dlg) : estimateLine(o.dlg, { ok: true, data }, flow.kinds); terms(data); if (order && isObj(data) && typeof data.endDiffers === 'boolean') diffLine(o.dlg, data.endDiffers, o.enrolHref); return r; };
   if (o.dlg) o.dlg.classList.toggle('pxr-lay', o.dlg.hasAttribute('data-pxr-lay') && flow === FLOW_STU), o.dlg.querySelectorAll('.pxr-sum, .pxr-tags, .pr2-estimate, .pxr-breaks, .pxr-tcw, .pxr-why, .pxr-lfh, .pxr-start, .pxr-asdates, .pxr-esi').forEach((n) => n.remove()), flow.start && o.productId === 'compass' && P.wait(true);   // EXT-PW-WAIT 只在 Compass 学生型(规格第一节)
   const say = (t) => { if (o.noteEl) o.noteEl.textContent = t; };
   /* 答卷第 13 条乙(MJ 2026-11-16「同意」):自选结束日空 / 不合形 / 早于日期框此刻的下限 ⇒ 不发这一发报价,清空框,出既有那句 pickEnd。 */

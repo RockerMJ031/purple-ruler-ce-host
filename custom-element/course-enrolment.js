@@ -3556,7 +3556,7 @@
       if (code === "sow_mime_mismatch" || code === "sow_size_rejected") g._sowReject = 1;
       else g._sowFail = 1;
       g.sowFileId = "";
-      this.renderGroupStep();
+      this.state.step === 2 && this.state.product !== "catg" && this._mode() === "group" && this.renderGroupStep();
     }
     _gcrSowRetryAttach(slot, code) {
       const next = (slot.tries || 0) + 1, ms = this._gcrSowRetryMs || [2e3, 4e3, 8e3];
@@ -3573,7 +3573,7 @@
       if (!data || data.fileId == null || data.groupKey !== gid) return this._gcrSowFail(gid, "sow_attach_rejected", gen);
       delete g._sowPending, delete g._sowReject, delete g._sowFail;
       g.sowFileId = String(data.fileId);
-      this.renderGroupStep();
+      this.state.step === 2 && this.state.product !== "catg" && this._mode() === "group" && this.renderGroupStep();
     }
     groupRequirements(g) {
       const open = this._gcrOpen && this._gcrOpen.has(g._id);
