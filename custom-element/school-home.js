@@ -56,8 +56,17 @@
           go.disabled = false;
           say("");
         };
-        this._bridgeCall("createAccountRequest", { memberName, email, roles }).then(() => {
+        this._bridgeCall("createAccountRequest", { memberName, email, roles }).then((data) => {
           release();
+          const provision = data !== null && typeof data === "object" ? data.provision : void 0;
+          if (provision === "provisioned") {
+            this._toast("Account set up \u2014 your colleague can sign in from tomorrow morning (after 01:30 UK time) using the set-password email we've just sent.");
+            return;
+          }
+          if (provision === "queued") {
+            this._toast("Request received \u2014 we're setting up the account automatically. Your colleague can sign in once it's ready, usually by tomorrow morning.");
+            return;
+          }
           this._toast(ACCTREQ_SENT_COPY);
         }).catch((e) => {
           release();
@@ -775,7 +784,7 @@ Subject: ${cut(x.subject, 300)}
 </form></dialog>
 
 <dialog class="pr2-dialog" id="registerDlg"><form method="dialog" class="pr2-sheet">
-  <div class="pr2-sheet-h"><div><h3>Register a colleague</h3><div class="ctx">Reviewed by the Purple Ruler team</div></div><button value="cancel" class="x" aria-label="Close">${ic("i-x")}</button></div>
+  <div class="pr2-sheet-h"><div><h3>Register a colleague</h3><div class="ctx">Set up by Purple Ruler \u2014 usually within 24 hours</div></div><button value="cancel" class="x" aria-label="Close">${ic("i-x")}</button></div>
   <div class="pr2-sheet-b">
     <div class="pr2-field"><label>Full name</label><input class="pr2-input" id="regName" type="text" placeholder="e.g. Sarah Doyle"></div>
     <div class="pr2-field"><label>Work email</label><input class="pr2-input" id="regEmail" type="email" placeholder="name@school.uk"></div>
@@ -786,22 +795,22 @@ Subject: ${cut(x.subject, 300)}
       <!-- \u26A0\uFE0F \u53E3\u5F84\u7531 MJ \u62CD\u677F,\u522B\u6539\u56DE\u300C\u63D0\u4EA4\u540E\u76F4\u63A5\u53D1\u90AE\u4EF6\u300D:\u540E\u7AEF createAccountRequest \u53EA\u5199 AccountRequests
            (status=PENDING),\u771F\u6B63\u53D1\u9080\u8BF7\u7684 inviteApprovedMember \u76EE\u524D\u3010\u96F6\u8C03\u7528\u65B9\u3011,\u8981\u9760 PR \u56E2\u961F\u5904\u7406 ticket
            \u624D\u4F1A\u5F00\u901A\u3002\u6240\u4EE5\u5FC5\u987B\u628A"\u8981\u5BA1\u6838"\u548C"\u901A\u5E38 24 \u5C0F\u65F6"\u90FD\u8BF4\u51FA\u6765,\u90A3\u624D\u662F\u80FD\u5151\u73B0\u7684\u3002
-           \u300Cusually\u300D\u662F\u6709\u610F\u7684\u975E\u627F\u8BFA\u63AA\u8F9E \u2014\u2014 \u4E0D\u5199\u6210 SLA \u4FDD\u8BC1\u3002 -->
+           \u300Cusually\u300D\u662F\u6709\u610F\u7684\u975E\u627F\u8BFA\u63AA\u8F9E \u2014\u2014 \u4E0D\u5199\u6210 SLA \u4FDD\u8BC1\u30022026-12-12 NO.9197:\u4E0A\u9762\u300C\u8981\u5BA1\u6838\u300D\u4E00\u53E5\u4F5C\u5E9F,\u53E3\u5F84\u5DF2\u7531 MJ \u5F85\u529E 256 \u6539\u4E3A\u300C\u591A\u534A\u591C\u91CC\u81EA\u52A8\u5F00,\u8981\u4EBA\u770B\u624D\u7EA6 24 \u5C0F\u65F6\u300D(\u89C1\u89C4\u683C\u52D8\u8BEF e1)\u3002 -->
       <div class="regflow">
         <div class="st"><span class="n">1</span><span class="t">You submit</span><span class="d">Name, work email and role(s).</span></div>
         <div class="ar">${ic("i-arrow", 13)}</div>
-        <div class="st"><span class="n">2</span><span class="t">We review &amp; open the account</span><span class="d">The Purple Ruler team checks the request \u2014 usually within 24 hours.</span></div>
+        <div class="st"><span class="n">2</span><span class="t">We open the account</span><span class="d">Often automatically overnight; if our team needs to check it first, usually within 24 hours.</span></div>
         <div class="ar">${ic("i-arrow", 13)}</div>
-        <div class="st"><span class="n">3</span><span class="t">They set a password</span><span class="d">Once opened, your colleague gets a set-password email.</span></div>
+        <div class="st"><span class="n">3</span><span class="t">They set a password</span><span class="d">Your colleague gets a set-password email, then signs in once the account is open.</span></div>
       </div>
       <ul class="reglist">
-        <li>The request stays <b>pending</b> in this list until the team has opened the account.</li>
+        <li>The request shows as <b>pending</b> in this list until the account is open.</li>
         <li>The set-password link is one-time, expires after 3 hours, and can be resent.</li>
         <li>One account per person \u2014 no shared logins, and we never show or email a plaintext password.</li>
       </ul>
     </div>
   </div>
-  <div class="pr2-sheet-f"><button value="cancel" class="pr2-btn quiet">Cancel</button><button data-write type="button" class="pr2-btn primary" id="regGo" data-ok="${ACCTREQ_SENT_COPY}">Send for review</button></div>
+  <div class="pr2-sheet-f"><button value="cancel" class="pr2-btn quiet">Cancel</button><button data-write type="button" class="pr2-btn primary" id="regGo" data-ok="${ACCTREQ_SENT_COPY}">Send request</button></div>
 </form></dialog>
 
 <!-- SCH-TKT-RAISE(2026-08-24):enrolDlg \u6B7B\u5F39\u7A97\u5DF2\u6574\u6BB5\u64A4\u9664\u3002
@@ -2191,7 +2200,7 @@ Subject: ${cut(x.subject, 300)}
         "team",
         "Manage \xB7 team",
         "Team &amp; access",
-        `Register colleagues with role-scoped accounts \xB7 reviewed by the Purple Ruler team`,
+        `Register colleagues with role-scoped accounts \xB7 set up by Purple Ruler`,
         `<button class="pr2-btn primary" data-open="register">${ic("i-uplus", 14)}Register a colleague</button>` + (t.connected === true && this._canWrite(ASSIGN_WRITE) ? `<button class="pr2-btn ghost" data-open="assign" data-write>${ic("i-users", 14)}Assign pupils</button>` : "")
       );
       if (t.connected !== true) return head + placeholder("Team accounts are being connected \u2014 your colleagues and their roles will appear here shortly.") + `</section>`;
