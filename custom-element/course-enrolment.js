@@ -44,6 +44,7 @@
   var CHECKS_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-checks.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-checks.v1.js");
   var BREAKS_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-breaks.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-breaks.v1.js");
   var GROUPSTEP_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-groupstep.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-groupstep.v1.js");
+  var STEP3_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-step3.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-step3.v1.js");
   var ENQ_URL = rel("./course-enrolment-enquiry.js", "https://rockermj031.github.io/purple-ruler-pages-V2/custom-element/course-enrolment-enquiry.js");
   var ENQ_URLS = PR_INLINE && Array.isArray(PR_INLINE.enq) && PR_INLINE.enq.length && PR_INLINE.enq.every((u) => typeof u === "string" && u) ? PR_INLINE.enq : [ENQ_URL];
   var PAGE = 25;
@@ -525,122 +526,9 @@
     return `<div class="enr-done-attach" data-done-attach>${withFiles.map((s) => `<div class="enr-done-filerow" data-donefile="${s._id}"><span class="who">${esc(fullName(s) || "Unnamed student")}</span>${fileStatusHtml(s, "", true)}</div>`).join("")}</div>`;
   }
   var M_render_needs_attach = methodsOf(class {
-    renderNeeds() {
-      if (this._mode() === "group") return this.renderGroupStudents();
-      const p = this._products.find((x) => x.productId === this.state.product) || {};
-      const price = this._usFace() ? "" : "\xA3" + (p.basePriceGbp != null ? p.basePriceGbp : "");
-      if (!this._expandedNeeds) this._seedExpandedNeeds();
-      const rows = this.state.students.length ? this.state.students.map((s) => this.needsRow(s)).join("") : '<div style="color:var(--pr2-ink-500);padding:8px 0">No students added yet \u2014 go back to Step 2.</div>';
-      this.$("stepBody").innerHTML = `<h2 class="pr-stephead" data-step-head tabindex="-1">Step 3 \xB7 Confirm needs</h2>
-         <p class="pr-stepsub">Tell us anything we should know for each student \u2014 plus any EHCP or support plan.</p>
-         <div class="pr-card" style="padding:16px 20px;margin-bottom:14px">
-           <div style="font:600 13px var(--pr2-sans)">${esc(p.displayName || "")}</div>
-           <div style="color:var(--pr2-ink-500);font-size:13px">${esc(p.description || "")} \u2014 ${esc(price)} ${esc(unitOfProduct(p))}</div></div>
-         <div class="enr-needs">${rows}</div>
-         <div class="pr-field" style="margin-top:14px"><label for="needNotes">Notes for our team (SEND, timetable constraints, start date\u2026)</label>
-           <textarea class="pr-textarea" id="needNotes" placeholder="Optional \u2014 anything that helps us set up the right provision.">${esc(this.state.notes)}</textarea></div>`;
-      this.$("needNotes").oninput = (e) => {
-        this.state.notes = e.target.value;
-      };
-      this.wireNeedsRows();
-    }
     _seedExpandedNeeds() {
       const withContent = this.state.students.filter((s) => (s.needs || "").trim() || s.fileDoc || !!stuReqErr("learningFromHome", s && s.learningFromHome));
       this._expandedNeeds = new Set(withContent.length ? withContent.map((s) => s._id) : this.state.students[0] ? [this.state.students[0]._id] : []);
-    }
-    needsRow(s) {
-      const open = this._expandedNeeds.has(s._id);
-      const has2 = !!((s.needs || "").trim() || s.fileDoc);
-      const nm = fullName(s) || "Unnamed student";
-      const pid = "needs-" + s._id + "-panel";
-      const fd = s.fileDoc;
-      const rmBtn = fd ? `<button type="button" class="enr-file-remove" data-filerm="${s._id}" aria-label="Remove ${esc(fd.name)}">\u2715</button>` : "";
-      const fileUi = fd ? fileStatusHtml(s, rmBtn, false) : `<button type="button" class="enr-attach" data-filebtn="${s._id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 20h14"/></svg> Attach a document \u2014 EHCP, support plan\u2026</button><input type="file" class="enr-file-input" data-fileinput="${s._id}" accept="${FILE_ACCEPT}" hidden>`;
-      return `<div class="enr-needrow" data-needrow="${s._id}">
-        <button type="button" class="enr-needhead" data-needtoggle="${s._id}" aria-expanded="${open ? "true" : "false"}" aria-controls="${pid}">
-          <span class="pr-chev" aria-hidden="true">\u203A</span><span class="nm">${esc(nm)}</span>
-          <span class="cue">${has2 ? "Has details" : "Optional details"}</span></button>
-        <div class="enr-needpanel" id="${pid}"${open ? "" : " hidden"}>
-          ${sendSel("SEND Code", "sendCode", SEND_CODES, s)}
-          ${sendSel("Primary Need for Placement", "placementReason", PLACEMENT_REASONS, s)}
-          ${sendSel("Primary SEND", "primarySend", PRIMARY_SENDS, s)}
-          ${sendSel("Behaviour Challenge", "behaviourChallenge", BEHAVIOUR_CHALLENGE, s)}
-          ${stuReqFields(s, (k) => this._reqShown(k, s._id, s[k]))}
-          ${fld("area", `student-${s._id}-needs`, "Needs &amp; documents", ` data-needtext="${s._id}" placeholder="Optional \u2014 SEND, access needs, EHCP notes\u2026"`, esc(s.needs || ""), "", "\n            ")}
-          <div class="enr-filerow">${fileUi}</div>
-        </div></div>`;
-    }
-    wireStuFields(body) {
-      body.querySelectorAll("[data-sendsel]").forEach((sel) => sel.onchange = () => {
-        const s = this.state.students.find((x) => x._id === sel.dataset.sendsel);
-        if (!s) return;
-        s[sel.dataset.sendkey] = sel.value;
-      });
-      body.querySelectorAll("[data-stureq]").forEach((el) => {
-        const on = (raise) => {
-          const s = this.state.students.find((x) => x._id === el.dataset.stureq);
-          if (!s) return;
-          const k = el.dataset.stukey;
-          if (!STU_KEYS.has(k) && k !== "parentCallConsent") return;
-          s[k] = el.value;
-          if (k !== "parentCallConsent" && k !== "ehcpPresent" && !this._reErr(el, k, stuReqErr(k, s[k]), raise)) this.renderNeeds();
-        };
-        el.oninput = () => on(false);
-        el.onchange = () => on(true);
-      });
-    }
-    wireNeedsRows() {
-      const body = this.$("stepBody");
-      body.querySelectorAll("[data-needtoggle]").forEach((h) => h.onclick = () => {
-        const id = h.dataset.needtoggle, panel = body.querySelector("#needs-" + id + "-panel");
-        if (this._expandedNeeds.has(id)) {
-          this._expandedNeeds.delete(id);
-          h.setAttribute("aria-expanded", "false");
-          if (panel) panel.hidden = true;
-        } else {
-          this._expandedNeeds.add(id);
-          h.setAttribute("aria-expanded", "true");
-          if (panel) panel.hidden = false;
-        }
-      });
-      body.querySelectorAll("[data-needtext]").forEach((t) => t.oninput = () => {
-        const s = this.state.students.find((x) => x._id === t.dataset.needtext);
-        if (s) s.needs = t.value;
-      });
-      this.wireStuFields(body);
-      body.querySelectorAll("[data-filebtn]").forEach((b) => b.onclick = () => {
-        const inp = body.querySelector('[data-fileinput="' + b.dataset.filebtn + '"]');
-        if (inp) inp.click();
-      });
-      body.querySelectorAll("[data-fileinput]").forEach((inp) => inp.onchange = () => this._onFilePick(inp.dataset.fileinput, inp));
-      body.querySelectorAll("[data-filerm]").forEach((b) => b.onclick = () => {
-        const s = this.state.students.find((x) => x._id === b.dataset.filerm);
-        if (s) {
-          s.fileDoc = null;
-          s._file = null;
-          this.renderNeeds();
-        }
-      });
-    }
-    _onFilePick(id, input) {
-      const s = this.state.students.find((x) => x._id === id);
-      if (!s) return;
-      const f = input.files && input.files[0];
-      if (!f) return;
-      if (!fileTypeOk(f)) {
-        this.toast("Attach a PDF, JPEG or PNG.");
-        input.value = "";
-        return;
-      }
-      if (f.size > MAX_FILE_BYTES) {
-        this.toast("That file is too large \u2014 10MB maximum.");
-        input.value = "";
-        return;
-      }
-      s.fileDoc = { name: f.name, size: f.size, type: f.type, status: "held", fileUrl: null };
-      s._file = f;
-      this._attachPart();
-      this.renderNeeds();
     }
     _degrade(code, n) {
       const marks = this._degradeMarks || (this._degradeMarks = /* @__PURE__ */ new Map());
@@ -679,59 +567,6 @@
       }
       this._refreshNeeds();
       this._flagEhcp(sid);
-    }
-    renderGroupStudents() {
-      const total = this.state.students.length;
-      const pages = Math.max(1, Math.ceil(total / PAGE));
-      if (this.state.page > pages) this.state.page = pages;
-      const start = (this.state.page - 1) * PAGE;
-      const poolPage = this.state.students.slice(start, start + PAGE);
-      const groups = this.state.groups;
-      this.$("stepBody").innerHTML = `<h2 class="pr-stephead" data-step-head tabindex="-1">Step 3 \xB7 Add students</h2>
-         <p class="pr-stepsub">Optional \u2014 build a student pool and assign them to your groups. You can submit without adding any students.</p>
-         <div class="pr2-card" id="grpImport" style="padding:16px 20px;margin-bottom:16px">
-           <div class="pr2-field"><label>Import a whole class from a spreadsheet</label>
-             <div class="enr-card-hint" data-state="csv-format">Download the template, fill it in, then upload it as a <strong class="enr-hint-em" data-hint-em>.csv</strong> file. <strong class="enr-hint-em" data-hint-em>Keep the heading row exactly as it comes</strong> \u2014 that is how we know which column is which.</div></div>
-           <div id="csvProblems"></div>
-           <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
-             <button class="pr2-btn ghost sm" id="btnCsvTpl">Download template</button>
-             <button class="pr2-btn ghost sm" id="btnCsvPick">Upload CSV</button>
-             <input type="file" id="csvInput" accept=".csv,text/csv" hidden>
-           </div>
-         </div>
-         <div class="pr-card" id="grpPool" style="padding:16px 20px;margin-bottom:16px">
-           <div class="enr-students-tools">
-             <strong style="font:600 13px var(--pr2-sans)">Student pool</strong>
-             <button class="pr2-btn ghost sm" id="btnAddPool">+ Add student</button>
-             <span style="margin-left:auto;color:var(--pr2-ink-400);font:600 12.5px var(--pr2-mono)">${total} in pool</span>
-           </div>
-           <div id="poolRows">${poolPage.length ? poolPage.map((s) => this.poolRow(s)).join("") : '<div class="enr-empty">No students yet. Adding students is optional.</div>'}</div>
-           <div id="poolPager"></div>
-         </div>
-         <div class="enr-students-tools"><strong style="font:600 13px var(--pr2-sans)">Assign to groups</strong></div>
-         <div id="grpAssign">${groups.length ? groups.map((g) => this._assignCard(g)).join("") : '<div style="color:var(--pr2-ink-500);padding:12px;text-align:center">No groups \u2014 go back to Step 2.</div>'}</div>
-         <div class="pr-field" style="margin-top:14px"><label>Notes for our team (SEND, timetable constraints, start date\u2026)</label>
-           <textarea class="pr-textarea" id="needNotes" placeholder="Optional \u2014 anything that helps us set up the right provision.">${esc(this.state.notes)}</textarea></div>`;
-      this._wireCsvUpload();
-      this.$("btnAddPool").onclick = () => {
-        const s = this._newStudent();
-        this.state.students.unshift(s), this._poolJoin(s);
-        this.state.page = 1;
-        this.renderNeeds();
-        this._revealNewStudent(s._id);
-      };
-      this.$("needNotes").oninput = (e) => {
-        this.state.notes = e.target.value;
-      };
-      this._pager({ hostId: "poolPager", total, attr: "data-gp", rerender: () => this.renderNeeds() });
-      this.wirePoolRows();
-      this.renderMembers();
-    }
-    _assignCard(g) {
-      return `<div class="enr-srow enr-group" data-gid="${g._id}"><div class="enr-srow-body" style="border-top:0">
-        <div class="pr-field" style="grid-column:1/-1"><strong style="font:600 13px var(--pr2-sans)">${esc(g.groupName || "Untitled group")}</strong> <span style="color:var(--pr2-ink-500);font-size:12.5px">${esc(this._gLabel(g) || "")}</span></div>
-        <div class="pr-field" style="grid-column:1/-1" data-members="${g._id}"></div>
-      </div></div>`;
     }
     _pager({ hostId, total, attr, rerender }) {
       const host = this.$(hostId);
@@ -1056,6 +891,309 @@
     }
   });
 
+  // src/course-enrolment/lib/paste-dates.js
+  var MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var BREAK_FAULT_COPY = {
+    span: "This break falls outside your course dates ({cs} to {ce}) \u2014 remove it with \u2715, or change the dates.",
+    window: "Each date can move by up to a week from the school calendar \u2014 start between {smin} and {smax}, end between {emin} and {emax}.",
+    order: "The end date is before the start date.",
+    shape: "Enter both dates for this break."
+  };
+  var BREAK_IGNORED_COPY = "Outside your course dates ({cs} to {ce}) \u2014 we\u2019ll ignore this break.";
+  var BRK_ACK_WHY = "Tick this to continue \u2014 we need you to confirm the term dates and breaks before the next step.";
+  var ACAD_COPY = { auto: "Term breaks and bank holidays follow the Purple Ruler Academy term dates and are excluded automatically \u2014 taught weeks and price adjust for you.", own: "Your school\u2019s own holidays are not excluded; lessons run and are charged in those weeks \u2014 to avoid them, set start and end dates around them", none: "No Purple Ruler Academy term breaks fall inside your course dates" };
+  var acadRangeOk = (r) => !!r && typeof r.start === "string" && typeof r.end === "string" && !!dayLabel(r.start) && !!dayLabel(r.end);
+  var ACAD_ROWS = (q, esc2) => {
+    const rs = ((q || {}).calendar || {}).excludedRanges;
+    return !Array.isArray(rs) ? "" : !rs.length ? `<div class="enr-card-hint" data-acad-none>${esc2(ACAD_COPY.none)}</div>` : !rs.every(acadRangeOk) ? "" : `<div data-acad-list>${rs.map((r) => `<div data-acad-range>${esc2(dayLabel(r.start))} \u2013 ${esc2(dayLabel(r.end))}${r.name ? " \xB7 " + esc2(r.name) : ""}</div>`).join("")}</div>`;
+  };
+  var disjointBy = (sel, sp, pad) => !!sp && (sel.end < shiftYmd(sp.s, -pad) || sel.start > shiftYmd(sp.e, pad));
+  var shiftYmd = (ymd, n) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || "").trim());
+    if (!m || !isFinite(n)) return "";
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5);
+    const p2 = (x) => String(x).padStart(2, "0");
+    return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
+  };
+  var dayLabel = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
+    return m ? `${+m[3]} ${MONTH_ABBR[+m[2] - 1]}` : "";
+  };
+  var PR_SHELL_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-shell.v1.js";
+  var PR_CONFIRM_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-confirm.v1.js";
+  var CBRK_CAP = 4;
+  var CBRK_COPY = {
+    head: "Term breaks",
+    hint: "Add the dates your school is closed. We won't schedule lessons on these dates. Your price is worked out from the school days that are left.",
+    add: "Add a break",
+    capped: "Up to " + CBRK_CAP + " breaks \u2014 remove one before adding another.",
+    ack: "We have no term break dates for your school. If you continue without them, we\u2019ll schedule every week in your date range \u2014 including school holidays. Tick to confirm you understand.",
+    why: "Tick this to continue \u2014 we need you to confirm before the next step.",
+    block: "Check the highlighted break dates before you continue.",
+    err: {
+      date: "Enter a real date for both the start and the end.",
+      order: "The end date cannot be before the start date.",
+      disjoint: "This break does not fall inside any of your course dates \u2014 it would not change the price.",
+      overlap: "This break overlaps another one \u2014 merge them into a single range."
+    }
+  };
+  var cbrkRowErr = (rows, i, lines) => {
+    const r = rows[i];
+    if (!r || typeof r !== "object" || Array.isArray(r)) return "date";
+    if (!realYmd(r.start) || !realYmd(r.end)) return "date";
+    if (r.end < r.start) return "order";
+    if (!Array.isArray(lines) || !lines.some((l) => !!l && r.start <= l.e && r.end >= l.s)) return "disjoint";
+    if (rows.some((o, j) => j !== i && !!o && realYmd(o.start) && realYmd(o.end) && r.start <= o.end && r.end >= o.start)) return "overlap";
+    return "";
+  };
+  var realYmd = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
+    if (!m) return false;
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+  };
+  var cbrkRows = (st) => st && Array.isArray(st.clientBreaks) ? st.clientBreaks : [];
+  var isClientEntry = (cal) => !!cal && typeof cal === "object" && !Array.isArray(cal) && cal.breakEntry === "client";
+  var calEntryGate = (d) => Object.prototype.hasOwnProperty.call(d, "breakEntry") && d.breakEntry !== "client" ? "malformed" : d.breakEntry !== "client" && !d.breaks.length ? "empty" : "";
+  var clientBreaksAckMissing = (st) => isClientEntry(st && st.calendar) && !cbrkRows(st).length && !(st && st.breaksAck);
+  var clientBreakRanges = (st, lines) => cbrkRows(st).filter((r, i) => !cbrkRowErr(cbrkRows(st), i, lines)).map((r) => ({ start: r.start, end: r.end }));
+  var clientBreaksBad = (st, lines) => isClientEntry(st && st.calendar) && cbrkRows(st).some((r, i) => !!cbrkRowErr(cbrkRows(st), i, lines));
+
+  // src/shared/loader.js
+  function inlineModule(url) {
+    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
+    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
+    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
+    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
+  }
+  function importShared(u) {
+    const m = inlineModule(u);
+    return m ? Promise.resolve(m) : import(
+      /* @vite-ignore */
+      u
+    );
+  }
+  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt) {
+    attempt = attempt || 0;
+    const BACKOFF = [400, 1200, 2500];
+    const q = attempt === 0 ? "" : `?retry=${attempt}`;
+    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
+      /* @vite-ignore */
+      `${u}${q}`
+    );
+    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
+      if (!host.isConnected || isDone()) return;
+      onLoad(mods);
+    }).catch(() => {
+      if (!host.isConnected || isDone()) return;
+      if (attempt < BACKOFF.length) {
+        setTimeout(() => {
+          if (host.isConnected && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1);
+        }, BACKOFF[attempt]);
+        return;
+      }
+      onFail();
+    });
+  }
+  function installSharedShellLoader(host, PR_SHELL_URL2, attempt) {
+    importWithRetry(
+      host,
+      [PR_SHELL_URL2],
+      () => !!host._shellCleanup,
+      ([m]) => {
+        if (!m || typeof m.installFitHost !== "function") throw new Error("bad shell module");
+        host._shellCleanup = m.installFitHost(host);
+      },
+      () => host._installInlineFallback(),
+      attempt
+    );
+  }
+
+  // src/course-enrolment/lib/subject-text.js
+  var SUBJECT_TEXT_RE = /^[\p{L}\p{N}](?:[\p{L}\p{N} &'(),.\/+\-]*[\p{L}\p{N}&'(),.\/+\-])?$/u;
+  var SUBJECT_TEXT_MIN = 2;
+  var SUBJECT_TEXT_MAX = 64;
+  var SUBJECT_OTHER_SENTINEL = "__other";
+  function subjectTextShapeOk(v) {
+    if (typeof v !== "string") return false;
+    if (v.length < SUBJECT_TEXT_MIN) return false;
+    if (v.length > SUBJECT_TEXT_MAX) return false;
+    if (v === SUBJECT_OTHER_SENTINEL) return false;
+    return SUBJECT_TEXT_RE.test(v);
+  }
+  function isSubjectText(v) {
+    return subjectTextShapeOk(v);
+  }
+  var SUBJECT_PICK_MAX = 8;
+  var OTHER_ERR = Object.freeze({ REQUIRED: "required", SHAPE: "shape", LISTED: "listed", FULL: "full", STATE: "state" });
+  var OTHER_LEGACY_LABEL = "Other \u2014 subject not listed";
+  function otherSubjectCheck(raw, vocab) {
+    if (typeof raw !== "string") return { ok: false, code: OTHER_ERR.REQUIRED };
+    const text = raw.trim();
+    if (text === "") return { ok: false, code: OTHER_ERR.REQUIRED };
+    if (!isSubjectText(text)) return { ok: false, code: OTHER_ERR.SHAPE };
+    if (!Array.isArray(vocab)) return { ok: false, code: OTHER_ERR.STATE };
+    const low = text.toLowerCase();
+    for (const v of vocab) {
+      if (typeof v !== "string") return { ok: false, code: OTHER_ERR.STATE };
+      if (v.toLowerCase() === low) return { ok: false, code: OTHER_ERR.LISTED };
+    }
+    return { ok: true, text };
+  }
+  function groupSubjectForPayload(subject, otherRaw, vocab) {
+    if (subject !== SUBJECT_OTHER_SENTINEL) return { ok: true, value: subject };
+    const c = otherSubjectCheck(otherRaw, vocab);
+    if (!c.ok) return { ok: false, code: c.code };
+    return { ok: true, value: c.text };
+  }
+  function studentSubjectsForPayload(picked, otherOn, otherRaw, vocab) {
+    if (!Array.isArray(picked)) return { ok: false, code: OTHER_ERR.STATE };
+    if (picked.indexOf(SUBJECT_OTHER_SENTINEL) >= 0) return { ok: false, code: OTHER_ERR.STATE };
+    if (otherOn !== true) return { ok: true, value: picked.slice() };
+    const o = otherSubjectCheck(otherRaw, vocab);
+    if (!o.ok) return { ok: false, code: o.code };
+    if (picked.length + 1 > SUBJECT_PICK_MAX) return { ok: false, code: OTHER_ERR.FULL };
+    return { ok: true, value: picked.concat([o.text]) };
+  }
+  function groupSubjectLabel(subject, otherRaw, vocab) {
+    if (subject !== SUBJECT_OTHER_SENTINEL) return subject;
+    const l = otherSubjectCheck(otherRaw, vocab);
+    return l.ok ? l.text : OTHER_LEGACY_LABEL;
+  }
+  function ticketArgs(topic, productId, otherRaw, vocab) {
+    if (topic !== "subject") return { topic: topic ? topic : "general", productId };
+    const t = otherSubjectCheck(otherRaw, vocab);
+    if (!t.ok) return null;
+    return { topic: "subject", productId, subjectText: t.text };
+  }
+
+  // src/course-enrolment/wire/students-groups.js
+  var perPupil = (u) => typeof u !== "string" || !u.trim() || /^per[_-]?student/i.test(u.trim());
+  var pupilish = (g, poolIds) => Array.isArray(g.selectedStudentIds) && g.selectedStudentIds.some((id) => poolIds.has(id));
+  var dropPerPupilAddons = (g, addons, poolIds) => g.addonIds = (g.addonIds || []).filter((id) => pupilish(g, poolIds) || !perPupil((addons.find((a) => a && a.addonId === id) || {}).priceUnit));
+  var PER_PUPIL_WHY = "Add a student to this group to choose per-pupil add-ons.";
+  var purgePerPupilFrom = (el) => {
+    const addons = (el._addonsByProduct[el.state.product] || []).filter((a) => !!a && typeof a === "object"), pool = new Set(el.state.students.map((x) => x._id)), memo = el._azpDropped || (el._azpDropped = /* @__PURE__ */ new Map());
+    el.state.groups.forEach((g) => {
+      const before = (g.addonIds || []).slice(), had = memo.get(g._id), keep = had && had.pid === el.state.product ? had.ids : [];
+      dropPerPupilAddons(g, addons, pool);
+      const gone = before.filter((id) => g.addonIds.indexOf(id) < 0);
+      if (pupilish(g, pool)) memo.delete(g._id);
+      else if (gone.length) memo.set(g._id, { pid: el.state.product, ids: [...new Set(keep.concat(gone))] });
+    });
+  };
+  var droppedHtml = (el, g, addons, poolIds) => {
+    const had = !pupilish(g, poolIds) && el._azpDropped && el._azpDropped.get(g._id);
+    if (!had || had.pid !== el.state.product || !had.ids.length) return "";
+    const nm = had.ids.map((id) => (addons.find((a) => a && a.addonId === id) || {}).displayName), ok = (n) => typeof n === "string" && !!n.trim();
+    const who = nm.every(ok) ? nm.map((n) => n.trim()).join(", ") : "per-pupil add-ons", gn = ok(g.groupName) ? g.groupName.trim() : "this group";
+    return `<div class="enr-addons-why" role="status" data-state="addons-dropped">${esc(`We removed ${who} from ${gn} because it has no students. Add a student to choose them again.`)}</div>`;
+  };
+  var EMAIL_DUP = "This email is already used by another student in this list.";
+  var normEmail = (x) => String(x && x.email || "").trim().toLowerCase();
+  var poolEmailDup = (list, s) => normEmail(s) && list.slice(0, list.indexOf(s)).some((o) => normEmail(o) === normEmail(s)) ? EMAIL_DUP : "";
+  var M_wire_students_groups = methodsOf(class {
+    addStudent() {
+      const s = this._newStudent();
+      this.state.students.unshift(s);
+      this.state.expanded.add(s._id);
+      this.state.page = 1;
+      this.renderStudents();
+      this._revealNewStudent(s._id);
+      this._scheduleQuote();
+    }
+    _revealNewStudent(id) {
+      const card = this.$("stepBody").querySelector(`[data-sid="${id}"], [data-pid-row="${id}"]`);
+      if (!card) return;
+      const f = card.querySelector('[data-key="first"], [data-pkey="first"]');
+      if (f) quietly(() => f.focus({ preventScroll: true }));
+      const bar = this.$("enrTotal"), barH = bar && bar.getClientRects().length && getComputedStyle(bar).position === "sticky" ? Math.ceil(bar.getBoundingClientRect().height) : 0;
+      if (barH) card.style.scrollMarginTop = `${barH + 16}px`;
+      quietly(() => card.scrollIntoView({ behavior: this._reduceMotion() ? "auto" : "smooth", block: "start" }));
+    }
+    confirmRemove(id) {
+      const s = this.state.students.find((x) => x._id === id);
+      if (!s) return;
+      const name = fullName(s) || "this student";
+      const dlg = document.createElement("dialog");
+      dlg.className = "enr-dialog";
+      dlg.innerHTML = `<div class="enr-dialog-in">
+           <h3 class="enr-dialog-h">Remove student?</h3>
+           <p class="enr-dialog-b">This removes <b>${esc(name)}</b> from this enrolment. You can re-add them later.</p>
+           <div class="enr-dialog-f">
+             <button type="button" class="pr2-btn ghost sm" data-act="cancel">Cancel</button>
+             <button type="button" class="pr2-btn danger sm" data-act="ok">Remove</button>
+           </div>
+         </div>`;
+      this.shadowRoot.appendChild(dlg);
+      const close = () => {
+        quietly(() => dlg.close());
+        dlg.remove();
+      };
+      dlg.addEventListener("cancel", close);
+      dlg.querySelector('[data-act="cancel"]').onclick = close;
+      dlg.querySelector('[data-act="ok"]').onclick = () => {
+        this.removeStudent(id);
+        close();
+      };
+      dlg.showModal();
+    }
+    removeStudent(id) {
+      this.state.students = this.state.students.filter((x) => x._id !== id);
+      this.state.expanded.delete(id);
+      this.state.groups.forEach((g) => {
+        g.selectedStudentIds = g.selectedStudentIds.filter((x) => x !== id);
+      });
+      purgePerPupilFrom(this), this.renderStudents();
+      this._scheduleQuote();
+    }
+    _raiseTicket(topic, gid) {
+      const g = this.state.groups.find((x) => x._id === gid), a = ticketArgs(topic, this.state.product, g && g.subjectOther, subjectVocab(this._boot));
+      if (!a) return;
+      const reqId = this.nextReqId();
+      (this._ticketReqIds || (this._ticketReqIds = /* @__PURE__ */ new Set())).add(reqId);
+      clearTimeout(this._ticketTimer);
+      this._ticketTimer = setTimeout(() => {
+        if (this._ticketReqIds.has(reqId)) {
+          this._ticketReqIds.delete(reqId);
+          this._ticketFailed();
+        }
+      }, this._reqTimeoutMs || REQ_TIMEOUT);
+      this.toast("Sending your request\u2026");
+      this.dispatchEvent(new CustomEvent("pr-call", {
+        detail: { reqId, method: "raiseSupportTicket", args: [a] },
+        bubbles: true,
+        composed: true
+      }));
+    }
+    _ticketFailed() {
+      this.toast("We couldn\u2019t send that request \u2014 please email support@purpleruler.com and we\u2019ll pick it up.", 7e3);
+    }
+    _confirmTicket() {
+      const host = this.shadowRoot && this.shadowRoot.querySelector(".enr-root") || this;
+      importShared(PR_CONFIRM_URL).then((m) => m.showSubmitConfirm(host, { kind: "ticket" })).catch(() => this.toast("Ticket raised \u2014 our team will be in touch."));
+    }
+  });
+
+  // src/course-enrolment/wire/step3-lazy.js
+  var S3_DEPS = { esc, BEHAVIOUR_CHALLENGE, FILE_ACCEPT, MAX_FILE_BYTES, PAGE, PLACEMENT_REASONS, PRIMARY_SENDS, SEND_CODES, STU_KEYS, ...{ fileStatusHtml, fileTypeOk, fld, fullName, sendSel, stuReqErr, stuReqFields, unitOf: unitOfProduct, YEARS, YEAR_REQUIRED, droppedHtml, ...{ poolEmailDup, purgePerPupilFrom, valAria, valBox, valErr, yearMissing } } };
+  var S3_NEED = ["_s3Needs", "needsRow", "wireStuFields", "wireNeedsRows", "_onFilePick", "renderGroupStudents", ...["_assignCard", "poolRow", "wirePoolRows", "removePoolStudent", "_poolJoin", "renderMembers"]];
+  var M_wire_step3_lazy = methodsOf(class {
+    renderNeeds() {
+      if (this._s3Ok) return this._s3Needs();
+      const body = this.$("stepBody"), bad = !!this._s3Bad && !this._s3P;
+      body.innerHTML = `<p class="pr2-tnote" data-s3-part="${bad ? "fail" : "loading"}">${bad ? "This part of the page couldn\u2019t load." : "Loading\u2026"}</p>` + (bad ? '<button type="button" class="pr2-btn quiet sm" data-s3-retry>Try again</button>' : "");
+      if (bad) return void (body.querySelector("[data-s3-retry]").onclick = () => (this._s3Bad = false, this.renderAll()));
+      this._s3W || (this._s3W = true, this._s3Part().then((ok) => (this._s3W = false, this._s3Bad = !ok, this.isConnected && this.state.step === 3 && this.state.product !== "catg" && this.renderAll())));
+    }
+    _s3Skip() {
+      return this.state.product !== "catg" && !this._s3Ok;
+    }
+    _s3Part() {
+      return this._lazyPart("s3", { url: STEP3_PART_URL, fn: "step3Part", deps: S3_DEPS, need: S3_NEED, ms: 8e3, deg: "step3-part" });
+    }
+  });
+
   // src/course-enrolment/state/order-defaults.js
   var PAY_DEFAULT = "po";
   function freshOrderState() {
@@ -1326,124 +1464,6 @@
     .enr-cr-banner{border:1px solid var(--pr2-line);border-left:4px solid var(--pr2-ink-500);border-radius:var(--pr2-r-card);padding:10px 14px;margin:0 0 14px;font-size:14px}
     .enr-cr-banner.is-alert{border-left-color:var(--pr2-amber)}
   `;
-
-  // src/course-enrolment/lib/paste-dates.js
-  var MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var BREAK_FAULT_COPY = {
-    span: "This break falls outside your course dates ({cs} to {ce}) \u2014 remove it with \u2715, or change the dates.",
-    window: "Each date can move by up to a week from the school calendar \u2014 start between {smin} and {smax}, end between {emin} and {emax}.",
-    order: "The end date is before the start date.",
-    shape: "Enter both dates for this break."
-  };
-  var BREAK_IGNORED_COPY = "Outside your course dates ({cs} to {ce}) \u2014 we\u2019ll ignore this break.";
-  var BRK_ACK_WHY = "Tick this to continue \u2014 we need you to confirm the term dates and breaks before the next step.";
-  var ACAD_COPY = { auto: "Term breaks and bank holidays follow the Purple Ruler Academy term dates and are excluded automatically \u2014 taught weeks and price adjust for you.", own: "Your school\u2019s own holidays are not excluded; lessons run and are charged in those weeks \u2014 to avoid them, set start and end dates around them", none: "No Purple Ruler Academy term breaks fall inside your course dates" };
-  var acadRangeOk = (r) => !!r && typeof r.start === "string" && typeof r.end === "string" && !!dayLabel(r.start) && !!dayLabel(r.end);
-  var ACAD_ROWS = (q, esc2) => {
-    const rs = ((q || {}).calendar || {}).excludedRanges;
-    return !Array.isArray(rs) ? "" : !rs.length ? `<div class="enr-card-hint" data-acad-none>${esc2(ACAD_COPY.none)}</div>` : !rs.every(acadRangeOk) ? "" : `<div data-acad-list>${rs.map((r) => `<div data-acad-range>${esc2(dayLabel(r.start))} \u2013 ${esc2(dayLabel(r.end))}${r.name ? " \xB7 " + esc2(r.name) : ""}</div>`).join("")}</div>`;
-  };
-  var disjointBy = (sel, sp, pad) => !!sp && (sel.end < shiftYmd(sp.s, -pad) || sel.start > shiftYmd(sp.e, pad));
-  var shiftYmd = (ymd, n) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || "").trim());
-    if (!m || !isFinite(n)) return "";
-    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5);
-    const p2 = (x) => String(x).padStart(2, "0");
-    return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
-  };
-  var dayLabel = (iso) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
-    return m ? `${+m[3]} ${MONTH_ABBR[+m[2] - 1]}` : "";
-  };
-  var PR_SHELL_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-shell.v1.js";
-  var PR_CONFIRM_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-confirm.v1.js";
-  var CBRK_CAP = 4;
-  var CBRK_COPY = {
-    head: "Term breaks",
-    hint: "Add the dates your school is closed. We won't schedule lessons on these dates. Your price is worked out from the school days that are left.",
-    add: "Add a break",
-    capped: "Up to " + CBRK_CAP + " breaks \u2014 remove one before adding another.",
-    ack: "We have no term break dates for your school. If you continue without them, we\u2019ll schedule every week in your date range \u2014 including school holidays. Tick to confirm you understand.",
-    why: "Tick this to continue \u2014 we need you to confirm before the next step.",
-    block: "Check the highlighted break dates before you continue.",
-    err: {
-      date: "Enter a real date for both the start and the end.",
-      order: "The end date cannot be before the start date.",
-      disjoint: "This break does not fall inside any of your course dates \u2014 it would not change the price.",
-      overlap: "This break overlaps another one \u2014 merge them into a single range."
-    }
-  };
-  var cbrkRowErr = (rows, i, lines) => {
-    const r = rows[i];
-    if (!r || typeof r !== "object" || Array.isArray(r)) return "date";
-    if (!realYmd(r.start) || !realYmd(r.end)) return "date";
-    if (r.end < r.start) return "order";
-    if (!Array.isArray(lines) || !lines.some((l) => !!l && r.start <= l.e && r.end >= l.s)) return "disjoint";
-    if (rows.some((o, j) => j !== i && !!o && realYmd(o.start) && realYmd(o.end) && r.start <= o.end && r.end >= o.start)) return "overlap";
-    return "";
-  };
-  var realYmd = (iso) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
-    if (!m) return false;
-    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-    return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
-  };
-  var cbrkRows = (st) => st && Array.isArray(st.clientBreaks) ? st.clientBreaks : [];
-  var isClientEntry = (cal) => !!cal && typeof cal === "object" && !Array.isArray(cal) && cal.breakEntry === "client";
-  var calEntryGate = (d) => Object.prototype.hasOwnProperty.call(d, "breakEntry") && d.breakEntry !== "client" ? "malformed" : d.breakEntry !== "client" && !d.breaks.length ? "empty" : "";
-  var clientBreaksAckMissing = (st) => isClientEntry(st && st.calendar) && !cbrkRows(st).length && !(st && st.breaksAck);
-  var clientBreakRanges = (st, lines) => cbrkRows(st).filter((r, i) => !cbrkRowErr(cbrkRows(st), i, lines)).map((r) => ({ start: r.start, end: r.end }));
-  var clientBreaksBad = (st, lines) => isClientEntry(st && st.calendar) && cbrkRows(st).some((r, i) => !!cbrkRowErr(cbrkRows(st), i, lines));
-
-  // src/shared/loader.js
-  function inlineModule(url) {
-    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
-    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
-    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
-    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
-  }
-  function importShared(u) {
-    const m = inlineModule(u);
-    return m ? Promise.resolve(m) : import(
-      /* @vite-ignore */
-      u
-    );
-  }
-  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt) {
-    attempt = attempt || 0;
-    const BACKOFF = [400, 1200, 2500];
-    const q = attempt === 0 ? "" : `?retry=${attempt}`;
-    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
-      /* @vite-ignore */
-      `${u}${q}`
-    );
-    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
-      if (!host.isConnected || isDone()) return;
-      onLoad(mods);
-    }).catch(() => {
-      if (!host.isConnected || isDone()) return;
-      if (attempt < BACKOFF.length) {
-        setTimeout(() => {
-          if (host.isConnected && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1);
-        }, BACKOFF[attempt]);
-        return;
-      }
-      onFail();
-    });
-  }
-  function installSharedShellLoader(host, PR_SHELL_URL2, attempt) {
-    importWithRetry(
-      host,
-      [PR_SHELL_URL2],
-      () => !!host._shellCleanup,
-      ([m]) => {
-        if (!m || typeof m.installFitHost !== "function") throw new Error("bad shell module");
-        host._shellCleanup = m.installFitHost(host);
-      },
-      () => host._installInlineFallback(),
-      attempt
-    );
-  }
 
   // src/course-enrolment/wire/shell.js
   var BOOT_SLOW_MS = 8e3;
@@ -1977,6 +1997,7 @@
       }
       f.style.display = "";
       if (st === 2 && !this._gsOk && this.state.product !== "catg" && this._mode() === "group") return void (f.innerHTML = "");
+      if (st === 3 && !this._s3Ok && this.state.product !== "catg") return void (f.innerHTML = "");
       const submitting = this.state.submitting;
       const charging = submitting && st === 5 && this.state.pay === "card" && this._stripeAvailable();
       const nextLabel = submitting ? charging ? "Charging\u2026" : "Submitting\u2026" : st === 5 ? "Submit request" : "Continue";
@@ -2362,6 +2383,7 @@
     go(n, skipEe) {
       if (n > 2 && this.state.step !== 2 && this._brkSkip()) return this.go(2);
       if (n > 2 && this._gsSkip()) return this.go(2);
+      if (n > 3 && this._s3Skip()) return this.go(3);
       if (n > 2 && this.state.step === 2 && this._badDateRows() > 0) {
         const k = this._badDateRows();
         this.toast(`Check the start and end dates on ${k === 1 ? "one" : k} ${this._mode() === "group" ? "group" : "student"}${k === 1 ? "" : "s"} \u2014 both dates are needed, the start must be after today, and the end can\u2019t be before the start.`);
@@ -2396,7 +2418,7 @@
         return;
       }
       if (n > this.state.step && !skipEe && this._eeNeeded()) return this._eeConfirm(n);
-      this.state.step = Math.min(5, Math.max(1, n));
+      this.state.step = Math.min(5, Math.max(1, n)), this.state.step === 2 && this.state.product !== "catg" && this._s3Part();
       if (this.state.step === 3 && this._mode() !== "group") this._seedExpandedNeeds();
       this.renderAll();
       this._focusStepHead();
@@ -2784,233 +2806,6 @@
       ack.push(r.reqId);
       h(r);
       return true;
-    }
-  });
-
-  // src/course-enrolment/lib/subject-text.js
-  var SUBJECT_TEXT_RE = /^[\p{L}\p{N}](?:[\p{L}\p{N} &'(),.\/+\-]*[\p{L}\p{N}&'(),.\/+\-])?$/u;
-  var SUBJECT_TEXT_MIN = 2;
-  var SUBJECT_TEXT_MAX = 64;
-  var SUBJECT_OTHER_SENTINEL = "__other";
-  function subjectTextShapeOk(v) {
-    if (typeof v !== "string") return false;
-    if (v.length < SUBJECT_TEXT_MIN) return false;
-    if (v.length > SUBJECT_TEXT_MAX) return false;
-    if (v === SUBJECT_OTHER_SENTINEL) return false;
-    return SUBJECT_TEXT_RE.test(v);
-  }
-  function isSubjectText(v) {
-    return subjectTextShapeOk(v);
-  }
-  var SUBJECT_PICK_MAX = 8;
-  var OTHER_ERR = Object.freeze({ REQUIRED: "required", SHAPE: "shape", LISTED: "listed", FULL: "full", STATE: "state" });
-  var OTHER_LEGACY_LABEL = "Other \u2014 subject not listed";
-  function otherSubjectCheck(raw, vocab) {
-    if (typeof raw !== "string") return { ok: false, code: OTHER_ERR.REQUIRED };
-    const text = raw.trim();
-    if (text === "") return { ok: false, code: OTHER_ERR.REQUIRED };
-    if (!isSubjectText(text)) return { ok: false, code: OTHER_ERR.SHAPE };
-    if (!Array.isArray(vocab)) return { ok: false, code: OTHER_ERR.STATE };
-    const low = text.toLowerCase();
-    for (const v of vocab) {
-      if (typeof v !== "string") return { ok: false, code: OTHER_ERR.STATE };
-      if (v.toLowerCase() === low) return { ok: false, code: OTHER_ERR.LISTED };
-    }
-    return { ok: true, text };
-  }
-  function groupSubjectForPayload(subject, otherRaw, vocab) {
-    if (subject !== SUBJECT_OTHER_SENTINEL) return { ok: true, value: subject };
-    const c = otherSubjectCheck(otherRaw, vocab);
-    if (!c.ok) return { ok: false, code: c.code };
-    return { ok: true, value: c.text };
-  }
-  function studentSubjectsForPayload(picked, otherOn, otherRaw, vocab) {
-    if (!Array.isArray(picked)) return { ok: false, code: OTHER_ERR.STATE };
-    if (picked.indexOf(SUBJECT_OTHER_SENTINEL) >= 0) return { ok: false, code: OTHER_ERR.STATE };
-    if (otherOn !== true) return { ok: true, value: picked.slice() };
-    const o = otherSubjectCheck(otherRaw, vocab);
-    if (!o.ok) return { ok: false, code: o.code };
-    if (picked.length + 1 > SUBJECT_PICK_MAX) return { ok: false, code: OTHER_ERR.FULL };
-    return { ok: true, value: picked.concat([o.text]) };
-  }
-  function groupSubjectLabel(subject, otherRaw, vocab) {
-    if (subject !== SUBJECT_OTHER_SENTINEL) return subject;
-    const l = otherSubjectCheck(otherRaw, vocab);
-    return l.ok ? l.text : OTHER_LEGACY_LABEL;
-  }
-  function ticketArgs(topic, productId, otherRaw, vocab) {
-    if (topic !== "subject") return { topic: topic ? topic : "general", productId };
-    const t = otherSubjectCheck(otherRaw, vocab);
-    if (!t.ok) return null;
-    return { topic: "subject", productId, subjectText: t.text };
-  }
-
-  // src/course-enrolment/wire/students-groups.js
-  var perPupil = (u) => typeof u !== "string" || !u.trim() || /^per[_-]?student/i.test(u.trim());
-  var pupilish = (g, poolIds) => Array.isArray(g.selectedStudentIds) && g.selectedStudentIds.some((id) => poolIds.has(id));
-  var dropPerPupilAddons = (g, addons, poolIds) => g.addonIds = (g.addonIds || []).filter((id) => pupilish(g, poolIds) || !perPupil((addons.find((a) => a && a.addonId === id) || {}).priceUnit));
-  var PER_PUPIL_WHY = "Add a student to this group to choose per-pupil add-ons.";
-  var purgePerPupilFrom = (el) => {
-    const addons = (el._addonsByProduct[el.state.product] || []).filter((a) => !!a && typeof a === "object"), pool = new Set(el.state.students.map((x) => x._id)), memo = el._azpDropped || (el._azpDropped = /* @__PURE__ */ new Map());
-    el.state.groups.forEach((g) => {
-      const before = (g.addonIds || []).slice(), had = memo.get(g._id), keep = had && had.pid === el.state.product ? had.ids : [];
-      dropPerPupilAddons(g, addons, pool);
-      const gone = before.filter((id) => g.addonIds.indexOf(id) < 0);
-      if (pupilish(g, pool)) memo.delete(g._id);
-      else if (gone.length) memo.set(g._id, { pid: el.state.product, ids: [...new Set(keep.concat(gone))] });
-    });
-  };
-  var droppedHtml = (el, g, addons, poolIds) => {
-    const had = !pupilish(g, poolIds) && el._azpDropped && el._azpDropped.get(g._id);
-    if (!had || had.pid !== el.state.product || !had.ids.length) return "";
-    const nm = had.ids.map((id) => (addons.find((a) => a && a.addonId === id) || {}).displayName), ok = (n) => typeof n === "string" && !!n.trim();
-    const who = nm.every(ok) ? nm.map((n) => n.trim()).join(", ") : "per-pupil add-ons", gn = ok(g.groupName) ? g.groupName.trim() : "this group";
-    return `<div class="enr-addons-why" role="status" data-state="addons-dropped">${esc(`We removed ${who} from ${gn} because it has no students. Add a student to choose them again.`)}</div>`;
-  };
-  var EMAIL_DUP = "This email is already used by another student in this list.";
-  var normEmail = (x) => String(x && x.email || "").trim().toLowerCase();
-  var poolEmailDup = (list, s) => normEmail(s) && list.slice(0, list.indexOf(s)).some((o) => normEmail(o) === normEmail(s)) ? EMAIL_DUP : "";
-  var M_wire_students_groups = methodsOf(class {
-    addStudent() {
-      const s = this._newStudent();
-      this.state.students.unshift(s);
-      this.state.expanded.add(s._id);
-      this.state.page = 1;
-      this.renderStudents();
-      this._revealNewStudent(s._id);
-      this._scheduleQuote();
-    }
-    _revealNewStudent(id) {
-      const card = this.$("stepBody").querySelector(`[data-sid="${id}"], [data-pid-row="${id}"]`);
-      if (!card) return;
-      const f = card.querySelector('[data-key="first"], [data-pkey="first"]');
-      if (f) quietly(() => f.focus({ preventScroll: true }));
-      const bar = this.$("enrTotal"), barH = bar && bar.getClientRects().length && getComputedStyle(bar).position === "sticky" ? Math.ceil(bar.getBoundingClientRect().height) : 0;
-      if (barH) card.style.scrollMarginTop = `${barH + 16}px`;
-      quietly(() => card.scrollIntoView({ behavior: this._reduceMotion() ? "auto" : "smooth", block: "start" }));
-    }
-    confirmRemove(id) {
-      const s = this.state.students.find((x) => x._id === id);
-      if (!s) return;
-      const name = fullName(s) || "this student";
-      const dlg = document.createElement("dialog");
-      dlg.className = "enr-dialog";
-      dlg.innerHTML = `<div class="enr-dialog-in">
-           <h3 class="enr-dialog-h">Remove student?</h3>
-           <p class="enr-dialog-b">This removes <b>${esc(name)}</b> from this enrolment. You can re-add them later.</p>
-           <div class="enr-dialog-f">
-             <button type="button" class="pr2-btn ghost sm" data-act="cancel">Cancel</button>
-             <button type="button" class="pr2-btn danger sm" data-act="ok">Remove</button>
-           </div>
-         </div>`;
-      this.shadowRoot.appendChild(dlg);
-      const close = () => {
-        quietly(() => dlg.close());
-        dlg.remove();
-      };
-      dlg.addEventListener("cancel", close);
-      dlg.querySelector('[data-act="cancel"]').onclick = close;
-      dlg.querySelector('[data-act="ok"]').onclick = () => {
-        this.removeStudent(id);
-        close();
-      };
-      dlg.showModal();
-    }
-    removeStudent(id) {
-      this.state.students = this.state.students.filter((x) => x._id !== id);
-      this.state.expanded.delete(id);
-      this.state.groups.forEach((g) => {
-        g.selectedStudentIds = g.selectedStudentIds.filter((x) => x !== id);
-      });
-      purgePerPupilFrom(this), this.renderStudents();
-      this._scheduleQuote();
-    }
-    poolRow(s) {
-      const fld2 = (label, key) => `<div class="pr-field"><label>${esc(label)}</label><input class="pr-input" value="${esc(s[key])}" data-pedit="${s._id}" data-pkey="${key}"${valAria(key, s[key])}>${valBox(key, s[key])}</div>`;
-      const ym = yearMissing(s) && this._reqShown("year", s._id, s.year), yr = `<div class="pr-field"><label>Year group</label><select class="pr-select pr2-input" data-pedit="${s._id}" data-pkey="year" data-touch="year:${s._id}"${ym ? ' aria-invalid="true"' : ""}><option value="">\u2014</option>${YEARS.map((y) => `<option ${y === s.year ? "selected" : ""}>${esc(y)}</option>`).join("")}</select>${ym ? `<div class="enr-card-err" role="alert" data-val-err="year">${esc(YEAR_REQUIRED)}</div>` : ""}</div>`;
-      return `<div class="enr-srow enr-prow" data-pid-row="${s._id}"><div class="enr-srow-head"><span class="nm" data-pool-no>Student ${this.state.students.indexOf(s) + 1}</span></div><div class="enr-srow-body" style="border-top:0">
-        ${fld2("First name", "first")}${fld2("Last name", "last")}${fld2("Student email", "email")}
-        ${yr}${fld2("Guardian name", "gName")}${fld2("Guardian email", "gEmail")}${fld2("Guardian phone", "phone")}
-        ${sendSel("Primary Need for Placement", "placementReason", PLACEMENT_REASONS, s)}
-        ${sendSel("Primary SEND", "primarySend", PRIMARY_SENDS, s)}${stuReqFields(s, (k) => this._reqShown(k, s._id, s[k]))}
-        <div class="pr-field" style="justify-content:flex-end"><button class="enr-rm" data-premove="${s._id}" aria-label="Remove ${esc(fullName(s) || "this student")} from pool">Remove</button></div>
-      </div></div>`;
-    }
-    wirePoolRows() {
-      const body = this.$("stepBody");
-      body.querySelectorAll("[data-pedit]").forEach((inp) => {
-        const on = (raise) => {
-          const s = this.state.students.find((x) => x._id === inp.dataset.pedit);
-          if (!s) return;
-          const k = inp.dataset.pkey;
-          s[k] = inp.value;
-          if (k === "first" || k === "last") this.renderMembers();
-          if (k === "email") body.querySelectorAll('[data-pkey="email"]').forEach((e2) => {
-            const s2 = this.state.students.find((x) => x._id === e2.dataset.pedit);
-            if (s2 && !this._reErr(e2, "email", valErr("email", s2.email) || poolEmailDup(this.state.students, s2), raise || e2 !== inp)) this.renderNeeds();
-          });
-          else if (!this._reErr(inp, k, k === "year" ? yearMissing(s) ? YEAR_REQUIRED : "" : valErr(k, s[k]), raise)) this.renderNeeds();
-        };
-        inp.oninput = () => on(false);
-        inp.onchange = () => on(true);
-      });
-      this.wireStuFields(body);
-      body.querySelectorAll("[data-premove]").forEach((b) => b.onclick = () => this.removePoolStudent(b.dataset.premove));
-    }
-    _raiseTicket(topic, gid) {
-      const g = this.state.groups.find((x) => x._id === gid), a = ticketArgs(topic, this.state.product, g && g.subjectOther, subjectVocab(this._boot));
-      if (!a) return;
-      const reqId = this.nextReqId();
-      (this._ticketReqIds || (this._ticketReqIds = /* @__PURE__ */ new Set())).add(reqId);
-      clearTimeout(this._ticketTimer);
-      this._ticketTimer = setTimeout(() => {
-        if (this._ticketReqIds.has(reqId)) {
-          this._ticketReqIds.delete(reqId);
-          this._ticketFailed();
-        }
-      }, this._reqTimeoutMs || REQ_TIMEOUT);
-      this.toast("Sending your request\u2026");
-      this.dispatchEvent(new CustomEvent("pr-call", {
-        detail: { reqId, method: "raiseSupportTicket", args: [a] },
-        bubbles: true,
-        composed: true
-      }));
-    }
-    _ticketFailed() {
-      this.toast("We couldn\u2019t send that request \u2014 please email support@purpleruler.com and we\u2019ll pick it up.", 7e3);
-    }
-    _confirmTicket() {
-      const host = this.shadowRoot && this.shadowRoot.querySelector(".enr-root") || this;
-      importShared(PR_CONFIRM_URL).then((m) => m.showSubmitConfirm(host, { kind: "ticket" })).catch(() => this.toast("Ticket raised \u2014 our team will be in touch."));
-    }
-    removePoolStudent(id) {
-      this.state.students = this.state.students.filter((x) => x._id !== id);
-      this.state.groups.forEach((g) => {
-        g.selectedStudentIds = g.selectedStudentIds.filter((x) => x !== id);
-      });
-      purgePerPupilFrom(this), this.renderNeeds(), this._scheduleQuote();
-    }
-    _poolJoin(s, gs = this._mode() === "group" && Array.isArray(this.state.groups) ? this.state.groups : [], g = gs.length === 1 ? gs[0] : null) {
-      g && s && Array.isArray(g.selectedStudentIds) && g.selectedStudentIds.indexOf(s._id) < 0 && (g.selectedStudentIds.push(s._id), purgePerPupilFrom(this), this._scheduleQuote());
-    }
-    renderMembers() {
-      this.$("stepBody").querySelectorAll("[data-members]").forEach((host) => {
-        const g = this.state.groups.find((x) => x._id === host.dataset.members);
-        if (!g) return;
-        const pool = this.state.students;
-        const chk = pool.map((s) => `<label class="pr-addon"><input type="checkbox" data-member="${g._id}" data-mid="${s._id}" ${g.selectedStudentIds.indexOf(s._id) >= 0 ? "checked" : ""}><span class="nm">${esc(fullName(s) || "Unnamed")}</span></label>`).join("");
-        host.innerHTML = `<label>Assign students <span style="color:var(--pr2-ink-500);font-weight:600"> \xB7 ${g.selectedStudentIds.length} selected</span></label>
-          <fieldset style="border:0;padding:0;margin:0" aria-label="Assign students to ${esc(g.groupName || "this group")}">${pool.length ? chk : '<div style="color:var(--pr2-ink-400);font-size:12.5px">Add students to the pool first.</div>'}</fieldset>${droppedHtml(this, g, this._addonsByProduct[this.state.product] || [], new Set(pool.map((s) => s._id)))}`;
-      });
-      this.$("stepBody").querySelectorAll("[data-member]").forEach((cb) => cb.onchange = () => {
-        const g = this.state.groups.find((x) => x._id === cb.dataset.member);
-        if (!g) return;
-        const id = cb.dataset.mid, i = g.selectedStudentIds.indexOf(id);
-        if (cb.checked && i < 0) g.selectedStudentIds.push(id);
-        else if (!cb.checked && i >= 0) g.selectedStudentIds.splice(i, 1);
-        purgePerPupilFrom(this), this.renderMembers();
-        this._scheduleQuote();
-      });
     }
   });
 
@@ -4353,6 +4148,7 @@
       this._outcomePart();
       if (this._brkSkip()) return void this.go(2);
       if (this._gsSkip()) return void this.go(2);
+      if (this._s3Skip()) return void this.go(3);
       if (this._calendarBlocked()) {
         this.toast(this._calendarBlockCopy());
         return;
@@ -4581,7 +4377,7 @@
         return ["bootstrap", "pr-result", "pr-denied"];
       }
     }
-    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_checks_lazy, M_wire_breaks_lazy, M_wire_lazy_part, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm, M_wire_groupstep_lazy);
+    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_checks_lazy, M_wire_breaks_lazy, M_wire_lazy_part, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm, M_wire_groupstep_lazy, M_wire_step3_lazy);
     customElements.define("course-enrolment", CourseEnrolmentWizard);
   })();
 })();
