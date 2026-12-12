@@ -1375,51 +1375,6 @@ Subject: ${cut(x.subject, 300)}
 
   // src/school-home/render/sections-02.js
   var M_render_sections_02 = methodsOf(class {
-    _pupilBodyHtml() {
-      const all = this.S.pupAll || [];
-      const f = this.S.pupF || { p: "all", sub: "all", st: "all", q: "" };
-      const can = this.S.pupCan || { canReset: false, canCancel: false };
-      const hitSubj = (v) => f.sub === "all" || String(v || "").split(",").map((t) => t.trim()).includes(f.sub);
-      const hitSt = (v) => f.st === "all" || String(v || "") === f.st;
-      const q = String(f.q || "");
-      const hitName = (v) => !q || typeof v === "string" && v.toLowerCase().replace(/\s+/g, " ").trim().indexOf(q) !== -1;
-      const shown = all.filter((o) => (f.p === "all" || progWords(o.x.programme).some((w) => w.toLowerCase() === String(f.p).toLowerCase())) && hitSubj(o.x.subjects) && hitSt(o.x.statusKey) && hitName(o.x.name));
-      const total = shown.length, pages = Math.max(1, Math.ceil(total / PUP_PAGE_SIZE));
-      const page = Math.min(Math.max(1, this.S.pupPage || 1), pages);
-      this.S.pupPage = page;
-      const sliceP = shown.slice((page - 1) * PUP_PAGE_SIZE, page * PUP_PAGE_SIZE);
-      const rows = sliceP.map((o) => this._pupilRow(o.x, o.gi, can.canReset, can.canCancel, can.canAddGrp)).join("");
-      const cards = sliceP.map((o) => this._pupilCard(o.x, o.gi, can.canReset, can.canCancel, can.canAddGrp)).join("");
-      const count = pages > 1 ? `Showing ${(page - 1) * PUP_PAGE_SIZE + 1}\u2013${(page - 1) * PUP_PAGE_SIZE + sliceP.length} of ${total} pupils` : `Showing ${total} of ${total} pupils`;
-      const pager = pages > 1 ? `<button class="pr2-btn quiet" data-puppage="${page - 1}"${page <= 1 ? " disabled" : ""}>${ic("i-arrow", 13)}Prev</button><span class="pr2-mono" style="align-self:center">Page ${page} of ${pages}</span><button class="pr2-btn quiet" data-puppage="${page + 1}"${page >= pages ? " disabled" : ""}>Next${ic("i-arrow", 13)}</button>` : "";
-      const sco = scopeOf(this.S.snap), empty = sco && sco.count === 0 && all.length === 0 ? emptyState(SCOPE_COPY.emptyT, SCOPE_COPY.emptyB) : total === 0 && all.length > 0 ? q ? emptyState(
-        "No pupils match your search",
-        "Try a shorter part of the name, or clear the search to see everyone."
-      ) : emptyState(
-        "No pupils match these filters",
-        "Set the dropdowns above back to All to see everyone."
-      ) : "";
-      return { rows, cards, count, pager, empty, hasQ: !!q };
-    }
-    _renderPupilBody() {
-      const b = this._pupilBodyHtml();
-      const rowsEl = this.$("pupilRows");
-      if (rowsEl) rowsEl.innerHTML = b.rows;
-      const cardsEl = this.$("pupilCards");
-      if (cardsEl) cardsEl.innerHTML = b.cards;
-      const cnt = this.$("pupilCount");
-      if (cnt) cnt.textContent = b.count;
-      const pg = this.$("pupPager");
-      if (pg) pg.innerHTML = b.pager;
-      const em = this.$("pupilEmpty");
-      if (em) em.innerHTML = b.empty;
-      const tw = this.$("pupilTwrap");
-      if (tw) tw.classList.toggle("pup-off", !!b.empty);
-      if (cardsEl) cardsEl.classList.toggle("pup-off", !!b.empty);
-      const sx = this.$("pupilSearchClear");
-      if (sx) sx.classList.toggle("on", b.hasQ);
-      this._paintPupilStats([...(this.S.pstatById || /* @__PURE__ */ new Map()).keys()]), this._pxrSentMark();
-    }
     /* 日历筛选:科目(多选 chips)× 年级(单选 seg),**两维取交集**。
        ⚠️ 原实现靠**解析 `.ev` 的 textContent** 认科目(去掉时间前缀当 label)——
        那本来就脆(科目里带数字/破折号就会被前缀正则啃掉),而本单往课卡里加了年级徽标,
@@ -1589,6 +1544,55 @@ Subject: ${cut(x.subject, 300)}
     }
     /* row cells fail-safe (SCH-P1): every column the backend didn't send renders an em-dash —
        never a blank shell, never a crash. Rich fields (harness / future enrichment) light up as-is. */
+  });
+
+  // src/school-home/render/pupil-body.js
+  var M_render_pupil_body = methodsOf(class {
+    _pupilBodyHtml() {
+      const all = this.S.pupAll || [];
+      const f = this.S.pupF || { p: "all", sub: "all", st: "all", q: "" };
+      const can = this.S.pupCan || { canReset: false, canCancel: false };
+      const hitSubj = (v) => f.sub === "all" || String(v || "").split(",").map((t) => t.trim()).includes(f.sub);
+      const hitSt = (v) => f.st === "all" || String(v || "") === f.st;
+      const q = String(f.q || "");
+      const hitName = (v) => !q || typeof v === "string" && v.toLowerCase().replace(/\s+/g, " ").trim().indexOf(q) !== -1;
+      const shown = all.filter((o) => (f.p === "all" || progWords(o.x.programme).some((w) => w.toLowerCase() === String(f.p).toLowerCase())) && hitSubj(o.x.subjects) && hitSt(o.x.statusKey) && hitName(o.x.name));
+      const total = shown.length, pages = Math.max(1, Math.ceil(total / PUP_PAGE_SIZE));
+      const page = Math.min(Math.max(1, this.S.pupPage || 1), pages);
+      this.S.pupPage = page;
+      const sliceP = shown.slice((page - 1) * PUP_PAGE_SIZE, page * PUP_PAGE_SIZE);
+      const rows = sliceP.map((o) => this._pupilRow(o.x, o.gi, can.canReset, can.canCancel, can.canAddGrp)).join("");
+      const cards = sliceP.map((o) => this._pupilCard(o.x, o.gi, can.canReset, can.canCancel, can.canAddGrp)).join("");
+      const count = pages > 1 ? `Showing ${(page - 1) * PUP_PAGE_SIZE + 1}\u2013${(page - 1) * PUP_PAGE_SIZE + sliceP.length} of ${total} pupils` : `Showing ${total} of ${total} pupils`;
+      const pager = pages > 1 ? `<button class="pr2-btn quiet" data-puppage="${page - 1}"${page <= 1 ? " disabled" : ""}>${ic("i-arrow", 13)}Prev</button><span class="pr2-mono" style="align-self:center">Page ${page} of ${pages}</span><button class="pr2-btn quiet" data-puppage="${page + 1}"${page >= pages ? " disabled" : ""}>Next${ic("i-arrow", 13)}</button>` : "";
+      const sco = scopeOf(this.S.snap), empty = sco && sco.count === 0 && all.length === 0 ? emptyState(SCOPE_COPY.emptyT, SCOPE_COPY.emptyB) : total === 0 && all.length > 0 ? q ? emptyState(
+        "No pupils match your search",
+        "Try a shorter part of the name, or clear the search to see everyone."
+      ) : emptyState(
+        "No pupils match these filters",
+        "Set the dropdowns above back to All to see everyone."
+      ) : "";
+      return { rows, cards, count, pager, empty, hasQ: !!q };
+    }
+    _renderPupilBody() {
+      const b = this._pupilBodyHtml();
+      const rowsEl = this.$("pupilRows");
+      if (rowsEl) rowsEl.innerHTML = b.rows;
+      const cardsEl = this.$("pupilCards");
+      if (cardsEl) cardsEl.innerHTML = b.cards;
+      const cnt = this.$("pupilCount");
+      if (cnt) cnt.textContent = b.count;
+      const pg = this.$("pupPager");
+      if (pg) pg.innerHTML = b.pager;
+      const em = this.$("pupilEmpty");
+      if (em) em.innerHTML = b.empty;
+      const tw = this.$("pupilTwrap");
+      if (tw) tw.classList.toggle("pup-off", !!b.empty);
+      if (cardsEl) cardsEl.classList.toggle("pup-off", !!b.empty);
+      const sx = this.$("pupilSearchClear");
+      if (sx) sx.classList.toggle("on", b.hasQ);
+      this._paintPupilStats([...(this.S.pstatById || /* @__PURE__ */ new Map()).keys()]), this._pxrSentMark();
+    }
   });
 
   // src/school-home/lib/tz.js
@@ -5819,7 +5823,7 @@ Subject: ${cut(x.subject, 300)}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_state_lifecycle_01, M_state_degraded, M_state_helpers_01, M_state_helpers_grp, M_state_helpers_02, M_state_helpers_03, M_state_helpers_04, M_render_sections_01, M_render_sections_02, M_render_sections_03, M_render_sections_04, M_render_sections_05, M_render_sections_06, M_wire_actions_01, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_actions_03, M_wire_admins, M_wire_actions_04, M_wire_attoverview, M_wire_tkload, M_wire_actions_05, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_state_lifecycle_01, M_state_degraded, M_state_helpers_01, M_state_helpers_grp, M_state_helpers_02, M_state_helpers_03, M_state_helpers_04, M_render_sections_01, M_render_sections_02, M_render_pupil_body, M_render_sections_03, M_render_sections_04, M_render_sections_05, M_render_sections_06, M_wire_actions_01, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_actions_03, M_wire_admins, M_wire_actions_04, M_wire_attoverview, M_wire_tkload, M_wire_actions_05, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
   installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {
     customElements.define("school-home", SchoolHome);
