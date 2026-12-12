@@ -772,9 +772,9 @@ Subject: ${cut(x.subject, 300)}
   <div class="pr2-sheet-b">
     <div class="pr2-field full"><label>Username</label><div class="pr2-input"><span class="pr2-mono" id="resetUser">${LOGIN_NONE}</span></div></div>
     <div class="pr2-field full"><label>Password</label><div class="pr2-input" style="color:var(--pr2-ink-400)">${ic("i-key", 14)}&nbsp;Never shown \u2014 reset by secure link only</div></div>
-    <div class="spec-note" style="margin:0"><b>No plaintext passwords.</b> The pupil (or carer) receives a one-time reset link via Wix Members. Links expire after 3 hours and can be resent.</div>
+    <div class="spec-note" style="margin:0"><b>No plaintext passwords.</b> The pupil (or carer) receives a one-time reset link via Wix Members. Links expire after 3 hours and can be resent.</div><p class="pr2-help" id="resetLast" hidden></p><p class="pr2-msg" data-st="err" id="resetNote" role="alert" hidden></p>
   </div>
-  <div class="pr2-sheet-f"><button value="cancel" class="pr2-btn quiet">Close</button><button data-write value="ok" class="pr2-btn primary" data-method="resetStudentCredential" data-arg-mode="reset" data-ok="Password reset link sent">${ic("i-key", 14)}Send reset link</button></div>
+  <div class="pr2-sheet-f"><button value="cancel" class="pr2-btn quiet">Close</button><span class="pr2-why" id="resetWhy" hidden></span><button data-write type="button" id="resetGo" data-own class="pr2-btn primary" data-method="resetStudentCredential" data-arg-mode="reset" data-ok="Password reset link sent">Send reset link</button></div>
 </form></dialog>
 
 <dialog class="pr2-dialog" id="registerDlg"><form method="dialog" class="pr2-sheet">
@@ -3816,6 +3816,7 @@ Subject: ${cut(x.subject, 300)}
     },
     opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
     rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
+    login: { url: pagesUrl("assets/pr-school-home-login.v1.js"), exp: "M_wire_login", need: ["_loginOpen", "_loginRead", "_loginSend", "_loginLine", "_loginSay"] },
     legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legRecentHtml", "_legMark"] },
     pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] },
     attendance: {
@@ -5502,7 +5503,7 @@ Subject: ${cut(x.subject, 300)}
           this.S.advOpenName = "";
         });
         d.querySelectorAll("[data-chips] .pr2-chip").forEach((c) => c.addEventListener("click", () => c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed") !== "true"))));
-        d.querySelectorAll("[data-method]").forEach((b) => b.addEventListener("click", () => {
+        d.querySelectorAll("[data-method]:not([data-own])").forEach((b) => b.addEventListener("click", () => {
           const method = b.getAttribute("data-method");
           const args = {};
           if (b.getAttribute("data-arg-mode")) args.mode = b.getAttribute("data-arg-mode");
@@ -5698,7 +5699,7 @@ Subject: ${cut(x.subject, 300)}
         }
         const open = e.target.closest("[data-open]");
         if (open && !open.disabled) {
-          e.preventDefault();
+          if (e.preventDefault(), this._lazyWant) return;
           const kind = open.getAttribute("data-open");
           this._dlgPupilId = open.getAttribute("data-pupil-sid") || null;
           this._grpPreRow = open.getAttribute("data-sturow") || null;
@@ -5736,7 +5737,7 @@ Subject: ${cut(x.subject, 300)}
             this._prepDateField("groupRemoveDate", "groupRemoveDateNote", 14);
           }
           const dlg = this.$(kind + "Dlg"), rr = kind === "cancel" ? "cancel" : kind === "groupRemove" && "group";
-          if (dlg) rr ? this._openLazy("rmvreason", () => (this._rrOpen(rr), dlg.showModal())) : dlg.showModal();
+          if (dlg) rr ? this._openLazy("rmvreason", () => (this._rrOpen(rr), dlg.showModal())) : kind === "reset" ? this._openLazy("login", () => (this._loginOpen(effTz((this.S.snap || {}).school)), dlg.showModal())) : dlg.showModal();
           return;
         }
         const pd = e.target.closest(".pd-open");
