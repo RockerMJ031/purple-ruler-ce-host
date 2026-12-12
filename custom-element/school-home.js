@@ -2684,7 +2684,7 @@ Subject: ${cut(x.subject, 300)}
       const hid3 = /^(?:are|aireports|behaviour)$/.test(sec) && !this.sr.querySelector('.pr2-nav[data-sec="' + sec + '"]');
       if (hid3 || !this.sr.querySelector("#sec-" + sec) || !this._sectionVisible(this.S.snap, sec)) sec = "overview";
       this.S.sec = (this.__ogPrev = this.S.sec, sec);
-      this.sr.querySelectorAll(".app-sec").forEach((el) => el.classList.toggle("on", el.id === "sec-" + sec));
+      this.sr.querySelectorAll(".app-sec").forEach((el) => el.classList.toggle("on", el.id === "sec-" + sec)), this.__ogPrev === sec && this._shPaint && this.sr.querySelectorAll(".app-sec.on .pr2-stagger > *").forEach((el) => el.getAnimations && el.getAnimations().forEach((x) => x.animationName === "pr2-rise" && x.finish()));
       this.sr.querySelectorAll(".pr2-nav[data-sec]").forEach((n) => {
         if (n.getAttribute("data-sec") === sec) n.setAttribute("aria-current", "page");
         else n.removeAttribute("aria-current");
