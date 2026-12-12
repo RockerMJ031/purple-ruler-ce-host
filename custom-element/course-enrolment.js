@@ -42,6 +42,7 @@
   var ATTACH_PART_URL = PR_INLINE ? ATTACH_PART_PAGES : rel("../assets/pr-course-enrolment-attach.v1.js", ATTACH_PART_PAGES);
   var GROWTH_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-growth.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-growth.v1.js");
   var CHECKS_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-checks.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-checks.v1.js");
+  var BREAKS_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-breaks.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-breaks.v1.js");
   var ENQ_URL = rel("./course-enrolment-enquiry.js", "https://rockermj031.github.io/purple-ruler-pages-V2/custom-element/course-enrolment-enquiry.js");
   var ENQ_URLS = PR_INLINE && Array.isArray(PR_INLINE.enq) && PR_INLINE.enq.length && PR_INLINE.enq.every((u) => typeof u === "string" && u) ? PR_INLINE.enq : [ENQ_URL];
   var PAGE = 25;
@@ -1981,7 +1982,7 @@
       f.innerHTML = `<button class="pr2-btn ghost sm" id="btnBack"${st === 1 || submitting ? " disabled" : ""}>Back</button>
          <span class="sp">${why ? `<span class="pr2-why" id="nextWhy" style="text-align:right">${esc(why)}</span>` : ""}</span>
          <button class="pr2-btn primary sm" id="btnNext"${why ? ' aria-describedby="nextWhy"' : ""} disabled>${nextLabel}</button>`;
-      this.$("btnNext").disabled = submitting || st === 1 && !this._hasSelectableProduct() || st === 2 && (this._breaksInvalid() || this._calendarBlocked() || this._breaksAckMissing() || this._badDateRows() !== 0 || this._gcrBad() || !!this.state.calIssue) || st === 3 && stuLfhBad(this.state.students) || this._assigneeHold() || st === 5 && this._abHoldBad() || st === 5 && this._catcBad() || st === 2 && this._ownerBad();
+      this.$("btnNext").disabled = submitting || st === 1 && !this._hasSelectableProduct() || st === 2 && (!this._brkOk || this._breaksInvalid() || this._calendarBlocked() || this._breaksAckMissing() || this._badDateRows() !== 0 || this._gcrBad() || !!this.state.calIssue) || st === 3 && stuLfhBad(this.state.students) || this._assigneeHold() || st === 5 && this._abHoldBad() || st === 5 && this._catcBad() || st === 2 && this._ownerBad();
       this.$("btnBack").onclick = () => this.go(st - 1);
       this.$("btnNext").onclick = () => st === 5 ? this.submit() : this.go(st + 1);
     }
@@ -2300,102 +2301,7 @@
       return this.state.product !== "academy" && (!!(this.state.calendar && Array.isArray(this.state.calendar.breaks) && this.state.calendar.breaks.length) || this.state.calendarFault === "empty") && !this.state.breaksAck || clientBreaksAckMissing(this.state);
     }
     _calendarBlockCopy() {
-      return clientBreaksBad(this.state, this._cbrkLines()) ? CBRK_COPY.block : this.state.calendarFault ? calFaultCopy(this.state.calendarFault) : "Still loading your school\u2019s term calendar \u2014 one moment.";
-    }
-    renderTermBreaks() {
-      const host = this.$("termBreaks");
-      if (!host) return;
-      if (this.state.product === "academy") {
-        host.innerHTML = `<div class="pr-card enr-brks" data-state="term-breaks-auto"><div class="enr-brks-h"><strong>Term breaks</strong></div>
-           <p class="enr-card-hint" data-acad-auto>${esc(ACAD_COPY.auto)}</p>${ACAD_ROWS(this.state.quote, esc)}<p class="enr-card-hint" data-acad-own>${esc(ACAD_COPY.own)}</p></div>`;
-        return;
-      }
-      const cal = this.state.calendar;
-      if (isClientEntry(cal)) return this.renderClientBreaks(host);
-      if (!cal || !Array.isArray(cal.breaks) || !cal.breaks.length) {
-        const why = this.state.calendarFault;
-        host.innerHTML = why ? `<div class="enr-addons-fail" role="alert" data-state="calendar-fault" data-fault="${esc(why)}">${esc(calFaultCopy(why))}</div>${why === "empty" ? `<label class="pr-card enr-brk-tick enr-brks-ack" data-state="term-breaks-ack"><input type="checkbox" data-brk-ack${this.state.breaksAck ? " checked" : ""}><span>We don\u2019t have term break dates for your school. If you continue without them, we\u2019ll schedule every week in your date range \u2014 including school holidays. Tick to confirm you understand.</span></label>${this.state.breaksAck ? "" : `<div class="enr-card-hint" data-brk-why>${esc(BRK_ACK_WHY)}</div>`}` : ""}` : `<div class="enr-cal-wait" role="status" data-state="calendar-loading">${esc(CAL_WAIT_COPY)}</div>`;
-        return this._wireTermBreaks();
-      }
-      this._loadDefaultBreaks(), this._seedBreakSel();
-      const picked = cal.breaks.filter((b) => (this.state.breakSel[b.breakId] || {}).on);
-      const multiYear = new Set(cal.breaks.map((b) => b.academicYear)).size > 1;
-      const brkLabel = (b) => multiYear && typeof b.academicYear === "string" && b.academicYear ? `${b.name} \xB7 ${b.academicYear}` : b.name;
-      const justAdded = this._brkJustAdded;
-      this._brkJustAdded = null;
-      const sp = this._enrolSpan();
-      const rows = picked.map((b) => {
-        const sel = this.state.breakSel[b.breakId] || {};
-        const w = this._breakWindow(b);
-        const fault = this._breakRowFault(b, sel);
-        const id = esc(b.breakId);
-        const fresh = b.breakId === justAdded ? " just-added" : "";
-        return `<div class="enr-brk${fault ? " bad" : ""}${fresh}" data-brk-row="${id}">
-          <div class="enr-brk-tick">
-            <span><strong>${esc(brkLabel(b))}</strong> \xB7 ${esc(dayLabel(sel.start))} \u2013 ${esc(dayLabel(sel.end))}</span>
-            <button type="button" class="enr-rm" data-brk-rm="${id}" aria-label="Remove ${esc(brkLabel(b))}">\u2715</button></div>
-          <div class="enr-brk-adj">
-            <input class="pr-input" type="date" data-brk-start="${id}" value="${esc(sel.start)}" min="${esc(w.sMin)}" max="${esc(w.sMax)}" aria-label="${esc(b.name)} starts">
-            <span aria-hidden="true">\u2013</span>
-            <input class="pr-input" type="date" data-brk-end="${id}" value="${esc(sel.end)}" min="${esc(w.eMin)}" max="${esc(w.eMax)}" aria-label="${esc(b.name)} ends">
-          </div>
-          ${fault ? `<div class="enr-brk-err" role="alert" data-state="brk-${fault}">${esc(BREAK_FAULT_COPY[fault] || BREAK_FAULT_COPY.window).replace("{smin}", dayLabel(w.sMin)).replace("{smax}", dayLabel(w.sMax)).replace("{emin}", dayLabel(w.eMin)).replace("{emax}", dayLabel(w.eMax)).replace("{cs}", dayLabel(sp && sp.s)).replace("{ce}", dayLabel(sp && sp.e))}</div>` : this._breakOutside(b, sel) ? `<div class="enr-brk-note" data-brk-ignored>${/* 🔴 知会走 data-brk-ignored,**不占** data-state="brk-*"(错误码命名空间,用例按前缀取码 —— 见下面那条疤);也不给 role=alert:它不是错误 */
-        esc(BREAK_IGNORED_COPY).replace("{cs}", dayLabel(sp && sp.s)).replace("{ce}", dayLabel(sp && sp.e))}</div>` : ""}
-        </div>`;
-      }).join("");
-      const span = this._enrolSpan();
-      const remaining = cal.breaks.filter((b) => !(this.state.breakSel[b.breakId] || {}).on && this._breakReachable(b, span));
-      host.innerHTML = `<div class="pr-card enr-brks" data-state="term-breaks">
-           <div class="enr-brks-h"><strong>Term breaks</strong>
-             <span class="enr-brks-cal">Calendar: ${esc(cal.label || "")}</span></div>
-           <p class="enr-card-hint" data-brk-note>We've already excluded the term breaks from your school calendar that fall inside your course dates. Remove any you'd rather teach with \u2715 \u2014 anything not listed is taught as normal and is included in the price. You can shift a break by up to a week, but you can't add dates of your own \u2014 these come from the school calendar.</p>
-           <p class="enr-card-hint">Bank holidays are excluded automatically.</p>
-           ${rows}
-           ${remaining.length ? `<div class="enr-brk-add">
-             <select class="pr-select pr2-input" data-brk-pick aria-label="Term break to exclude">
-                 <option value="">Choose a term break\u2026</option>
-                 ${remaining.map((b) => `<option value="${esc(b.breakId)}">${esc(brkLabel(b))}</option>`).join("")}
-             </select>
-           </div>` : ""}
-         </div><label class="pr-card enr-brk-tick enr-brks-ack" data-state="term-breaks-ack"><input type="checkbox" data-brk-ack${this.state.breaksAck ? " checked" : ""}><span>I confirm the term dates and breaks above are correct</span></label>${this.state.breaksAck ? "" : `<div class="enr-card-hint" data-brk-why>${esc(BRK_ACK_WHY)}</div>`}`;
-      this._wireTermBreaks();
-    }
-    _wireTermBreaks() {
-      const sr = this.shadowRoot;
-      if (!sr) return;
-      sr.querySelectorAll("[data-brk-ack]").forEach((b) => b.onchange = () => (this.state.breaksAck = !!b.checked, sr.querySelectorAll("[data-brk-why]").forEach((w) => w.hidden = b.checked), this.renderFoot()));
-      const pick = sr.querySelector("[data-brk-pick]");
-      if (pick) pick.onchange = () => {
-        const k = pick.value;
-        const row = this._brkRow(k);
-        if (!row) return;
-        row.touched = true, row.on = true;
-        this._brkJustAdded = k;
-        this.state.breaksAck = false, this.renderTermBreaks(), this.renderFoot(), this._scheduleQuote();
-      };
-      sr.querySelectorAll("[data-brk-rm]").forEach((el) => {
-        el.onclick = () => {
-          const k = el.getAttribute("data-brk-rm");
-          const cal = this.state.calendar, row = this._brkRow(k);
-          const src = cal && Array.isArray(cal.breaks) ? cal.breaks.find((b) => b.breakId === k) : null;
-          if (!row) return;
-          row.touched = true, row.on = false;
-          if (src) {
-            row.start = src.defaultStart;
-            row.end = src.defaultEnd;
-          }
-          this.state.breaksAck = false, this.renderTermBreaks(), this.renderFoot(), this._scheduleQuote();
-        };
-      });
-      for (const [attr, key] of [["data-brk-start", "start"], ["data-brk-end", "end"]]) {
-        sr.querySelectorAll(`[${attr}]`).forEach((el) => {
-          el.onchange = () => {
-            const k = el.getAttribute(attr);
-            if (this.state.breakSel && this.state.breakSel[k]) this.state.breakSel[k][key] = el.value || "", this.state.breakSel[k].touched = true;
-            this.state.breaksAck = false, this.renderTermBreaks(), this.renderFoot(), this._scheduleQuote();
-          };
-        });
-      }
+      return this._brkOk && clientBreaksBad(this.state, this._cbrkLines()) ? CBRK_COPY.block : this._brkOk && this.state.calendarFault ? calFaultCopy(this.state.calendarFault) : "Still loading your school\u2019s term calendar \u2014 one moment.";
     }
   });
 
@@ -2441,47 +2347,9 @@
 
   // src/course-enrolment/render/client-breaks.js
   var M_render_client_breaks = methodsOf(class {
-    renderClientBreaks(host) {
-      const rows = cbrkRows(this.state), lines = this._cbrkLines(), capped = rows.length >= CBRK_CAP;
-      const row = (r, i) => {
-        const e = cbrkRowErr(rows, i, lines);
-        return `<div data-cbrk-row><input type="date" class="pr2-input" data-cbrk="${i}" data-cbrk-k="start" value="${esc(r && r.start || "")}" aria-label="Break start date"><input type="date" class="pr2-input" data-cbrk="${i}" data-cbrk-k="end" value="${esc(r && r.end || "")}" aria-label="Break end date"><button type="button" class="enr-rm" data-cbrk-rm="${i}" aria-label="Remove this break">&times;</button>${e ? `<div class="enr-val" role="alert" data-cbrk-err="${esc(e)}">${esc(CBRK_COPY.err[e])}</div>` : ""}</div>`;
-      };
-      host.innerHTML = `<div class="pr2-card enr-brks" data-state="client-breaks" data-cbrk-area><div class="enr-brks-h"><strong>${esc(CBRK_COPY.head)}</strong></div>
-         <p class="enr-card-hint" data-cbrk-hint>${esc(CBRK_COPY.hint)}</p>${rows.map(row).join("")}
-         <button type="button" class="pr2-btn ghost sm" data-cbrk-add${capped ? " disabled" : ""}>${esc(CBRK_COPY.add)}</button>${capped ? `<div class="enr-card-hint" data-cbrk-cap-why>${esc(CBRK_COPY.capped)}</div>` : ""}${rows.length ? "" : `<label class="pr2-card enr-brk-tick enr-brks-ack" data-state="term-breaks-ack"><input type="checkbox" data-brk-ack${this.state.breaksAck ? " checked" : ""}><span>${esc(CBRK_COPY.ack)}</span></label>${this.state.breaksAck ? "" : `<div class="enr-card-hint" data-brk-why>${esc(CBRK_COPY.why)}</div>`}`}</div>`;
-      return this._wireClientBreaks();
-    }
     _cbrkLines() {
       const rows = (this._mode() === "group" ? this.state.groups : this.state.students) || [];
       return rows.filter((x) => this._datesOk(x)).map((x) => ({ s: x.startDate, e: x.endDate }));
-    }
-    _wireClientBreaks() {
-      const sr = this.shadowRoot, st = this.state;
-      const redraw = () => (this.renderTermBreaks(), this.renderFoot(), this._scheduleQuote());
-      sr.querySelectorAll("[data-cbrk-k]").forEach((el) => el.onchange = () => {
-        const rs = cbrkRows(st), r = rs[+el.dataset.cbrk];
-        if (!r) return;
-        r[el.dataset.cbrkK] = el.value;
-        st.breaksAck = false;
-        redraw();
-      });
-      sr.querySelectorAll("[data-cbrk-rm]").forEach((el) => el.onclick = () => {
-        const rs = cbrkRows(st);
-        if (!rs.length) return;
-        rs.splice(+el.dataset.cbrkRm, 1);
-        st.breaksAck = false;
-        redraw();
-      });
-      const add = sr.querySelector("[data-cbrk-add]");
-      if (add) add.onclick = () => {
-        const rs = cbrkRows(st);
-        if (rs.length >= CBRK_CAP) return;
-        st.clientBreaks = rs.concat([{ start: "", end: "" }]);
-        st.breaksAck = false;
-        redraw();
-      };
-      sr.querySelectorAll("[data-brk-ack]").forEach((b) => b.onchange = () => (st.breaksAck = !!b.checked, redraw()));
     }
   });
 
@@ -2490,6 +2358,7 @@
   var EVOLVE_TIMETABLE = "Choose the weekly session time you'd prefer \u2014 one session a week. We'll confirm it with you after enrolment.";
   var M_render_product_students = methodsOf(class {
     go(n, skipEe) {
+      if (n > 2 && this.state.step !== 2 && this._brkSkip()) return this.go(2);
       if (n > 2 && this.state.step === 2 && this._badDateRows() > 0) {
         const k = this._badDateRows();
         this.toast(`Check the start and end dates on ${k === 1 ? "one" : k} ${this._mode() === "group" ? "group" : "student"}${k === 1 ? "" : "s"} \u2014 both dates are needed, the start must be after today, and the end can\u2019t be before the start.`);
@@ -2501,11 +2370,8 @@
         this.toast(span && sp ? BREAK_FAULT_COPY.span.replace("{cs}", dayLabel(sp.s)).replace("{ce}", dayLabel(sp.e)) : "Check the term break dates \u2014 one of them is outside the range you can shift it to.");
         return;
       }
-      if (n > 2 && this.state.step === 2 && this._breaksAckMissing()) return this.toast("Please confirm the term dates and breaks above before you continue.");
-      if (n > 2 && this.state.step === 2 && this._calendarBlocked()) {
-        this.toast(this._calendarBlockCopy());
-        return;
-      }
+      if (n > 2 && this.state.step === 2 && this._brkOk && this._breaksAckMissing()) return this.toast("Please confirm the term dates and breaks above before you continue.");
+      if (n > 2 && this.state.step === 2 && (this._brkSkip() || this._calendarBlocked())) return this.toast(this._calendarBlockCopy());
       if (n > 2 && this.state.step === 2 && this.state.calIssue) {
         this.toast(CAL_ISSUE_COPY.get(this.state.calIssue) || CAL_ISSUE_COPY.get("unknown"));
         return;
@@ -2608,7 +2474,7 @@
             }
           });
         }
-        pid === "catg" || this._fetchAddons(pid);
+        pid === "catg" || (this._fetchAddons(pid), this._brkPart());
         this.renderProduct();
         this.renderStepper();
         this._scheduleQuote();
@@ -4587,6 +4453,25 @@
     }
   });
 
+  // src/course-enrolment/wire/breaks-lazy.js
+  var BRK_DEPS = { esc, ACAD_COPY, ACAD_ROWS, BRK_ACK_WHY, BREAK_FAULT_COPY, BREAK_IGNORED_COPY, CAL_WAIT_COPY, ...{ calFaultCopy, dayLabel, isClientEntry, CBRK_CAP, CBRK_COPY, cbrkRowErr, cbrkRows } };
+  var BRK_NEED = ["_brkTermBreaks", "_wireTermBreaks", "renderClientBreaks", "_wireClientBreaks"];
+  var M_wire_breaks_lazy = methodsOf(class {
+    renderTermBreaks() {
+      const host = this.$("termBreaks"), bad = !!this._brkBad && !this._brkP;
+      if (!host || this._brkOk) return host && (this._brkOwe = false, this._brkTermBreaks());
+      this._brkOwe = true, host.innerHTML = `<p class="pr2-tnote" data-brk-part="${bad ? "fail" : "loading"}">${bad ? "This part of the page couldn\u2019t load." : "Loading\u2026"}</p>` + (bad ? '<button type="button" class="pr2-btn quiet sm" data-brk-retry>Try again</button>' : "");
+      if (bad) return void (host.querySelector("[data-brk-retry]").onclick = () => (this._brkBad = false, this.renderTermBreaks()));
+      this._brkW || (this._brkW = true, this._brkPart().then((ok) => (this._brkW = false, this._brkBad = !ok, this.isConnected && this.state.step === 2 && this.state.product !== "catg" && (this.renderTermBreaks(), this.renderFoot()))));
+    }
+    _brkSkip() {
+      return this.state.product !== "catg" && (!this._brkOk || !!this._brkOwe);
+    }
+    _brkPart() {
+      return this._lazyPart("brk", { url: BREAKS_PART_URL, fn: "breaksPart", deps: BRK_DEPS, need: BRK_NEED, ms: 8e3, deg: "breaks-part" });
+    }
+  });
+
   // src/course-enrolment/wire/lazy-part.js
   var M_wire_lazy_part = methodsOf(class {
     _lazyPart(k, { url, fn, deps, need, ms, deg, cap = Infinity }) {
@@ -4826,6 +4711,7 @@
     submit() {
       if (this.state.submitting) return;
       this._outcomePart();
+      if (this._brkSkip()) return void this.go(2);
       if (this._calendarBlocked()) {
         this.toast(this._calendarBlockCopy());
         return;
@@ -5054,7 +4940,7 @@
         return ["bootstrap", "pr-result", "pr-denied"];
       }
     }
-    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_checks_lazy, M_wire_lazy_part, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm);
+    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_checks_lazy, M_wire_breaks_lazy, M_wire_lazy_part, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm);
     customElements.define("course-enrolment", CourseEnrolmentWizard);
   })();
 })();
