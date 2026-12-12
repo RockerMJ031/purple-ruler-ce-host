@@ -94,10 +94,10 @@ export const COPY = Object.freeze({
   orderWhole: 'This extends the whole order as it is, with one end date for all subjects. To change subjects, groups or pupils, 【make a new enrolment】.',
   teacherHint: 'Extend at least 14 days before the end date and we can usually keep the same teacher. After that, we can\'t guarantee the same teacher.',
   orderEndDiffers: 'The subjects in this order currently end on different dates. Extending will set the same end date for all of them. If you need different end dates, 【make a new enrolment】 instead.',
-  orderExpired: 'This order ended more than 14 days ago and can\'t be extended. 【Make a new enrolment】 to continue.',
+  orderExpired: 'This order has ended and can\'t be extended. 【Make a new enrolment】 to continue.',   // 2026-12-12 SCH-ORDER-ENDED-NO-EXTEND(MJ「已经结束不能续了 只能新报名」):结束次日起就不能续,去掉原来 14 天的说法
   ordersTitle: 'Group orders',
   /* CT-056 v0.1.57 3.3:订单型弹窗组清单四句逐字。 */
-  pickTitle: 'Groups to extend', pickDone: 'Extended', pickNone: 'Choose at least one group.', pickGroup: 'Group <n>',
+  pickTitle: 'Groups to extend', pickDone: 'Extended', pickEnded: 'Ended', pickNone: 'Choose at least one group.', pickGroup: 'Group <n>',
   noPupils: 'No pupils listed',
   ordersIncomplete: 'We can’t show all your group orders right now',
   /* GROUPNOW-C(CT-056 v0.1.28 第七节 / v0.1.29.1 第三节;pages docs/SPEC-SCH-GROUPNOW-EXTEND-CE-r0.md):以下英文为草拟,随实施 PR 交 MJ 过目。 */
@@ -328,14 +328,16 @@ export function groupPick(groups, cid, sk) {
   return hit.length === 1 && !groups[hit[0]].shared && groups[hit[0]][SUBJ_KEYS.group] === sk ? hit[0] : -1;
 }
 const labelOf = (s) => (typeof s.subject === 'string' ? s.subject.trim() : '');
-const grpHit = (s, o) => typeof o.groups === 'function' && typeof o.onGroup === 'function' && !!labelOf(s) && groupPick(o.groups(), s.classId, s[SUBJ_KEYS.order]) >= 0;
+const grpHit = (s, o) => s.ended !== true && typeof o.groups === 'function' && typeof o.onGroup === 'function' && !!labelOf(s) && groupPick(o.groups(), s.classId, s[SUBJ_KEYS.order]) >= 0;
 /* 2026-12-09 CT-056 v0.1.57 第三节 3.1(订单行出什么钮):只看 extended 不是恰 true 的科目项,N = 项数,K = 其中按上面 v0.1.42 判法出得了按组钮的项。
    自上而下第一条命中:1 N = 0 ⇒ 什么都不出;2 K = N ⇒ 只出 K 颗按组钮;3 订单状态 extend ⇒ 只出一颗可点的整单钮;4 unknown ⇒ K 颗 + 灰钮与原因句;
-   5 expired ⇒ K 颗,K = 0 才接过期那句;6 其余 ⇒ K 颗。可点的整单钮与按组钮从不同时出现。回 { no: 行次, hit: 出按组钮的科目项 }。 */
+   5 expired ⇒ K 颗,K = 0 才接过期那句;6 其余 ⇒ K 颗。可点的整单钮与按组钮从不同时出现。回 { no: 行次, hit: 出按组钮的科目项 }。
+   2026-12-12 SCH-ORDER-ENDED-NO-EXTEND(MJ「已经结束不能续了 只能新报名」;后端规格 SPEC-ORDER-ENDED-NO-EXTEND-2026-12-12):第 5 行提到第 2 行之前、一颗钮都不出只接那句 ——
+   整单已结束 = 订单状态 expired,或每个没续过的组 ended 都恰 true。单没结束而某组 ended 恰 true ⇒ 那组不出按组钮(grpHit),仍计入 N ⇒ 整单钮照出,弹窗里那组不可勾(pickOf)。 */
 export function orderSlot(row, can, o) {
   const live = row.subjects.filter((s) => !(isObj(s) && s.extended === true)), hit = live.filter((s) => grpHit(s, isObj(o) ? o : {})), st = orderState(row, can);
-  const no = !live.length ? 1 : hit.length === live.length ? 2 : st === 'extend' ? 3 : st === 'unknown' ? 4 : st === 'expired' ? 5 : 6;
-  return { no, hit: no === 1 || no === 3 ? [] : hit };
+  const no = !live.length ? 1 : st === 'expired' || live.every((s) => s.ended === true) ? 5 : hit.length === live.length ? 2 : st === 'extend' ? 3 : st === 'unknown' ? 4 : 6;
+  return { no, hit: no === 1 || no === 3 || no === 5 ? [] : hit };
 }
 function groupBtns(subjects, o) {
   return subjects.map((s) => {
@@ -366,9 +368,8 @@ function orderLi(row, can, onOrder, href, o) {
        没给(信托看板)⇒ 照旧直接交 onOrder。 */
     if (typeof onOrder === 'function') b.addEventListener('click', () => { if (typeof o.ordersNow !== 'function') return onOrder(row, b); const v = o.ordersNow(), m = isObj(v) && Array.isArray(v.rows) ? v.rows.filter((x) => x.orderRequestId === row.orderRequestId) : [], now = m.length === 1 ? m[0] : null; if (now && orderSlot(now, typeof o.canOrder === 'function' && o.canOrder(now) === true, o).no === 3) onOrder(now, b); });
     li.appendChild(b);
-  /* 2026-11-26 规格勘误 e2(决策台 NO.8406,编排者 13:41Z 裁):这一行出了按组 Extend ⇒ 不再接「can't be extended」那句 ——
-     钮在就说明能续(MJ 11-23 口径:已结束学生可续),两句并存自相矛盾;没出组钮的行照旧接这句。 */
-  } else if (sl.no === 5 && !gb.length) li.appendChild(linkSentence(COPY.orderExpired, href));
+  /* 2026-11-26 规格勘误 e2(决策台 NO.8406)的「出了按组钮就不接这句」由 2026-12-12 MJ 改口取代:已结束的单一颗钮都不出(orderSlot 第 5 行),恒接这句。 */
+  } else if (sl.no === 5) li.appendChild(linkSentence(COPY.orderExpired, href));
   return li;
 }
 const inBand = (r) => r.endSource === 'unknown' || (BANDS.includes(r.band) && Number.isInteger(r.daysLeft));
@@ -977,9 +978,9 @@ function diffLine(dlg, on, href) {
 /* 2026-12-09 CT-056 v0.1.57 第三节 3.2(只在宿主传 pick === true 的订单型弹窗出,学校首页传、信托看板不传):一行一个组,顺序 = subjects 顺序,已续的也列。
    M = 可续项(extended 不是恰 true)个数;G = 每个可续项的 groupId 去空白后非空、且原串两两不同。自上而下第一条命中:
    1 G 不成立 ⇒ 可续全勾、全不可改、目标恰两键;2 G 且 M = 1 ⇒ 那项勾上不可改、恰三键;3 G 且 M ≥ 2 ⇒ 默认全勾、可续项可改、恰三键(groupIds 按清单顺序,全勾也带)。
-   已续项:不勾、不可改、行尾 Extended。pickOf 回 { rows, g, sel(勾中项下标), edit, target() }。 */
+   已续项:不勾、不可改、行尾 Extended。2026-12-12 SCH-ORDER-ENDED-NO-EXTEND:ended 恰 true 的组同样不计入可续项 —— 不勾、不可改、行尾 Ended(两键都真 ⇒ Extended)。pickOf 回 { rows, g, sel(勾中项下标), edit, target() }。 */
 export function pickOf(order, ork) {
-  const rows = order.subjects.map((s, i) => ({ s, i, done: s.extended === true })), live = rows.filter((r) => !r.done);
+  const rows = order.subjects.map((s, i) => ({ s, i, done: s.extended === true || s.ended === true })), live = rows.filter((r) => !r.done);
   const g = live.every((r) => typeof r.s.groupId === 'string' && r.s.groupId.trim() !== '') && new Set(live.map((r) => r.s.groupId)).size === live.length;
   const sel = new Set(live.map((r) => r.i));
   return { rows, g, sel, edit: g && live.length >= 2, target: () => Object.assign({ kind: 'order', orderRequestId: ork }, g ? { groupIds: rows.filter((r) => sel.has(r.i)).map((r) => r.s.groupId) } : {}) };
@@ -993,7 +994,7 @@ function pickList(pk, onPick) {
     if (r.done) li.setAttribute('data-done', '');
     b.addEventListener('change', () => { if (b.checked) pk.sel.add(r.i); else pk.sel.delete(r.i); onPick(); });
     lab.append(b, el('span', null, [nm, labelOf(r.s)].filter(Boolean).join(' · ')));
-    if (r.done) lab.appendChild(el('span', 'pxr-gx', COPY.pickDone));
+    if (r.done) lab.appendChild(el('span', 'pxr-gx', r.s.extended === true ? COPY.pickDone : COPY.pickEnded));
     li.appendChild(lab), ul.appendChild(li);
   }
   return ul;
