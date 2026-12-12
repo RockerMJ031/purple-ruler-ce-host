@@ -203,6 +203,11 @@ const stopTag = (it, cls, m = it.stopped === true && /^(\d{1,2} [A-Z][a-z]{2}) \
 /* CT-056 v0.1.35 G8(2026-11-24 NO.8238):行带 renewState === 'ended'(已过期可续)⇒ Pupils END 格出实心标「Ended d Mmm」+ 同色钮,卡 / 行底色由页面样式按 .pxr-renew 认;
    只在 endHtml 读这个键(到期卡、订单行、信托页走 bandPill,不变)。结束日来源 unknown 或 endDateStr 不合形 ⇒ 只写 Ended;键值不是字符串 'ended' ⇒ 当作不在。SCH-STOPPED-LABEL 兜底:stopped === true 或后端 daysLeft 是 ≥1 的整数(结束日晚于快照那天)⇒ 不写 Ended、改出 stopTag(只读后端按快照时刻算好的 daysLeft,不读时钟)。 */
 const renewTag = (it, m = it.endSource !== 'unknown' && /^(\d{1,2} [A-Z][a-z]{2}) \d{4}$/.exec(typeof it.endDateStr === 'string' ? it.endDateStr : '')) => (it.stopped === true || (Number.isInteger(it.daysLeft) && it.daysLeft >= 1) ? stopTag(it, 'pr2-pill pr2-endpill pxr-renew') : `<span class="pr2-pill pr2-endpill pxr-renew" data-band="ended">${esc(m ? `${COPY.ended} ${m[1]}` : COPY.ended)}</span>`);
+/* 2026-12-12 pages#2851 上线验收(QE,NO.9301):并进在读学生那一格的名单行(recentlyEnded 真、不是 ended 模式),线上形状是 stopped 假、renewState 'ended'(后端对名单行一律给)、stoppedDateStr 有值。
+   原判序先认 renewState ⇒ 深色续期钮、Stopped 不带日期(只有 stopped 真才取日期),与规格 SCH-PUPILS-END-CAT「停掉那条 Stopped d Mmm + 停课同款绿钮」不符。
+   这类行不走续期那一支:原单没到期(stopped 真,或后端按快照时刻算的 daysLeft ≥1)⇒ Stopped + 停课日(日期仍只认 d Mmm yyyy 形,判不出只写 Stopped);其余一律 Ended(pages#2859 gate r1:daysLeft 0 配 red / amber / 空带时不许落回到期标,同 renewTag 的零边界);钮色按停课(off)。
+   整个学生已停的那一格(ended 模式)判序不变。 */
+const mixTag = (it) => (it.stopped === true || (Number.isInteger(it.daysLeft) && it.daysLeft >= 1) ? stopTag({ ...it, stopped: true }, 'pr2-pill pr2-endpill ghost') : pill('ended', COPY.ended));
 /* Pupils END 格:该生每条该画的 provision 一枚到期标 + 宿主给的动作钮(HTML 串);一条都不画 ⇒ ''(宿主回落原 END 值)。
    ACE-ANYTIME 勘误 e1:base = 宿主的原 END 值(串)⇒ 没有到期标而入口集合给钮的行也出钮(base 不是串 = 旧宿主 ⇒ 照旧只画带标行);
    该生一枚标都没有 ⇒ base 在前;要画的行 ≥2 ⇒ 无标行(ended 模式 = 停课行,每行)钮前出产品名,读不出 ⇒ 那颗钮不出。ended:停课行的标见 offTag。
@@ -214,7 +219,7 @@ const renewTag = (it, m = it.endSource !== 'unknown' && /^(\d{1,2} [A-Z][a-z]{2}
 export function endHtml(items, sid, acts, base, ended, opts) {
   if (!Array.isArray(items) || typeof sid !== 'string' || !sid) return '';
   const rows = uniq(withoutGroup(items)).filter((it) => it.studentId === sid).map((it) => {   // v0.1.20 §六:B / D 不出结束标与钮
-    const off = ended || it.recentlyEnded === true, pd = pendingOf(it), rn = it.renewState === 'ended', p = pd ? pendingTag(it) : rn ? renewTag(it) : off ? offTag(it) : bandPill(it), names = !pd && (p || typeof base === 'string') && typeof acts === 'function' ? acts(it) : [];   // EXTEND-PENDING-CE:在途行只出在途标、不出钮
+    const mix = !ended && it.recentlyEnded === true, off = ended || mix, pd = pendingOf(it), rn = !mix && it.renewState === 'ended', p = pd ? pendingTag(it) : rn ? renewTag(it) : mix ? mixTag(it) : off ? offTag(it) : bandPill(it), names = !pd && (p || typeof base === 'string') && typeof acts === 'function' ? acts(it) : [];   // EXTEND-PENDING-CE:在途行只出在途标、不出钮
     const tone = rn ? ' pxr-tone-renew' : off ? ' pxr-tone-off' : (BANDS.includes(it.band) ? ' pxr-tone-near' : '');
     return { it, p, pd, off, b: (Array.isArray(names) ? names : []).filter((a) => Object.prototype.hasOwnProperty.call(ACT_LABEL, a))
       .map((a) => `<button type="button" class="pr2-btn pxr-endext${tone}" data-act="${a}" data-pk="${esc(it.provisionKey)}" >${esc(ACT_LABEL[a])}</button>`).join('') };
