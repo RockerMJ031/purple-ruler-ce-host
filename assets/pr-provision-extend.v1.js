@@ -207,17 +207,22 @@ const renewTag = (it, m = it.endSource !== 'unknown' && /^(\d{1,2} [A-Z][a-z]{2}
    ACE-ANYTIME 勘误 e1:base = 宿主的原 END 值(串)⇒ 没有到期标而入口集合给钮的行也出钮(base 不是串 = 旧宿主 ⇒ 照旧只画带标行);
    该生一枚标都没有 ⇒ base 在前;要画的行 ≥2 ⇒ 无标行(ended 模式 = 停课行,每行)钮前出产品名,读不出 ⇒ 那颗钮不出。ended:停课行的标见 offTag。
    勘误 e2 第 1 条三色(只在本格):停课行 pxr-tone-off(绿)/ 在读带到期带 pxr-tone-near(琥珀)/ 其余不加类 = 浅紫;只看到期带在不在,不拿天数比。 */
-export function endHtml(items, sid, acts, base, ended) {
+/* 2026-12-11 SCH-PUPILS-END-CAT(docs/specs/SPEC-SCH-PUPILS-END-CAT-r0.md,NO.9274):opts.catOf(名) 由宿主给(单一真源是页内产品目录);要画的条目 ≥2 ⇒ 每条最前出与 PROGRAMME 列同款的类字母块,
+   只认 ^[a-e]$,给不出 / 没传 ⇒ 不出块;只画一条 ⇒ 与改前逐字相同。既有产品名文字(pxr-endpg)照留,块排在它前面。
+   同日 NO.9274 甲:停掉的条目按行认(行上 recentlyEnded === true,名单行才带),宿主把在读学生自己的名单行并进 items 一起给;停掉的条目照 ended 模式画(offTag、绿钮、产品名),
+   原 END 值只在「没有在读带标条目」时出;停掉的条目没有钮也照出标(顶部那一段删了,没有写权的角色只能在这一格看到它)。 */
+export function endHtml(items, sid, acts, base, ended, opts) {
   if (!Array.isArray(items) || typeof sid !== 'string' || !sid) return '';
   const rows = uniq(withoutGroup(items)).filter((it) => it.studentId === sid).map((it) => {   // v0.1.20 §六:B / D 不出结束标与钮
-    const pd = pendingOf(it), rn = it.renewState === 'ended', p = pd ? pendingTag(it) : rn ? renewTag(it) : ended ? offTag(it) : bandPill(it), names = !pd && (p || typeof base === 'string') && typeof acts === 'function' ? acts(it) : [];   // EXTEND-PENDING-CE:在途行只出在途标、不出钮
-    const tone = rn ? ' pxr-tone-renew' : ended ? ' pxr-tone-off' : (BANDS.includes(it.band) ? ' pxr-tone-near' : '');
-    return { it, p, pd, b: (Array.isArray(names) ? names : []).filter((a) => Object.prototype.hasOwnProperty.call(ACT_LABEL, a))
+    const off = ended || it.recentlyEnded === true, pd = pendingOf(it), rn = it.renewState === 'ended', p = pd ? pendingTag(it) : rn ? renewTag(it) : off ? offTag(it) : bandPill(it), names = !pd && (p || typeof base === 'string') && typeof acts === 'function' ? acts(it) : [];   // EXTEND-PENDING-CE:在途行只出在途标、不出钮
+    const tone = rn ? ' pxr-tone-renew' : off ? ' pxr-tone-off' : (BANDS.includes(it.band) ? ' pxr-tone-near' : '');
+    return { it, p, pd, off, b: (Array.isArray(names) ? names : []).filter((a) => Object.prototype.hasOwnProperty.call(ACT_LABEL, a))
       .map((a) => `<button type="button" class="pr2-btn pxr-endext${tone}" data-act="${a}" data-pk="${esc(it.provisionKey)}" >${esc(ACT_LABEL[a])}</button>`).join('') };
-  }).filter((r) => (ended ? r.b || r.pd : r.p || r.b)), lead = rows.some((r) => r.p) || typeof base !== 'string' ? '' : base;
-  return rows.map(({ it, p, b }) => {
-    const l = rows.length > 1 && (!p || ended) ? (typeof it.programmeLabel === 'string' ? it.programmeLabel.trim() : '') : null;
-    return (p && !ended) || l !== '' ? `${l ? `<span class="pxr-endpg">${esc(l)}</span>` : ''}${p}${b}` : '';
+  }).filter((r) => r.p || r.b), lead = rows.some((r) => r.p && !r.off) || typeof base !== 'string' ? '' : base;
+  return rows.map(({ it, p, b, off }) => {
+    const l = rows.length > 1 && (!p || off) ? (typeof it.programmeLabel === 'string' ? it.programmeLabel.trim() : '') : null;
+    const k = rows.length > 1 && isObj(opts) && typeof opts.catOf === 'function' && typeof it.programmeLabel === 'string' ? opts.catOf(it.programmeLabel.trim()) : '', cat = typeof k === 'string' && /^[a-e]$/.test(k) ? `<span class="pr2-cat sm ${k}">${k.toUpperCase()}</span>` : '';
+    return (p && !off) || l !== '' ? `${cat}${l ? `<span class="pxr-endpg">${esc(l)}</span>` : ''}${p}${b}` : '';
   }).filter(Boolean).map((s, i) => `${i || rows.length < 2 ? '' : lead}<span class="pxr-endrow">${i || rows.length > 1 ? '' : lead}${s}</span>`).join('');   // ≥2 行:原值独占一行,不与产品名 + 钮挤一行撑宽表格
 }
 
@@ -1520,24 +1525,6 @@ export function mountExtendDialog(dlg, opts) {
     noteEl: dlg.querySelector('#extNote'), weekPresets: dlg.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => (asup ? (go.disabled = !b) : goPaint(dlg, b)), onRefuse: o.onRefuse, accept: o.accept, sayOf: o.sayOf, trace: o.trace, loadPart: o.loadPart }) };
   openWhenSettled(dlg, () => goQuote(dlg), o.trigger, o.capMs);   // PXR-OPEN-FINAL-LAYOUT:o.trigger = 触发钮(可缺);o.capMs = 剩余上限(缺省 6 秒,Add support 冷加载时扣掉取件耗时)
   return true;
-}
-
-/* ── 近期结束段(SCH-REENROL;CT-056 v0.1.12 §五)──────────────────────────────────────────── */
-/* Pupils 页「Recently ended」段的画法:view = 页内 recentRowsOf 的结果;每行学生名 + 项目名 + 一枚标(offTag:原单已过 Ended;勘误 e2 提前停课 ⇒ 到期标或原单结束日)+ 宿主给的动作钮(灰色安静款,e2 不改色)。
-   view 不是对象 / rows 不是数组 ⇒ ''(段不出)。闸与行过滤在页内,本函数不再判。v0.1.21 §五:副句不再带天数。
-   2026-11-30 SCH-PUPILS-RECENT-STYLE(MJ 14:56Z「没有什么视觉效果就是产品分类和哪个按钮 改一下」,编排者派小档):动作钮改成与 Pupils 表停课行同款(pxr-endext pxr-tone-off);
-   项目名改成表里同一套 pr2-prog(类字母块 + 名);字母由宿主 opts.catOf(名) 给(单一真源是页内产品目录),给不出 ⇒ 只出名。上面「灰色安静款」只对概览到期卡仍成立。 */
-export function recentHtml(view, acts, opts) {
-  if (!isObj(view)) return '';
-  if (!Array.isArray(view.rows)) return '';
-  const li = view.rows.map((it) => {
-    const names = !pendingOf(it) && typeof acts === 'function' ? acts(it) : [];   // EXTEND-PENDING-CE:在途行照列、换在途标、不出钮(MJ 19:01Z 定甲)
-    const btns = (Array.isArray(names) ? names : []).filter((a) => Object.prototype.hasOwnProperty.call(ACT_LABEL, a))
-      .map((a) => `<button type="button" class="pr2-btn pxr-endext pxr-tone-off" data-act="${a}" data-pk="${esc(it.provisionKey)}">${esc(ACT_LABEL[a])}</button>`).join('');
-    const lab = typeof it.programmeLabel === 'string' ? it.programmeLabel.trim() : '', k = lab && isObj(opts) && typeof opts.catOf === 'function' ? opts.catOf(lab) : '', cat = /^[a-e]$/.test(k) ? `<span class="pr2-cat sm ${k}">${k.toUpperCase()}</span>` : '';
-    return `<li class="pxr-recent-row" data-pk="${esc(it.provisionKey)}"><span class="nm">${esc(it.displayName)}</span><span class="pg pr2-prog">${cat}<span class="pn">${esc(lab)}</span></span>${pendingOf(it) ? pendingTag(it) : offTag(it)}${btns}</li>`;
-  }).join('');
-  return `<section class="pr2-card" id="pupRecent"><div class="pr2-card-h"><h2>${esc(COPY.recentTitle)}</h2></div><ul class="pxr-list">${li}</ul></section>`;
 }
 
 /* ── 信托 Overview 到期卡(TRUST-OVERVIEW-PARITY §3.8;CT-056 v0.1.15 §八)──────────────────────────────────

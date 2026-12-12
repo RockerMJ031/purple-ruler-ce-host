@@ -4354,15 +4354,15 @@ Subject: ${cut(x.subject, 300)}
       const can = item.canExtend === true && !(this._pxrMod && typeof this._pxrMod.pendingOf === "function" && this._pxrMod.pendingOf(item)) && this._canWrite(methodOf(item.extendTarget));
       return can ? ["provisionExtend"] : [];
     }
-    _pxrEnd(sid, base, off) {
+    _pxrEnd(sid, base, off, c = { catOf: (l) => Object.keys(PRODUCT_COPY).find((k) => PRODUCT_COPY[k].name === l) || "" }) {
       const sl = (this.S.snap || {}).provisions;
       if (!sid || !sl || sl.visible !== true || sl.connected !== true || !Array.isArray(sl.items)) return "";
-      return this._pxrMod ? off ? this._pxrMod.endHtml((recentRowsOf(sl) || { rows: [] }).rows, sid, (it) => this._pxrActs(it), "", true) : this._pxrMod.endHtml(sl.items, sid, (it) => this._pxrActs(it), base) : (this._pxrLoad(), "");
+      return this._pxrMod ? off ? this._pxrMod.endHtml((recentRowsOf(sl) || { rows: [] }).rows, sid, (it) => this._pxrActs(it), "", true, c) : this._pxrMod.endHtml(sl.items.concat((recentRowsOf(sl) || { rows: [] }).rows), sid, (it) => this._pxrActs(it), base, false, c) : (this._pxrLoad(), "");
     }
     _pxrRecent() {
-      const sl = (this.S.snap || {}).provisions;
-      return this._pxrMod && typeof this._pxrMod.recentHtml === "function" ? this._pxrMod.recentHtml(recentRowsOf(sl), (it) => this._pxrActs(it), { catOf: (l) => Object.keys(PRODUCT_COPY).find((k) => PRODUCT_COPY[k].name === l) || "" }) : "";
+      return "";
     }
+    // NO.9274 甲:顶部「Stopped or ended provisions」段不再画列表,停掉的项目并进表里 LAST LESSON(_pxrEnd);方法留着,渐进加载层(wire/legs.js)照在原位置挂在途 / 失败 / 提示句
     _pxrLoad(f) {
       return f ? ["assets/pr-provision-extend-fill.v1.js", "assets/pr-provision-extend-addsup.v1.js"].includes("assets/" + f) ? importPart(PR_PXR_URL.replace("assets/pr-provision-extend.v1.js", "assets/" + f)) : Promise.reject(new Error("PART_UNKNOWN")) : importWithRetry(this, [PR_PXR_URL], () => !!this._pxrMod || !!this._pxrModFailed, ([m]) => (m && typeof m.renderEnding === "function" && typeof m.makeQuoter === "function" ? this._pxrMod = m : this._pxrModFailed = true, this.sr && this._render()), () => (this._pxrModFailed = true, this.sr && this._render()));
     }
