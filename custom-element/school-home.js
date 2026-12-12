@@ -596,8 +596,6 @@
       onboard: onboardStateOf(p)
     }, attOfRow(p.attendance));
   };
-  var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var ATT_PAGE_SIZE = 25;
   var LSN_PAGE_SIZE = 25;
   var PUP_PAGE_SIZE = 25;
   var pupilActive = (p) => !!p && p.statusKey === "on";
@@ -1149,7 +1147,6 @@ Subject: ${cut(x.subject, 300)}
     const s = v.trim();
     return /^\d{4}\/\d{2}\/\d{2}$/.test(s) ? s.replace(/\//g, "-") : "";
   };
-  var hasCode = (reason, code) => typeof reason === "string" && reason.split(",").map((x) => x.trim()).indexOf(code) >= 0;
 
   // src/shared/us-face.js
   var CARDS_GBP = ["a", "b", "c", "d", "e", "g"];
@@ -1225,38 +1222,7 @@ Subject: ${cut(x.subject, 300)}
 
   // src/school-home/lib/attendance.js
   var ATT_WEEK_MAX = 104;
-  var ATT_UNIT = { half: "half-day sessions", pct: "half-day sessions attended", lsn: "lessons attended" };
-  var attEchoOK = (d, want) => !!d && Number.isInteger(d.weekOffset) && d.weekOffset === want;
-  var attWeekLabel = (off) => off === 0 ? "This week" : off === -1 ? "Last week" : off === 1 ? "Next week" : off < 0 ? `${-off} weeks ago` : `In ${off} weeks`;
-  var attWeekPossessive = (off) => off === 0 ? "this week&rsquo;s" : off === -1 ? "last week&rsquo;s" : off === 1 ? "next week&rsquo;s" : "that week&rsquo;s";
-  var attWeekPhrase = (off) => off === 0 ? "this week" : off === -1 ? "last week" : off === 1 ? "next week" : "that week";
-  var attClass = (v) => v === "attended" ? "on" : v === "absent" ? "off" : "na";
   var CSV_MARK = Object.assign(/* @__PURE__ */ Object.create(null), { attended: "\u2713", absent: "\u2717", none: "\u2014" });
-  var csvMark = (v) => {
-    if (v == null || v === "") return "\u2014";
-    const m = CSV_MARK[String(v)];
-    return typeof m === "string" ? m : String(v);
-  };
-  var csvCell = (v) => {
-    const t = v == null ? "" : String(v);
-    return t === "" ? "\u2014" : t;
-  };
-  var attWeekCols = (weekStart) => {
-    const t = Date.parse((weekStart || "") + "T00:00:00");
-    if (isNaN(t)) return [];
-    const mon = new Date(t);
-    return Array.from({ length: 5 }, (_, i) => {
-      const d = new Date(mon);
-      d.setDate(mon.getDate() + i);
-      return { dateStr: dISO(d), label: WD[d.getDay()] + " " + d.getDate() };
-    });
-  };
-  var attStaleNote = (d) => {
-    const v = d ? d.syncStaleSince : void 0;
-    if (v === void 0) return "";
-    const when = msDate(v);
-    return `<div class="spec-note">${when ? `<b>Attendance data last updated ${esc(when)}.</b> Newer lessons may be missing from the register below.` : "<b>Attendance data update time unknown.</b> The register below may be out of date."}</div>`;
-  };
   var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
   var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
@@ -1401,13 +1367,6 @@ Subject: ${cut(x.subject, 300)}
   var wfRows = (items) => items.map((c, i) => wfRecentRow(c, wfCallId(c) !== "" && items.findIndex((x) => wfCallId(x) === wfCallId(c)) === i));
   var wfRecentCard = (w, folded, rows = w && !w.fail ? wfRows(w.items) : [], cut2 = folded === true && rows.length > WF_FOLD) => !w ? "" : `<section class="pr2-card" id="ovWelfare"${w.fail ? ' data-fail="wf:recent-unavailable"' : ""}><div class="pr2-card-h"><h2>Latest welfare calls</h2></div>${wfCallDescHtml("p", ";padding:8px var(--pr2-pad) 0")}
   <div style="padding:6px var(--pr2-pad) 8px">${w.fail ? `<div class="pr2-msg" data-st="err">${WF_COPY.fail}</div>` : (cut2 ? rows.slice(0, WF_FOLD) : rows).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${WF_COPY.empty}</div></div></div>`}${cut2 ? `<button type="button" class="pr2-btn quiet" data-wfall>Show all ${rows.length}</button>` : ""}</div><div class="pr2-card-f"><a data-goto="attendance">All welfare calls \u2192</a></div></section>`;
-  var wfCallBlock = (c, name) => {
-    c = c || {};
-    const auth = c.absenceAuthorised === true ? `<span class="pr2-pill ghost" style="margin-left:auto">Absence authorised</span>` : "";
-    const oc = WF_OUTCOMES.has(c.outcome) ? `<span class="pr2-pill${c.outcome === "Answered" ? "" : " ghost"}" style="margin-left:auto">${esc(c.outcome)}</span>` : "";
-    const note = c.notes ? `<p>${esc(c.notes)}</p>` : c.notesRedacted ? `<p style="color:var(--pr2-ink-400)"><em>Call notes are visible to School Admin and DSL only.</em></p>` : "";
-    return `<div class="wh">${ic("i-phone")}<span class="wt">Welfare call \xB7 ${esc(name)}</span><span class="pr2-mono">${esc(wfWhen(c.callDate))}${c.practitioner ? " \xB7 " + esc(c.practitioner) : ""}</span>${oc}${auth}</div>${note}`;
-  };
   var lrCardOf = (fb, lessons) => fb.connected && Array.isArray(fb.recent) ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Latest lesson reports</h2><span class="meta">last 7 days</span></div>
               <div style="padding:6px var(--pr2-pad) 8px">${lessons.map((it) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(it.pupilDisplayName || "")} \u2014 ${esc(it.subject || "")}</div><div class="t2">${esc(it.lessonTime || "")}</div></div>${lessonStatusPill(it.status)}</div>`).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No lesson reports in the last 7 days</div></div></div>`}</div><div class="pr2-card-f"><a data-goto="feedback">All lesson reports \u2192</a></div></section>` : "";
 
@@ -1905,78 +1864,6 @@ Subject: ${cut(x.subject, 300)}
 
   // src/school-home/render/sections-05.js
   var M_render_sections_05 = methodsOf(class {
-    _renderAttBody() {
-      const body = this.$("attBody");
-      if (!body) return;
-      const d = this.S.attData;
-      const sn = this.$("attStale");
-      if (sn) sn.innerHTML = this.S.attErr || !d ? "" : attStaleNote(d);
-      this._syncAttWeekNav();
-      const csvBtn = this.$("attCsv");
-      if (csvBtn) {
-        const noExport = this.S.attErr || !d || d.truncated === true;
-        csvBtn.disabled = !!noExport;
-        csvBtn.title = noExport ? "Nothing to export \u2014 this week\u2019s register could not be read in full." : "";
-      }
-      const wk = this.S.attWeek || 0;
-      if (this.S.attErr || !d) {
-        body.classList.remove("att-in");
-        body.innerHTML = loadFail(attWeekPossessive(wk) + " register");
-        this._paintAttSuggest("");
-        return;
-      }
-      const pupils = (Array.isArray(d.pupils) ? d.pupils.slice() : []).sort((x, y) => ((q) => q && Number.isFinite(q.weekPct) ? q.weekPct : -1)(y) - ((q) => q && Number.isFinite(q.weekPct) ? q.weekPct : -1)(x) || String(x && x.name || "").localeCompare(String(y && y.name || "")) || String(x && x.studentId || "").localeCompare(String(y && y.studentId || "")));
-      const cols = attWeekCols(d.weekStart);
-      const sm = d.summary || {};
-      const fx = Number.isInteger(this.S.attShownWeek) && this.S.attShownWeek !== wk && d.truncated !== true && pupils.length > 0;
-      const sub = this.$("attSub");
-      if (sub) {
-        const wc = cols.length ? cols[0].label : "";
-        const bits = [];
-        bits.push(`<b${fx ? ' class="att-wkflash"' : ""}>${esc(attWeekLabel(this.S.attWeek || 0))}</b>`);
-        if (wc) bits.push('w/c <span class="pr2-mono">' + esc(wc) + "</span>");
-        bits.push(...[typeof sm.attended === "number" && typeof sm.sessions === "number" ? esc(sm.attended) + " of " + esc(sm.sessions) + " " + ATT_UNIT.half : "", typeof sm.ratePct === "number" ? '<span class="pr2-mono">' + esc(sm.ratePct) + "%</span>" : ""].filter((x) => x !== ""));
-        sub.innerHTML = bits.join(" &middot; ");
-      }
-      if (d.truncated === true) {
-        this.S.attShownWeek = wk;
-        body.classList.remove("att-in");
-        body.innerHTML = degradedState("The register for " + attWeekPhrase(wk) + " can't be shown in full", "It's too large for us to display safely, and we never show a partial register. Email " + SUPPORT_EMAIL + " and we'll send you the full week.");
-        this._paintAttSuggest("");
-        return;
-      }
-      if (!pupils.length) {
-        this.S.attShownWeek = wk;
-        body.classList.remove("att-in");
-        body.innerHTML = emptyState("Nothing recorded " + attWeekPhrase(wk), "No attendance has been recorded for " + attWeekPhrase(wk) + " \u2014 it fills in as lessons are registered.");
-        this._paintAttSuggest("");
-        return;
-      }
-      const total = pupils.length;
-      const pages = Math.max(1, Math.ceil(total / ATT_PAGE_SIZE));
-      const page = Math.min(Math.max(1, this.S.attPage || 1), pages);
-      const sliceP = pupils.slice((page - 1) * ATT_PAGE_SIZE, page * ATT_PAGE_SIZE);
-      const headRow = `<div class="pr2-arow pr2-ahead"><div class="pr2-aname pr2-caps">Pupil</div>` + cols.map((c) => `<div class="hd-day">${esc(c.label.split(" ")[0])} <span class="pr2-mono">${esc(c.label.split(" ")[1] || "")}</span></div>`).join("") + `<div class="hd-p">Week</div></div>`;
-      const rows = sliceP.map((p) => this._attRow(p, cols)).join("");
-      const welfarePanels = sliceP.map((p) => this._attWelfarePanel(p)).filter(Boolean).join("");
-      const legend = `<div class="pr2-legend">
-        <span class="li"><span class="pr2-sq on"></span>Attended</span>
-        <span class="li"><span class="pr2-sq off"></span>Absent</span>
-        <span class="li"><span class="pr2-sq na"></span>No session</span>
-        <span class="li">${ic("i-phone")}Welfare call logged</span><span class="li"><span class="pr2-mono">Week %</span>&nbsp;= ${ATT_UNIT.pct}</span><span class="li"><span class="lsn">N/M</span>&nbsp;= ${ATT_UNIT.lsn}</span></div>`;
-      const pager = pages > 1 ? `<div class="pr2-tfoot"><div class="pr2-pager" id="attPager"><button class="pr2-btn quiet" data-attpage="${page - 1}"${page <= 1 ? " disabled" : ""}>${ic("i-arrow", 13)}Prev</button><span class="pr2-mono" style="align-self:center">Page ${page} of ${pages} \xB7 ${total} pupils</span><button class="pr2-btn quiet" data-attpage="${page + 1}"${page >= pages ? " disabled" : ""}>Next${ic("i-arrow", 13)}</button></div></div>` : "";
-      const moreNote = d.hasMore === true ? `<div class="pr2-tfoot"><span class="pr2-mono" style="color:var(--pr2-ink-400)">Showing the first ${pupils.length} pupils for ${attWeekPhrase(wk)} \u2014 email ${SUPPORT_EMAIL} for the complete roll.</span></div>` : "";
-      const wfNote = hasCode(d.degradedReason, "welfare_calls_partial") ? `<div class="pr2-tfoot"><span class="pr2-mono" style="color:var(--pr2-ink-400)">Some welfare calls for ${attWeekPhrase(wk)} couldn\u2019t be read \u2014 the calls shown may not be the full list.</span></div>` : "";
-      body.innerHTML = `<div class="pr2-agrid">${headRow}${rows}${welfarePanels}</div>${legend}${pager}${moreNote}${wfNote}`;
-      this.S.attShownWeek = wk;
-      if (fx) {
-        body.classList.remove("att-in");
-        void body.offsetWidth;
-        body.classList.add("att-in");
-      }
-      this._paintAttSuggest(this._attSuggested(pupils, wk));
-      this._addsupKick();
-    }
     _secFeedback(s) {
       const f = sliceVis(s, "feedback");
       const head = this._mast("feedback", "Reports \xB7 lessons", "Lesson reports", `Per-lesson teacher reports and post-lesson pupil feedback`);
@@ -2851,7 +2738,7 @@ Subject: ${cut(x.subject, 300)}
         this._loadAdmins();
       }
       if (sec === "calendar" && this.$("calBody")) this._loadCalendar(this._calMonth || null);
-      if (sec === "attendance") this._loadAttendance();
+      if (sec === "attendance") this._attCall("_loadAttendance");
       if (sec === "teacherscr") this._scrKick();
       if (sec === "credit") this._renderPo();
       if (sec === "credit") this._acctPaint();
@@ -3283,32 +3170,6 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/lib/add-support.js
-  var LOW_BELOW = 80;
-  var EVOLVE_BELOW = 50;
-  var MAX_ROWS = 4;
-  function pctOk(v) {
-    return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100;
-  }
-  function suggestOf(p) {
-    if (p === null || typeof p !== "object") return null;
-    const a = p.weekPct;
-    const b = p.prevWeekPct;
-    if (!pctOk(a) || !pctOk(b)) return null;
-    if (a >= LOW_BELOW || b >= LOW_BELOW) return null;
-    return a < EVOLVE_BELOW && b < EVOLVE_BELOW ? "evolve" : "welfare";
-  }
-  function pickSuggested(pupils) {
-    if (!Array.isArray(pupils)) return [];
-    const rows = [];
-    for (const p of pupils) {
-      const item = suggestOf(p);
-      if (item !== null) rows.push({ pupil: p, item });
-    }
-    rows.sort((x, y) => x.pupil.weekPct - y.pupil.weekPct);
-    return rows.slice(0, MAX_ROWS);
-  }
-
   // src/school-home/state/helpers-03.js
   var M_state_helpers_03 = methodsOf(class {
     _paintPupilStats(ids) {
@@ -3328,179 +3189,11 @@ Subject: ${cut(x.subject, 300)}
     _advNote(msg) {
       return `<p class="pd-desc" style="margin-top:0">${esc(msg)}</p>`;
     }
-    /* gate r1 ①(2026-08-19)· 弹窗**打开之后**也要跟着数据走。
-       病:原来 _openAdvice 只在【点击那一刻】读一次缓存,之后回包/失败/超时都只更新
-       缓存与表格,**从不重绘已打开的弹窗** ⇒ 落在「还在取」的人会一直看着那句话,
-       哪怕数据两秒后就到了。gate 的反例:latebridge=6000 下立刻打开,30 秒后弹窗不变。
-       ⇒ 记住「这个弹窗现在讲的是谁」(advOpenFor),数据每次落缓存后若它还开着就重画。
-       ★ 判据:**一次性读取的 UI 不能承载一个会变的状态** —— 要么别显示中间态,
-         要么让显示它的东西订阅到那个状态的变化。 */
-    _syncAttWeekNav() {
-      const nav = this.$("attWeekNav");
-      if (!nav) return;
-      const wk = this.S.attWeek || 0;
-      nav.querySelectorAll("[data-attweek]").forEach((b) => {
-        const step = parseInt(b.getAttribute("data-attweek"), 10) || 0;
-        b.disabled = Math.abs(wk + step) > ATT_WEEK_MAX;
-      });
-    }
-    _paintAttSuggest(html) {
-      const el = this.$("attSuggest");
-      if (el) el.innerHTML = html || "";
-    }
-    _attRow(p, cols) {
-      p = p || {};
-      const days = Array.isArray(p.days) ? p.days : [];
-      const byDate = {};
-      days.forEach((x) => {
-        if (x && x.dateStr) byDate[x.dateStr] = x;
-      });
-      const cells = cols.map((c) => {
-        const x = byDate[c.dateStr] || {};
-        return `<div class="pr2-aday"><span class="pr2-sq ${attClass(x.am)}"></span><span class="pr2-sq ${attClass(x.pm)}"></span></div>`;
-      }).join("");
-      const calls = Array.isArray(p.welfareCalls) ? p.welfareCalls : [];
-      const wid = p.studentId || (p.name || "").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-      const flag = calls.length ? `<svg class="pr2-icon wc" title="Welfare call logged"><use href="#i-phone"/></svg>` : "";
-      const wpill = calls.length ? `<button class="pr2-wpill" data-welfare="${esc(wid)}" aria-expanded="false">${ic("i-phone")}<span class="cnt">${calls.length}</span> welfare call${calls.length > 1 ? "s" : ""}${ic("i-chevd")}</button>` : "";
-      const A = p.lessonsAttended, S = p.lessonsScheduled, lsn = Number.isInteger(A) && Number.isInteger(S) && A >= 0 && A <= S && S > 0 ? `<span class="lsn" role="img" aria-label="${A} of ${S} ${ATT_UNIT.lsn}" title="${A} of ${S} ${ATT_UNIT.lsn}">${A}/${S}</span>` : "", pct = typeof p.weekPct === "number" ? `<div class="pr2-apct ${pctClass(p.weekPct)}"><span role="img" aria-label="${esc(p.weekPct)}% of ${ATT_UNIT.pct}" title="${esc(p.weekPct)}% of ${ATT_UNIT.pct}">${esc(p.weekPct)}%</span>${lsn}</div>` : `<div class="pr2-apct" style="color:var(--pr2-ink-300)">\u2014${lsn}</div>`;
-      return `<div class="pr2-arow"><div class="pr2-aname"${calls.length ? ' style="flex-wrap:wrap"' : ""}><span class="nm">${esc(p.name)}</span><span class="yr">${esc(p.yearGroup)}</span>${flag}${wpill}</div>${cells}${pct}</div>`;
-    }
-    _attWelfarePanel(p) {
-      const calls = Array.isArray(p && p.welfareCalls) ? p.welfareCalls : [];
-      if (!calls.length) return "";
-      const wid = p.studentId || (p.name || "").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-      const blocks = calls.map((c) => wfCallBlock(c, p.name)).join("");
-      return `<div class="pr2-welfare hidden" id="welfare-${esc(wid)}" role="note">${blocks}</div>`;
-    }
     _wfShowAll(c = this.$("ovWelfare")) {
       var _a;
       this.S.wfAll = true;
       if (c) c.outerHTML = wfRecentFor(this.S.snap, slice(this.S.snap, "attendance"), false);
       (_a = this.sr.querySelectorAll("#ovWelfare [data-wfrow]")[5]) == null ? void 0 : _a.focus();
-    }
-    /* Suggested support — data-driven from the register (not hardcoded); hidden when the roll is healthy. */
-    _attSuggested(pupils, wk) {
-      this._addsupRows = [];
-      if (this._drillState() !== "off") return "";
-      const uk = ukSchool(this.S.snap);
-      const rows = pickSuggested(pupils);
-      const low = rows.filter((r) => uk ? true : r.item !== "welfare");
-      if (!low.length) return "";
-      this._addsupRows = uk ? low : [];
-      const recs = low.map((r) => {
-        const p = r.pupil, evolve = r.item === "evolve";
-        return `<div class="r"><span class="ri">${ic(evolve ? "i-heart" : "i-phone")}</span>
-          <div style="min-width:0"><div class="rt">${esc(p.name)} \u2014 ${evolve ? "consider Evolve" : "add a Weekly Welfare &amp; Attendance Call"}</div>
-          <div class="rd">${esc(p.weekPct)}% attendance ${attWeekPhrase(wk)}. ${evolve ? "A low, EBSA-pattern week \u2014 Evolve adds weekly therapeutic support alongside lessons." : "A weekly welfare call keeps home engaged before it slips further."}</div>${uk ? '<div class="rd"><span class="addsup-why" style="overflow-wrap:anywhere"></span></div>' : ""}</div>
-          <span class="pr2-rowacts" style="margin-left:auto;flex:none">${evolve ? `<button class="pr2-btn quiet pd-open" data-prod="e">What\u2019s Evolve?</button>` : ""}${uk ? `<button class="pr2-btn quiet pxr-trig" data-write data-addsup="${esc(JSON.stringify({ studentId: p.studentId, item: r.item }))}" disabled>Add support</button>` : ""}</span></div>`;
-      }).join("");
-      return `<section class="pr2-card" data-cap="pupil-care" style="margin-top:16px" aria-label="Suggested support">
-          <div class="pr2-card-h"><h2>Suggested support</h2><span class="meta">based on ${attWeekPossessive(wk)} register</span></div>
-          <div class="reco" style="padding:2px var(--pr2-pad) 8px">${recs}</div>
-          <div class="pr2-card-f"><span class="pr2-mono" style="color:var(--pr2-ink-400)">Suggestions come from register patterns \xB7 a welfare call is added to the pupil\u2019s existing order</span></div>
-        </section>`;
-    }
-    /* Download CSV — client-side export of the loaded register (no backend method needed).
-       🔴 gate #707 r1 B1(CANON-F2)· 导出【不许比屏幕宽容】。屏幕对 truncated 走 degradedState
-          说「我们绝不显示半份登记表」,而这里原来只判 pupils 是不是数组 ⇒ 同一次读失败在屏幕上是
-          故障、在文件里却是一份「只有表头的正常 CSV」,**与合法空周逐字节不可区分**。
-          ★ 判据:fail-closed 要写在**门口**,不是只写在最里面那一格 —— csvMark 的未知码/缺失
-            我都想清楚了,却让「整份数据不完整」从旁边走了出去。同族:degraded 不许说成空。 */
-    _emailAttendanceWeek(btn) {
-      if (btn && btn.getAttribute("data-busy") === "1") return;
-      const raw = this.S.attWeek;
-      const wk = Number.isFinite(raw) && Math.abs(raw) <= ATT_WEEK_MAX ? Math.trunc(raw) : 0;
-      const restore = this._rptArm(btn, "Sending\u2026");
-      this._bridgeCall("emailSchoolAttendanceWeekly", { weekOffset: wk }).then((r) => {
-        restore();
-        const sent = r && r.sent === true;
-        const reason = typeof (r == null ? void 0 : r.reason) === "string" ? r.reason.trim().toLowerCase() : "";
-        const secs = Number.isFinite(r == null ? void 0 : r.retryAfterSec) && r.retryAfterSec > 0 ? Math.ceil(r.retryAfterSec / 60) : null;
-        if (sent) {
-          const to = typeof (r == null ? void 0 : r.email) === "string" && r.email.trim() ? r.email.trim() : "";
-          this._attMailSay((to ? "Register sent to " + to + "." : "Register sent to your email address.") + " If it has not arrived in a few minutes, check your junk folder.");
-          return;
-        }
-        if (reason === "rate_limited") {
-          this._attMailSay(secs ? "You just requested this \u2014 you can try again in about " + secs + " min." : "You just requested this \u2014 please try again shortly.");
-          return;
-        }
-        if (reason === "no_recipient") {
-          this._attMailSay("Your admin account has no email address on file \u2014 ask your school admin to add one.", true);
-          return;
-        }
-        if (reason === "freshness_unknown") {
-          this._attMailSay("Attendance data is still updating. Please try again shortly.");
-          return;
-        }
-        if (reason === "register_incomplete") {
-          this._attMailSay("This week\u2019s registers aren\u2019t complete yet. Please try again later.");
-          return;
-        }
-        if (reason === "audit_unavailable") {
-          this._attMailSay("We could not start the send \u2014 please try again.", true);
-          return;
-        }
-        if (reason === "roster_unavailable") return void this._attMailSay("We couldn\u2019t load this week\u2019s pupil list, so the register wasn\u2019t sent. Please try again shortly.", true);
-        if (reason === "send_failed") {
-          this._attMailSay("We could not send it \u2014 please try again.", true);
-          return;
-        }
-        this._attMailUnsure(reason ? "We could not confirm delivery (" + reason + "). Do not resend yet \u2014 if it does not arrive in a few minutes, try again." : "We could not confirm delivery. Do not resend yet \u2014 if it does not arrive in a few minutes, try again.");
-      }).catch(() => {
-        restore();
-        this._attMailUnsure("We could not confirm delivery. Do not resend yet \u2014 if it does not arrive in a few minutes, try again.");
-      });
-    }
-    _attMailSay(text, isErr) {
-      const d = this.$("attMailDlg"), p = this.$("attMailMsg");
-      if (!d || !p) return;
-      p.textContent = text;
-      d.setAttribute("data-tone", isErr ? "err" : "ok");
-      if (!d.open) d.showModal();
-    }
-    _attMailUnsure(say) {
-      this._unsure("att", say);
-      this._attMailSay(say, true);
-    }
-    _downloadAttendanceCsv() {
-      const d = this.S.attData;
-      if (!d || !Array.isArray(d.pupils)) return;
-      if (d.truncated === true) return;
-      const partial = d.hasMore === true;
-      const cols = attWeekCols(d.weekStart);
-      const esc2 = (v) => {
-        const s = String(v == null ? "" : v);
-        return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-      };
-      const header = ["Pupil", "Year"].concat(cols.flatMap((c) => [c.label + " AM", c.label + " PM"])).concat(["Week %"]);
-      const wcISO = cols.length ? cols[0].dateStr : "";
-      const wkPhrase = attWeekPhrase(this.S.attWeek || 0);
-      const ctxLine = wcISO ? "Attendance register \u2014 week commencing " + dNice(wcISO) + " (" + wkPhrase + ")" : "Attendance register \u2014 " + wkPhrase;
-      const lines = [ctxLine].map(esc2);
-      if (partial) lines.push(esc2("INCOMPLETE EXPORT \u2014 this file contains only the " + d.pupils.length + " pupils the server returned for this week; there are more. Do not use it as a full register."));
-      lines.push(header.map(esc2).join(","));
-      d.pupils.forEach((p) => {
-        const byDate = {};
-        (Array.isArray(p.days) ? p.days : []).forEach((x) => {
-          if (x && x.dateStr) byDate[x.dateStr] = x;
-        });
-        const row = [csvCell(p.name), csvCell(p.yearGroup)];
-        cols.forEach((c) => {
-          const x = byDate[c.dateStr] || {};
-          row.push(csvMark(x.am), csvMark(x.pm));
-        });
-        row.push(typeof p.weekPct === "number" ? p.weekPct + "%" : "\u2014");
-        lines.push(row.map(esc2).join(","));
-      });
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "attendance-" + (d.weekStart || "week") + (partial ? "-partial" : "") + ".csv";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1e3);
     }
     _fillLrOptions() {
       const o = this.S.lrOptions || {};
@@ -4124,9 +3817,15 @@ Subject: ${cut(x.subject, 300)}
     opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
     rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
     legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legRecentHtml", "_legMark"] },
-    pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] }
+    pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] },
+    attendance: {
+      url: pagesUrl("assets/pr-school-home-attendance.v1.js"),
+      exp: "M_wire_attpart",
+      need: ["_loadAttendance", "_renderAttBody", "_syncAttWeekNav", "_paintAttSuggest", "_attRow", "_attWelfarePanel", "_attSuggested", "_emailAttendanceWeek", "_attMailSay", "_attMailUnsure", "_downloadAttendanceCsv"]
+    }
   };
   var OG_FAIL_SAY = "Open groups couldn\u2019t load. Please refresh the page to try again.";
+  var ATT_FAIL_SAY = "Attendance couldn\u2019t load. Please refresh the page to try again.";
   var M_wire_lazyparts = methodsOf(class {
     _lazyPart(key) {
       const got = this._lazyGot || (this._lazyGot = {}), n = got[key] || 0, P = Object.prototype.hasOwnProperty.call(PARTS, key) ? PARTS[key] : null;
@@ -4224,6 +3923,32 @@ Subject: ${cut(x.subject, 300)}
     }
     _openDetail(fn, ...a) {
       this._openLazy("detail", () => this[fn](...a));
+    }
+    /* SCHOOL-HOME-SLIM6 甲之一:出勤段的读腿、渲染、换周 / 翻页 / CSV / 发邮件都在出勤件里,页壳一律经这里调(规格甲 3–9):
+       没接通 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7、甲 9);
+       件到 ⇒ 按【当下】快照与当前段重判再执行(甲 5、甲 6,不比代次,理由同 _scrKick);取不到 ⇒ 失败句 + 机器痕,下次再调换 URL 重取(甲 8)。 */
+    _attCall(fn, ...a) {
+      if (sliceVis(this.S.snap, "attendance").connected !== true) return;
+      const n = (this._lazyGot || {}).attendance, b = this.$("attBody");
+      if (n === true) return void this[fn](...a);
+      if (this._attWant) return;
+      this._attWant = true;
+      const snap0 = this.S.snap;
+      if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
+      this._lazyPart("attendance").then((ok) => {
+        this._attWant = false;
+        const here = this.S.sec === "attendance" && sliceVis(this.S.snap, "attendance").connected === true, body = this.$("attBody");
+        if (ok) {
+          this._dropDegraded(["attendance:load-failed"]);
+          if (!here) return;
+          if (fn === "_loadAttendance") return void this[fn](...a);
+          this._loadAttendance();
+          if (fn !== "_renderAttBody" && this.S.snap === snap0 && !(a[0] && a[0].isConnected === false)) this[fn](...a);
+          return;
+        }
+        this._markDegraded("attendance:load-failed");
+        if (here && body) body.innerHTML = `<div class="pr2-msg" data-st="err" data-att-say="load-failed">${ATT_FAIL_SAY}</div>`;
+      });
     }
     /* SCH-OPEN-GROUP-CATALOGUE-CE(G6-1):Groups 页下段开放小组目录。取件照 _sbpKick 的规矩(在途闸、失败那一代当场换中性句、
        件到后 _render() 重画、闸在重画之后才清 —— 为什么见 _sbpKick 那段注释);Groups 切片没有 openGroups 自有键、或它不是普通对象
@@ -5550,50 +5275,6 @@ Subject: ${cut(x.subject, 300)}
 
   // src/school-home/wire/actions-05.js
   var M_wire_actions_05 = methodsOf(class {
-    _loadAttendance(weekOffset) {
-      if (sliceVis(this.S.snap, "attendance").connected !== true) return;
-      const sid = (this.S.snap && this.S.snap.school || {}).schoolId || "";
-      const want = Number.isInteger(weekOffset) ? weekOffset : this.S.attWeek || 0;
-      this.S.attWeek = want;
-      const key = sid + "|" + want;
-      if (this.S.attLoadedFor === key && this.S.attData) {
-        this._renderAttBody();
-        return;
-      }
-      if (this.S.attPendingFor === key) return;
-      this.S.attPendingFor = key;
-      this.S.attPage = 1;
-      this.S.attData = null;
-      this.S.attErr = false;
-      const gen = this._attGen = (this._attGen || 0) + 1;
-      const preBody = this.$("attBody");
-      if (preBody) preBody.innerHTML = `<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>`;
-      this._paintAttSuggest("");
-      const preSub = this.$("attSub");
-      if (preSub) preSub.innerHTML = `<b>${esc(attWeekLabel(want))}</b> &middot; loading&hellip;`;
-      this._syncAttWeekNav();
-      this._bridgeCall("getSchoolAttendance", { weekOffset: want, offset: 0, pageSize: 200 }).then((d) => {
-        if (gen !== this._attGen) return;
-        this.S.attPendingFor = null;
-        const data = d || {};
-        if (!attEchoOK(data, want)) {
-          this.S.attData = null;
-          this.S.attErr = true;
-          this._renderAttBody();
-          return;
-        }
-        this.S.attData = data;
-        this.S.attLoadedFor = key;
-        this.S.attErr = false;
-        this._renderAttBody();
-      }).catch(() => {
-        if (gen !== this._attGen) return;
-        this.S.attPendingFor = null;
-        this.S.attData = null;
-        this.S.attErr = true;
-        this._renderAttBody();
-      });
-    }
     _loadLessonReports(page) {
       if (!this.$("lsnListBody")) return;
       const want = Math.max(1, page || 1);
@@ -5966,7 +5647,7 @@ Subject: ${cut(x.subject, 300)}
         const ap = e.target.closest("#attPager [data-attpage]");
         if (ap) {
           this.S.attPage = parseInt(ap.getAttribute("data-attpage"), 10) || 1;
-          this._renderAttBody();
+          this._attCall("_renderAttBody");
           return;
         }
         const aw = e.target.closest("#attWeekNav [data-attweek]");
@@ -5974,7 +5655,7 @@ Subject: ${cut(x.subject, 300)}
           const step = parseInt(aw.getAttribute("data-attweek"), 10) || 0;
           const next = (this.S.attWeek || 0) + step;
           if (Math.abs(next) > ATT_WEEK_MAX) return;
-          this._loadAttendance(next);
+          this._attCall("_loadAttendance", next);
           return;
         }
         const pp = e.target.closest("#pupPager [data-puppage]");
@@ -5991,13 +5672,13 @@ Subject: ${cut(x.subject, 300)}
         const csv = e.target.closest("#attCsv");
         if (csv) {
           e.preventDefault();
-          this._downloadAttendanceCsv();
+          this._attCall("_downloadAttendanceCsv");
           return;
         }
         const aem = e.target.closest("#attEmail");
         if (aem && !aem.disabled) {
           e.preventDefault();
-          this._emailAttendanceWeek(aem);
+          this._attCall("_emailAttendanceWeek", aem);
           return;
         }
         if (e.target.closest("[data-attov-retry]")) {
