@@ -152,8 +152,6 @@
     const label = String(s == null ? "" : s).trim() || "\u2014";
     return `<span class="pr2-pill"${k ? ` data-st="${k}"` : ""}>${esc(label)}</span>`;
   };
-  var lrWinDay = (w) => ((m) => m && m[3] >= 1 && m[3] <= [31, m[1] % 4 === 0 && (m[1] % 100 !== 0 || m[1] % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m[2] - 1] ? `${+m[3]} ${"January February March April May June July August September October November December".split(" ")[m[2] - 1]} ${m[1]}` : "")(typeof w === "string" && /^(\d{4})-(\d{2})-(\d{2})$/.exec(w));
-  var formerPill = (it) => it && it.onRoll === false ? '<span class="pr2-pill ghost" data-former>Former pupil</span>' : "";
 
   // src/school-home/lib/grpadd.js
   var nnInt = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
@@ -596,7 +594,6 @@
       onboard: onboardStateOf(p)
     }, attOfRow(p.attendance));
   };
-  var LSN_PAGE_SIZE = 25;
   var PUP_PAGE_SIZE = 25;
   var pupilActive = (p) => !!p && p.statusKey === "on";
   var LOGIN_EMAIL_RE = /^[^\s@]+@[^\s@]+$/;
@@ -1881,55 +1878,6 @@ Subject: ${cut(x.subject, 300)}
       const lrBanner = `<div class="spec-note" id="lrPreset" hidden style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1" id="lrPresetMsg"></span><button type="button" class="pr2-btn quiet" id="lrClearPupil">${ic("i-x", 13)}Clear this filter</button></div>`;
       return head + summary + lrBanner + lrBar + `<div id="lsnListBody"><section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section></div></section>`;
     }
-    /* SCH-LR-FILTERS · 把筛选状态回写到三个控件上。
-       为什么需要它:_secFeedback 只在 _render() 时渲染一次,而「从 Pupils 点 Report 预设」
-       是**之后**才改状态的 ⇒ 不回写,下拉会显示 All pupils 而列表只有一个学生
-       —— 那比不预设更迷惑(用户看不出自己在一个被过滤的视图里)。 */
-    _renderLessonBody() {
-      const body = this.$("lsnListBody");
-      if (!body) return;
-      this._lrxSync();
-      const d = this.S.lsnData;
-      const win = d ? lrWinDay(d.windowFrom) : "";
-      const card = (inner, meta) => `${win ? `<div class="spec-note" id="lrWindow" style="margin-top:14px">Reports before ${win} aren\u2019t shown.</div>` : ""}<section class="pr2-card" style="margin-top:16px"><div class="pr2-card-h"><h2>Per-lesson teacher reports</h2>${meta || ""}</div>${inner}</section>`;
-      if (this.S.lsnErr) {
-        this._lessonItems = [];
-        body.innerHTML = card(degradedState("Lesson reports can\u2019t be shown right now", "We couldn\u2019t reach the lesson-report service and there\u2019s no recent copy to fall back on. Please try again in a moment."));
-        return;
-      }
-      if (!d) {
-        body.innerHTML = card(`<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>`);
-        return;
-      }
-      const items = d.items;
-      this._lessonItems = items;
-      const hasTotal = typeof d.total === "number";
-      const page = this.S.lsnPage || 1;
-      const pages = hasTotal ? Math.max(1, Math.ceil(d.total / LSN_PAGE_SIZE)) : 0;
-      if (!items.length) {
-        if (page > 1) {
-          body.innerHTML = card(emptyState("You\u2019ve reached the end", "There are no more lesson reports after this one. Use Previous to go back.") + `<div class="pr2-tfoot"><span class="pr2-mono" style="color:var(--pr2-ink-400)">End of the list</span>${this._lsnPager(page, pages, hasTotal, false)}</div>`);
-          return;
-        }
-        const lf = this.S.lrFilter || {};
-        const filtering = !!(lf.studentId || lf.fromDate || lf.toDate);
-        if (filtering) {
-          body.innerHTML = card(emptyState(
-            "No lesson reports match these filters",
-            "Try widening the date range, or clear a filter to see more."
-          ) + `<div class="pr2-tfoot"><span class="pr2-mono" style="color:var(--pr2-ink-400)">Filtered view</span><button type="button" class="pr2-btn quiet" id="lrClear">Clear all filters</button></div>`);
-          return;
-        }
-        body.innerHTML = card(emptyState("No lesson reports yet", "Teachers write one after each lesson \u2014 usually from the very first lesson, so this fills in quickly."));
-        return;
-      }
-      const from = (page - 1) * LSN_PAGE_SIZE + 1;
-      const to = from + items.length - 1;
-      const onePage = hasTotal ? pages <= 1 : page === 1 && !d.hasMore;
-      const foot = onePage ? `Showing all ${esc(items.length)} lesson report${items.length === 1 ? "" : "s"}` : hasTotal ? `Showing ${esc(from)}\u2013${esc(to)} of ${esc(Number(d.total).toLocaleString("en-GB"))} lesson reports` : `Showing the most recent ${esc(items.length)}${d.hasMore ? " \xB7 more available" : ""}`;
-      const pager = onePage ? "" : this._lsnPager(page, pages, hasTotal, d.hasMore);
-      body.innerHTML = card(this._lessonTable(items) + `<div class="pr2-tfoot"><span class="pr2-mono" id="lsnFoot" style="color:var(--pr2-ink-400)">${foot}</span>${pager}</div>`);
-    }
     _secSafeguarding(s) {
       const g = sliceVis(s, "safeguarding");
       const head = this._mast(
@@ -2752,7 +2700,7 @@ Subject: ${cut(x.subject, 300)}
       this._pxrSentMark();
       if (sec === "overview") this._famttPaint();
       if (sec !== "feedback") this._lrxDrop();
-      if (sec === "feedback") this._loadLessonReports(1);
+      if (sec === "feedback") this._lrCall("_loadLessonReports", 1);
       if (sec === "tickets") this._loadTickets();
       if (sec === "behaviour") this._loadBehaviour();
       if (sec === "behaviour") {
@@ -3195,126 +3143,10 @@ Subject: ${cut(x.subject, 300)}
       if (c) c.outerHTML = wfRecentFor(this.S.snap, slice(this.S.snap, "attendance"), false);
       (_a = this.sr.querySelectorAll("#ovWelfare [data-wfrow]")[5]) == null ? void 0 : _a.focus();
     }
-    _fillLrOptions() {
-      const o = this.S.lrOptions || {};
-      const f = this.S.lrFilter || (this.S.lrFilter = {});
-      const fill = (id, values, allLabel, cur) => {
-        const el = this.$(id);
-        if (!el) return "";
-        const list = Array.isArray(values) ? values.filter((v) => typeof v === "string" && v.trim() !== "") : [];
-        el.innerHTML = `<option value="all">${esc(allLabel)}</option>` + list.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
-        el.disabled = list.length === 0;
-        const ok = cur && list.indexOf(cur) >= 0;
-        el.value = ok ? cur : "all";
-        return ok ? cur : "";
-      };
-      f.subject = fill("lrSubject", o.subjects, "All subjects", f.subject);
-      f.status = fill("lrStatus", o.statuses, "All statuses", f.status);
-    }
-    _syncLrControls() {
-      const f = this.S.lrFilter || {};
-      this._fillLrOptions();
-      const p = this.$("lrPupil");
-      if (p) p.value = f.studentId || "all";
-      const a = this.$("lrFrom");
-      if (a) a.value = f.fromDate || "";
-      const b = this.$("lrTo");
-      if (b) b.value = f.toDate || "";
-      const banner = this.$("lrPreset");
-      const msg = this.$("lrPresetMsg");
-      if (banner && msg) {
-        if (f.studentId) {
-          let name = f.studentId;
-          if (p) {
-            const opt = [...p.options].find((o) => o.value === f.studentId);
-            if (opt) name = opt.textContent;
-          }
-          msg.textContent = `Showing lesson reports for ${name} only.`;
-          banner.hidden = false;
-        } else {
-          msg.textContent = "";
-          banner.hidden = true;
-        }
-      }
-      this._lazyPart("pupilpick").then((ok) => ok && this._ppSync());
-    }
-    _filterLessonReports() {
-      const val = (id) => {
-        const el = this.$(id);
-        return el && el.value ? String(el.value) : "";
-      };
-      const from = val("lrFrom");
-      const to = val("lrTo");
-      const pupil = val("lrPupil");
-      const subject = val("lrSubject");
-      const status = val("lrStatus");
-      this.S.lrFilter = {
-        studentId: pupil && pupil !== "all" ? pupil : "",
-        fromDate: from,
-        toDate: to,
-        /* 'all' 是 CE 自己的哨兵,不是后端值域里的成员 —— 必须在这里落成空串,
-           否则会把字面量 all 当成一个科目发过去,后端精确比 ⇒ 永远 0 条。 */
-        subject: subject && subject !== "all" ? subject : "",
-        status: status && status !== "all" ? status : ""
-      };
-      const err = this.$("lrRangeErr");
-      if (from && to && from > to) {
-        if (err) {
-          err.hidden = false;
-          err.textContent = "The \u201Cfrom\u201D date is after the \u201Cto\u201D date \u2014 no reports can match. Swap them or clear one.";
-        }
-        return;
-      }
-      if (err) {
-        err.hidden = true;
-        err.textContent = "";
-      }
-      this._loadLessonReports(1);
-    }
-    _lsnPager(page, pages, hasTotal, hasMore) {
-      return `<div class="pr2-pager" id="lsnPager"><button class="pr2-btn quiet" data-lsnpage="${page - 1}"${page <= 1 ? " disabled" : ""}>${ic("i-arrow", 13)}Prev</button><span class="pr2-mono" style="align-self:center">Page ${esc(page)}${hasTotal ? " of " + esc(pages) : ""}</span><button class="pr2-btn quiet" data-lsnpage="${page + 1}"${(hasTotal ? page >= pages : !hasMore) ? " disabled" : ""}>Next${ic("i-arrow", 13)}</button></div>`;
-    }
-    /* SCH-05b(UAT 回派,2026-08-18)· 课报的**小屏卡片版**。
-       病:`_lessonTable` 输出的 `.pr2-twrap.collapsible` 在断点以下被共享层整块隐藏,
-       而这张表**从来没有配 `.pr2-pcards`** ⇒ 平板/手机上 DOM 里 25 行、**屏幕上 0 行**,
-       页脚还照写「Showing 1–25 of 10,468」—— 数字与所见不符那一族。
-       🔴 这是 **SCH-RESP-TABLES(2026-08-08)漏扫的同族**:那单按 MJ 拍板给
-          Tickets 与 Team 补了卡片版,但全仓 8 张 collapsible 表里**这张和 Half-term 那张没补**。
-          ★ 判据:同族缺陷要一次扫完 —— 「修了看得见的那两张」会让人以为整体没问题。
-       ⚠️ 卡片与表格**吃同一个 items 数组、同一个 idx**:`data-lesson` 传的是数组下标,
-          两个载体分叉就会出现「点手机上第 3 张、打开的是桌面第 5 行」。 */
-    _lessonCard(it, idx) {
-      const missed = isMissedLesson(it.status);
-      const note = realVal(it.tutorFeedback) || realVal(it.lessonContent) || "";
-      const excerpt = note.length > 90 ? note.slice(0, 88) + "\u2026" : note;
-      const noteTxt = missed && !realVal(it.tutorFeedback) ? "\u2014" : excerpt;
-      return `<div class="pr2-pc">
-        <div class="r1"><span class="nm">${esc(it.pupilDisplayName || it.studentId || "")}</span>${formerPill(it)}${lessonStatusPill(it.status)}</div>
-        <div class="r2">${dashCell(it.subject)}<span class="sep">\xB7</span>${dashCell(it.lessonTime)}</div>
-        <div class="r2">${esc(noteTxt)}</div>
-        <div class="acts"><button type="button" class="pr2-btn quiet" data-lesson="${idx}" aria-label="View the full report for ${esc(it.pupilDisplayName || "this pupil")}">View</button></div></div>`;
-    }
-    // 表体本身两条路径共用 —— 否则「走端点」和「走兜底」会长出两套渲染,其中一套没人测。
-    _lessonTable(items) {
-      return `<div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Pupil</th><th>Subject</th><th>Lesson</th><th>Status</th><th>Teacher's report</th><th></th></tr></thead><tbody>${items.map((it, i) => this._lessonRow(it, i)).join("")}</tbody></table></div><div class="pr2-pcards">${items.map((it, i) => this._lessonCard(it, i)).join("")}</div>`;
-    }
   });
 
   // src/school-home/state/helpers-04.js
   var M_state_helpers_04 = methodsOf(class {
-    _lessonRow(it, idx) {
-      const missed = isMissedLesson(it.status);
-      const att = lessonStatusPill(it.status);
-      const note = realVal(it.tutorFeedback) || realVal(it.lessonContent) || "";
-      const excerpt = note.length > 90 ? note.slice(0, 88) + "\u2026" : note;
-      const noteCell = missed && !realVal(it.tutorFeedback) ? `<span class="date na">\u2014</span>` : `<span class="subj" style="max-width:320px;display:inline-block;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom">${esc(excerpt)}</span>`;
-      return `<tr><td><span class="pr2-pname"><span class="nm">${esc(it.pupilDisplayName || it.studentId || "")}</span>${formerPill(it)}</span></td>
-        <td><span class="subj">${esc(it.subject || "")}</span></td>
-        <td><span class="date">${esc(it.lessonTime || "")}</span></td>
-        <td>${att}</td>
-        <td>${noteCell}</td>
-        <td><span class="pr2-rowacts"><button type="button" class="pr2-btn quiet" data-lesson="${idx}" aria-label="View the full report for ${esc(it.pupilDisplayName || "this pupil")}">View</button></span></td></tr>`;
-    }
     /* Safeguarding —— 最高敏感度段。后端【早就做完了】(schoolPortal.web.js 真查
            SafeguardingSubmissions),而这里长期只 return placeholder:函数连参数都没接,
            调用处传的 s 被忽略。所以线上显示的 "will be connected ... in a later release"
@@ -3475,7 +3307,7 @@ Subject: ${cut(x.subject, 300)}
   var BRIDGE_RESEND_MS = [1500, 3e3, 4500, 8e3, 2e4];
   var M_state_lifecycle_01 = methodsOf(class {
     connectedCallback() {
-      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? this._loadAttOverview() : 0, this.S.sec === "tickets" ? this._loadTickets() : 0);
+      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? this._loadAttOverview() : 0, this.S.sec === "tickets" ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0);
       this._wired = true;
       this._fitFallback();
       this._seq = 0, this._calGen = 0, this._rid = `${++INST.n}.${Math.random().toString(36).slice(2, 8)}`;
@@ -3614,6 +3446,7 @@ Subject: ${cut(x.subject, 300)}
       this._pending.forEach((p) => (clearTimeout(p.timer), p.rs.forEach(clearTimeout)));
       this._pending.clear(), this._legs ? this._legsReset() : 0, clearTimeout(this._grpLiveT), this._grpLiveT = 0, this._grpLiveGen = (this._grpLiveGen || 0) + 1, this._hostAlive = false, this._eppAsked = false, this._pricingDone ? 0 : this._pricingNewRound(), this.S.attOv ? 0 : this._attOvReset();
       if (this.S.tk && this.S.tk.loading) this._resetTickets();
+      this._lsnLoading = false;
       if (this._shellCleanup) this._shellCleanup();
       if (this._onCalResize) {
         window.removeEventListener("resize", this._onCalResize);
@@ -3819,6 +3652,11 @@ Subject: ${cut(x.subject, 300)}
     login: { url: pagesUrl("assets/pr-school-home-login.v1.js"), exp: "M_wire_login", need: ["_loginOpen", "_loginRead", "_loginSend", "_loginLine", "_loginSay"] },
     legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legRecentHtml", "_legMark"] },
     pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] },
+    lessonreports: {
+      url: pagesUrl("assets/pr-school-home-lessonreports.v1.js"),
+      exp: "M_wire_lrpart",
+      need: ["_loadLessonReports", "_renderLessonBody", "_fillLrOptions", "_syncLrControls", "_filterLessonReports", "_lsnPager", "_lessonCard", "_lessonTable", "_lessonRow"]
+    },
     attendance: {
       url: pagesUrl("assets/pr-school-home-attendance.v1.js"),
       exp: "M_wire_attpart",
@@ -3826,6 +3664,8 @@ Subject: ${cut(x.subject, 300)}
     }
   };
   var OG_FAIL_SAY = "Open groups couldn\u2019t load. Please refresh the page to try again.";
+  var LR_FAIL_SAY = "Lesson reports couldn\u2019t load. Please refresh the page to try again.";
+  var LR_IDLE_SAY = "Lesson reports will show here once the filters above are valid.";
   var ATT_FAIL_SAY = "Attendance couldn\u2019t load. Please refresh the page to try again.";
   var M_wire_lazyparts = methodsOf(class {
     _lazyPart(key) {
@@ -3925,6 +3765,43 @@ Subject: ${cut(x.subject, 300)}
     _openDetail(fn, ...a) {
       this._openLazy("detail", () => this[fn](...a));
     }
+    /* SCHOOL-HOME-SLIM6 甲之二:课时报告列表的读腿、渲染、筛选、翻页都在课时报告件里,页壳一律经这里调(规格甲 3–10、15、16):
+       列表容器不在 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7;它对筛选的改动已由页壳写进状态,甲 16 ①);
+       件到、仍在本段、元素仍在页上 ⇒ 不看排队的是哪一次动作,一律走 _lrEnter(甲 16 ②);取不到 ⇒ 失败句 + 机器痕,不去取学生搜索件,下次再调换 URL 重取(甲 8、甲 15)。
+       2026-12-12 SLIM6 勘误 e2(pages#2846 四轮审查,每轮一族「件到那一拍按哪份状态、执行哪个动作」):各处补丁换成这一条规则,见规格第二节状态表。 */
+    _lrCall(fn, ...a) {
+      if (!this.$("lsnListBody")) return;
+      const n = (this._lazyGot || {}).lessonreports, b = this.$("lsnListBody");
+      if (n === true) return void this[fn](...a);
+      if (this._lrWant) return;
+      this._lrWant = true;
+      if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
+      this._lazyPart("lessonreports").then((ok) => {
+        this._lrWant = false;
+        const here = this.isConnected && this.S.sec === "feedback" && this.$("lsnListBody");
+        if (ok) {
+          this._dropDegraded(["lessonreports:load-failed"]);
+          if (here) this._lrEnter();
+          return;
+        }
+        this._markDegraded("lessonreports:load-failed");
+        if (here) here.innerHTML = `<div class="pr2-msg" data-st="err" data-lr-say="load-failed">${LR_FAIL_SAY}</div>`;
+      });
+    }
+    /* 勘误 e2 甲 16 ③:重挂时本段列表停在骨架、没有读腿也没有取件在途 ⇒ 走同一个入口(件未装就先取件)。 */
+    _lrResume() {
+      const lb = this.$("lsnListBody");
+      if (lb && lb.querySelector(".pr2-skel") && !this._lsnLoading && !this._lrWant) this._lrCall("_lrEnter");
+    }
+    /* 勘误 e2 甲 16 ②:从状态出发 —— 起始日晚于截止日 ⇒ 读筛选先从状态回写控件、出区间错误句、不发读腿,列表位置换固定说明;否则按状态读第 1 页(读腿开头自己回写控件)。 */
+    _lrEnter() {
+      const f = this.S.lrFilter || {};
+      if (!(f.fromDate && f.toDate && f.fromDate > f.toDate)) return void this._loadLessonReports(1);
+      this._syncLrControls();
+      this._filterLessonReports();
+      const lb = this.$("lsnListBody");
+      if (lb) lb.innerHTML = `<div class="pr2-msg" data-lr-say="idle">${LR_IDLE_SAY}</div>`;
+    }
     /* SCHOOL-HOME-SLIM6 甲之一:出勤段的读腿、渲染、换周 / 翻页 / CSV / 发邮件都在出勤件里,页壳一律经这里调(规格甲 3–9):
        没接通 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7、甲 9);
        件到 ⇒ 按【当下】快照与当前段重判再执行(甲 5、甲 6,不比代次,理由同 _scrKick);取不到 ⇒ 失败句 + 机器痕,下次再调换 URL 重取(甲 8)。 */
@@ -3938,7 +3815,7 @@ Subject: ${cut(x.subject, 300)}
       if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
       this._lazyPart("attendance").then((ok) => {
         this._attWant = false;
-        const here = this.S.sec === "attendance" && sliceVis(this.S.snap, "attendance").connected === true, body = this.$("attBody");
+        const here = this.isConnected && this.S.sec === "attendance" && sliceVis(this.S.snap, "attendance").connected === true, body = this.$("attBody");
         if (ok) {
           this._dropDegraded(["attendance:load-failed"]);
           if (!here) return;
@@ -5276,39 +5153,6 @@ Subject: ${cut(x.subject, 300)}
 
   // src/school-home/wire/actions-05.js
   var M_wire_actions_05 = methodsOf(class {
-    _loadLessonReports(page) {
-      if (!this.$("lsnListBody")) return;
-      const want = Math.max(1, page || 1);
-      const gen = this._lsnGen = (this._lsnGen || 0) + 1;
-      this.S.lsnPage = want;
-      this._syncLrControls();
-      this._lsnLoading = true;
-      this._lrxSync();
-      const args = Object.assign({ offset: (want - 1) * LSN_PAGE_SIZE, pageSize: LSN_PAGE_SIZE }, this._lrArgs());
-      this._bridgeCall("getSchoolLessonReports", args).then((d) => {
-        if (gen !== this._lsnGen) return;
-        this._lsnLoading = false;
-        if (!d || !Array.isArray(d.items)) {
-          this.S.lsnData = null;
-          this.S.lsnErr = true;
-        } else {
-          this.S.lsnData = d;
-          this.S.lsnErr = false;
-        }
-        if (d && d.filterOptions && typeof d.filterOptions === "object") {
-          this.S.lrOptions = d.filterOptions;
-          this._fillLrOptions();
-        }
-        this._renderLessonBody();
-      }).catch(() => {
-        if (gen === this._lsnGen) {
-          this._lsnLoading = false;
-          this.S.lsnData = null;
-          this.S.lsnErr = true;
-          this._renderLessonBody();
-        }
-      });
-    }
     _openTicket(idx) {
       const it = (this._ticketItems || [])[idx];
       if (!it) {
@@ -5593,7 +5437,9 @@ Subject: ${cut(x.subject, 300)}
           return;
         }
         if (e.target.id === "lrPupil" || e.target.id === "lrFrom" || e.target.id === "lrTo" || e.target.id === "lrSubject" || e.target.id === "lrStatus") {
-          this._filterLessonReports();
+          const v = String(e.target.value || ""), k = { lrPupil: "studentId", lrFrom: "fromDate", lrTo: "toDate", lrSubject: "subject", lrStatus: "status" }[e.target.id];
+          this.S.lrFilter = Object.assign({}, this.S.lrFilter, { [k]: v === "all" ? "" : v });
+          this._lrCall("_filterLessonReports");
           return;
         }
       });
@@ -5667,7 +5513,7 @@ Subject: ${cut(x.subject, 300)}
         }
         const lp = e.target.closest("#lsnPager [data-lsnpage]");
         if (lp && !lp.disabled) {
-          this._loadLessonReports(parseInt(lp.getAttribute("data-lsnpage"), 10) || 1);
+          this._lrCall("_loadLessonReports", parseInt(lp.getAttribute("data-lsnpage"), 10) || 1);
           return;
         }
         const csv = e.target.closest("#attCsv");
@@ -5757,7 +5603,7 @@ Subject: ${cut(x.subject, 300)}
           e.preventDefault();
           const f = this.S.lrFilter || {};
           this.S.lrFilter = { studentId: "", fromDate: f.fromDate || "", toDate: f.toDate || "" };
-          this._loadLessonReports(1);
+          this._lrCall("_loadLessonReports", 1);
           return;
         }
         const lrc = e.target.closest("#lrClear");
@@ -5769,7 +5615,7 @@ Subject: ${cut(x.subject, 300)}
             err.hidden = true;
             err.textContent = "";
           }
-          this._loadLessonReports(1);
+          this._lrCall("_loadLessonReports", 1);
           return;
         }
         const lrp = e.target.closest("[data-lrpupil]");
