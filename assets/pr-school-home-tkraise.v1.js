@@ -43,6 +43,12 @@ function recentRowsOf(slice2) {
   return { rows };
 }
 
+// src/school-home/lib/leg-state.js
+var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+var legRetryable = (access, kind) => access === "call" && kind === "failed";
+var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
+var RECENT_DOWN_SAY = "We couldn\u2019t load recently ended provisions this time. Please refresh the page to try again.";
+
 // src/school-home/wire/tkraise.js
 var TKT_TRIAGE = [
   /* 词表 A r3.1 ②(Architect 2026-09-05,#1074 gate r1 F2):这一项的原字面把「已有学生」
@@ -133,17 +139,21 @@ var M_wire_tkraise = methodsOf(class {
     }
     const rows = this._tkPickRows();
     const head = '<p style="margin:0 0 8px;font-size:13px;color:var(--pr2-ink-700)">Which course do you want to extend?</p>';
+    const lk = ["provisions", "recentlyEnded"].map((m) => this._legKind(m, m));
+    if (lk.includes("loading")) return void (box.innerHTML = `${head}<p class="pr2-why" role="status" data-tk-pick="loading">Loading\u2026</p>`);
+    const bad = lk[1] === "failed" ? `<p class="pr2-why" role="status" data-tk-pick="recent-failed">${RECENT_DOWN_SAY}</p>${legRetryable((this._legAccess || {}).recentlyEnded, lk[1]) ? '<p><button type="button" class="pr2-btn quiet" data-leg-retry="recentlyEnded" style="min-height:var(--pr2-tap)">Try again</button></p>' : ""}` : "";
     if (rows === null) {
       box.innerHTML = `${head}<p class="pr2-why" data-tk-pick="unavailable">End dates are temporarily unavailable</p><button type="button" class="pr2-btn quiet" data-tk-pick-groups style="min-height:44px">Go to Groups</button>`;
       return;
     }
-    box.innerHTML = head + (rows.length ? rows.map((r) => `<button type="button" class="pr2-btn quiet tkt-pick" data-pk="${esc(r.pk)}"
+    box.innerHTML = head + bad + (rows.length ? rows.map((r) => `<button type="button" class="pr2-btn quiet tkt-pick" data-pk="${esc(r.pk)}"
         style="display:flex;width:100%;text-align:left;gap:10px;align-items:center;min-height:44px;margin-bottom:6px;white-space:normal;height:auto;padding-block:6px">
         <span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(r.name)}</b><br><small style="color:var(--pr2-ink-500)">${esc([r.prog, r.end].filter(Boolean).join(" \xB7 "))}</small></span>
         <span aria-hidden="true">\u2192</span></button>`).join("") : '<p class="pr2-why" data-tk-pick="empty">No courses to extend right now</p>');
   }
   _tkShowPick() {
     this._tkPicking = true;
+    if (this._legMark) this._legMark();
     this._tkRenderPick();
     const tri = this.$("tkTriageWrap"), form = this.$("tkFormWrap"), box = this.$("tkPickWrap");
     if (tri) tri.hidden = true;

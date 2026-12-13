@@ -112,6 +112,7 @@ function recentFillOf(snap, sl) {
 // src/school-home/wire/legsrecv.js
 var recentView = (sl) => recentViewOf(sl, (r) => r);
 var viewOf = (sub) => sub === "pupilsPreview" ? rosterCountOf : sub === "recentlyEnded" ? recentView : sub ? (v) => v === void 0 ? -1 : 0 : () => 0;
+var OV_HOLD_MS = 8e3;
 var M_wire_legsrecv = methodsOf(class {
   _legGot(mod, req, res, sid) {
     this._legs[mod] = legSettle(this._legs[mod], req, res, { mod, schoolId: sid });
@@ -144,6 +145,23 @@ var M_wire_legsrecv = methodsOf(class {
     if (!note && k !== "ok") return null;
     return (note ? `<p class="pr2-msg" role="status" data-recent-note="${sl.state}" style="margin-top:16px">${note}</p>` : "") + (k === "ok" ? orig : "");
   }
+  _legAsk() {
+    if ((this.S.sec === "pupils" || this._tkPicking && (this.$("ticketDlg") || {}).open === true) && (this._legAccess || {}).recentlyEnded === "call" && (this._legs.recentlyEnded || {}).phase === "idle") this._legSend("recentlyEnded");
+  }
+  _ovRelease() {
+    const box = this.$("ovLeft");
+    if (!box || !box.hasAttribute("data-hold") || this.S.sec !== "overview") return;
+    const busy = (m) => this._legKind(m, m) === "loading", pv = (this.S.snap || {}).provisions, env = this._eppEnv;
+    const wait = ["finance", "familyTimetables", "provisions", "feedback"].some(busy) || !env || this._poOn() && !this._poMod && !this._poModFailed || !!env && !!this._eppWant(env) && !this._eppMod && !this._eppModFailed || !!pv && pv.visible === true && !this._pxrMod && !this._pxrModFailed;
+    if (wait && this._ovT !== 0) {
+      this._ovT = this._ovT || setTimeout(() => {
+        this._ovT = 0;
+        this._ovRelease();
+      }, OV_HOLD_MS);
+      return;
+    }
+    clearTimeout(this._ovT), this._ovShown = true, box.removeAttribute("data-hold"), box.removeAttribute("aria-busy");
+  }
   _legMark() {
     const toks = [], acc = this._legAccess || {}, thin = LEG_MODULES.some((m) => acc[m]);
     this._dropDegraded(["legs:load-failed"]);
@@ -160,6 +178,7 @@ var M_wire_legsrecv = methodsOf(class {
     });
     if (toks.length) this.setAttribute("data-module-state", toks.join(" "));
     else this.removeAttribute("data-module-state");
+    this._ovRelease(), this._legAsk();
   }
 });
 export {

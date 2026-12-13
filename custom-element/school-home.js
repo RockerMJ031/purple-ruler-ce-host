@@ -1510,7 +1510,7 @@ Subject: ${cut(x.subject, 300)}
       const tks = (tk.connected && Array.isArray(tk.recent) ? tk.recent : []).filter((x) => !!x && typeof x === "object").map(adaptTicket).slice(0, 2).map((t) => (
         // SCH-P3 adapter · SNAPSHOT-504 p2b:读快照 recent(≤2 行),全量列表进 Tickets 段才取
         `<div class="tkmini"><div class="tb"><div class="t1">${esc(t.subject)}</div><div class="t2">${esc(t.ref)} \xB7 ${esc(t.ageLabel)}</div></div><span class="pr2-pill" data-st="${esc(t.statusKey)}">${esc(t.statusLabel)}</span></div>`
-      )).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No open tickets</div></div></div>`;
+      )).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${this._legKind("tickets", "tickets") === "loading" ? "Loading\u2026" : "No open tickets"}</div></div></div>`;
       const lrFrom = dayPlus(-6), lrTo = dayPlus(0), lessons = (fb.connected && Array.isArray(fb.recent) ? fb.recent : []).filter((it) => !isWelfareRow(it)).filter((it) => ((d) => !!d && d >= lrFrom && d <= lrTo)(it && typeof it.lessonTime === "string" ? behavDate(it.lessonTime.slice(0, 10)) : "")).slice(0, 3);
       const lrCard = lrCardOf(fb, lessons);
       const wfCard = wfRecentFor(s, slice(s, "attendance"), wfFolded(this.getBoundingClientRect().width) && this.S.wfAll !== true);
@@ -1535,13 +1535,13 @@ Subject: ${cut(x.subject, 300)}
         <section class="pr2-kpis kpis-row" aria-label="Key figures">
           <div class="pr2-kpi"><div class="lab">Pupils in provision</div><div class="val"><b>${(_a = this._legKpi("roster", "pupilsPreview", ["provisions", "pupils"])) != null ? _a : active != null ? active : "\u2014"}</b></div><div class="sub">${p.connected ? "activated pupils" : "roll pending"}</div></div>
           <div class="pr2-kpi"><div class="lab">Attended sessions</div><div class="val"><b${av.isNum ? "" : ' style="color:var(--pr2-ink-400);font:500 15px var(--pr2-mono)"'}>${av.big}</b></div><div class="sub" data-att-ov${av.isNum ? "" : " data-att-none"}${av.title ? ` title="${esc(av.title)}"` : ""}>${av.sub}</div>${(this.S.attOv || akBad) && !av.isNum ? av.code === "attendance_overview_no_sessions" || ak && !legRetryable(acc, ak) ? "" : attOvRetryBtn() : ""}</div>
-          <div class="pr2-kpi"><div class="lab">Enjoyed lessons</div><div class="val"><b>${(_b = this._legKpi("feedback", "feedback")) != null ? _b : fbHas ? fb.summary.enjoyed : "\u2014"}<span style="font:500 15px var(--pr2-mono);color:var(--pr2-ink-400)">${fbHas ? "%" : ""}</span></b></div><div class="sub">${this._legKpi("feedback", "feedback") ? "" : fbSub || fbTotal + " responses"}</div></div>
-          <div class="pr2-kpi"><div class="lab">Learning needs met</div><div class="val"><b>${(_c = this._legKpi("feedback", "feedback")) != null ? _c : fbHas ? fb.summary.needsMet + '<span style="font:500 15px var(--pr2-mono);color:var(--pr2-ink-400)">%</span>' : "\u2014"}</b></div><div class="sub">${this._legKpi("feedback", "feedback") ? "" : fbSub || fbTotal + " responses"}</div></div>
+          <div class="pr2-kpi"><div class="lab">Enjoyed lessons</div><div class="val"><b>${(_b = this._legKpi("feedback", "feedback")) != null ? _b : fbHas ? fb.summary.enjoyed : "\u2014"}<span style="font:500 15px/1 var(--pr2-mono);color:var(--pr2-ink-400)">${fbHas ? "%" : ""}</span></b></div><div class="sub">${this._legKpi("feedback", "feedback") ? "&nbsp;" : fbSub || fbTotal + " responses"}</div></div>
+          <div class="pr2-kpi"><div class="lab">Learning needs met</div><div class="val"><b>${(_c = this._legKpi("feedback", "feedback")) != null ? _c : fbHas ? fb.summary.needsMet + '<span style="font:500 15px/1 var(--pr2-mono);color:var(--pr2-ink-400)">%</span>' : "\u2014"}</b></div><div class="sub">${this._legKpi("feedback", "feedback") ? "&nbsp;" : fbSub || fbTotal + " responses"}</div></div>
           <div class="pr2-kpi"><div class="lab">Open tickets</div><div class="val"><b>${(_d = this._legKpi("tickets", "tickets")) != null ? _d : tkOpen != null ? tkOpen : "\u2014"}</b></div><div class="sub">support &amp; requests</div></div>
           <div class="pr2-kpi"><div class="lab">Active pupils</div><div class="val"><b>${(_e = this._legKpi("roster", "pupilsPreview", ["provisions", "pupils"])) != null ? _e : active != null ? active : "\u2014"}</b></div><div class="sub">${active != null ? "of " + total + " on roll" : "roll pending"}</div></div>
         </section>
         <div class="duo">
-          <div id="ovLeft" style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)">
+          <div id="ovLeft"${snapModeOf(s) === "thin" && !this._ovShown && !this._legPartBad && (this._ovRelease || !this._legViewOf) ? ' data-hold aria-busy="true"' : ""} style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)">
             <section class="pr2-card" id="enrProg" hidden><div class="pr2-card-h"><h2>Enrolment progress</h2></div><div id="enrProgBody" style="padding:8px var(--pr2-pad) 14px;min-width:0"></div></section><section class="pr2-card" id="famTt" hidden></section><section class="pr2-card" id="ovEnding" hidden></section>
             ${lrCard}
           </div>
@@ -2823,7 +2823,7 @@ Subject: ${cut(x.subject, 300)}
       const sid = p.studentId != null ? String(p.studentId) : "";
       const wsid = typeof p.studentId === "string" ? p.studentId : "";
       const att = p.attPending ? attCell(p) : !pupilActive(p) ? `<span class="date na">\u2014</span>` : attCell(p);
-      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`, end = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || `<span class="date na">\u2014</span>` : this._pxrEnd(sid, endB) || endB;
+      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`, end = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || `<span class="date na">${this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? "\u2026" : "\u2014"}</span>` : this._pxrEnd(sid, endB) || endB;
       const login = canReset ? `<button class="pr2-btn quiet" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn quiet" disabled title="View only">Login</button>`;
       const cancel = canCancel ? `<button class="pr2-btn quiet danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn quiet danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
       const acts = pend ? `<span class="pr2-rowacts">${addPupilBtn(p, "pr2-btn quiet", canAdd)}</span>` : `<span class="pr2-rowacts">` + (pupilActive(p) ? login : "") + (sid ? `<button class="pr2-btn quiet" data-lrpupil="${esc(sid)}" data-lrname="${esc(p.name || "")}" title="See this pupil\u2019s lesson reports">Report</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t open their reports">Report</button>`) + (!pupilActive(p) ? "" : sid ? `<button class="pr2-btn quiet" data-advice="${esc(sid)}" data-advname="${esc(p.name || "")}" title="See the suggested next step for this pupil">Advice</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t look up their advice">Advice</button>`) + (pupilActive(p) ? cancel : "") + `</span>`;
@@ -2839,7 +2839,7 @@ Subject: ${cut(x.subject, 300)}
       const wsid = typeof p.studentId === "string" ? p.studentId : "";
       const login = canReset ? `<button class="pr2-btn ghost" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn ghost" disabled title="View only">Login</button>`;
       const cancel = canCancel ? `<button class="pr2-btn ghost danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn ghost danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
-      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : '<span style="color:var(--pr2-ink-300)">\u2014</span>', endV = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || '<span style="color:var(--pr2-ink-300)">\u2014</span>' : this._pxrEnd(sid, endB) || endB;
+      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : '<span style="color:var(--pr2-ink-300)">\u2014</span>', endV = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || `<span style="color:var(--pr2-ink-300)">${this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? "\u2026" : "\u2014"}</span>` : this._pxrEnd(sid, endB) || endB;
       const attV = p.attPending ? attCell(p) : !pupilActive(p) ? '<span style="color:var(--pr2-ink-300)">\u2014</span>' : attCell(p);
       return `<div class="pr2-pc" data-prog="${esc(p.programme || "")}" data-subj="${esc(p.subjects || "")}" data-st="${p.statusKey === "on" || p.statusKey === "off" ? p.statusKey : ""}"><div class="r1"><span class="nm">${esc(p.name)}</span><span class="yr">${dashCell(p.yearGroup)}</span>${p.ehcp ? '<span class="pr2-badge">EHCP</span>' : ""}${dupBadge(p)}${pend ? ONBOARDING_PILL : pupStatus(p)}</div>
         <div class="r2">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}${dashCell(p.programme)}<span class="sep">\xB7</span>${dashCell(p.subjects)}</div>
@@ -4354,7 +4354,7 @@ Subject: ${cut(x.subject, 300)}
       if (this.S && snapModeOf(this.S.snap) === "bad" && !this.S.error) this.S.error = "MODULE_ACCESS_SHAPE";
       return rd.call(this);
     };
-    ["_render", "_calBodyNoData", "_renderCalendar", "_sendPricing", "_pricingGaveUp"].forEach((fn) => {
+    ["_render", "_calBodyNoData", "_renderCalendar", "_sendPricing", "_pricingGaveUp", "_renderPoPrompt", "_eppPaint", "_loadPupilStats"].forEach((fn) => {
       const o = proto[fn];
       proto[fn] = function(...a) {
         const r = o.apply(this, a);
@@ -4374,7 +4374,7 @@ Subject: ${cut(x.subject, 300)}
       LEG_MODULES.forEach((m) => {
         this._legs[m] = legReset(old[m]);
       });
-      this._legAccess = {};
+      this._legAccess = {}, this._ovShown = false, clearTimeout(this._ovT), this._ovT = null;
       this._legPartBad = false, (this._pending || /* @__PURE__ */ new Map()).forEach((p) => p.m === "getSchoolHomeModule" && (p.rs.forEach(clearTimeout), p.rs = []));
     }
     _legsStart() {
@@ -4391,9 +4391,9 @@ Subject: ${cut(x.subject, 300)}
         for (const mod of LEG_MODULES) {
           const a = moduleAccessOf(s.moduleAccess, mod);
           this._legAccess[mod] = a;
-          if (a === "call") this._legSend(mod);
+          if (a === "call" && mod !== "recentlyEnded") this._legSend(mod);
         }
-        this._lazyPart("legs").then((ok) => ok && this._legMark());
+        this._lazyPart("legs").then((ok) => ok && (!this._legAsk && this._legAccess.recentlyEnded === "call" && this._legSend("recentlyEnded"), this._legMark()));
       }
       if (this._legMark) this._legMark();
     }
@@ -4433,7 +4433,7 @@ Subject: ${cut(x.subject, 300)}
     _legKind(mod, sub) {
       const a = snapModeOf(this.S.snap) === "thin" ? (this._legAccess || {})[mod] : null;
       if (!a || a === "hidden") return null;
-      return a === "shape" ? "failed" : this._legRetrying && this._legRetrying.has(mod) && this._legInflight(mod) ? "loading" : this._legViewOf ? this._legViewOf(mod, sub).kind : this._legPartBad ? "failed" : "loading";
+      return a === "shape" ? "failed" : this._legRetrying && this._legRetrying.has(mod) && this._legInflight(mod) ? "loading" : this._legViewOf ? this._legViewOf(mod, sub).kind.replace("unloaded", "loading") : this._legPartBad ? "failed" : "loading";
     }
     _legKpi(mod, sub, alt) {
       const k = alt && this._legKind(alt[0], alt[1]) === "ok" ? "ok" : this._legKind(mod, sub);
