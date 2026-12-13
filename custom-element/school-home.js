@@ -1507,7 +1507,7 @@ Subject: ${cut(x.subject, 300)}
       const fbSub = fb.connected ? fbHas ? null : "Not enough responses yet" : "Coming soon";
       const pupils = (p.connected && p.items || []).map(adaptPupil);
       const active = p.connected && p.items ? pupils.filter((x) => x.statusKey === "on").length : null;
-      const tks = (tk.connected && Array.isArray(tk.recent) ? tk.recent : []).filter((x) => !!x && typeof x === "object").map(adaptTicket).slice(0, 2).map((t) => (
+      const tkF = (k) => !k || k === "ok" || k === "loading" ? "" : loadFail("tickets", legRetryable((this._legAccess || {}).tickets, k) ? '<p><button type="button" class="pr2-btn quiet" data-leg-retry="tickets">Try again</button></p>' : ""), tks = tkF(this._legKind("tickets", "tickets")) || (tk.connected && Array.isArray(tk.recent) ? tk.recent : []).filter((x) => !!x && typeof x === "object").map(adaptTicket).slice(0, 2).map((t) => (
         // SCH-P3 adapter · SNAPSHOT-504 p2b:读快照 recent(≤2 行),全量列表进 Tickets 段才取
         `<div class="tkmini"><div class="tb"><div class="t1">${esc(t.subject)}</div><div class="t2">${esc(t.ref)} \xB7 ${esc(t.ageLabel)}</div></div><span class="pr2-pill" data-st="${esc(t.statusKey)}">${esc(t.statusLabel)}</span></div>`
       )).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${this._legKind("tickets", "tickets") === "loading" ? "Loading\u2026" : "No open tickets"}</div></div></div>`;
