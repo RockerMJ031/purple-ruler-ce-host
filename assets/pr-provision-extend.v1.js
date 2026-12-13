@@ -37,6 +37,7 @@ const ccr = (n) => (n / 100).toFixed(2);
    tcWhy 照抄报名页 TC_MUST_ACCEPT(既有灰钮原因句);其余为本件补的界面短语。
    `<n>` / `<id>` 是占位,由 fill() 替换。消费者按常量断言,不抄字面。 */
 export const COPY = Object.freeze({
+  enrolledElsewhere: "This pupil is currently on {X}. Please extend their {X} course instead; if they need to come back to Academy, please contact us.",
   estimateNote: EXACT_NOTE,
   estimateUnavailable: EXACT_UNAVAILABLE,
   creditAfter: 'Your credit balance will be <n> after this extension.',   // PXR-CREDIT-FACE-CE(CT-056 v0.1.46 第三节):<n> = 后端 afterCcr;下一句 = 余额读不出
@@ -208,6 +209,11 @@ const renewTag = (it, m = it.endSource !== 'unknown' && /^(\d{1,2} [A-Z][a-z]{2}
    这类行不走续期那一支:原单没到期(stopped 真,或后端按快照时刻算的 daysLeft ≥1)⇒ Stopped + 停课日(日期仍只认 d Mmm yyyy 形,判不出只写 Stopped);其余一律 Ended(pages#2859 gate r1:daysLeft 0 配 red / amber / 空带时不许落回到期标,同 renewTag 的零边界);钮色按停课(off)。
    整个学生已停的那一格(ended 模式)判序不变。 */
 const mixTag = (it) => (it.stopped === true || (Number.isInteger(it.daysLeft) && it.daysLeft >= 1) ? stopTag({ ...it, stopped: true }, 'pr2-pill pr2-endpill ghost') : pill('ended', COPY.ended));
+/* CT-056 v0.1.65 第四节(NO.9475):近期结束段里已停的 academy 行,学生在本校另有在读产品 ⇒ 后端给 extendReason 'enrolled_elsewhere' 与 enrolledIn(产品名),钮随 canExtend:false 不出,标后多一句在上什么。
+   判不判只看后端这两个键;enrolledIn 不是数组、空数组、含不是非空串的元素,或行不是名单行(recentlyEnded 真)⇒ 不出这一句。名字按数组次序拼,不排序。 */
+const nameList = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
+const elsewhereSay = (it) => (isObj(it) && it.recentlyEnded === true && it.extendReason === 'enrolled_elsewhere' && Array.isArray(it.enrolledIn) && it.enrolledIn.length > 0 && it.enrolledIn.every((x) => typeof x === 'string' && x.trim() !== '')
+  ? COPY.enrolledElsewhere.split('{X}').join(nameList(it.enrolledIn)) : '');
 /* Pupils END 格:该生每条该画的 provision 一枚到期标 + 宿主给的动作钮(HTML 串);一条都不画 ⇒ ''(宿主回落原 END 值)。
    ACE-ANYTIME 勘误 e1:base = 宿主的原 END 值(串)⇒ 没有到期标而入口集合给钮的行也出钮(base 不是串 = 旧宿主 ⇒ 照旧只画带标行);
    该生一枚标都没有 ⇒ base 在前;要画的行 ≥2 ⇒ 无标行(ended 模式 = 停课行,每行)钮前出产品名,读不出 ⇒ 那颗钮不出。ended:停课行的标见 offTag。
@@ -227,8 +233,8 @@ export function endHtml(items, sid, acts, base, ended, opts) {
   return rows.map(({ it, p, b, off }) => {
     const l = rows.length > 1 && (!p || off) ? (typeof it.programmeLabel === 'string' ? it.programmeLabel.trim() : '') : null;
     const k = rows.length > 1 && isObj(opts) && typeof opts.catOf === 'function' && typeof it.programmeLabel === 'string' ? opts.catOf(it.programmeLabel.trim()) : '', cat = typeof k === 'string' && /^[a-e]$/.test(k) ? `<span class="pr2-cat sm ${k}">${k.toUpperCase()}</span>` : '';
-    return (p && !off) || l !== '' ? `${cat}${l ? `<span class="pxr-endpg">${esc(l)}</span>` : ''}${p}${b}` : '';
-  }).filter(Boolean).map((s, i) => `${i || rows.length < 2 ? '' : lead}<span class="pxr-endrow">${i || rows.length > 1 ? '' : lead}${s}</span>`).join('');   // ≥2 行:原值独占一行,不与产品名 + 钮挤一行撑宽表格
+    return (p && !off) || l !== '' ? [`${cat}${l ? `<span class="pxr-endpg">${esc(l)}</span>` : ''}${p}${b}`, elsewhereSay(it)] : null;
+  }).filter(Boolean).map(([s, say], i) => `${i || rows.length < 2 ? '' : lead}<span class="pxr-endrow">${i || rows.length > 1 ? '' : lead}${s}</span>${say ? `<span class="pxr-else">${esc(say)}</span>` : ''}`).join('');   // ≥2 行:原值独占一行,不与产品名 + 钮挤一行撑宽表格
 }
 
 /* 2026-11-26 SCH-PUPILS-SORT(编排者 17:23Z / 18:3xZ,决策台 NO.8406):学校首页 Pupils 段一「这一行 END 格画着 Ends 标的学生」按剩余天数排。
