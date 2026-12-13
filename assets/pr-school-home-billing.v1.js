@@ -143,7 +143,8 @@ function contractCreditOf(bp) {
 function readContractCredit(bp) {
   const cc = contractCreditOf(bp);
   if (cc === null) return { state: BLOCK_NEUTRAL };
-  return { state: BLOCK_OK, accountType: "contractCredit", bought: toCredit(cc.boughtCcr), gift: toCredit(cc.giftCcr) };
+  const price = ownKey(cc, "unitPricePence") && cc.unitPricePence !== 0 ? toMoney(cc.unitPricePence, "GBP") : null;
+  return Object.assign({ state: BLOCK_OK, accountType: "contractCredit", bought: toCredit(cc.boughtCcr), gift: toCredit(cc.giftCcr) }, price === null ? {} : { unitPrice: price });
 }
 function readCredit(bp) {
   if (stateOf(bp.creditState) !== BLOCK_OK) return readContractCredit(bp);
@@ -279,11 +280,12 @@ function renderRows(facts, st) {
   if (rows.length === 0) return emptyBlock(st);
   return card(`<div class="pr2-twrap"><table class="pr2-table" style="width:100%;table-layout:fixed"><thead><tr><th>Reserved for</th><th>Credits</th><th>Ends</th><th>Pupil weeks</th></tr></thead><tbody>${rows.map(renderRow).join("")}</tbody></table></div>`, st);
 }
-function reservedBlock(facts) {
+function reservedBlock(facts, quiet) {
   if (!facts || !facts.present) return "";
   const raw = facts.stateRaw;
   const st = RESERVED_STATES.includes(raw) ? raw : "unavailable";
-  return st === "ok" ? renderRows(facts, st) : neutralBlock(st);
+  if (st === "ok") return renderRows(facts, st);
+  return quiet ? "" : neutralBlock(st);
 }
 
 // src/school-home/render/billing-trust-paid.js
@@ -348,7 +350,7 @@ function payBlock(pay) {
 }
 function creditBlock(credit) {
   if (credit.state !== BLOCK_OK) return neutral(COPY2.creditTitle, COPY2.neutral);
-  if (credit.accountType === "contractCredit") return card2(COPY2.creditTitle, `<div style="padding:8px var(--pr2-pad) 16px;display:flex;gap:24px;flex-wrap:wrap" data-acct="contractCredit">${amountCell("Contract", credit.bought) + amountCell("Gift", credit.gift)}</div>`);
+  if (credit.accountType === "contractCredit") return card2(COPY2.creditTitle, `<div style="padding:8px var(--pr2-pad) 16px;display:flex;gap:24px;flex-wrap:wrap" data-acct="contractCredit">${amountCell("Contract", credit.bought) + amountCell("Gift", credit.gift) + (credit.unitPrice === void 0 ? "" : amountCell("Unit price", credit.unitPrice))}</div>`);
   const cells = credit.accountType === "contract" ? amountCell("Unused", credit.unused) + amountCell("Used", credit.used) + amountCell("Contract", credit.contract) + amountCell("Gift", credit.gift) : amountCell("Prepaid credits", credit.paygCredit === null ? DASH : credit.paygCredit);
   const unit = credit.unitPrice === null ? "" : amountCell("Unit price", credit.unitPrice);
   return card2(COPY2.creditTitle, `<div style="padding:8px var(--pr2-pad) 16px;display:flex;gap:24px;flex-wrap:wrap" data-acct="${esc(credit.accountType)}">${cells}${unit}</div>`);
@@ -365,7 +367,7 @@ function billingSection(fin) {
   if (!hasBillingPage(fin)) return null;
   const view = readBillingPage(fin.billingPage);
   const neutralLine = COPY2.neutral + " " + COPY2.support;
-  return payBlock(view.pay) + trustPaidBlock(view.trustPaid, neutralLine) + creditBlock(view.credit) + reservedBlock(view.reserved) + monthsBlock(view.months);
+  return payBlock(view.pay) + trustPaidBlock(view.trustPaid, neutralLine) + creditBlock(view.credit) + reservedBlock(view.reserved, view.credit.accountType === "contractCredit") + monthsBlock(view.months);
 }
 
 // src/school-home/wire/billing.js
