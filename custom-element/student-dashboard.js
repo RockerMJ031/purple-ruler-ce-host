@@ -276,6 +276,9 @@ ${ICONS}
               <div class="pr2-card-f"><a href="#lessons" data-goto="lessons">See the full week &rarr;</a></div>
             </section>
 
+            <!-- \u300C\u8FDB\u4E0D\u53BB\u8BFE\u300D\u81EA\u67E5\u5361(SPEC-STUDENT-ACCESS-SELFCHECK):\u5E73\u65F6\u6536\u8D77,\u72B6\u6001\u4E0D\u6B63\u5E38\u81EA\u52A8\u5C55\u5F00 -->
+            <details class="pr2-card sc" id="selfCheck" hidden></details>
+
             <!-- \u2461 only when \u22653 active courses: expand the meta line into 3 KPI cards (kept below the focus card) -->
             <div class="pr2-kpis kpis-row" id="homeKpis" hidden></div>
 
@@ -920,6 +923,9 @@ ${ICONS}
 .remind .tx{flex:1;min-width:0;font-size:12.5px;color:var(--pr2-ink-700)}
 .remind .tx b{font-weight:600;color:var(--pr2-ink-900)}
 .remind .pr2-btn{flex:none}
+/* \u300C\u8FDB\u4E0D\u53BB\u8BFE\u300D\u81EA\u67E5\u5361:<details> \u6536\u8D77\u53EA\u9732\u6807\u9898;\u6807\u9898\u4E0E\u4E09\u6761\u5165\u53E3\u7684\u89E6\u6478\u4E0B\u9650\u8D70 --pr2-tap\u3002 */
+.sc{padding:0 16px}.sc>.sc-h{min-height:var(--pr2-tap);display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--pr2-ink-900)}
+.sc-l{margin:0 0 6px;font-size:12.5px;color:var(--pr2-ink-700);overflow-wrap:anywhere}.sc-ls{display:flex;flex-direction:column;align-items:flex-start;padding-bottom:8px}.sc-a{min-height:var(--pr2-tap);padding:0;border:0;background:none;font:inherit;font-size:12px;text-align:left;color:var(--pr2-brand);text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
 /* STU-17 course-ended banner \u2014 same quiet card language as .remind, sat above the masthead. Amber = a
    \u72B6\u6001 the student must act on (contact school), not an error. Wraps cleanly at every width. */
 .ce-banner{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--pr2-line);
@@ -1903,6 +1909,7 @@ ${ICONS}
   // src/student-dashboard/lib/time.js
   var pad2 = (n) => String(n).padStart(2, "0");
   var dKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  var DAY_MS = 864e5;
   var WDS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var WDF = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   var MMM = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -3557,12 +3564,13 @@ ${ICONS}
   });
 
   // src/student-dashboard/lib/lesson-state.js
+  var JOIN_EARLY_MS = 30 * 6e4;
   function lessonState(l, now) {
     if (l.status === "cancelled") return "cancelled";
     const s = startInstant(l), e = endInstant(l);
     if (!Number.isFinite(s) || !Number.isFinite(e)) return "next";
     if (l.status === "completed" || now.getTime() > e) return "done";
-    if (now.getTime() >= s - 30 * 6e4) return "live";
+    if (now.getTime() >= s - JOIN_EARLY_MS) return "live";
     return "next";
   }
   function sortKey(l) {
@@ -3719,6 +3727,48 @@ ${ICONS}
     return out.slice(0, 5);
   }
 
+  // src/student-dashboard/lib/selfcheck.js
+  var SC_TITLE = "Can't join your lesson?";
+  var SC_COPY = ["Please look for the Join button on your lesson card.", "This course has ended. Please ask your school if you need to continue.", "You're not in a class yet. Please ask your school to check.", "No lessons in the next 14 days. Expected one? Please ask your school.", "Next: {subject}, {date} at {time}. Join opens 30 minutes before \u2014 please come back then.", "Your {subject} lesson is open. Please press Join. If it says to wait for a leader, your teacher isn't in yet.", "You can't join this {subject} lesson. Please raise a ticket and we'll check.", "Your next lesson is after this week. Please see your timetable."];
+  var SC_LINKS = ["Camera, mic or network problem? Please open the joining guide.", "Can't come to a lesson? Please let us know.", "Still stuck? Please raise a ticket."];
+  var SC_OPEN = { L1: true, L2: true, L3: true, L6: true };
+  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  function nextLessonOf(lessons, nowMs) {
+    let best = null;
+    for (const l of lessons) {
+      if (!isObj(l) || !Number.isFinite(l.startMs) || !Number.isFinite(l.endMs) || l.startMs > l.endMs || l.endMs - l.startMs > DAY_MS || Math.abs(l.startMs - nowMs) > 366 * DAY_MS || l.endMs < nowMs) continue;
+      if (best === null || l.startMs < best.startMs) best = l;
+    }
+    return best;
+  }
+  var txtOk = (v) => typeof v === "string" && v.trim() !== "";
+  function dateOk(v) {
+    const m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    const d = m && new Date(+m[1], +m[2] - 1, +m[3]);
+    return !!d && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+  }
+  var timeOk = (v) => typeof v === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(v);
+  function selfCheckOf(snap, nowMs) {
+    if (!isObj(snap)) return null;
+    const r = snap.reason;
+    if (typeof r === "string" && r.trim().toUpperCase() === "COURSE_ENDED") return { k: "L1" };
+    const cs = Array.isArray(snap.courses) ? snap.courses : null;
+    if (cs && cs.length === 0) return { k: "L2" };
+    if (cs && cs.every((c) => isObj(c) && c.nextLessonId === null)) return { k: "L3" };
+    const ls = isObj(snap.schedule) && Array.isArray(snap.schedule.lessons) ? snap.schedule.lessons : null;
+    if (!ls) return { k: "L0" };
+    const nx = nextLessonOf(ls, nowMs);
+    if (nx) {
+      if (!txtOk(nx.subject)) return { k: "L0" };
+      if (nowMs < nx.startMs - JOIN_EARLY_MS) return dateOk(nx.dateStr) && timeOk(nx.timeStr) ? { k: "L4", lesson: nx } : { k: "L0" };
+      if (nx.canJoin === true) return { k: "L5", lesson: nx };
+      if (nx.canJoin === false) return { k: "L6", lesson: nx };
+      return { k: "L0" };
+    }
+    const later = cs && cs.some((c) => isObj(c) && typeof c.nextLessonId === "string" && c.nextLessonId.trim() !== "" && !ls.some((l) => isObj(l) && String(l.lessonId) === c.nextLessonId));
+    return { k: later ? "L7" : "L0" };
+  }
+
   // src/student-dashboard/render/home.js
   var M_render_home = methodsOf(class {
     _renderHome() {
@@ -3727,6 +3777,7 @@ ${ICONS}
       const p = D.profile || {};
       const todayK = dKey(now);
       this._renderCourseEnded();
+      this._renderSelfCheck();
       const lessons = D.schedule.lessons.slice().sort((a, b) => sortKey(a) - sortKey(b));
       const todays = lessons.filter((l) => l.dateStr === todayK);
       const active = todays.filter((l) => l.status !== "cancelled");
@@ -3841,6 +3892,31 @@ ${ICONS}
           <span class="ago">${esc(rel(n.createdAt, now))}</span></button>`).join("");
         nfyWrap.hidden = false;
       }
+    }
+    /* 「进不去课」自查卡(SPEC-STUDENT-ACCESS-SELFCHECK):只读原样快照;未绑定 / 读失败 / 判不出形 ⇒ 不画。
+       现在 = this._nowMs()(与 Join 按钮同一个校正钟);日期照课程卡同一写法(Today / dayShort)。
+       同一句号重画时不动开合(学生自己点开的不被收回);句号变了才按 SC_OPEN 重定。 */
+    _renderSelfCheck() {
+      const el = this.$("selfCheck");
+      if (!el) return;
+      const snap = this._snapshot, nowMs = this._nowMs();
+      const v = snap && snap.bound === true && snap.ok !== false && !this._unbound() ? selfCheckOf(snap, nowMs) : null;
+      if (!v) {
+        el.hidden = true;
+        el.innerHTML = "";
+        this._scKey = null;
+        return;
+      }
+      const l = v.lesson, k = v.k;
+      const fill = l ? { subject: esc(l.subject), date: esc(l.dateStr === dKey(new Date(nowMs)) ? "Today" : dayShort(l.dateStr)), time: esc(l.timeStr) } : {};
+      const line = SC_COPY[+k.slice(1)].replace(/\{(subject|date|time)\}/g, (m, f) => fill[f]);
+      const sel = this.$("tkCat"), has = (val) => !!sel && [...sel.options].some((o) => o.value === val);
+      const [guide, , ticket] = SC_LINKS;
+      const links = (typeof this._openJoinHelp === "function" ? `<button type="button" class="sc-a" data-jh-open>${guide}</button>` : "") + (has("lesson-access") ? `<button type="button" class="sc-a" data-goto="support" data-anchor="lesson-access">${ticket}</button>` : "");
+      el.innerHTML = `<summary class="sc-h">${SC_TITLE}</summary><p class="sc-l" data-sc="${k}">${line}</p>${links ? `<div class="sc-ls">${links}</div>` : ""}`;
+      if (this._scKey !== v.k) el.open = SC_OPEN[v.k] === true;
+      this._scKey = v.k;
+      el.hidden = false;
     }
     /* My Lessons week nav. `target` = a 'YYYY-MM-DD' Monday (or the snapshot's weekStart
        for the current week). For a non-current week not yet cached, fetch it over the bridge
