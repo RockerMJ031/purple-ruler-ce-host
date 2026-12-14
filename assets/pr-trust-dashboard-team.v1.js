@@ -283,10 +283,31 @@ var M_render_team_load = methodsOf(class {
   }
 });
 
+// src/trust-dashboard/lib/team-reg-pure.js
+var CTRL_RE = /[\u0000-\u001f\u007f-\u009f]/;
+var TEAM_SENT_COPY2 = "Request sent \u2014 your colleague will get an email to set their password, and the Purple Ruler team will turn on their access.";
+var TEAM_SENT_NO_INVITE = "Request saved \u2014 the set-password email didn\u2019t go out, so the Purple Ruler team will follow up with your colleague.";
+var TEAMREG_CREATED_COPY = "Account created \u2014 <name> can sign in now. We've emailed them a link to set their password.";
+var TEAMREG_ALREADY_COPY = "<name> is already on your team \u2014 nothing has changed.";
+var TEAMREG_RECEIVED_COPY = "Request received \u2014 we're setting this up and will be in touch if we need anything.";
+var TEAMREG_NAMED_COPY = "This email already belongs to <colleagueName> at your organisation. Each person needs their own email \u2014 please use a different one.";
+var TEAMREG_UNNAMED_COPY = "This email already belongs to a colleague at your organisation. Please use a different one.";
+var DOMAIN_RE = /^[a-z0-9.-]{1,253}$/;
+var noInviteOf = (d) => isObj(d) && d.degraded === true && typeof d.degradedReason === "string" && d.degradedReason.split(",").indexOf("invite_send_failed") !== -1;
+var replyCopyOf = (d) => {
+  const outcome = isObj(d) ? d.outcome : void 0;
+  if (outcome === "created") return TEAMREG_CREATED_COPY;
+  if (outcome === "already") return TEAMREG_ALREADY_COPY;
+  if (outcome === "received") return TEAMREG_RECEIVED_COPY;
+  return noInviteOf(d) ? TEAM_SENT_NO_INVITE : TEAM_SENT_COPY2;
+};
+var failDataOf = (e) => isObj(e && e.data) ? e.data : e && isObj(e.envelope) && isObj(e.envelope.data) ? e.envelope.data : {};
+var knownListOf = (k) => Array.isArray(k) && k.length > 0 && k.length <= 3 && k.every((x) => typeof x === "string" && DOMAIN_RE.test(x)) ? " (" + k.join(", ") + ")" : "";
+var colleagueCopyOf = (n) => typeof n === "string" && n.trim() && n.trim().length <= 120 && !CTRL_RE.test(n) && !/[<>]/.test(n) ? TEAMREG_NAMED_COPY.split("<colleagueName>").join(n.trim()) : TEAMREG_UNNAMED_COPY;
+
 // src/trust-dashboard/wire/team-reg.js
 var TEAM_ROLES = /* @__PURE__ */ new Set(["trust_admin", "trust_finance", "trust_safeguarding", "case_worker"]);
 var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-var CTRL_RE = /[\u0000-\u001f\u007f]/;
 var ACCT_ERR = {
   DUPLICATE_PENDING_REQUEST: { copy: "There\u2019s already a request for this email \u2014 you\u2019ll find it under Pending requests.", retry: true },
   VALIDATION_FAILED: { copy: "Check the name and email address, then send again.", retry: true },
@@ -296,8 +317,7 @@ var acctErr = (code) => {
   var _a;
   return (_a = own(ACCT_ERR, code)) != null ? _a : writeErr(code);
 };
-var TEAM_SENT_COPY = "Request sent \u2014 your colleague will get an email to set their password, and the Purple Ruler team will turn on their access.";
-var TEAM_SENT_NO_INVITE = "Request saved \u2014 the set-password email didn\u2019t go out, so the Purple Ruler team will follow up with your colleague.";
+var TEAMREG_INUSE_COPY = "This email is already in use. We'll be in touch to sort it out.";
 var go;
 var cancel;
 var xBtn;
@@ -352,6 +372,7 @@ var M_wire_team_reg = methodsOf(class {
     else go.removeAttribute("aria-busy");
   }
   _regReset() {
+    this._regOkEmail = null;
     this._regLock(false);
     go.removeAttribute("aria-describedby");
     name.value = "";
@@ -373,13 +394,52 @@ var M_wire_team_reg = methodsOf(class {
     this._failBox("regFailBox", "regFailMsg", copy, code);
   }
   _teamSentNoInviteOf(d) {
-    return isObj(d) && d.degraded === true && typeof d.degradedReason === "string" && d.degradedReason.split(",").indexOf("invite_send_failed") !== -1;
+    return noInviteOf(d);
   }
   _teamSentMsg() {
-    const m = elm("p", "pr2-msg", this.S.teamSentNoInvite === true ? TEAM_SENT_NO_INVITE : TEAM_SENT_COPY);
+    const m = elm("p", "pr2-msg", this.S.teamSentCopy || TEAM_SENT_COPY);
     m.id = "teamSentMsg";
     m.setAttribute("data-st", "ok");
     return m;
+  }
+  _teamDone(copy) {
+    this._regInFlight = false;
+    this.S.teamSentCopy = copy.split("<name>").join(this._regName);
+    dlg.close();
+    this.S.teamSent = true;
+    this.S.teamLoaded = false;
+    this._loadTeam();
+  }
+  _regNote(copy) {
+    const p = elm("p", "pr2-msg", copy);
+    p.id = "regFailMsg";
+    p.setAttribute("data-st", "err");
+    fill(this.$("regFailBox"), [p]);
+  }
+  _regDomainConfirm(e) {
+    const asked = this._regSent;
+    const list = knownListOf(failDataOf(e).knownDomains);
+    const box = elm("div", "pr2-msg", null);
+    box.id = "regFailMsg";
+    box.setAttribute("data-st", "err");
+    box.appendChild(elm("p", null, asked.split("@").pop() + " doesn't match your colleagues' email addresses" + list + ". Is this the right email?"));
+    const yes = elm("button", "pr2-btn primary", "Yes, use this email");
+    const no = elm("button", "pr2-btn ghost", "Change email");
+    yes.type = no.type = "button";
+    yes.addEventListener("click", () => {
+      this._regOkEmail = asked;
+      this._regSubmit();
+    });
+    no.addEventListener("click", () => {
+      this._regClearFail();
+      go.disabled = false;
+      mail.focus();
+    });
+    box.appendChild(yes);
+    box.appendChild(no);
+    fill(this.$("regFailBox"), [box]);
+    go.disabled = true;
+    yes.focus();
   }
   _regSubmit() {
     if (this._regInFlight) return;
@@ -403,18 +463,23 @@ var M_wire_team_reg = methodsOf(class {
     }
     this._regInFlight = true;
     this._regLock(true);
-    this._bridgeCall("submitTrustAccountRequest", { memberName, email, roles }).then((d) => {
-      this._regInFlight = false;
-      this.S.teamSentNoInvite = this._teamSentNoInviteOf(d);
-      dlg.close();
-      this.S.teamSent = true;
-      this.S.teamLoaded = false;
-      this._loadTeam();
+    this._regName = memberName;
+    this._regSent = email;
+    const args = { memberName, email, roles };
+    if (this._regOkEmail === email) args.confirmDomain = true;
+    this._regOkEmail = null;
+    this._bridgeCall("submitTrustAccountRequest", args).then((d) => {
+      return this._teamDone(replyCopyOf(d));
     }, (e) => {
       const code = safeCode(errCode(e)) || "INTERNAL";
-      const spec = acctErr(code);
       this._regInFlight = false;
       this._regLock(false);
+      if (code === "DOMAIN_CONFIRM_REQUIRED") return this._regDomainConfirm(e);
+      if (code === "EMAIL_IN_USE") return this._regNote(TEAMREG_INUSE_COPY);
+      if (code === "EMAIL_BELONGS_TO_COLLEAGUE") {
+        return this._regNote(colleagueCopyOf(failDataOf(e).colleagueName));
+      }
+      const spec = acctErr(code);
       go.disabled = !spec.retry;
       if (!spec.retry) go.setAttribute("aria-describedby", "regFailMsg");
       this._regFail(spec.copy, code);
