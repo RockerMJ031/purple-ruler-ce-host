@@ -10,14 +10,43 @@
     return out;
   }
 
+  // src/school-home/lib/acctreq-pure.js
+  var OUTCOMES = /* @__PURE__ */ new Set(["created", "already", "received"]);
+  var outcomeOf = (data) => data !== null && typeof data === "object" && typeof data.outcome === "string" && OUTCOMES.has(data.outcome) ? data.outcome : "";
+  var goodName = (v) => typeof v === "string" && v.trim().length <= 120 && !/[\u0000-\u001f\u007f-\u009f<>]/.test(v) ? v.trim() : "";
+  var goodDomains = (v) => Array.isArray(v) && v.length <= 3 && v.every((x) => typeof x === "string" && /^[a-z0-9.-]{1,253}$/.test(x)) ? v : [];
+  var ACCTREQ_IN_USE = "This email is already in use. We'll be in touch to sort it out.";
+  var ACCTREQ_RECEIVED = "Request received \u2014 we're setting this up and will be in touch if we need anything.";
+  var createdSay = (name) => `Account created \u2014 ${name} can sign in now. We've emailed them a link to set their password.`;
+  var alreadySay = (name) => `${name} is already on your team \u2014 nothing has changed.`;
+  var listed = (list) => list.length ? ` (${list.join(", ")})` : "";
+  var askSay = (email, d) => `${email.split("@").pop()} doesn't match your colleagues' email addresses${listed(goodDomains((d || {}).knownDomains))}. Is this the right email?`;
+  var belongsTo = (n) => n ? `This email already belongs to ${n} at your organisation. Each person needs their own email \u2014 please use a different one.` : "This email already belongs to a colleague at your organisation. Please use a different one.";
+  var belongsSay = (d) => belongsTo(goodName((d || {}).colleagueName));
+
   // src/school-home/wire/acctreq.js
   var ROLE_VALUES = /* @__PURE__ */ new Set(["school_admin", "attendance_officer", "finance", "dsl", "school_teacher"]);
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var ACCTREQ_SENT_COPY = "Sent for review \u2014 the team usually opens the account within 24 hours, then your colleague gets a set-password email";
   var M_wire_acctreq = methodsOf(class {
+    _showDomainConfirm(err) {
+      const d = this.$("registerDlg"), note = this.$("regNote"), row = document.createElement("div");
+      if (!d.open) d.showModal();
+      note.textContent = askSay(this._domainAsk.email, err.data);
+      row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+      row.innerHTML = '<button type="button" class="pr2-btn ghost">Yes, use this email</button><button type="button" class="pr2-btn ghost">Change email</button>';
+      row.firstChild.addEventListener("click", () => (this._domainOk = this._domainAsk.key, this.$("regGo").click()));
+      row.lastChild.addEventListener("click", () => (note.textContent = "", this.$("regEmail").focus()));
+      note.append(row), note.scrollIntoView({ block: "center" });
+    }
+    _regWipe() {
+      const note = this.$("regNote");
+      if (note && !this._acctReqInFlight) note.textContent = "";
+    }
     _wireRegisterSubmit() {
       const go = this.$("regGo");
       if (!go) return;
+      this.$("regEmail").addEventListener("input", () => this._regWipe());
       go.addEventListener("click", () => {
         const note = this.$("regNote");
         const say = (msg) => {
@@ -46,18 +75,28 @@
           return;
         }
         say("");
-        const d = this.$("registerDlg");
-        if (d && d.open) d.close();
+        const d = this.$("registerDlg"), shut = () => d && d.open && d.close();
+        const sid = () => ((this.S.snap || {}).school || {}).schoolId || "", from = sid(), key = JSON.stringify([from, email]);
+        this._domainConfirmed = this._domainOk === key, this._domainOk = null, this._domainAsk = { key, email };
         this._acctReqInFlight = true;
         go.disabled = true;
         say("Sending\u2026");
-        const release = () => {
+        const idle = this._rptArm(go, "Sending\u2026"), lock = (on) => d.querySelectorAll(".pr2-field").forEach((f) => f.inert = on && !f.contains(note)), release = () => {
           this._acctReqInFlight = false;
+          idle(), lock(false);
           go.disabled = false;
           say("");
         };
-        this._bridgeCall("createAccountRequest", { memberName, email, roles }).then((data) => {
-          release();
+        lock(true);
+        this._acctReqDrop = () => (release(), shut(), this.S.teamLoadedFor = this.S.adminsLoadedFor = null);
+        this._bridgeCall("createAccountRequest", { memberName, email, roles, ...this._domainConfirmed ? { confirmDomain: true } : {} }).then((data) => {
+          release(), shut();
+          const outcome = outcomeOf(data), ACCTREQ_CREATED_COPY = createdSay(memberName);
+          if (outcome === "created") this.S.teamLoadedFor = this.S.adminsLoadedFor = null, this._turn_teamData = this._turn_adminsData = null;
+          if (outcome === "created" && this.S.snap && this.S.sec === "team") this._loadTeam(), this._loadAdmins();
+          if (outcome === "created") return this._toast(ACCTREQ_CREATED_COPY);
+          if (outcome === "already") return this._toast(alreadySay(memberName));
+          if (outcome === "received") return this._toast(ACCTREQ_RECEIVED);
           const provision = data !== null && typeof data === "object" ? data.provision : void 0;
           if (provision === "provisioned") {
             this._toast("Account set up \u2014 your colleague can sign in from tomorrow morning (after 01:30 UK time) using the set-password email we've just sent.");
@@ -67,11 +106,19 @@
             this._toast("Request received \u2014 we're setting up the account automatically. Your colleague can sign in once it's ready, usually by tomorrow morning.");
             return;
           }
-          this._toast(ACCTREQ_SENT_COPY);
-        }).catch((e) => {
+          return this._toast(ACCTREQ_SENT_COPY);
+        }).catch((err) => {
           release();
-          const code = e && e.code || String(e && e.message || "");
-          const msg = code === "EMAIL_CONFLICT" ? "That email already has an account \u2014 ask your colleague to sign in, or use a different address." : code === "DUPLICATE_PENDING_REQUEST" ? "There\u2019s already a pending request for this person \u2014 the team is on it." : code === "ROLE_EXCEEDS_CEILING" || code === "ROLE_CEILING_UNRESOLVED" ? "Your school has reached its limit for that role \u2014 reply by email and we\u2019ll sort it." : code === "FORBIDDEN" ? "You can\u2019t register colleagues for this school. If you think that\u2019s wrong, reply by email." : code === "VALIDATION_FAILED" ? "That request wasn\u2019t accepted \u2014 please check the name and email, then try again." : code === "SCHOOL_UNRESOLVED" || code === "STORE_MISSING" ? "This isn\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team." : "Could not send the request \u2014 please try again.";
+          const code = err && err.code || String(err && err.message || "");
+          const stay = (msg2) => (d.open || d.showModal(), say(msg2), note.scrollIntoView({ block: "center" }));
+          const moved = !this.S.snap || this.S.denied || this.S.error || sid() !== from;
+          if (code === "DOMAIN_CONFIRM_REQUIRED" && !moved) {
+            if (!this._domainConfirmed) return this._showDomainConfirm(err);
+          }
+          if (code === "EMAIL_BELONGS_TO_COLLEAGUE" && !moved) return stay(belongsSay(err.data));
+          if (code === "EMAIL_IN_USE" && !moved) return stay(ACCTREQ_IN_USE);
+          shut();
+          const msg = code === "EMAIL_IN_USE" ? ACCTREQ_IN_USE : code === "EMAIL_CONFLICT" ? "That email already has an account \u2014 ask your colleague to sign in, or use a different address." : code === "DUPLICATE_PENDING_REQUEST" ? "There\u2019s already a pending request for this person \u2014 the team is on it." : code === "ROLE_EXCEEDS_CEILING" || code === "ROLE_CEILING_UNRESOLVED" ? "Your school has reached its limit for that role \u2014 reply by email and we\u2019ll sort it." : code === "FORBIDDEN" ? "You can\u2019t register colleagues for this school. If you think that\u2019s wrong, reply by email." : code === "VALIDATION_FAILED" ? "That request wasn\u2019t accepted \u2014 please check the name and email, then try again." : code === "SCHOOL_UNRESOLVED" || code === "STORE_MISSING" ? "This isn\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team." : "Could not send the request \u2014 please try again.";
           this._toast(msg, true);
         });
       });
@@ -788,7 +835,7 @@ Subject: ${cut(x.subject, 300)}
   <div class="pr2-sheet-b">
     <div class="pr2-field"><label>Full name</label><input class="pr2-input" id="regName" type="text" placeholder="e.g. Sarah Doyle"></div>
     <div class="pr2-field"><label>Work email</label><input class="pr2-input" id="regEmail" type="email" placeholder="name@school.uk"></div>
-    <div class="pr2-field full" style="margin-top:2px"><div class="note" id="regNote" role="alert"></div></div>
+    <div class="pr2-field full" style="margin-top:2px"><div class="note" id="regNote" role="alert" style="overflow-wrap:anywhere"></div></div>
     <div class="pr2-field full"><label>Role(s) \u2014 choose one or more</label><div class="pr2-chips" data-chips><button type="button" class="pr2-chip" data-role="school_admin" aria-pressed="false">School Admin</button><button type="button" class="pr2-chip" data-role="attendance_officer" aria-pressed="false">Attendance Officer</button><button type="button" class="pr2-chip" data-role="finance" aria-pressed="false">Finance</button><button type="button" class="pr2-chip" data-role="dsl" aria-pressed="false">DSL (Safeguarding)</button><button type="button" class="pr2-chip" data-role="school_teacher" aria-pressed="false">school_teacher</button></div></div>
     <div class="pr2-field full" style="margin-top:2px">
       <label>How it works</label>
@@ -799,7 +846,7 @@ Subject: ${cut(x.subject, 300)}
       <div class="regflow">
         <div class="st"><span class="n">1</span><span class="t">You submit</span><span class="d">Name, work email and role(s).</span></div>
         <div class="ar">${ic("i-arrow", 13)}</div>
-        <div class="st"><span class="n">2</span><span class="t">We open the account</span><span class="d">Often automatically overnight; if our team needs to check it first, usually within 24 hours.</span></div>
+        <div class="st"><span class="n">2</span><span class="t">We open the account</span><span class="d">Often automatically; if our team needs to check it first, usually within 24 hours.</span></div>
         <div class="ar">${ic("i-arrow", 13)}</div>
         <div class="st"><span class="n">3</span><span class="t">They set a password</span><span class="d">Your colleague gets a set-password email, then signs in once the account is open.</span></div>
       </div>
@@ -3320,7 +3367,7 @@ Subject: ${cut(x.subject, 300)}
   var BRIDGE_RESEND_MS = [1500, 3e3, 4500, 8e3, 2e4];
   var M_state_lifecycle_01 = methodsOf(class {
     connectedCallback() {
-      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? this._loadAttOverview() : 0, this.S.sec === "tickets" ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0);
+      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? this._loadAttOverview() : 0, this.S.sec === "tickets" ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0, this.S.sec === "team" && sliceVis(this.S.snap, "team").connected === true ? (this._loadTeam(), this._loadAdmins()) : 0);
       this._wired = true;
       this._fitFallback();
       this._seq = 0, this._calGen = 0, this._rid = `${++INST.n}.${Math.random().toString(36).slice(2, 8)}`;
@@ -3458,6 +3505,7 @@ Subject: ${cut(x.subject, 300)}
       this._clearPricingTimer();
       this._pending.forEach((p) => (clearTimeout(p.timer), p.rs.forEach(clearTimeout)));
       this._pending.clear(), this._legs ? this._legsReset() : 0, clearTimeout(this._grpLiveT), this._grpLiveT = 0, this._grpLiveGen = (this._grpLiveGen || 0) + 1, this._hostAlive = false, this._eppAsked = false, this._pricingDone ? 0 : this._pricingNewRound(), this.S.attOv ? 0 : this._attOvReset();
+      if (this._acctReqInFlight) this._acctReqDrop();
       if (this.S.tk && this.S.tk.loading) this._resetTickets();
       this._lsnLoading = false;
       if (this._shellCleanup) this._shellCleanup();
@@ -4819,15 +4867,15 @@ Subject: ${cut(x.subject, 300)}
         this._paintTeam(this.S.teamData);
         return;
       }
+      if (this.S.teamLoadedFor === sig && this._listBusy("teamData")) return;
       this.S.teamLoadedFor = sig;
-      const body = this.$("teamRows");
-      if (!body) return;
-      const cards = this.$("teamCards");
+      if (!this.$("teamRows")) return;
+      const live = this._listTurn("teamData");
       this._bridgeCall("listAccountRequests", {}).then((data) => {
+        if (!live()) return;
         if (listShapeBad(data)) {
           const bad = listShapeFail("colleague list");
-          body.innerHTML = `<tr><td colspan="5">${bad}</td></tr>`;
-          if (cards) cards.innerHTML = bad;
+          this._listPut("team", `<tr><td colspan="5">${bad}</td></tr>`, bad);
           this._markDegraded(TEAM_DEG.reqShape);
           this.S.teamLoadedFor = null;
           return;
@@ -4836,11 +4884,11 @@ Subject: ${cut(x.subject, 300)}
         this.S.teamData = data.items;
         this._paintTeam(data.items);
       }).catch((e) => {
+        if (!live()) return;
         const code = e && typeof e.code === "string" ? e.code : "";
         const say = TEAM_ERR[code];
         const html = say ? denyState(say[0], say[1]) : loadFail("your team");
-        body.innerHTML = `<tr><td colspan="5">${html}</td></tr>`;
-        if (cards) cards.innerHTML = html;
+        this._listPut("team", `<tr><td colspan="5">${html}</td></tr>`, html);
         this._markDegraded(TEAM_DEG.reqRead);
         this.S.teamLoadedFor = null;
       });
@@ -4966,24 +5014,35 @@ Subject: ${cut(x.subject, 300)}
          · 这份 = 已经是管理员的人(后端门多一道 status==='Activated'),纯只读;
          · 那份 = 还在审批流里的申请(有重发邀请/驳回理由等动作)。
          合并会造出一个两边都没有的统一状态模型,而那是在替产品拍板。 */
+    _listTurn(key) {
+      const t = this["_turn_" + key] = { era: this._legs };
+      this.S[key] = null;
+      return () => this["_turn_" + key] === t && this._legs === t.era;
+    }
+    _listBusy(key) {
+      return (this["_turn_" + key] || { era: 0 }).era === this._legs;
+    }
+    _listPut(which, rowsHtml, cardsHtml) {
+      [["Rows", rowsHtml], ["Cards", cardsHtml]].forEach(([id, html]) => {
+        const el = this.$(which + id);
+        if (el) el.innerHTML = html;
+      });
+    }
     _loadAdmins() {
       const sig = JSON.stringify((this.S.snap.school || {}).schoolId || "");
       if (this.S.adminsLoadedFor === sig && this.S.adminsData) {
         this._paintAdmins(this.S.adminsData);
         return;
       }
+      if (this.S.adminsLoadedFor === sig && this._listBusy("adminsData")) return;
       this.S.adminsLoadedFor = sig;
-      const body = this.$("adminRows");
-      const cards = this.$("adminCards");
-      if (!body) return;
-      const put = (rowsHtml, cardsHtml) => {
-        body.innerHTML = rowsHtml;
-        if (cards) cards.innerHTML = cardsHtml;
-      };
+      if (!this.$("adminRows")) return;
+      const live = this._listTurn("adminsData");
       this._bridgeCall("listSchoolAdmins", {}).then((d) => {
+        if (!live()) return;
         if (listShapeBad(d)) {
           const bad = listShapeFail("administrator list");
-          put(`<tr><td colspan="4">${bad}</td></tr>`, bad);
+          this._listPut("admin", `<tr><td colspan="4">${bad}</td></tr>`, bad);
           this._markDegraded(TEAM_DEG.admShape);
           this.S.adminsLoadedFor = null;
           return;
@@ -4992,8 +5051,9 @@ Subject: ${cut(x.subject, 300)}
         this.S.adminsData = d;
         this._paintAdmins(d);
       }).catch(() => {
+        if (!live()) return;
         const f = loadFail("your school administrators");
-        put(`<tr><td colspan="4">${f}</td></tr>`, f);
+        this._listPut("admin", `<tr><td colspan="4">${f}</td></tr>`, f);
         this._markDegraded(TEAM_DEG.admRead);
         this.S.adminsLoadedFor = null;
       });
@@ -5563,6 +5623,7 @@ Subject: ${cut(x.subject, 300)}
           this._dlgPupilId = open.getAttribute("data-pupil-sid") || null;
           this._grpPreRow = open.getAttribute("data-sturow") || null;
           const p = open.getAttribute("data-pupil-name");
+          if (kind === "register") this._regWipe();
           if (kind === "reset") {
             this.$("resetCtx").textContent = p || "Pupil";
             this.$("resetUser").textContent = open.getAttribute("data-pupil-email") || LOGIN_NONE;
