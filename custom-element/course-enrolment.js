@@ -131,6 +131,7 @@
   var SUBJECTS = ["English", "Maths", "Science", "History", "Geography", "Religious Studies", "Modern Languages", "Computing", "Business", "Art & Design", "Music", "PSHE", "ESOL"];
   var subjectVocab = (boot) => boot && Array.isArray(boot.subjects) && boot.subjects.length ? boot.subjects : SUBJECTS;
   var SUBJECT_MAX = 8;
+  var CSH_SAY = "Each subject needs at least 1 hour per week. Please increase the weekly hours or reduce the number of subjects.";
   var SUBJECT_MAX_LEN = 64;
   var subjList = (v) => Array.isArray(v) ? v : typeof v === "string" && v ? [v] : [];
   var subjLabel = (v) => v === "__other" ? "Other \u2014 subject not listed" : v;
@@ -167,6 +168,8 @@
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   var isErrEnvelope = (d) => !!(d && d.ok === false && d.code);
   var ERROR_COPY = {
+    compass_hours_below_subjects: CSH_SAY,
+    // NO.9489
     VALIDATION_FAILED: "Some of the details need fixing \u2014 please check the form and try again.",
     FORBIDDEN: "You don\u2019t have permission to do that. Please sign in again, or email support@purpleruler.com.",
     INTERNAL: "Something went wrong on our side. Please try again \u2014 if it keeps happening, email support@purpleruler.com.",
@@ -2001,11 +2004,11 @@
       const submitting = this.state.submitting;
       const charging = submitting && st === 5 && this.state.pay === "card" && this._stripeAvailable();
       const nextLabel = submitting ? charging ? "Charging\u2026" : "Submitting\u2026" : st === 5 ? "Submit request" : "Continue";
-      const why = st === 3 && stuLfhBad(this.state.students) ? LFH_WHY : st === 4 && this.state.assigneeSrvErr ? ASSIGNEE_WHY : st === 5 && this._catcBad() ? CATC_WHY : "";
+      const why = st === 3 && stuLfhBad(this.state.students) ? LFH_WHY : st === 4 && this.state.assigneeSrvErr ? ASSIGNEE_WHY : st === 5 && this._catcBad() ? CATC_WHY : st === 5 && this._cshBad() ? CSH_SAY : "";
       f.innerHTML = `<button class="pr2-btn ghost sm" id="btnBack"${st === 1 || submitting ? " disabled" : ""}>Back</button>
          <span class="sp">${why ? `<span class="pr2-why" id="nextWhy" style="text-align:right">${esc(why)}</span>` : ""}</span>
          <button class="pr2-btn primary sm" id="btnNext"${why ? ' aria-describedby="nextWhy"' : ""} disabled>${nextLabel}</button>`;
-      this.$("btnNext").disabled = submitting || st === 1 && !this._hasSelectableProduct() || st === 2 && (!this._brkOk || this._breaksInvalid() || this._calendarBlocked() || this._breaksAckMissing() || this._badDateRows() !== 0 || this._gcrBad() || !!this.state.calIssue) || st === 3 && stuLfhBad(this.state.students) || this._assigneeHold() || st === 5 && this._abHoldBad() || st === 5 && this._catcBad() || st === 2 && this._ownerBad();
+      this.$("btnNext").disabled = submitting || st === 1 && !this._hasSelectableProduct() || st === 2 && (!this._brkOk || this._breaksInvalid() || this._calendarBlocked() || this._breaksAckMissing() || this._badDateRows() !== 0 || this._gcrBad() || !!this.state.calIssue) || st === 3 && stuLfhBad(this.state.students) || this._assigneeHold() || st === 5 && this._abHoldBad() || st === 5 && this._catcBad() || st === 5 && this._cshBad() || st === 2 && this._ownerBad();
       this.$("btnBack").onclick = () => this.go(st - 1);
       this.$("btnNext").onclick = () => st === 5 ? this.submit() : this.go(st + 1);
     }
@@ -2627,7 +2630,7 @@
           ${fld2("First name", "first")}${fld2("Last name", "last")}${fld2("Student email", "email")}
           ${""}${yr}${noSubj ? "" : this._subjectBox(s)}
           ${""}${fld2("Start date", "startDate", "date", s._datesTouched ? this._datesBox(s) : "")}
-          ${fld2("End date", "endDate", "date")}${noSubj ? "" : num("Hours per week", "hoursPerWeek")}
+          ${fld2("End date", "endDate", "date")}${noSubj ? "" : num("Hours per week", "hoursPerWeek") + this._cshHint(s)}
           <div class="pr-field enr-span" data-span-echo="${s._id}" hidden></div>
           ${evolveSlot ? `<div class="pr2-field full enr-lt-hint" data-state="evolve-timetable">${esc(hintCopy)}</div>${schedBlockHtml(s, this._uplift(), true)}` : catA ? `<div class="pr2-field full enr-lt-hint" data-state="cata-timetable">${esc(hintCopy)}</div>` : ((f) => `${f ? ownerPickHtml(s) : ""}<div data-tto-fold="${s._id}" style="display:contents">${!f || f === "block" ? `<div class="pr2-field full enr-lt-hint" data-state="lt-optional">Add lesson times that add up to the hours per week. Each lesson is 1 hour.</div>${schedBlockHtml(s, this._uplift(), false, this._slotView(s))}${isCatC(this.state.product) ? catcBarHtml(s) : ""}` : ownerNoteHtml(s, f)}</div>`)(ownerFace(this.state.product, s.timetableOwner, s.gEmail))}
           ${fld2("Guardian name", "gName")}${fld2("Guardian email", "gEmail")}${fld2("Guardian phone", "phone")}
@@ -3292,7 +3295,7 @@
         const t = tag(e);
         if (t && e.target.tagName === "SELECT") this._touch(t);
       }, true);
-      ["input", "change"].forEach((k) => this.shadowRoot.addEventListener(k, (e) => (k === "input" || /^(checkbox|radio|file|select)/.test(e.target.type || "")) && !this._isGuest() && !(this.state.product === "catg" && this.state.step !== 1) && this.renderFoot()));
+      ["input", "change"].forEach((k) => this.shadowRoot.addEventListener(k, (e) => (this._cshPaint(), (k === "input" || /^(checkbox|radio|file|select)/.test(e.target.type || "")) && !this._isGuest() && !(this.state.product === "catg" && this.state.step !== 1) && this.renderFoot())));
     }
   });
 
@@ -3686,6 +3689,35 @@
       this.renderStudents();
       const f = focusSel && this.$("stepBody").querySelector(focusSel);
       if (f) f.focus();
+    }
+  });
+
+  // src/course-enrolment/lib/compass-hours.js
+  var cshShort = (n, raw) => {
+    if (!(Number.isInteger(n) && n > 0)) return false;
+    const t = typeof raw === "string" ? raw.trim() : typeof raw === "number" ? String(raw) : null;
+    if (t === "") return false;
+    const h = t === null ? NaN : Number(t);
+    return !(Number.isFinite(h) && h >= n);
+  };
+
+  // src/course-enrolment/render/compass-hours.js
+  var M_render_compass_hours = methodsOf(class {
+    _cshStuBad(s) {
+      return isCatC(this.state.product) && !!s && cshShort(slotList(this._subjOut(s)).length, s.hoursPerWeek);
+    }
+    _cshBad() {
+      return this.state.students.some((s) => this._cshStuBad(s));
+    }
+    _cshHint(s) {
+      if (!isCatC(this.state.product)) return "";
+      return `<div class="pr2-msg" data-csh-hint="${esc(s._id)}" data-st="err" role="alert" style="grid-column:1/-1"${this._cshStuBad(s) ? "" : " hidden"}>${esc(CSH_SAY)}</div>`;
+    }
+    _cshPaint() {
+      if (!isCatC(this.state.product) || !this.shadowRoot) return;
+      for (const s of this.state.students) this.shadowRoot.querySelectorAll(`[data-csh-hint="${CSS.escape(String(s._id))}"]`).forEach((el) => {
+        el.hidden = !this._cshStuBad(s);
+      });
     }
   });
 
@@ -4160,6 +4192,7 @@
       }
       if (this._ownerBad()) return void this.toast(ownerWhy(this.state.product, this.state.students));
       if (this._catcBad()) return void this.toast(CATC_WHY);
+      if (this._cshBad()) return void this.toast(CSH_SAY);
       if (this.state.pay === "card" && this._stripeAvailable() && !(this.state.billingPostcode || "").trim()) {
         this.state.step = 4;
         this.state.cardError = POSTCODE_MISSING;
@@ -4377,7 +4410,7 @@
         return ["bootstrap", "pr-result", "pr-denied"];
       }
     }
-    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_checks_lazy, M_wire_breaks_lazy, M_wire_lazy_part, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm, M_wire_groupstep_lazy, M_wire_step3_lazy);
+    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_compass_hours, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_checks_lazy, M_wire_breaks_lazy, M_wire_lazy_part, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm, M_wire_groupstep_lazy, M_wire_step3_lazy);
     customElements.define("course-enrolment", CourseEnrolmentWizard);
   })();
 })();
