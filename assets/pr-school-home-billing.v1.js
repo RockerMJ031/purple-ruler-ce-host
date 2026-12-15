@@ -107,6 +107,10 @@ function readTrustPaid(bp) {
     }))
   };
 }
+function paidByParent(fin) {
+  const a = ownKey(fin, "account") ? fin.account : null;
+  return isPlainObject(a) && ownKey(a, "state") && a.state === "pending_data" && ownKey(a, "pendingReason") && a.pendingReason === "parent_settled";
+}
 function invoiceRow(raw, currency) {
   const inv = isPlainObject(raw) ? raw : {};
   const amount = toMoney(inv.amountExVatPence, currency);
@@ -367,6 +371,7 @@ function billingSection(fin) {
   if (!hasBillingPage(fin)) return null;
   const view = readBillingPage(fin.billingPage);
   const neutralLine = COPY2.neutral + " " + COPY2.support;
+  if (paidByParent(fin)) return payBlock(view.pay) + trustPaidBlock(view.trustPaid, neutralLine) + monthsBlock(view.months);
   return payBlock(view.pay) + trustPaidBlock(view.trustPaid, neutralLine) + creditBlock(view.credit) + reservedBlock(view.reserved, view.credit.accountType === "contractCredit") + monthsBlock(view.months);
 }
 
