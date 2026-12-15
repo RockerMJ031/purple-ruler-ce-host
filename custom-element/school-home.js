@@ -4267,14 +4267,24 @@ Subject: ${cut(x.subject, 300)}
     }
     /* EXT-RESULT-BOX(决策台 NO.8204,MJ 2026-11-20;编排者 17:3x 裁 Q1–Q3 全甲):续课提交回包后。成功或 EXTEND_ORDER_HANDED_OVER ⇒ 关续课窗、
        本地把那一行标 Extension requested 并去掉 Extend 钮(学校页列表只来自 snapshot,下次推来按真数据)、结果框;其余 ⇒ 续课窗留着、提示行照旧、叠结果框。 */
-    _pxrResult(r, d, note, key, q) {
+    _pxrResult(r, d, note, key, q, c, f) {
       const ok = r.ok || r.k === "EXTEND_ORDER_HANDED_OVER", say = r.ok ? q.placed && q.placed(r.d) || "Extension requested" + (r.d && r.d.receiptId ? " \u2014 " + r.d.receiptId : "") : ok && this._pxrMod ? this._pxrMod.COPY.resultHanded : r.why || r.msg;
+      const P = this._pxrMod, live = this._pxrC === c, same = this._pxrSame(c), who = same && P && typeof P.nameOf === "function" ? P.nameOf(c.it) : "", ask = !ok && live && P && f && same && this._canWrite("submitSchoolTicket") ? () => this._openLazy("tkraise", () => this._tkFromExt(d, c, f)) : null;
       if (ok) {
-        if (d.open) d.close();
+        if (live && d.open) d.close();
         (this._pxrSent = this._pxrSent || /* @__PURE__ */ new Set()).add(key), this._pxrSentMark();
-      } else if (r.why) note.textContent = r.why, note.setAttribute("data-ext-refused", r.k);
-      if (this._pxrMod && typeof this._pxrMod.resultBox === "function") this._pxrMod.resultBox(this.sr, ok, say, { name: typeof this._pxrMod.nameOf === "function" ? this._pxrMod.nameOf(this._pxrItem) : "", orderId: r.ok && r.d ? r.d.orderRequestId : void 0, code: r.k });
+      } else if (live && r.why) note.textContent = r.why, note.setAttribute("data-ext-refused", r.k), ask && P.changeBtn(note, r.k, ask);
+      if (!live && !(ok && same)) return void (same && !ok && this._toast((who ? who + " \u2014 " : "") + say, true));
+      if (this._pxrMod && typeof this._pxrMod.resultBox === "function") this._pxrMod.resultBox(this.sr, ok, say, { name: who, orderId: r.ok && r.d ? r.d.orderRequestId : void 0, code: r.k, onChange: ask });
     }
+    _pxrSid() {
+      const s = ((this.S.snap || {}).school || {}).schoolId;
+      return typeof s === "string" ? s.trim() : "";
+    }
+    _pxrSame(c) {
+      return !!c.sid && c.sid === this._pxrSid();
+    }
+    // 学校号认不出(缺、空白、非字符串)⇒ 不算同校
     _pxrSentMark() {
       const sl = (this.S.snap || {}).provisions, rows = [].concat(sl && Array.isArray(sl.items) ? sl.items : [], sl && Array.isArray(sl.recentlyEnded) ? sl.recentlyEnded : []);
       for (const k of this._pxrSent || []) {
@@ -4314,7 +4324,7 @@ Subject: ${cut(x.subject, 300)}
       if (g && typeof g.groupId === "string" && g.groupId && !g.shared && (this._pxrMod || this._pxrLoad())) openDlg(this._pxrMod, this.$("groupExtendDlg"), () => (this._dlgGroup = null, this.$("groupExtendCtx").textContent = [g.name, g.groupId].filter(Boolean).join(" \xB7 "), this._prepExtendDlg(g, { kind: "groupNow", classId: g.groupId })), trigger);
     }
     _pxrArm(target, it) {
-      this._pxrItem = it || null, this._pxrTarget = target, this.$("extGo").disabled = false, this.$("extGo").removeAttribute("aria-disabled");
+      this._pxrItem = it || null, this._pxrC = { it: it || null, sid: this._pxrSid() }, this._pxrTarget = target, this.$("extGo").disabled = false, this.$("extGo").removeAttribute("aria-disabled");
       this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, pick: true, enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: () => this._toast("Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f) }) : null;
     }
     _pxrQuote(preset = this._extPreset || "6w", date = this.$("extCustomDate").value) {
@@ -5493,9 +5503,9 @@ Subject: ${cut(x.subject, 300)}
           return;
         }
         note.textContent = "";
-        const it = this._pxrItem, t = this._pxrTarget, stu = !!it && !!t && t.kind === "student", gn = !!it && !!t && t.kind === "groupNow", ord = !!it && !!t && t.kind === "order", br = this._pxrQ ? this._pxrQ.breaks() : null, d = this.$("groupExtendDlg"), q = this._pxrQ || { args: (a) => a, regate: () => {
-        } }, go = this.$("extGo");
-        if ((stu || gn || ord) && !go.disabled) go.disabled = true, this._submitProvision(ord ? "submitOrderExtension" : "submitProvisionExtension", q.args(Object.assign(gn || ord ? { extendTarget: t } : { provisionKey: it.provisionKey }, { preset, newEndDate: needsDate ? customDate : null, description }, br === void 0 ? {} : Array.isArray(br) ? { breaks: br } : { breaks: [] })), "Extension requested", q.placed, q.refused, true).then((r) => (go.disabled = false, q.regate(), this._pxrResult(r, d, note, stu ? it.provisionKey : ord ? t.orderRequestId : t.classId, q), r.k === "EXT_GROUP_ALREADY_EXTENDED" && (go.disabled = true)));
+        const c = this._pxrC, it = this._pxrItem, t = this._pxrTarget, stu = !!it && !!t && t.kind === "student", gn = !!it && !!t && t.kind === "groupNow", ord = !!it && !!t && t.kind === "order", br = this._pxrQ ? this._pxrQ.breaks() : null, d = this.$("groupExtendDlg"), q = this._pxrQ || { args: (a) => a, regate: () => {
+        } }, go = this.$("extGo"), f = typeof q.facts === "function" ? q.facts() : null, live = () => this._pxrC === c;
+        if ((stu || gn || ord) && !go.disabled) go.disabled = true, this._submitProvision(ord ? "submitOrderExtension" : "submitProvisionExtension", q.args(Object.assign(gn || ord ? { extendTarget: t } : { provisionKey: it.provisionKey }, { preset, newEndDate: needsDate ? customDate : null, description }, br === void 0 ? {} : Array.isArray(br) ? { breaks: br } : { breaks: [] })), "Extension requested", q.placed, q.refused, true).then((r) => (live() && (go.disabled = false, q.regate()), this._pxrResult(r, d, note, stu ? it.provisionKey : ord ? t.orderRequestId : t.classId, q, c, f), live() && r.k === "EXT_GROUP_ALREADY_EXTENDED" && (go.disabled = true)));
         else this._toast("Something went wrong preparing this request. Please close this window and try again.", true);
       });
       this.$("content").addEventListener("keydown", (e) => {

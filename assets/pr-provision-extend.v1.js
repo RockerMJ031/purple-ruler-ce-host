@@ -850,8 +850,24 @@ export const ORDER_REFUSED = Object.freeze({
   EXTEND_ORDER_CONTACT: 'We couldn’t place your extension order, so nothing has been requested. Please raise a ticket or contact us and we’ll arrange the extension with you.',
   EXTEND_ORDER_UNCONFIRMED: 'We couldn’t confirm your extension order. It may already have been placed — look for the confirmation email before trying again. If it hasn’t arrived, raise a ticket or contact us.',
   EXTEND_ORDER_HANDED_OVER: 'Your request has been passed to our team. We will email you to confirm the extension — you do not need to do anything else.',
+  EXTEND_SUBJECT_HOURS_SHORT: 'Each subject needs at least 1 hour per week. Please increase the weekly hours or reduce the number of subjects.',   // 2026-12-14 COMPASS-SUBJECT-HOURS(velo docs/specs/SPEC-COMPASS-SUBJECT-HOURS-2026-12-14.md 第二节):MJ 定稿句;只进提交这张表,报价那十码不动
   EXT_GROUP_ALREADY_EXTENDED: GROUP_ALREADY });   // GROUPNOW-C(CT-056 v0.1.29.2 第二节):写腿占位前判已续   // EXTEND-FAIL-TICKET(CT-056 v0.1.27 §五):已转人工、学校不用动作;句逐字照冻结件;与收尾括号同行 = 共享池余量 0 不加行
 export const refusedText = (code) => (typeof code === 'string' && Object.prototype.hasOwnProperty.call(ORDER_REFUSED, code) ? ORDER_REFUSED[code] : '');
+/* COMPASS-SUBJECT-HOURS:续课因每周小时少于科目数被拒 ⇒ 定稿句下一颗「Request a change」,开哪个提单弹窗由宿主定(fn;不是函数 ⇒ 不出钮)。别的码一律不出。
+   subjectCountOf:数组 ⇒ 去重个数(有一项不是非空串 ⇒ null);串 ⇒ 按逗号拆开数(Students.subjects 有逗号串写法);判不出 ⇒ null。
+   changeText(x):x = { studentName, subjectCount, hoursPerWeek },缺哪项就不写哪项。 */
+export const subjectCountOf = (v) => { const a = (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map((t) => (typeof t === 'string' ? t.trim() : '')), n = new Set(a.filter(Boolean)).size; return n && !(Array.isArray(v) && a.includes('')) ? n : null; };
+export function changeText(x) {
+  const o = isObj(x) ? x : {}, name = typeof o.studentName === 'string' ? o.studentName.trim() : '';
+  const say = (n, one, tail = '') => (Number.isFinite(n) && n > 0 ? [`${+n.toFixed(2)} ${one}${n === 1 ? '' : 's'}${tail}`] : []);
+  const nums = [...say(o.subjectCount, 'subject'), ...say(o.hoursPerWeek, 'hour', ' per week')].join(', ');
+  return 'Change request' + (name && ' for ' + name) + (nums && ': ' + nums);
+}
+export function changeBtn(host, code, fn) {
+  if (!host || code !== 'EXTEND_SUBJECT_HOURS_SHORT' || typeof fn !== 'function') return;
+  const b = el('button', 'pr2-btn ghost pxr-chg', 'Request a change');
+  b.type = 'button', (b.style.cssText = 'display:flex;width:fit-content;grid-column:1/-1;margin-top:10px;font-family:var(--pr2-sans)'), b.addEventListener('click', fn), host.appendChild(b);
+}
 
 /* ADD-SUPPORT(CT-ADD-SUPPORT v0.1;规格 pages docs/SPEC-SCH-ADD-SUPPORT-CE-r0.md AD4):目标种类 kind:'addSupport'(恰三键 kind / studentId / item)。
    不出预设、起算日框、结束日输入与 focus areas;开始日与结束日只读(估价回包两日期);价行、条款、补选复用延期那一套(回包压平成延期价行的形状)。
@@ -1185,8 +1201,9 @@ export function makeQuoter(opts) {
     return true;
   };
   /* 回包到了(q 不为 null)才重画这四块;被拒 / 请求失败(q 为 null)⇒ 已填的补项、勾选与两格都留着。 */
+  let face = null;   // 最近一次成功报价回包(facts 用)
   const esi = (q) => {
-    if (!isObj(q)) return;   // null(被拒 / 失败)与非对象回包一律不重画,已填的留着(#2137 r1 nit)
+    if (!isObj(q)) return; face = q;   // null(被拒 / 失败)与非对象回包一律不重画,已填的留着(#2137 r1 nit)
     const want = fillNeededOf(q);
     subOpts = subOptionsOf(q);
     const kinds = flow.kinds; pw = pwStateOf(q);
@@ -1325,6 +1342,10 @@ export function makeQuoter(opts) {
     refused: refusedText,
     hold: () => { held = true; gate(); },   // EC6
     phase,   // TRUST-EXT-GO-REACT(NO.9012 / NO.9047):信托宿主读在途 / 已锁的只读出口
+    facts: () => {   // COMPASS-SUBJECT-HOURS:这一单的科目数与每周小时(学校补填的优先,其余读报价回包;多科目时后端 derived.subject 是 null ⇒ 科目数 null,由宿主按名册补)
+      const f = fillValues(), d = derivedOf(face) || {}, m = weeklyMinutesOf(face), has = (k) => fillAsk.includes(k);
+      return { subjectCount: subjectCountOf(has('subject') ? f.subject : d.subject), hoursPerWeek: has('schedule') ? (Array.isArray(f.schedule) && f.schedule.length) || null : m !== null ? m / 60 : d.hoursPerWeek || null };
+    },
   };
 }
 
@@ -1334,7 +1355,8 @@ export function makeQuoter(opts) {
    opts:{ target(extendTarget), item?(到期行:取 productId), ctx?(表头上下文句), call(method, args) ⇒ Promise<data>,
           submitOf(target, form) ⇒ [方法名, 载荷](form = preset / newEndDate / description / breaks? 再并上条款三键),
           submit?(方法名, 载荷, placed) ⇒ Promise<{ ok }>(宿主自带 toast 时给,成功由本件关窗;不给 ⇒ 本件直接 call,结果句写进弹窗),
-          onRefuse?(code), onDone?(data) }。缺 call / submitOf ⇒ 不开窗、回 false。
+          onRefuse?(code), onDone?(data),
+          onRequestChange?({ studentName, subjectCount, hoursPerWeek })(2026-12-14:提交被 EXTEND_SUBJECT_HOURS_SHORT 拒 ⇒ 定稿句下出钮;点了本件先关结果框与续课窗再叫它;后两项判不出是 null;不给 ⇒ 只出句子) }。缺 call / submitOf ⇒ 不开窗、回 false。
    2026-11-22 SPLIT PR-B:opts.loadPart(文件名) ⇒ Promise<模块>,宿主注入的取件函数,原样交给 makeQuoter(补项件 / Add support 件用到才取)。 */
 const EXT_FORM = '<form method="dialog" class="pr2-sheet"><div class="pr2-sheet-h"><div><h3>Request an extension</h3><div class="ctx" id="groupExtendCtx"></div></div>'
   + '<button type="button" value="cancel" class="x" aria-label="Close">×</button></div><div class="pr2-sheet-b">'
@@ -1434,6 +1456,9 @@ export function resultBox(root, ok, text, out) {
   /* 2026-11-26 PXR-RESULT-CLOSE-PRIMARY(MJ 截图:续课结果框 Close 是浏览器默认灰钮,载体决策台 NO.8406):类名原写 pr2-btn-primary,样式表只有 .pr2-btn.primary ⇒ 改成 primary 修饰类。 */
   if (!d) (d = el('dialog', 'pr2-dialog pxr-res')).innerHTML = '<div class="pr2-sheet"><div class="pr2-sheet-h"><h3></h3></div><div class="pr2-sheet-b"><p class="pxr-res-t" role="status"></p></div><div class="pr2-sheet-f"><button type="button" class="pr2-btn primary pxr-res-x"></button></div></div>', d.querySelector('.pxr-res-x').addEventListener('click', () => d.close()), root.appendChild(d);
   d.setAttribute('data-ok', String(ok === true)), (d.querySelector('h3').textContent = ok === true ? COPY.resultOk : COPY.resultBad), (d.querySelector('.pxr-res-t').textContent = typeof text === 'string' ? text : ''), (d.querySelector('.pxr-res-x').textContent = COPY.resultClose);
+  const chg = d.querySelector('.pxr-chg'), ask = isObj(out) && typeof out.onChange === 'function' ? () => (d.close(), out.onChange()) : null;
+  if (chg) chg.remove();
+  changeBtn(ok === true ? null : d.querySelector('.pr2-sheet-b'), isObj(out) ? out.code : '', ask);
   const st = outStateOf(ok, out), h = d.querySelector('h3');
   d.setAttribute('data-state', st || 'plain'), (h.style.color = st === 'none' ? 'var(--pr2-red)' : '');
   if (st) {
@@ -1488,7 +1513,9 @@ function extSubmit(dlg) {
     if (k === 'ADDSUP_PRICE_CHANGED') note.textContent = ADDSUP_PRICE_CHANGED_SAY;
     if (k === 'ADDSUP_PRICE_CHANGED') return void ((st.busy = false), st.q.quote(st.preset, null));
     st.busy = false, st.q.regate(), (note.textContent = why || evoSay || EXT_FAILED);
-    if (why) note.setAttribute('data-ext-refused', k); if (!asup) k === 'EXTEND_ORDER_HANDED_OVER' ? (dlg.open && dlg.close(), resultBox(dlg.getRootNode(), true, COPY.resultHanded), done()) : resultBox(dlg.getRootNode(), false, why || EXT_FAILED, { code: k });   // EXT-RESULT-BOX:Q2 已转人工按成功款(关窗、刷新);其余失败留窗、叠结果框
+    const ask = typeof st.o.onRequestChange === 'function' ? () => { if (dlg.open) dlg.close(); st.o.onRequestChange(Object.assign({ studentName: nameOf(st.o.item) }, st.q.facts())); } : null;
+    if (!asup) changeBtn(note, k, ask);
+    if (why) note.setAttribute('data-ext-refused', k); if (!asup) k === 'EXTEND_ORDER_HANDED_OVER' ? (dlg.open && dlg.close(), resultBox(dlg.getRootNode(), true, COPY.resultHanded), done()) : resultBox(dlg.getRootNode(), false, why || EXT_FAILED, { code: k, onChange: ask });   // EXT-RESULT-BOX:Q2 已转人工按成功款(关窗、刷新);其余失败留窗、叠结果框
     if (asup && !(isObj(e) && typeof e.code === 'string' && e.code)) note.setAttribute('data-trace', 'addsup:submit-bad');   // gate r1 ③:没码(超时、抛错)= 读失败,同坏成功帧留痕
   });
 }

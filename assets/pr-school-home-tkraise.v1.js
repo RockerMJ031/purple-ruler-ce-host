@@ -210,6 +210,20 @@ var M_wire_tkraise = methodsOf(class {
     if (form) form.hidden = false;
     this._tkFooter(true);
   }
+  /* 2026-12-14 COMPASS-SUBJECT-HOURS(velo docs/specs/SPEC-COMPASS-SUBJECT-HOURS-2026-12-14.md 第二节):续课因每周小时少于科目数被拒,点「Request a change」⇒ 关续课窗、直接进第二层表单,
+     分类 Scheduling,标题与描述预填同一行(学生、几门、每周几小时),学校可以改了再交;提交仍走 _tkSubmit,不加写口。
+     科目数报价回包里没有时按名册那名学生的 subjects 数(后端那道门读的是同一列)。开窗之后换了学校 ⇒ 只关窗,不拿那所学校的学生去填这所学校的工单。 */
+  _tkFromExt(dlg, c, f) {
+    if (this._pxrC !== c) return;
+    if (dlg.open) dlg.close();
+    if (!this.isConnected || !this._pxrSame(c)) return;
+    const it = c.it, P = this._pxrMod, list = (this.S.snap.pupils || {}).items, pup = Array.isArray(list) && it && list.find((p) => p && p.studentId === it.studentId) || {};
+    const line = P.changeText({ studentName: P.nameOf(it), subjectCount: f.subjectCount === null ? P.subjectCountOf(pup.subjects) : f.subjectCount, hoursPerWeek: f.hoursPerWeek });
+    this._tkTurn = (this._tkTurn || 0) + 1;
+    this._prepTicketDlg(), this._tkShowForm();
+    this.$("tkCat").value = "Scheduling", this.$("tkSubject").value = this.$("tkDetail").value = line;
+    this._tkSyncCatNotes(), this.$("ticketDlg").showModal();
+  }
   _tkWire(dlg) {
     dlg.addEventListener("click", (e) => {
       const t = e.target.closest(".tkt-triage");
@@ -322,9 +336,11 @@ var M_wire_tkraise = methodsOf(class {
     const release = () => {
       this._tktInFlight = false;
       go.disabled = false;
-    };
+    }, turn = this._tkTurn;
+    const moved = (msg, err) => this._tkTurn !== turn && (this._toast(msg, err), true);
     this._bridgeCall("submitSchoolTicket", { subject, category, description }).then((r) => {
       release();
+      if (moved(r && r.duplicate === true ? TKT_DUPLICATE_COPY : TKT_SENT_COPY)) return;
       if (r && r.duplicate === true) {
         say(TKT_DUPLICATE_COPY);
         return;
@@ -335,7 +351,7 @@ var M_wire_tkraise = methodsOf(class {
       if (r && typeof r.ticketId === "string" && r.ticketId) say(`${TKT_SENT_COPY} (${r.ticketId})`);
     }).catch(() => {
       release();
-      say("We couldn\u2019t raise your ticket. Please try again in a moment.");
+      if (!moved("We couldn\u2019t raise your ticket. Please try again in a moment.", true)) say("We couldn\u2019t raise your ticket. Please try again in a moment.");
     });
   }
 });
