@@ -285,7 +285,7 @@ var M_render_team_load = methodsOf(class {
 
 // src/trust-dashboard/lib/team-reg-pure.js
 var CTRL_RE = /[\u0000-\u001f\u007f-\u009f]/;
-var TEAM_SENT_COPY2 = "Request sent \u2014 your colleague will get an email to set their password, and the Purple Ruler team will turn on their access.";
+var TEAM_SENT_COPY = "Request sent \u2014 your colleague will get an email to set their password, and the Purple Ruler team will turn on their access.";
 var TEAM_SENT_NO_INVITE = "Request saved \u2014 the set-password email didn\u2019t go out, so the Purple Ruler team will follow up with your colleague.";
 var TEAMREG_CREATED_COPY = "Account created \u2014 <name> can sign in now. We've emailed them a link to set their password.";
 var TEAMREG_ALREADY_COPY = "<name> is already on your team \u2014 nothing has changed.";
@@ -299,7 +299,7 @@ var replyCopyOf = (d) => {
   if (outcome === "created") return TEAMREG_CREATED_COPY;
   if (outcome === "already") return TEAMREG_ALREADY_COPY;
   if (outcome === "received") return TEAMREG_RECEIVED_COPY;
-  return noInviteOf(d) ? TEAM_SENT_NO_INVITE : TEAM_SENT_COPY2;
+  return noInviteOf(d) ? TEAM_SENT_NO_INVITE : TEAM_SENT_COPY;
 };
 var failDataOf = (e) => isObj(e && e.data) ? e.data : e && isObj(e.envelope) && isObj(e.envelope.data) ? e.envelope.data : {};
 var knownListOf = (k) => Array.isArray(k) && k.length > 0 && k.length <= 3 && k.every((x) => typeof x === "string" && DOMAIN_RE.test(x)) ? " (" + k.join(", ") + ")" : "";
