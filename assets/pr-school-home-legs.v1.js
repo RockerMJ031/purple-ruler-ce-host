@@ -152,7 +152,7 @@ var M_wire_legsrecv = methodsOf(class {
     const box = this.$("ovLeft");
     if (!box || !box.hasAttribute("data-hold") || this.S.sec !== "overview") return;
     const busy = (m) => this._legKind(m, m) === "loading", pv = (this.S.snap || {}).provisions, env = this._eppEnv;
-    const wait = ["finance", "familyTimetables", "provisions", "feedback"].some(busy) || !env || this._poOn() && !this._poMod && !this._poModFailed || !!env && !!this._eppWant(env) && !this._eppMod && !this._eppModFailed || !!pv && pv.visible === true && !this._pxrMod && !this._pxrModFailed;
+    const wait = ["finance", "familyTimetables", "provisions", "feedback"].some(busy) || !env || this._poOn() && !this._poMod && !this._poModFailed || !!env && !!this._eppWant(env) && !this._eppMod && !this._eppModFailed || !!pv && pv.visible === true && !this._pxrMod && !this._pxrModFailed || !!this._lvWant || !!this._lv && !this._lv.list && this._lv.fail === null;
     if (wait && this._ovT !== 0) {
       this._ovT = this._ovT || setTimeout(() => {
         this._ovT = 0;

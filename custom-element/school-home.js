@@ -1589,7 +1589,7 @@ Subject: ${cut(x.subject, 300)}
         </section>
         <div class="duo">
           <div id="ovLeft"${snapModeOf(s) === "thin" && !this._ovShown && !this._legPartBad && (this._ovRelease || !this._legViewOf) ? ' data-hold aria-busy="true"' : ""} style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)">
-            <section class="pr2-card" id="enrProg" hidden><div class="pr2-card-h"><h2>Enrolment progress</h2></div><div id="enrProgBody" style="padding:8px var(--pr2-pad) 14px;min-width:0"></div></section><section class="pr2-card" id="famTt" hidden></section><section class="pr2-card" id="ovEnding" hidden></section>
+            <section class="pr2-card" id="ovLeave" hidden></section><section class="pr2-card" id="enrProg" hidden><div class="pr2-card-h"><h2>Enrolment progress</h2></div><div id="enrProgBody" style="padding:8px var(--pr2-pad) 14px;min-width:0"></div></section><section class="pr2-card" id="famTt" hidden></section><section class="pr2-card" id="ovEnding" hidden></section>
             ${lrCard}
           </div>
           <div class="rail">
@@ -2737,6 +2737,7 @@ Subject: ${cut(x.subject, 300)}
         else n.removeAttribute("aria-current");
       });
       this.$("app").classList.remove("nav-open");
+      if (sec === "overview") this._lvKick();
       if (this._drillState() !== "off" && !(DRILL_SECS.has(sec) && drillSid(this.S.snap))) {
         this._drillBlank(sec);
         return;
@@ -3362,12 +3363,12 @@ Subject: ${cut(x.subject, 300)}
 </defs></svg>`;
 
   // src/school-home/state/lifecycle-01.js
-  var BRIDGE_RESEND = /* @__PURE__ */ new Set(["getSchoolEnrolmentProgress", "getSchoolPricingBootstrap", "getSchoolAttendanceOverview", "getSchoolCalendar", "getSchoolAttendance", "getSchoolTickets", "getSchoolHomeModule"]);
+  var BRIDGE_RESEND = /* @__PURE__ */ new Set(["getSchoolEnrolmentProgress", "getSchoolPricingBootstrap", "getSchoolAttendanceOverview", "getSchoolCalendar", "getSchoolAttendance", "getSchoolTickets", "getSchoolHomeModule", "listPendingLessonLeaves"]);
   var INST = { n: 0 };
   var BRIDGE_RESEND_MS = [1500, 3e3, 4500, 8e3, 2e4];
   var M_state_lifecycle_01 = methodsOf(class {
     connectedCallback() {
-      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? this._loadAttOverview() : 0, this.S.sec === "tickets" ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0, this.S.sec === "team" && sliceVis(this.S.snap, "team").connected === true ? (this._loadTeam(), this._loadAdmins()) : 0);
+      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? (this._loadAttOverview(), this._lvKick()) : 0, this.S.sec === "tickets" ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0, this.S.sec === "team" && sliceVis(this.S.snap, "team").connected === true ? (this._loadTeam(), this._loadAdmins()) : 0);
       this._wired = true;
       this._fitFallback();
       this._seq = 0, this._calGen = 0, this._rid = `${++INST.n}.${Math.random().toString(36).slice(2, 8)}`;
@@ -3504,7 +3505,7 @@ Subject: ${cut(x.subject, 300)}
       this._clearLoadTimer();
       this._clearPricingTimer();
       this._pending.forEach((p) => (clearTimeout(p.timer), p.rs.forEach(clearTimeout)));
-      this._pending.clear(), this._legs ? this._legsReset() : 0, clearTimeout(this._grpLiveT), this._grpLiveT = 0, this._grpLiveGen = (this._grpLiveGen || 0) + 1, this._hostAlive = false, this._eppAsked = false, this._pricingDone ? 0 : this._pricingNewRound(), this.S.attOv ? 0 : this._attOvReset();
+      this._pending.clear(), this._legs ? this._legsReset() : 0, clearTimeout(this._grpLiveT), this._grpLiveT = 0, this._grpLiveGen = (this._grpLiveGen || 0) + 1, this._hostAlive = false, this._eppAsked = false, this._lv = null, this._pricingDone ? 0 : this._pricingNewRound(), this.S.attOv ? 0 : this._attOvReset();
       if (this._acctReqInFlight) this._acctReqDrop();
       if (this.S.tk && this.S.tk.loading) this._resetTickets();
       this._lsnLoading = false;
@@ -3629,14 +3630,13 @@ Subject: ${cut(x.subject, 300)}
         return;
       }
       if (name === "pr-config") {
-        if (!val) return;
-        let cfg;
+        let cfg = null;
         try {
           cfg = JSON.parse(val);
         } catch (e) {
-          return;
         }
-        this.S.cfg = cfg || {};
+        if (cfg === null && !this.S.cfgFed) return;
+        this.S.cfg = cfg === null ? { ...Object(this.S.cfg), writes: [] } : cfg || {};
         this.S.cfgFed = true;
         this._applyCfg();
         if (this._hasSnapshot()) {
@@ -3711,6 +3711,7 @@ Subject: ${cut(x.subject, 300)}
     opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
     rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
     login: { url: pagesUrl("assets/pr-school-home-login.v1.js"), exp: "M_wire_login", need: ["_loginOpen", "_loginRead", "_loginSend", "_loginLine", "_loginSay"] },
+    leave: { url: pagesUrl("assets/pr-school-home-leave.v1.js"), exp: "M_wire_leave", need: ["_lvStart", "_lvHere", "_lvAsk", "_lvLoad", "_lvMark", "_lvPaint", "_lvOpen", "_lvSend"] },
     legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legRecentHtml", "_legMark"] },
     pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] },
     lessonreports: {
@@ -4117,6 +4118,28 @@ Subject: ${cut(x.subject, 300)}
           this._eppPaint();
         }
       );
+    }
+  });
+
+  // src/school-home/wire/leavegate.js
+  var card = (h) => `<div class="pr2-card-h"><h2>Leave requests</h2></div><div style="padding:12px var(--pr2-pad);font-size:13px;color:var(--pr2-ink-500)">${h}</div>`;
+  var M_wire_leavegate = methodsOf(class {
+    _lvKick() {
+      const box = this.$("ovLeave"), sid = drillSid(this.S.snap);
+      if (!box) return;
+      if (this._drillState() !== "off") return void (box.hidden = true);
+      if (!sid) return void (box.hidden = true);
+      this._lvTz = effTz(this.S.snap.school);
+      if (this._lv && this._lv.sid === sid) return void this._lvPaint();
+      if ((this._lazyGot || {}).leave === true) return void this._lvStart(sid);
+      box.hidden = false, box.innerHTML = card(this._lvBad ? 'We couldn\u2019t load leave requests just now.<br><button type="button" class="pr2-btn ghost" style="min-height:var(--pr2-tap);margin-top:10px">Try again</button>' : "Loading\u2026");
+      if (this._lvBad) return void (box.querySelector("button").onclick = () => (this._lvBad = false, this._lvKick()));
+      if (this._lvWant) return;
+      this._lvWant = true;
+      this._lazyPart("leave").then((ok) => {
+        this._lvWant = false, this._lvBad = !ok, this[ok ? "_dropDegraded" : "_markDegraded"](ok ? ["leave:load-failed"] : "leave:load-failed");
+        if (this.isConnected && this.S.sec === "overview") this._lvKick(), this._ovRelease && this._ovRelease();
+      });
     }
   });
 
@@ -5842,7 +5865,7 @@ Subject: ${cut(x.subject, 300)}
       if (!host) {
         host = document.createElement("div");
         host.id = "poPrompt";
-        left.insertBefore(host, left.firstChild);
+        left.insertBefore(host, left.querySelector("#ovLeave ~ *"));
       }
       const f = sliceVis(this.S.snap, "finance");
       try {
@@ -5903,7 +5926,7 @@ Subject: ${cut(x.subject, 300)}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_state_lifecycle_01, M_state_degraded, M_state_helpers_01, M_state_helpers_grp, M_state_helpers_02, M_state_helpers_03, M_state_helpers_04, M_render_sections_01, M_render_sections_02, M_render_pupil_body, M_render_sections_03, M_render_sections_04, M_render_sections_05, M_render_sections_06, M_wire_actions_01, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_actions_03, M_wire_admins, M_wire_actions_04, M_wire_attoverview, M_wire_tkload, M_wire_actions_05, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_state_lifecycle_01, M_state_degraded, M_state_helpers_01, M_state_helpers_grp, M_state_helpers_02, M_state_helpers_03, M_state_helpers_04, M_render_sections_01, M_render_sections_02, M_render_pupil_body, M_render_sections_03, M_render_sections_04, M_render_sections_05, M_render_sections_06, M_wire_actions_01, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_actions_03, M_wire_admins, M_wire_actions_04, M_wire_attoverview, M_wire_tkload, M_wire_actions_05, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
   installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {
     customElements.define("school-home", SchoolHome);
