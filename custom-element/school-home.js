@@ -969,12 +969,12 @@ Subject: ${cut(x.subject, 300)}
 <dialog class="pr2-dialog" id="ticketDlg"><form method="dialog" class="pr2-sheet">
   <div class="pr2-sheet-h"><div><h3>Raise a ticket</h3><div class="ctx">Support</div></div><button value="cancel" class="x" aria-label="Close">${ic("i-x")}</button></div>
   <div class="pr2-sheet-b">
-    <div id="tkTriageWrap">
+    <div id="tkTriageWrap" style="grid-column:1/-1">
       <div class="spec-note" style="margin:0 0 10px"><b>What do you need?</b> Most requests are quicker through the tools you already have \u2014 pick one below and we&rsquo;ll take you there.</div>
       <div id="tkTriage"></div>
       <button type="button" class="pr2-btn quiet" id="tkGoForm" style="width:100%;min-height:44px;margin-top:4px">None of these &mdash; raise a ticket</button>
     </div>
-    <div id="tkFormWrap" hidden>
+    <div id="tkFormWrap" hidden style="grid-column:1/-1">
       <div class="pr2-field"><label>Subject</label><input class="pr2-input" id="tkSubject" type="text" maxlength="200" placeholder="e.g. Lesson link not working"></div>
       <div class="pr2-field"><label>Category</label><select class="pr2-input" id="tkCat"></select></div>
       <div class="spec-note" id="tkSafeNote" hidden style="margin:0 0 10px">${TKT_SAFEGUARDING_NOTE}</div>
@@ -4293,8 +4293,8 @@ Subject: ${cut(x.subject, 300)}
           this._pxrSent.delete(k);
           continue;
         }
-        const e = CSS.escape(k);
-        this.sr.querySelectorAll(`[data-act="provisionExtend"][data-pk="${e}"], [data-pk="${e}"] [data-act="provisionExtend"], li.pxr-ord[data-ork="${e}"] [data-act="orderExtend"]`).forEach((b) => b.replaceWith(Object.assign(document.createElement("span"), { className: "pxr-sent", textContent: "Extension requested" })));
+        const e = CSS.escape(k), gi = ((this.S.snap || {}).groups || {}).items, gs = (Array.isArray(gi) ? gi : []).reduce((a, g, i) => g && g.groupId === k ? a.concat(`[data-open="groupNowExtend"][data-group="${i}"]`) : a, []);
+        this.sr.querySelectorAll([`[data-act="provisionExtend"][data-pk="${e}"], [data-pk="${e}"] [data-act="provisionExtend"], li.pxr-ord[data-ork="${e}"] [data-act="orderExtend"], [data-act="orderGroupExtend"][data-cid="${e}"]`].concat(gs).join(", ")).forEach((b) => b.replaceWith(Object.assign(document.createElement("span"), { className: "pxr-sent", textContent: "Extension requested" })));
       }
     }
     _pxrActs(item) {
