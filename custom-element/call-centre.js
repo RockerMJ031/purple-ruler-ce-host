@@ -294,6 +294,7 @@
     mcKind: { school_contact: "School contact", family_other: "Other family member", other: "Other" },
     callParent: "Call parent",
     callContact: "Call other contact",
+    cocNote: "No parent number \u2014 calling the other contact",
     logParent: "Parent"
   };
   var LS_COPY = {
@@ -555,6 +556,10 @@
     if (!E164_UK.test(c.phone)) return { st: "bad" };
     return { st: "full", name: c.name, phone: c.phone, kind: c.kind };
   }
+  function contactOnlyOf(card) {
+    if (card.reason !== "manual" || contactOfCard(card).st !== "full") return false;
+    return !(typeof card.phone === "string" && E164_UK.test(card.phone));
+  }
   function dialPickOf(card, want) {
     if (want !== "contact") return { target: "parent" };
     const c = contactOfCard(card);
@@ -596,10 +601,16 @@ ${mc ? `<button type="button" class="pr2-btn ghost cc-btn" data-act="dial" data-
     const frozenAttrs = ctx.frozen ? ' disabled aria-describedby="ccFrozenWhy"' : "";
     const item = esc(card.itemId);
     const busy = ctx.busy ? ' disabled aria-busy="true"' : "";
+    const coc = contactOnlyOf(card);
+    const cocWhy = !(ctx.held && card.lane === "mine") ? COPY.dialClaim : ctx.dialBusy ? COPY.dialBusy : "";
+    const cocDial = !coc ? "" : `<span class="cc-dial">
+<button type="button" class="pr2-btn ghost cc-btn" data-act="dial" data-target="contact" data-item="${item}"${cocWhy ? " disabled" : ""} aria-describedby="${dialWhyId}">${esc(COPY.callContact)}</button>
+<p class="pr2-tnote cc-coc">${esc(COPY.cocNote)}</p>${cocWhy ? `<p class="pr2-why" id="${dialWhyId}">${esc(cocWhy)}</p>` : ""}
+</span>`;
     const claim = claimable ? `<button type="button" class="pr2-btn ghost cc-btn" data-act="claim" data-item="${item}"${ctx.busy ? busy : frozenAttrs}>${ctx.busy ? "Claiming\u2026" : "Claim"}</button>` : "";
     const held = ctx.held ? `<button type="button" class="pr2-btn ghost cc-btn" data-act="log" data-item="${item}"${frozenAttrs}>Log call</button>
 <button type="button" class="pr2-btn ghost cc-btn" data-act="release" data-item="${item}">Hand back</button>` : "";
-    const acts = `${claim}${held}${tel2 === null ? "" : dialBtn(card, dialable)}`;
+    const acts = `${claim}${held}${tel2 === null ? "" : dialBtn(card, dialable)}` + cocDial;
     return `<article class="cc-card pr2-card" data-item="${item}">
 <h4 class="cc-name"></h4>
 <p class="cc-reason">${esc(textOf(REASON_TEXT, card.reason) || LANE_TITLE[card.lane] || "")}${card.paidWelfare === true ? ` <span class="pr2-pill cc-weekly">${esc(COPY.weekly)}</span>` : ""}</p>
@@ -847,6 +858,7 @@ ${acts ? `<div class="cc-acts">${acts}</div>` : ""}${ctx.note || ""}
         smsTpl: null,
         smsLang: null,
         mc: card.reason === "manual" && contactOfCard(card).st === "full",
+        coc: contactOnlyOf(card),
         tgt: this._dialTgt && this._dialTgt.get(itemId) || "parent",
         // CMC-C:二选一,预选这张卡上一次拨的目标
         cs: cardSmsOf(card),
@@ -874,9 +886,10 @@ ${acts ? `<div class="cc-acts">${acts}</div>` : ""}${ctx.note || ""}
       if (!f) return;
       const frozen = !!(this._view && this._view.frozen);
       this.$("logOutcomes").innerHTML = OUTCOMES.map((o) => `<button type="button" class="cc-btn" data-outcome="${o}" aria-pressed="${f.outcome === o}">${esc(OUTCOME_TEXT[o])}</button>`).join("");
-      if (f.mc) f.tgt = f.tgt === "contact" ? "contact" : "parent";
+      if (f.coc) f.tgt = "contact";
+      else if (f.mc) f.tgt = f.tgt === "contact" ? "contact" : "parent";
       else f.tgt = "parent";
-      this.$("logTgt").innerHTML = f.mc ? [["parent", COPY.logParent], ["contact", COPY.mcLine]].map(([t, l]) => `<button type="button" class="cc-btn" data-tgt="${t}" aria-pressed="${f.tgt === t}"${this._saving ? " disabled" : ""}>${esc(l)}</button>`).join("") : "";
+      this.$("logTgt").innerHTML = f.mc && !f.coc ? [["parent", COPY.logParent], ["contact", COPY.mcLine]].map(([t, l]) => `<button type="button" class="cc-btn" data-tgt="${t}" aria-pressed="${f.tgt === t}"${this._saving ? " disabled" : ""}>${esc(l)}</button>`).join("") : "";
       if (!keepSms) this.$("logSms").innerHTML = smsAllowedFor(f.tgt) ? this._smsHtml(f) : "";
       this._smsTextPaint(f);
       const s = f.msg ? STATES[f.msg] : null;
