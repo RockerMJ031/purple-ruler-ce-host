@@ -165,7 +165,7 @@ var M_wire_leave = methodsOf(class {
     if (c.fail) this._lvMark(c, c.fail);
     box.hidden = LEAVE_HIDE.has(c.fail);
     if (box.hidden) return void lvFill(box, []);
-    const kids = [], head = lvEl("div", "lv-h"), L = c.list;
+    const kids = [], head = lvEl("div", "pr2-card-h lv-h"), L = c.list;
     head.appendChild(lvEl("h2", null, LEAVE_SAY.title));
     if (L && L.rows.length) head.appendChild(lvEl("span", "lv-n", L.rows.length + " waiting"));
     kids.push(head);
