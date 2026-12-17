@@ -24,7 +24,14 @@ var TEAM_ERR = {
   EMAIL_IN_USE: ["That email address already has an account", "", false]
 };
 var NO_TRUST_ROLE = "No role on this dashboard";
-var roleText = (r) => String(r).replace(/^trust_/, "").replace(/_/g, " ");
+var TEAM_ROLES = /* @__PURE__ */ new Set([{ id: "trust_admin", label: "Admin" }, { id: "trust_finance", label: "Finance" }, { id: "trust_safeguarding", label: "Safeguarding" }, { id: "case_worker", label: "Caseworker" }]);
+var roleText = (r) => {
+  const m = {};
+  for (const x of TEAM_ROLES) m[x.id] = x.label;
+  if (typeof r === "string" && Object.prototype.hasOwnProperty.call(m, r)) return m[r];
+  const t = String(r).replace(/^trust_/, "").replace(/_/g, " ").trim();
+  return t || "\u2014";
+};
 var ADD_SCHOOLS_HINT = "To add your schools, contact the Purple Ruler team at support@purpleruler.com.";
 var ENR_NOT_SET_UP = { mat: "No member schools are linked to your organisation yet. " + ADD_SCHOOLS_HINT, la: "Enrolment progress isn\u2019t available for local authorities yet.", other: "Enrolment progress isn\u2019t set up for your organisation yet." };
 var CAL_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
@@ -306,7 +313,6 @@ var knownListOf = (k) => Array.isArray(k) && k.length > 0 && k.length <= 3 && k.
 var colleagueCopyOf = (n) => typeof n === "string" && n.trim() && n.trim().length <= 120 && !CTRL_RE.test(n) && !/[<>]/.test(n) ? TEAMREG_NAMED_COPY.split("<colleagueName>").join(n.trim()) : TEAMREG_UNNAMED_COPY;
 
 // src/trust-dashboard/wire/team-reg.js
-var TEAM_ROLES = /* @__PURE__ */ new Set(["trust_admin", "trust_finance", "trust_safeguarding", "case_worker"]);
 var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var ACCT_ERR = {
   DUPLICATE_PENDING_REQUEST: { copy: "There\u2019s already a request for this email \u2014 you\u2019ll find it under Pending requests.", retry: true },
@@ -448,7 +454,7 @@ var M_wire_team_reg = methodsOf(class {
     const memberName = name.value.trim();
     const email = mail.value.trim();
     const picked = Array.from(this.$("regRoles").querySelectorAll("[data-role]")).filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.getAttribute("data-role"));
-    const roles = Array.from(new Set(picked)).filter((r) => TEAM_ROLES.has(r));
+    const roles = Array.from(new Set(picked)).filter((r) => Array.from(TEAM_ROLES).some((x) => x.id === r));
     const bad = [];
     if (!memberName) bad.push(["regName", "Please enter your colleague\u2019s full name."]);
     if (memberName.length > 100) bad.push(["regName", "Please keep the name to 100 characters or fewer."]);
