@@ -1180,7 +1180,7 @@
 
   // src/course-enrolment/wire/step3-lazy.js
   var S3_DEPS = { esc, BEHAVIOUR_CHALLENGE, FILE_ACCEPT, MAX_FILE_BYTES, PAGE, PLACEMENT_REASONS, PRIMARY_SENDS, SEND_CODES, STU_KEYS, ...{ fileStatusHtml, fileTypeOk, fld, fullName, sendSel, stuReqErr, stuReqFields, unitOf: unitOfProduct, YEARS, YEAR_REQUIRED, droppedHtml, ...{ poolEmailDup, purgePerPupilFrom, valAria, valBox, valErr, yearMissing } } };
-  var S3_NEED = ["_s3Needs", "needsRow", "wireStuFields", "wireNeedsRows", "_onFilePick", "renderGroupStudents", ...["_assignCard", "poolRow", "wirePoolRows", "removePoolStudent", "_poolJoin", "renderMembers"]];
+  var S3_NEED = ["_s3Needs", "needsRow", "wireStuFields", "wireNeedsRows", "_onFilePick", "renderGroupStudents", ...["_assignCard", "poolRow", "wirePoolRows", "removePoolStudent", "_poolJoin", "renderMembers", "_routeWhy", "_routeOut", "_routeRows"]];
   var M_wire_step3_lazy = methodsOf(class {
     renderNeeds() {
       if (this._s3Ok) return this._s3Needs();
@@ -2004,11 +2004,11 @@
       const submitting = this.state.submitting;
       const charging = submitting && st === 5 && this.state.pay === "card" && this._stripeAvailable();
       const nextLabel = submitting ? charging ? "Charging\u2026" : "Submitting\u2026" : st === 5 ? "Submit request" : "Continue";
-      const why = st === 3 && stuLfhBad(this.state.students) ? LFH_WHY : st === 4 && this.state.assigneeSrvErr ? ASSIGNEE_WHY : st === 5 && this._catcBad() ? CATC_WHY : st === 5 && this._cshBad() ? CSH_SAY : "";
+      const why = st === 3 && stuLfhBad(this.state.students) ? LFH_WHY : st === 3 && this._s3Ok && this._routeWhy() ? this._routeWhy() : st === 4 && this.state.assigneeSrvErr ? ASSIGNEE_WHY : st === 5 && this._catcBad() ? CATC_WHY : st === 5 && this._cshBad() ? CSH_SAY : "";
       f.innerHTML = `<button class="pr2-btn ghost sm" id="btnBack"${st === 1 || submitting ? " disabled" : ""}>Back</button>
          <span class="sp">${why ? `<span class="pr2-why" id="nextWhy" style="text-align:right">${esc(why)}</span>` : ""}</span>
          <button class="pr2-btn primary sm" id="btnNext"${why ? ' aria-describedby="nextWhy"' : ""} disabled>${nextLabel}</button>`;
-      this.$("btnNext").disabled = submitting || st === 1 && !this._hasSelectableProduct() || st === 2 && (!this._brkOk || this._breaksInvalid() || this._calendarBlocked() || this._breaksAckMissing() || this._badDateRows() !== 0 || this._gcrBad() || !!this.state.calIssue) || st === 3 && stuLfhBad(this.state.students) || this._assigneeHold() || st === 5 && this._abHoldBad() || st === 5 && this._catcBad() || st === 5 && this._cshBad() || st === 2 && this._ownerBad();
+      this.$("btnNext").disabled = submitting || st === 1 && !this._hasSelectableProduct() || st === 2 && (!this._brkOk || this._breaksInvalid() || this._calendarBlocked() || this._breaksAckMissing() || this._badDateRows() !== 0 || this._gcrBad() || !!this.state.calIssue) || st === 3 && (stuLfhBad(this.state.students) || this._s3Ok && this._routeWhy()) || this._assigneeHold() || st === 5 && this._abHoldBad() || st === 5 && this._catcBad() || st === 5 && this._cshBad() || st === 2 && this._ownerBad();
       this.$("btnBack").onclick = () => this.go(st - 1);
       this.$("btnNext").onclick = () => st === 5 ? this.submit() : this.go(st + 1);
     }
@@ -2404,7 +2404,7 @@
         this.toast(CAL_ISSUE_COPY.get(this.state.calIssue) || CAL_ISSUE_COPY.get("unknown"));
         return;
       }
-      if (n > 3 && stuLfhBad(this.state.students)) return this.go(3), this.state.step === 3 && (this._revealStep(), this.renderAll(), this.toast("Choose where each student learns \u2014 at home, at school, or both \u2014 then try again."));
+      if (n > 3 && (stuLfhBad(this.state.students) || this._s3Ok && this._routeWhy())) return this.go(3), this.state.step === 3 && (this._revealStep(), this.renderAll(), this.toast(stuLfhBad(this.state.students) ? "Choose where each student learns \u2014 at home, at school, or both \u2014 then try again." : this._routeWhy()));
       if (n > this.state.step && (this.state.step === (this._mode() === "group" ? 3 : 2) ? this._valBad() : this.state.step === 4 && (this._finBad() || this._itErr("itEmail") || this._itErr("itName") || this._assigneeErr() || this._schoolBad()))) {
         this._revealStep();
         this.renderAll();
@@ -3081,7 +3081,7 @@
          <div class="pr-card" style="padding:18px 20px;display:flex;flex-direction:column;gap:12px">
            ${row("Product", `${esc(p.displayName || "")} \u2014 ${esc(p.description || "")}`)}
            ${(group ? row("Groups", groupsCell(this.state.groups, (g) => this._gLabel(g))) : "") + this.reviewGroupDetail(group ? this.state.groups : [], q)}
-           ${row(group ? "Students in pool" : "Students", String(this.state.students.length))}${ttReviewRows(row, this.state.product, this.state.students, fullName)}
+           ${row(group ? "Students in pool" : "Students", String(this.state.students.length))}${ttReviewRows(row, this.state.product, this.state.students, fullName)}${this._s3Ok ? this._routeRows(row, fullName) : ""}
            ${row("Add-ons", addonsCell({ us: this._usFace(), q: this.state.quote || {}, group, groups: this.state.groups, students: this.state.students, addons: this._addonsByProduct[this.state.product] || [] }))}
            ${group && setupFee > 0 && !this._usFace() ? row("Setup fee", "\xA3" + setupFee.toFixed(2)) : ""}
            ${row("Payment", this.state.pay === "card" ? "Card (settled by invoice)" : "Request a quote / invoice (PO)")}
@@ -3131,7 +3131,7 @@
         subject: this._subjOut(s),
         supportProfile: group || noSubj ? "" : s.supportProfile || "",
         ...sendPayload(s, group),
-        ...stuReqPayload(s),
+        ...Object.assign(stuReqPayload(s), this._s3Ok ? this._routeOut(s) : {}),
         ...(() => {
           const rows = slotPayload(this._sentRows(s), this._slotSet(s));
           return rows.length ? { schedule: rows } : {};
