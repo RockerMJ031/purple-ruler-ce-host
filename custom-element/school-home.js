@@ -149,7 +149,7 @@
   var CSS_REVEAL_TIMEOUT_MS = 2500;
 
   // src/school-home/lib/core.js
-  var ROLE_LABEL = { school_admin: "School Admin", dsl: "DSL", attendance_officer: "Attendance Officer", finance: "Finance" };
+  var ROLE_LABEL = { school_admin: "School Admin", dsl: "DSL (Safeguarding)", attendance_officer: "Attendance Officer", finance: "Finance", school_teacher: "Teacher" };
   var PRICING_MAX_TRIES = 1;
   var PRICING_BACKOFF_MS = [];
   var SEC_SLICE = { pupils: "pupils", are: "are", aireports: "aiReports", calendar: "calendar", attendance: "attendance", feedback: "feedback", groups: "groups", credit: "finance", tickets: "tickets", safeguarding: "safeguarding", enrol: "enrolment", team: "team", behaviour: "behaviour", teacherscr: "teacherScr" };
@@ -161,7 +161,7 @@
     const x = slice(s, k);
     return x.visible === true ? x : {};
   };
-  var rolesLabel = (roles) => (roles || []).map((r) => ROLE_LABEL[r] || r).join(" \xB7 ");
+  var roleLabels = (roles) => [...new Set((Array.isArray(roles) ? roles : []).filter((r) => typeof r === "string" && r.trim() !== ""))].map((r) => Object.prototype.hasOwnProperty.call(ROLE_LABEL, r) ? ROLE_LABEL[r] : r);
   var dashCell = (v) => v == null || String(v).trim() === "" ? "\u2014" : esc(v);
   var PLACEHOLDER_VALS = /* @__PURE__ */ new Set(["no comments", "no comment", "n/a", "na", "none", "nil", "-", "--", "tbc"]);
   var realVal = (v) => {
@@ -836,7 +836,7 @@ Subject: ${cut(x.subject, 300)}
     <div class="pr2-field"><label>Full name</label><input class="pr2-input" id="regName" type="text" placeholder="e.g. Sarah Doyle"></div>
     <div class="pr2-field"><label>Work email</label><input class="pr2-input" id="regEmail" type="email" placeholder="name@school.uk"></div>
     <div class="pr2-field full" style="margin-top:2px"><div class="note" id="regNote" role="alert" style="overflow-wrap:anywhere"></div></div>
-    <div class="pr2-field full"><label>Role(s) \u2014 choose one or more</label><div class="pr2-chips" data-chips><button type="button" class="pr2-chip" data-role="school_admin" aria-pressed="false">School Admin</button><button type="button" class="pr2-chip" data-role="attendance_officer" aria-pressed="false">Attendance Officer</button><button type="button" class="pr2-chip" data-role="finance" aria-pressed="false">Finance</button><button type="button" class="pr2-chip" data-role="dsl" aria-pressed="false">DSL (Safeguarding)</button><button type="button" class="pr2-chip" data-role="school_teacher" aria-pressed="false">school_teacher</button></div></div>
+    <div class="pr2-field full"><label>Role(s) \u2014 choose one or more</label><div class="pr2-chips" data-chips>${["school_admin", "attendance_officer", "finance", "dsl", "school_teacher"].map((r) => `<button type="button" class="pr2-chip" data-role="${r}" aria-pressed="false">${ROLE_LABEL[r]}</button>`).join("")}</div></div>
     <div class="pr2-field full" style="margin-top:2px">
       <label>How it works</label>
       <!-- \u26A0\uFE0F \u53E3\u5F84\u7531 MJ \u62CD\u677F,\u522B\u6539\u56DE\u300C\u63D0\u4EA4\u540E\u76F4\u63A5\u53D1\u90AE\u4EF6\u300D:\u540E\u7AEF createAccountRequest \u53EA\u5199 AccountRequests
@@ -1505,7 +1505,7 @@ Subject: ${cut(x.subject, 300)}
     _renderChrome(s) {
       const v = s.viewer || {}, sc = s.school || {};
       const vname = this._viewerName(s);
-      const rlabel = rolesLabel(v.roles);
+      const rlabel = roleLabels(v.roles).join(" \xB7 ");
       this.$("topTrust").textContent = (sc.name || "") + (this._drillState() === "ok" ? " \xB7 read-only" : "");
       this.$("topName").textContent = vname || rlabel || "School staff";
       this.$("topRole").textContent = vname ? rlabel : v.entityType || "School";
@@ -2778,7 +2778,7 @@ Subject: ${cut(x.subject, 300)}
       setTimeout(() => t.remove(), 4e3);
     }
     _adminCells(a) {
-      const tags = (a.roles || []).map((r) => `<span class="pr2-badge">${esc(r)}</span>`).join("");
+      const tags = roleLabels(a.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
       const st = String(a.status || "").toLowerCase() === "activated" ? `<span class="pr2-status on"><i></i>Active</span>` : `<span class="pr2-pill" data-st="new">${dashCell(a.status)}</span>`;
       const you = (a.isSelf ? `<span class="pr2-mono" style="color:var(--pr2-ink-400)"> \xB7 you</span>` : "") + (a.syncState === "pending" ? ' <span class="pr2-pill ghost" data-sync="pending">Syncing</span>' : a.syncState === "failed" ? ' <span class="pr2-pill red" data-sync="failed">Sync failed \u2013 save again</span>' : "");
       return { tags, st, you };
@@ -2811,7 +2811,7 @@ Subject: ${cut(x.subject, 300)}
       return { status, act };
     }
     _teamRow(m) {
-      const tags = (m.roles || []).map((r) => `<span class="pr2-badge">${esc(r)}</span>`).join("");
+      const tags = roleLabels(m.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
       const { status, act } = this._teamCell(m);
       return `<tr><td><span class="pr2-pname"><span class="nm">${esc(m.memberName || m.name || "")}</span></span></td><td><span class="subj">${esc(m.email || "")}</span></td><td><span class="roletags">${tags}</span></td><td>${status}</td><td><span class="pr2-rowacts">${act}</span></td></tr>`;
     }
@@ -3264,7 +3264,7 @@ Subject: ${cut(x.subject, 300)}
     }
     /** Team 卡片。act 那一块可能是按钮也可能是纯文本(you / 驳回理由),原样搬过来。 */
     _teamCard(m) {
-      const tags = (m.roles || []).map((r) => `<span class="pr2-badge">${esc(r)}</span>`).join("");
+      const tags = roleLabels(m.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
       const { status, act } = this._teamCell(m);
       return `<div class="pr2-pc">
         <div class="r1"><span class="nm">${esc(m.memberName || m.name || "")}</span>${status}</div>

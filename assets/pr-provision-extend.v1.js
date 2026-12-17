@@ -70,7 +70,7 @@ export const COPY = Object.freeze({
   fillFirst: 'Complete the details below to see the price',
   fillWhy: 'Complete these details to continue: <n>',
   /* 2026-12-09 EXT-GO-REACT(决策台 NO.9000 生产缺陷,MJ 17:52Z 定稿 a–f):提交钮点了一定有反应 —— 总述 + 缺项名(缺项名与屏上标签同字)+ 原来静默的三类状态句。 */
-  goWhy: 'To send this request, complete: <n>.', missDesc: 'Updated focus areas', missEnd: 'New end date', missLfh: 'Where each pupil will learn', missTc: 'Terms and conditions',
+  goWhy: 'To send this request, complete: <n>.', missDesc: 'Updated focus areas', missEnd: 'New end date', missLfh: 'Where each pupil will learn', missRoute: 'Learning route', missTc: 'Terms and conditions',
   waitWhy: 'Updating the price — please wait a moment.', noPriceWhy: 'We can’t show a price for these details yet, so this can’t be sent. Check the details above or try again.',
   endWhy: 'Enter a new end date after <d>.',
   /* MJ 17:57Z「如果有很多信息 要视觉分区」:缺项两项及以上 ⇒ 总述起头(goHead)+ 按三组分行;组名为草拟,随 PR 交 MJ 过目。 */
@@ -114,6 +114,13 @@ const GROUP_ALREADY = 'This group has already been extended. The new dates will 
    值 = 报名页同一组机器值,逐字。两处逐字相同由 provision-extend-exact.spec.js 的 LFH-ASK-CE-COPY-PARITY 格守。 */
 export const LFH_ASK = Object.freeze({ label: 'Learning from home', opts: Object.freeze([['home', 'At home'], ['school', 'At school'], ['both', 'Both']]) });
 const LFH_MAX = 200;
+/* SPEC-ENR-HOMEWORK-PREF-r0 第 2.1 节句子表 / CT-056 v0.1.68 §2.3:Academy 续课每名学生必答一问(学习路线),字逐字照句子表第 1–8 行。
+   勘误 e2(只 Year 10 / 11 出题):要问谁由后端按并入补项后的年级定、只列在回包 routeAsk 里,弹窗不读年级;第 3 行 {N} 恒为 20,第 3b 行不可达、件里不收;
+   值 = 写腿 learningRoute 的三个值。两处逐字相同由 provision-extend-exact.spec.js 的 ROUTE-EXT-CE-COPY-PARITY 格对规格句子表守。 */
+export const ROUTE_ASK = Object.freeze({ label: "Which learning route suits this student?", opts: Object.freeze([['confidence', "Confidence route — simpler content, no homework by default"], ['progress', "Progress route — a short homework task (about {N} minutes) after each lesson, checked at the start of the next"], ['not_sure', "Not sure yet — we'll start on the Confidence route and confirm with you after the first few lessons"]]),
+  why: "Choose a learning route for this student to continue.", daily: "Where a group has lessons every day, homework is set 2–3 times a week rather than after every lesson.", notes: Object.freeze(["Both routes have the same lesson time and price. You can switch later by raising a ticket.", "Homework is only set where it suits the learner. Tutors check with each learner first, and if it causes stress or the learner stops engaging, they stop and let you know."]) });
+/* 勘误 e2:只 Year 10 / 11 出题,Progress route 的时长恒为 20 分钟(句子表第 3 行 {N})。 */
+const ROUTE_MINS = 20;
 
 /* CT-056 §五 原因码闭集(十个)。闭集内 ⇒ 后端明确拒了 ⇒ 估价行提示形;闭集外(INTERNAL / 超时 / 桥没路由)⇒ 请求失败,红 + 留痕。 */
 const REFUSED = new Set(['NOT_OWNER', 'PROVISION_NOT_FOUND', 'INVALID_END_DATE', 'END_DATE_UNKNOWN', 'INVALID_BREAKS',
@@ -153,7 +160,8 @@ const STYLE = '.pr2-why.pxr-why{font-size:13.5px;line-height:1.45;color:var(--pr
   + '.pxr-tcbody b{display:block;margin-bottom:4px;font-size:13px;color:var(--pr2-ink-900)}.pxr-tcbody iframe{width:100%;height:320px;max-height:50vh;border:1px solid var(--pr2-line);border-radius:8px;background:#fff}.pr2-sheet-f .pxr-why{flex-basis:100%;margin:0}'
   + '.pxr-lfhrow{display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;padding:4px 0;border-top:1px solid var(--pr2-line)}.pxr-lfhrow:first-of-type{border-top:0}'
   + '.pxr-lfhwho{flex:1 1 140px;min-width:0;font-size:13px;font-weight:500;color:var(--pr2-ink-900);overflow-wrap:anywhere}.pxr-lfhopts{display:flex;flex-wrap:wrap;gap:0 14px}'
-  + '.pxr-lfh .pxr-lfhopt{display:flex;align-items:center;gap:6px;min-height:var(--pr2-tap);font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700)}'
+  + '.pxr-routeopts{display:flex;flex-direction:column;flex:1 1 100%}.pxr-route .pxr-lfhopt{align-items:flex-start}.pxr-route .pxr-lfhopt input{margin-top:3px}.pxr-routesub{margin:0 0 4px 22px;font-size:12px;color:var(--pr2-ink-500)}.pxr-route>.pxr-routesub{margin-left:0}'
+  + '.pxr-lfh .pxr-lfhopt,.pxr-route .pxr-lfhopt{display:flex;align-items:center;gap:6px;min-height:var(--pr2-tap);font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700)}'
   + '.pxr-start input{min-height:var(--pr2-tap)}.pxr-endin{min-height:var(--pr2-tap)}.pxr-gap{margin:6px 0 0;font-size:12px;color:var(--pr2-amber)}.pxr-ptr{display:flex;flex-wrap:wrap;align-items:center}'
   + '.pxr-oh{margin:10px 0 0;font-size:12px;font-weight:600;color:var(--pr2-ink-700)}.pxr-why2{flex-basis:100%;font-size:12px;color:var(--pr2-ink-500)}.pxr-olist{margin:0 0 4px;padding-left:18px;font-size:12.5px;color:var(--pr2-ink-700);overflow-wrap:anywhere}'
   + '.pxr-gpick{list-style:none;margin:0 0 4px;padding:0}.pxr-gpick label{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap,44px);margin:0;font-size:12.5px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700);min-width:0;overflow-wrap:anywhere}.pxr-gpick input{flex:none;margin:0}.pxr-gx{margin-left:auto;flex:none;font-size:11.5px;color:var(--pr2-ink-500)}'
@@ -475,6 +483,16 @@ export function lfhListOf(q) {
   return v.map((r) => ({ ref: r.ref, name: r.name }));
 }
 
+/* 回包里的 routeAsk(CT-056 v0.1.68 §2.1 / §2.3):没有这个键 ⇒ undefined(旧后端:不出题、不带键);键在但坏 ⇒ null(降成「价格待确认」):
+   ① 不是数组 ② 元素不是 { ref 非空白串, name 串 }(全空白的 ref 定位不到学生,同坏)③ ref 重复 ④ 超过 200 项 ⑤ 产品是 Academy 而数组为空
+   ⑥ 产品不是 Academy(逐字 'academy' 才算;缺、空、类型错都算不是,同 v0.1.68 第 40 行)而数组非空 —— 后端只对 Academy 出清单,错配不出题、不带键。合形 ⇒ [{ ref, name }]。 */
+export function routeListOf(q, productId) {
+  if (!isObj(q) || !Object.prototype.hasOwnProperty.call(q, 'routeAsk')) return undefined;
+  const v = q.routeAsk;
+  if (Array.isArray(v) && ((v.length ? productId !== 'academy' : productId === 'academy') || v.some((r) => isObj(r) && typeof r.ref === 'string' && !r.ref.trim()))) return null;
+  return lfhListOf({ lfhMissing: v });   // ①–④ 与 lfhMissing 逐条同(v0.1.68 §2.3「照 v0.1.19」)
+}
+
 /* 回包里的 earliestStartDate(v0.1.21 §二 / §六):没有这个键 ⇒ undefined(旧后端:不出框、不带 startDate,与今天逐字同);
    键在而不是合形的日历日、或早于伦敦的今天(今天算不出也算)⇒ null(调用方降成「价格待确认」);合形 ⇒ 原串。
    「今天」只按伦敦日历日,不拿浏览器本地日期,也不拿行上的到期带自己算最早哪天。 */
@@ -576,7 +594,7 @@ export const lessonFaceOf = (q) => {
   return d.every((v, i) => isIsoDay(v) && (i === 0 || v > d[i - 1])) ? { n, days: d.slice() } : null;
 };
 /* res = { ok:true, data } | { ok:false, code }。exact 为真、三项 pence 是整数且相加自洽、credit 形状合才画金额(规格 §3.4 (f) 逐字)。 */
-export function estimateLine(dlg, res, kinds = FILL_KINDS) {
+export function estimateLine(dlg, res, kinds = FILL_KINDS, productId) {
   const q = res && res.ok === true && isObj(res.data) ? res.data : null;
   const need = fillNeededOf(q);
   if (lay(dlg)) slot(dlg), sumEnd(dlg, q);
@@ -588,6 +606,7 @@ export function estimateLine(dlg, res, kinds = FILL_KINDS) {
   }
   if (!q || q.exact !== true) return note(dlg, EXACT_UNAVAILABLE);
   if (lfhListOf(q) === null) return note(dlg, EXACT_UNAVAILABLE);   // v0.1.19 §2.3:键在但坏 ⇒ 当作 exact 不为真
+  if (routeListOf(q, productId) === null) return note(dlg, EXACT_UNAVAILABLE);   // v0.1.68 §2.3:routeAsk 键在但坏 ⇒ 同上
   if (startOf(q) === null) return note(dlg, EXACT_UNAVAILABLE);   // v0.1.21 §六:earliestStartDate 键在但坏 ⇒ 同上
   if (![q.subtotalPence, q.vatPence, q.totalPence].every(Number.isInteger)) return note(dlg, EXACT_UNAVAILABLE);
   if (q.subtotalPence + q.vatPence !== q.totalPence) return note(dlg, EXACT_UNAVAILABLE);
@@ -814,6 +833,31 @@ function lfhBox(dlg, list, sel, onPick) {
     box.appendChild(row);
   });
   cardOf(dlg.querySelector('.pr2-estimate')).after(box);
+}
+/* 学习路线块(CT-056 v0.1.68 §2.3):在补选块(没有就价行)之后、条款之上;每名学生一行三选一,没有预选、不按上一单预选。
+   Progress route 那一项按第 3 行写约 20 分钟(勘误 e2,弹窗不读年级)。 */
+function routeBox(dlg, list, sel, onPick) {
+  const old = dlg.querySelector('.pxr-route');
+  if (old) old.remove();
+  if (!Array.isArray(list) || !list.length) return;
+  const box = el('div', 'pr2-field full pxr-route');
+  box.appendChild(el('label', null, ROUTE_ASK.label));
+  list.forEach((r, i) => {
+    const who = r.name || fill(COPY.lfhPupil, i + 1), row = el('div', 'pxr-lfhrow pxr-routerow'), opts = el('div', 'pxr-routeopts');
+    row.setAttribute('data-ref', r.ref), opts.setAttribute('role', 'radiogroup'), opts.setAttribute('aria-label', `${ROUTE_ASK.label} · ${who}`);
+    for (const [v, t] of ROUTE_ASK.opts) {
+      const lab = el('label', 'pxr-lfhopt'), b = el('input');
+      b.type = 'radio', (b.name = `pxrRoute${i}`), (b.value = v), (b.checked = sel.get(r.ref) === v);
+      b.addEventListener('change', () => { if (b.checked) onPick(r.ref, v); });
+      lab.append(b, ' ' + (v !== 'progress' ? t : t.replace('{N}', ROUTE_MINS)));
+      opts.appendChild(lab);
+      if (v === 'progress') opts.appendChild(el('p', 'pxr-routesub', ROUTE_ASK.daily));
+    }
+    row.append(el('b', 'pxr-lfhwho', who), opts);
+    box.appendChild(row);
+  });
+  for (const n of ROUTE_ASK.notes) box.appendChild(el('p', 'pxr-routesub', n));
+  (dlg.querySelector('.pxr-lfh') || cardOf(dlg.querySelector('.pr2-estimate'))).after(box);
 }
 /* 起算日框(v0.1.21 §五):放在正文最上面(「Extend by」之前);opt = { min, value, gap } | null(⇒ 收起)。
    默认值与最小值都来自回包,不拿浏览器日期;选到最小值之前 / 不合形 ⇒ 退回原值、不重取。gap === true ⇒ 框下一句 gapNotice。
@@ -1142,6 +1186,8 @@ export function makeQuoter(opts) {
   let start = null, startOn = false;   // 起算日:start = 带进报价的值(一旦有框就一直带);startOn = 此刻框在 ⇒ 提交才带
   const lfhSel = new Map();   // ref ⇒ 所选值;跨重报价保留,只留仍在新清单里的 ref
   const lfhOpen = () => !!priced && lfh.some((r) => !lfhSel.has(r.ref));
+  let route = [];
+  const routeSel = new Map(), routeOpen = () => !!priced && route.some((r) => !routeSel.has(r.ref));   // CT-056 v0.1.68:同 lfhSel,跨重报价只留仍在新清单里的 ref
   const ready = (b) => { if (typeof o.onReady === 'function') o.onReady(b); }; if (flow.grayFirst) ready(false);   // PXR-STU-GO-GRAY(编排者 2026-11-19 NO.8060):学生型首发报价回包前提交钮灰;两页宿主都在造报价器前把钮置可点,所以灰在这里下。回包到了(成功或被拒)都经 terms() 末尾的 gate() 重算
   /* ESI-CE(CT-056 v0.1.24 / v0.1.24.1):fillAsk = 回包要补的项(补齐出价后仍留着,之后每发都带 fill);fillOk = 本地校验合格的项;
      addonOff = 合形加购行(null ⇒ 勾选组不出、入参不带 addonIds);fin = 联系人四格(null ⇒ 不渲染、不带四键)。
@@ -1162,11 +1208,11 @@ export function makeQuoter(opts) {
      没有精确价、假期段画不出、补项件取不到、课表坏 ⇒ noPriceWhy。held(组已续 / 订单未确认)有专句,这里不另写。 */
   const endWhy = () => { const c = cust(), m = c && /^\d{4}-\d{2}-\d{2}$/.test(c.min) ? new Date(c.min + 'T00:00:00Z') : null; if (m) m.setUTCDate(m.getUTCDate() - 1); return m ? fill(COPY.endWhy, ymd(m.toISOString().slice(0, 10)), '<d>') : COPY.pickEnd; };
   const gate = () => {
-    const fm = P.contactsMissing(), ask = lfhOpen(), need = !!priced && !(tick && tick.checked), open = fillOpen() || fm.length > 0, pwq = P.pwOpen();
+    const fm = P.contactsMissing(), ask = lfhOpen() || routeOpen(), need = !!priced && !(tick && tick.checked), open = fillOpen() || fm.length > 0, pwq = P.pwOpen();
     const miss = (partSt ? [] : fillAsk.filter((k) => !fillOk.has(k)).map((k) => FILL_LABEL[k])).concat(fm).join(', ');   // gate r4:补项件在取 / 取不到 ⇒ 补项输入没画,不点名补项(状态句由下面 waitWhy / noPriceWhy 说)
     const exactGate = flow.needsExact ? !!priced : true;   // 2026-11-22 PR-A:精确价闸由 ready 行的两项拆成具名量(取流程件 needsExact),原注见下一行
     const ok = !partSt && !held && brOk && !need && !ask && !open && exactGate && !(!priced && fillAsk.length > 0) && !(wait && priced) && !(wait && flow.grayFirst && !seen) && !noEnd && !pwq && pw !== 'bad' && !pkBad();   // 2026-12-09 gate r1(pages#2809):学生型 / 组型一次包都没回过、首发在途 ⇒ 灰(原来只靠 grayFirst 那一下撑着,need() 点击重算会放开);回过包后无精确价的重报价在途照旧可点(Q3 人工路,PXR-TCR-NOPRICE-INFLIGHT-OPEN);补项清单在而还没出价(补项未齐,或补齐后那一发被拒 / 失败)⇒ 提交钮灰;EXT-PW-CONFIRM:确认并进这一道门;addSupport / groupNow:没出精确价就不可确认;PXR-TC-ROUTE:屏上是精确价、新一发在途 ⇒ 灰,回包前不许拿旧价提交
-    whyLine(o.dlg, ok || held ? '' : miss ? fill(COPY.fillWhy, miss) : pwq ? COPY.pwWhy : ask ? COPY.lfhRequired : need ? COPY.tcWhy : noEnd ? endWhy() : wait || partSt === 'wait' ? COPY.waitWhy : COPY.noPriceWhy);
+    whyLine(o.dlg, ok || held ? '' : miss ? fill(COPY.fillWhy, miss) : pwq ? COPY.pwWhy : ask ? (lfhOpen() ? COPY.lfhRequired : ROUTE_ASK.why) : need ? COPY.tcWhy : noEnd ? endWhy() : wait || partSt === 'wait' ? COPY.waitWhy : COPY.noPriceWhy);
     ready(ok);
   };
   /* EXT-GO-REACT:宿主在钮灰(aria-disabled)或自己的两格(描述、自选日)空着时点了提交 ⇒ need({ desc?, end? }) —— 两格传节点表示「空着」。
@@ -1180,7 +1226,8 @@ export function makeQuoter(opts) {
     const fm = P.contactsMissing();
     for (const k of CONTACT_FIELDS) if (fm.includes(CONTACT_LABEL[k])) add(CONTACT_LABEL[k], d.querySelector(`[data-fin="${k}"]`), 'grpWho');
     if (P.pwOpen()) add(COPY.pwOk, d.querySelector('[data-pw-ok]'));
-    if (lfhOpen()) add(COPY.missLfh, [...d.querySelectorAll('.pxr-lfhrow')].find((r) => !r.querySelector('input:checked')), 'grpWhere');
+    if (lfhOpen()) add(COPY.missLfh, [...d.querySelectorAll('.pxr-lfh .pxr-lfhrow')].find((r) => !r.querySelector('input:checked')), 'grpWhere');
+    if (routeOpen()) add(COPY.missRoute, [...d.querySelectorAll('.pxr-routerow')].find((r) => !r.querySelector('input:checked')), 'grpWhere');
     if (priced && !(tick && tick.checked)) add(COPY.missTc, tick, 'grpWhere');
     list.sort((a, b) => (!a.node ? 1 : !b.node ? -1 : a.node.compareDocumentPosition(b.node) & 4 ? -1 : 1));   // 4 = b 在 a 之后
     gate();
@@ -1221,6 +1268,9 @@ export function makeQuoter(opts) {
     tick = tcBox(o.dlg, priced);
     if (tick) tick.onchange = gate;
     lfhBox(o.dlg, lfh, lfhSel, (ref, v) => { lfhSel.set(ref, v); gate(); });
+    route = priced ? (routeListOf(q, o.productId) || []) : [];   // 没有键(旧后端)⇒ 不出题;坏清单已在价行降级
+    if (priced) for (const ref of [...routeSel.keys()]) if (!route.some((r) => r.ref === ref)) routeSel.delete(ref);
+    routeBox(o.dlg, route, routeSel, (ref, v) => { routeSel.set(ref, v); gate(); });
     const min = priced && flow.start ? startOf(q) : undefined;   // 键在而坏已在价行降级,到不了这里
     if (min) start = isIsoDay(q.fromIso) ? q.fromIso : (start && start >= min ? start : min);   // v0.1.21.1 §三:回包与框不同 ⇒ 以回包为准
     startOn = !!min;
@@ -1239,8 +1289,8 @@ export function makeQuoter(opts) {
       if (isObj(data) && data.exact === false && data.exactRefuse === 'EXT_GROUP_ALREADY_EXTENDED') return hold(GROUP_ALREADY);   // v0.1.29.2 第二节
       if (grp === null) { terms(null); return note(o.dlg, EXACT_UNAVAILABLE); }   // group 不合形 ⇒ 不出价(v0.1.28 第八节)
     }
-    const r = pwStateOf(data) === 'bad' ? estimateFailed(o.dlg) : estimateLine(o.dlg, { ok: true, data }, flow.kinds); terms(data); if (order && isObj(data) && typeof data.endDiffers === 'boolean') diffLine(o.dlg, data.endDiffers, o.enrolHref); return r; };
-  if (o.dlg) o.dlg.classList.toggle('pxr-lay', o.dlg.hasAttribute('data-pxr-lay') && flow === FLOW_STU), o.dlg.querySelectorAll('.pxr-sum, .pxr-tags, .pr2-estimate, .pxr-breaks, .pxr-tcw, .pxr-why, .pxr-lfh, .pxr-start, .pxr-asdates, .pxr-esi').forEach((n) => n.remove()), flow.start && o.productId === 'compass' && P.wait(true);   // EXT-PW-WAIT 只在 Compass 学生型(规格第一节)
+    const r = pwStateOf(data) === 'bad' ? estimateFailed(o.dlg) : estimateLine(o.dlg, { ok: true, data }, flow.kinds, o.productId); terms(data); if (order && isObj(data) && typeof data.endDiffers === 'boolean') diffLine(o.dlg, data.endDiffers, o.enrolHref); return r; };
+  if (o.dlg) o.dlg.classList.toggle('pxr-lay', o.dlg.hasAttribute('data-pxr-lay') && flow === FLOW_STU), o.dlg.querySelectorAll('.pxr-sum, .pxr-tags, .pr2-estimate, .pxr-breaks, .pxr-tcw, .pxr-why, .pxr-lfh, .pxr-route, .pxr-start, .pxr-asdates, .pxr-esi').forEach((n) => n.remove()), flow.start && o.productId === 'compass' && P.wait(true);   // EXT-PW-WAIT 只在 Compass 学生型(规格第一节)
   const say = (t) => { if (o.noteEl) o.noteEl.textContent = t; };
   /* 答卷第 13 条乙(MJ 2026-11-16「同意」):自选结束日空 / 不合形 / 早于日期框此刻的下限 ⇒ 不发这一发报价,清空框,出既有那句 pickEnd。 */
   const cust = () => (o.dlg ? o.dlg.querySelector('#extCustomDate') : null);
@@ -1334,8 +1384,8 @@ export function makeQuoter(opts) {
     args: (base) => {
       if (pk && isObj(base) && 'extendTarget' in base) base = Object.assign({}, base, { extendTarget: pk.g && okT ? okT : tgt() });   // v0.1.57 3.2:提交目标 = 最后一次成功报价那一发(gate 已保证与当下勾选相同)
       const more = Object.assign({}, fillAsk.length > 0 ? { fill: fillValues() } : {}, P.submitExtra());
-      return priced && tick && tick.checked && !lfhOpen() && !fillOpen() && !P.contactsMissing().length
-        ? Object.assign({}, base, priced.keys, A ? A.submitExtra() : {}, lfh.length ? { learningFromHome: Object.fromEntries(lfh.map((r) => [r.ref, lfhSel.get(r.ref)])) } : {}, startOn ? { startDate: start } : {}, more)
+      return priced && tick && tick.checked && !lfhOpen() && !routeOpen() && !fillOpen() && !P.contactsMissing().length
+        ? Object.assign({}, base, priced.keys, A ? A.submitExtra() : {}, lfh.length ? { learningFromHome: Object.fromEntries(lfh.map((r) => [r.ref, lfhSel.get(r.ref)])) } : {}, route.length ? { learningRoute: Object.fromEntries(route.map((r) => [r.ref, routeSel.get(r.ref)])) } : {}, startOn ? { startDate: start } : {}, more)
         : Object.assign({}, base, more);
     },
     placed: placedText, regate: () => gate(), need,   // PXR-TC-ROUTE:宿主提交回包后(失败留窗)按当前报价重算提交钮
