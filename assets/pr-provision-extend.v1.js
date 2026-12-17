@@ -112,7 +112,7 @@ const GROUP_ALREADY = 'This group has already been extended. The new dates will 
 
 /* CT-056 v0.1.19 §2.3:题面与三个选项逐字沿用报名页那一题(course-enrolment lib/schedule.js 的 STU_LEVELS 题面与 LFH_OPTS,去掉「还没选」那一项);
    值 = 报名页同一组机器值,逐字。两处逐字相同由 provision-extend-exact.spec.js 的 LFH-ASK-CE-COPY-PARITY 格守。 */
-export const LFH_ASK = Object.freeze({ label: 'Learning from home', opts: Object.freeze([['home', 'At home'], ['school', 'At school'], ['both', 'Both']]) });
+export const LFH_ASK = Object.freeze({ label: 'Learning location', opts: Object.freeze([['home', 'At home'], ['school', 'At school'], ['both', 'Both']]) });
 const LFH_MAX = 200;
 /* SPEC-ENR-HOMEWORK-PREF-r0 第 2.1 节句子表 / CT-056 v0.1.68 §2.3:Academy 续课每名学生必答一问(学习路线),字逐字照句子表第 1–8 行。
    勘误 e2(只 Year 10 / 11 出题):要问谁由后端按并入补项后的年级定、只列在回包 routeAsk 里,弹窗不读年级;第 3 行 {N} 恒为 20,第 3b 行不可达、件里不收;

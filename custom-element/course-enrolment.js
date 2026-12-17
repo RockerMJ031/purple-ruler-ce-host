@@ -413,7 +413,7 @@
   var EHCP_OPTS = [["", "Not stated"], ["yes", "Yes"], ["no", "No"]];
   var LFH_OPTS = [["", "Please choose"], ["home", "At home"], ["school", "At school"], ["both", "Both"]];
   var LFH_UNSET = "Choose where this student learns \u2014 at home, at school, or both.";
-  var STU_LEVELS = [["levelFrom", "Working at", "input", "e.g. Year 4"], ["levelTo", "Target", "input", "e.g. Year 6"], ["dateOfBirth", "Date of birth", "date", ""], ["ehcpPresent", "Has an EHCP", "select", EHCP_OPTS], ["preferredName", "Preferred name", "input", "e.g. Ollie"], ["pronouns", "Pronouns", "input", "e.g. she/her"], ["learningFromHome", "Learning from home", "select", LFH_OPTS], ["safeguardingNotes", "Safeguarding notes", "area", ""], ["medicalNotes", "Medical notes", "area", ""]];
+  var STU_LEVELS = [["levelFrom", "Working at", "input", "e.g. Year 4"], ["levelTo", "Target", "input", "e.g. Year 6"], ["dateOfBirth", "Date of birth", "date", ""], ["ehcpPresent", "Has an EHCP", "select", EHCP_OPTS], ["preferredName", "Preferred name", "input", "e.g. Ollie"], ["pronouns", "Pronouns", "input", "e.g. she/her"], ["learningFromHome", "Learning location", "select", LFH_OPTS], ["safeguardingNotes", "Safeguarding notes", "area", ""], ["medicalNotes", "Medical notes", "area", ""]];
   var STU_KEYS = new Set(STU_LEVELS.map(([k]) => k));
   var ukToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(/* @__PURE__ */ new Date());
   var dobOk = (t) => DOB_RE.test(t) && !isNaN(Date.parse(t + "T00:00:00Z")) && (/* @__PURE__ */ new Date(t + "T00:00:00Z")).toISOString().slice(0, 10) === t && t <= ukToday();

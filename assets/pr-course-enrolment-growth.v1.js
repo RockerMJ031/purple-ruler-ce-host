@@ -93,7 +93,7 @@ var OGJ_TXT = Object.freeze({
   yg: "Year group",
   ygPick: "Select\u2026",
   remove: "Remove",
-  lfhLabel: "Learning from home",
+  lfhLabel: "Learning location",
   lfhRequired: "Select where each pupil will learn",
   startLabel: "Start date",
   noWeeks: "There are no lessons left in this course after this date. Please choose an earlier start date.",
