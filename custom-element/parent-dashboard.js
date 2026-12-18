@@ -64,6 +64,13 @@
   var BRIDGE_RESEND = /* @__PURE__ */ new Set(["switchChild", "getReportDetail", "getParentSchedule", "acknowledgeAdviceUpdate"]);
   var BRIDGE_RESEND_MS = [400, 1200, 2500];
 
+  // src/shared/pages-base.js
+  var PAGES_BASE = "https://ce.purpleruler.com/";
+  function pagesUrl(p) {
+    if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
+    return PAGES_BASE + p;
+  }
+
   // src/parent-dashboard/lib/inline.js
   var PR_INLINE = null;
   try {
@@ -83,8 +90,8 @@
   var inlineLogo = inlineVal("logo", (v) => /^data:image\/[^\s"'<>`]+$/i.test(v));
   var inlineCssText = inlineVal("css", (v) => !/^(https?:)?\/\//i.test(v.trim()) && !/@import\b/i.test(v.replace(/\/\*[\s\S]*?\*\//g, "")));
   var SELF = document.currentScript && document.currentScript.src || "";
-  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-design-v2.css";
-  var PR_LOGO = inlineLogo || (SELF ? new URL("../assets/brand/pr-logo-mark.png", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/brand/pr-logo-mark.png");
+  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : pagesUrl("assets/pr-design-v2.css");
+  var PR_LOGO = inlineLogo || (SELF ? new URL("../assets/brand/pr-logo-mark.png", SELF).href : pagesUrl("assets/brand/pr-logo-mark.png"));
   var CSS_REVEAL_TIMEOUT_MS = 2500;
 
   // src/parent-dashboard/lib/progress.js
@@ -463,8 +470,8 @@
   }
 
   // src/parent-dashboard/lib/urls.js
-  var PR_SHELL_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-shell.v1.js";
-  var PR_FAMTT_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-family-timetable.v1.js";
+  var PR_SHELL_URL = pagesUrl("assets/pr-shell.v1.js");
+  var PR_FAMTT_URL = pagesUrl("assets/pr-family-timetable.v1.js");
   var FAMTT_FAIL = "We couldn't load this timetable just now. Please try again in a moment.";
   var FAMTT_TRACE = "famtt:read-failed";
   var FAMTT_BASE = "pr-family-timetable.v1.js";

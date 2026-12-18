@@ -10,6 +10,13 @@
     return out;
   }
 
+  // src/shared/pages-base.js
+  var PAGES_BASE = "https://ce.purpleruler.com/";
+  function pagesUrl(p) {
+    if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
+    return PAGES_BASE + p;
+  }
+
   // src/student-dashboard/lib/inline.js
   var PR_INLINE = typeof window !== "undefined" && window.__PR_INLINE__ || null;
   var inlineVal = (k, shapeOk) => {
@@ -18,8 +25,8 @@
   };
   var SELF = document.currentScript && document.currentScript.src || "";
   var PR_CSS_INLINE = inlineVal("css", (v) => !/@import/i.test(v.replace(/\/\*[\s\S]*?\*\//g, "")));
-  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-design-v2.css";
-  var PR_BRAND = inlineVal("logo", (v) => /^data:image\//i.test(v)) || (SELF ? new URL("../assets/brand/pr-logo-mark.png", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/brand/pr-logo-mark.png");
+  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : pagesUrl("assets/pr-design-v2.css");
+  var PR_BRAND = inlineVal("logo", (v) => /^data:image\//i.test(v)) || (SELF ? new URL("../assets/brand/pr-logo-mark.png", SELF).href : pagesUrl("assets/brand/pr-logo-mark.png"));
   var CSS_REVEAL_TIMEOUT_MS = 2500;
   var LOAD_WATCH_DEFAULT_MS = 1e4;
   var LOAD_WATCH_MAX_MS = 36e5;
@@ -1821,11 +1828,11 @@ ${ICONS}
   });
 
   // src/student-dashboard/lib/urls.js
-  var PR_SHELL_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-shell.v1.js";
-  var PR_JOINHELP_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-student-dashboard-joinhelp.v1.js";
-  var PR_CARE_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-student-dashboard-care.v1.js";
+  var PR_SHELL_URL = pagesUrl("assets/pr-shell.v1.js");
+  var PR_JOINHELP_URL = pagesUrl("assets/pr-student-dashboard-joinhelp.v1.js");
+  var PR_CARE_URL = pagesUrl("assets/pr-student-dashboard-care.v1.js");
   var CARE_FAIL_SAY = "We couldn\u2019t load this form just now \u2014 please try again.";
-  var PR_MOCK_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-student-dashboard-mock.v1.js";
+  var PR_MOCK_URL = pagesUrl("assets/pr-student-dashboard-mock.v1.js");
   var JH_LINK = '<button type="button" class="jh-open" data-jh-open>Having trouble joining?</button>';
 
   // src/student-dashboard/lib/shell-loader.js
