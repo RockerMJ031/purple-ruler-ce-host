@@ -32,8 +32,7 @@ function fmtDateStr(v) {
 var OG_SAY = {
   title: "Open groups",
   empty: "No open groups are available right now.",
-  degraded: "Some open groups couldn\u2019t be loaded right now. Please refresh the page to try again.",
-  alt: "Places in:"
+  degraded: "Some open groups couldn\u2019t be loaded right now. Please refresh the page to try again."
 };
 var OG_COL = { starts: "Course starts", ends: "Course ends", price: "Price per pupil" };
 var ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -60,13 +59,9 @@ function ogPrice(r, mode) {
   if (mode === "us") return c === null ? "\u2014" : credits(c);
   return "\u2014";
 }
-function ogAlt(r, byId) {
-  const list = Array.isArray(r.alternatives) ? r.alternatives.filter((id) => typeof id === "string" && byId.has(id)).map((id) => byId.get(id)) : [];
-  return list.length ? `<div class="pr2-tnote" data-og-alt>${OG_SAY.alt} ${list.map((a) => `<span>${esc(a.subject)} \xB7 ${esc(a.timeText)}</span>`).join(", ")}</div>` : "";
-}
-function ogPlaces(r, byId) {
+function ogPlaces(r) {
   const n = ogSeats(r);
-  return n === null ? "\u2014" : n === 0 ? `Full${ogAlt(r, byId)}` : `${n} left`;
+  return n === null ? "\u2014" : n === 0 ? "Full" : `${n} left`;
 }
 var OGJ_SAY = {
   title: "Open groups you\u2019ve joined",
@@ -225,7 +220,6 @@ function ogSectionHtml(og, mode, act) {
   const list = Array.isArray(og.catalogue) ? og.catalogue : null;
   const rows = list ? list.filter(ogRowOk) : [];
   const bad = !list || rows.length !== list.length, deg = og.degraded === true;
-  const byId = new Map(rows.map((r) => [r.classId, r]));
   const title = typeof og.productName === "string" && og.productName.trim() ? og.productName : OG_SAY.title;
   const jc = act && act.join === true ? ogJoinCtx(og, mode) : null, tc = ogJoinCtx(og, mode).tc, cat = list ? list.filter(isObj) : [], joinRows = /* @__PURE__ */ new Map(), f = ogFilter(rows, act && act.sel);
   const jOf = (r) => {
@@ -233,7 +227,7 @@ function ogSectionHtml(og, mode, act) {
     if (j2 === OK_JOIN) joinRows.set(r.classId, r);
     return j2;
   };
-  const cell = (r) => ({ subject: ogSubjHtml(r, { grade: "data-og-grade", mode }), starts: ogMid(r.earliestStartIso, r) === "mid" && ogSeats(r) >= 1 && ogNextLesson(r) ? `<span data-og-next>${esc(ogNextLesson(r))}</span>` : isoDay(r.termStartIso) ? fmtDateStr(r.termStartIso) : "\u2014", course: ogCourseHtml(r, mode), time: esc(r.timeText).split(", ").map((t) => `<span style="white-space:nowrap">${t}</span>`).join(", "), ends: fmtDateStr(r.termEndIso), places: ogPlaces(r, byId), price: ogCatPrice(r, mode), j: jOf(r) });
+  const cell = (r) => ({ subject: ogSubjHtml(r, { grade: "data-og-grade", mode }), starts: ogMid(r.earliestStartIso, r) === "mid" && ogSeats(r) >= 1 && ogNextLesson(r) ? `<span data-og-next>${esc(ogNextLesson(r))}</span>` : isoDay(r.termStartIso) ? fmtDateStr(r.termStartIso) : "\u2014", course: ogCourseHtml(r, mode), time: esc(r.timeText).split(", ").map((t) => `<span style="white-space:nowrap">${t}</span>`).join(", "), ends: fmtDateStr(r.termEndIso), places: ogPlaces(r), price: ogCatPrice(r, mode), j: jOf(r) });
   const say = bad || deg ? `<div class="pr2-msg" data-st="err" data-og-say="degraded" style="margin-top:10px">${OG_SAY.degraded}</div>` : rows.length ? "" : `<p class="pr2-tnote" data-og-say="empty" style="margin-top:10px">${OG_SAY.empty}</p>`;
   const all = rows.map((r) => [r.classId, cell(r)]), cells = all.filter(([id]) => f.shown.some((r) => r.classId === id)), jcol = (id, c) => jc ? `<td data-og-col="join">${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</td>` : "";
   const unav = jc && (!jc.tc || !jc.pay.length) ? `<p class="pr2-tnote" data-ogjn-say="unavailable" style="margin-top:10px">${OGJN_UNAVAILABLE}</p>` : "";
