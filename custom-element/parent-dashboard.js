@@ -61,7 +61,7 @@
   }
 
   // src/parent-dashboard/lib/bridge.js
-  var BRIDGE_RESEND = /* @__PURE__ */ new Set(["switchChild", "getReportDetail", "getParentSchedule", "acknowledgeAdviceUpdate"]);
+  var BRIDGE_RESEND = /* @__PURE__ */ new Set(["switchChild", "getReportDetail", "getParentSchedule", "acknowledgeAdviceUpdate", "listChildLessonLeaves"]);
   var BRIDGE_RESEND_MS = [400, 1200, 2500];
   var BRIDGE_ALIVE_FLUSH_MS = 1200;
 
@@ -476,6 +476,9 @@
   var FAMTT_FAIL = "We couldn't load this timetable just now. Please try again in a moment.";
   var FAMTT_TRACE = "famtt:read-failed";
   var FAMTT_BASE = "pr-family-timetable.v1.js";
+  var SELF2 = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
+  var LEAVE_BASE = "pr-parent-dashboard-leave.v1.js";
+  var PR_LEAVE_URL = SELF2 ? new URL("../assets/pr-parent-dashboard-leave.v1.js", SELF2).href : pagesUrl("assets/pr-parent-dashboard-leave.v1.js");
 
   // src/parent-dashboard/lib/icons.js
   var ICONS = `
@@ -2073,6 +2076,8 @@ ${ICONS}
           if (!p || !p.childId || !p.lessonId) throw new Error("VALIDATION_FAILED");
           return { requestId: "mock-leave-req", leaveStatus: "submitted", replay: false };
         }) : bridgeCall("submitLessonLeave", p),
+        // CT-063 v1.0.14 §三 家长读请假结果(纯读,进重发集合);mock 回空列表。
+        listChildLessonLeaves: (p) => this.IS_MOCK ? wait(300).then(() => ({ leaves: [] })) : bridgeCall("listChildLessonLeaves", p),
         /* LS-RECORDING-CATCHUP 单 PC:载荷**恰两键**(契约 §4.3.2 步 2 —— 多送一个键后端即判 VALIDATION_FAILED)。
            身份与四条分享条件全在服务端判,这里不做任何前置挑拣。mock 的失败路径也走 reject(message = 码),
            与真桥同形(真桥在 pr-result 那层已拆信封:ok ⇒ resolve(data),否则 reject(new Error(code)))。 */
@@ -2850,7 +2855,7 @@ ${ICONS}
           const live = isToday && isLive(l, d.dateStr, now);
           const dayLabel = isToday ? "" : d.dayName || dayShort(d.dateStr);
           weekRows.push(`<div class="lrow"><span class="tm">${esc(l.startTimeStr || "")}</span>
-            <div class="who"><div class="s">${esc(l.subject)}${l.tutor ? " &middot; " + esc(l.tutor) : ""}</div>${dayLabel ? `<div class="t">${esc(dayLabel)}</div>` : ""}${live ? '<span class="pr2-status" data-st="lesson-live" style="margin-top:3px"><i></i>Live now</span>' : ""}</div>${isToday ? '<span class="pr2-pill ghost">Today</span>' : ""}<button type="button" class="pr2-btn ghost sm leave-go" data-leave-k="ov:${di}" data-leave-i="${li}">Request leave</button></div>`);
+            <div class="who"><div class="s">${esc(l.subject)}${l.tutor ? " &middot; " + esc(l.tutor) : ""}</div>${dayLabel ? `<div class="t">${esc(dayLabel)}</div>` : ""}${live ? '<span class="pr2-status" data-st="lesson-live" style="margin-top:3px"><i></i>Live now</span>' : ""}</div>${isToday ? '<span class="pr2-pill ghost">Today</span>' : ""}${this._leaveSlot(l, "ov:" + di, li, false)}</div>`);
         });
       });
       this.$("ovWeekRows").innerHTML = weekRows.length ? weekRows.join("") : `<div class="ov-none">No lessons booked this week.</div>`;
@@ -2900,6 +2905,7 @@ ${ICONS}
       const now = correctedNow();
       const todayK = dKey(now);
       const host = this.$("ttGrid");
+      this._leaveLzOn ? this._renderLeaveExtras() : this._leaveLzLoad();
       const curKey = monthKeyOf(now);
       const dispKey = this.S.monthStart || curKey;
       const isCurrent = dispKey === curKey;
@@ -2947,7 +2953,7 @@ ${ICONS}
           const today = ds === todayK;
           const ls = inMonth ? on(ds) : [];
           const oobMon = inMonth ? "" : MON_ABBR[d.getMonth()];
-          cal += `<div class="mcell${we ? " we" : ""}${inMonth ? "" : " oob"}${today ? " today" : ""}"${inMonth ? "" : ` title="${esc(oobMon)} \u2014 not part of this month" aria-label="${d.getDate()} ${esc(oobMon)}, outside this month; lessons are not shown"`}><span class="dn">${d.getDate()}${inMonth ? "" : ` <span class="mo">${esc(oobMon)}</span>`}</span>` + ls.map((l) => `<div class="mchip"><span class="mt">${esc(l.startTimeStr || "")}</span> <span class="ms">${esc(l.subject)}</span>${l.tutor ? `<div class="mtu">${esc(l.tutor)}</div>` : ""}<button type="button" class="pr2-btn ghost sm leave-go" data-leave-k="tt:${dispKey}" data-leave-i="${sessions.indexOf(l)}">Request leave</button></div>`).join("") + `</div>`;
+          cal += `<div class="mcell${we ? " we" : ""}${inMonth ? "" : " oob"}${today ? " today" : ""}"${inMonth ? "" : ` title="${esc(oobMon)} \u2014 not part of this month" aria-label="${d.getDate()} ${esc(oobMon)}, outside this month; lessons are not shown"`}><span class="dn">${d.getDate()}${inMonth ? "" : ` <span class="mo">${esc(oobMon)}</span>`}</span>` + ls.map((l) => `<div class="mchip"><span class="mt">${esc(l.startTimeStr || "")}</span> <span class="ms">${esc(l.subject)}</span>${l.tutor ? `<div class="mtu">${esc(l.tutor)}</div>` : ""}${this._leaveSlot(l, "tt:" + dispKey, sessions.indexOf(l), true)}</div>`).join("") + `</div>`;
         }
         cal += `</div>${total === 0 ? '<div class="mcal-note">No lessons scheduled this month.</div>' : ""}</div>`;
         host.innerHTML = cal;
@@ -2960,7 +2966,7 @@ ${ICONS}
         const ls = on(ds);
         if (!ls.length) continue;
         const today = ds === todayK;
-        rows.push(`<div class="mag-day"><div class="mag-h${today ? " today" : ""}">${DAY_SHORT[d.getDay()]} <span class="dn">${d.getDate()} ${MON_ABBR[d.getMonth()]}</span>${today ? " &middot; today" : ""}</div>` + ls.map((l) => `<div class="lrow"><span class="tm">${esc(l.startTimeStr || "")}</span><div class="who"><div class="s">${esc(l.subject)}${l.tutor ? ` &middot; ${esc(l.tutor)}` : ""}</div></div><button type="button" class="pr2-btn ghost sm leave-go" data-leave-k="tt:${dispKey}" data-leave-i="${sessions.indexOf(l)}">Request leave</button></div>`).join("") + `</div>`);
+        rows.push(`<div class="mag-day"><div class="mag-h${today ? " today" : ""}">${DAY_SHORT[d.getDay()]} <span class="dn">${d.getDate()} ${MON_ABBR[d.getMonth()]}</span>${today ? " &middot; today" : ""}</div>` + ls.map((l) => `<div class="lrow"><span class="tm">${esc(l.startTimeStr || "")}</span><div class="who"><div class="s">${esc(l.subject)}${l.tutor ? ` &middot; ${esc(l.tutor)}` : ""}</div></div>${this._leaveSlot(l, "tt:" + dispKey, sessions.indexOf(l), true)}</div>`).join("") + `</div>`);
       }
       host.innerHTML = `<div class="magenda">${rows.length ? rows.join("") : '<div class="mag-empty">No lessons scheduled this month.</div>'}</div>`;
     }
@@ -3907,6 +3913,7 @@ ${ICONS}
           this.show(sec, { scroll: true });
           return;
         }
+        if (this._leaveLzOn && this._leaveExtrasClick(t)) return;
         const lv = t.closest("[data-leave-k]");
         if (lv) {
           this._leaveOpenFrom(lv);
@@ -4296,7 +4303,7 @@ ${ICONS}
       if (this._leaveDlg) return this._leaveDlg;
       const d = document.createElement("dialog");
       d.className = "pr2-dialog leave-dlg";
-      d.innerHTML = '<div class="pr2-sheet"><form method="dialog" class="leave-form"><h3 class="leave-ttl">Request leave</h3><p class="leave-les" data-leave="lesson"></p><label class="leave-lab" for="leaveReason">Reason (optional)</label><textarea id="leaveReason" class="leave-ta" data-leave="reason" rows="4"></textarea><div class="leave-cnt" data-leave="count"></div><p class="leave-msg" data-leave="msg"></p><div class="leave-act"><button type="button" class="pr2-btn ghost" data-leave="cancel">Cancel</button><button type="button" class="pr2-btn" data-leave="submit">Send request</button></div></form></div>';
+      d.innerHTML = '<div class="pr2-sheet"><form method="dialog" class="leave-form"><h3 class="leave-ttl">Request leave</h3><p class="leave-les" data-leave="lesson"></p><ul class="leave-items" data-leave="items" hidden></ul><label class="leave-lab" for="leaveReason">Reason (optional)</label><textarea id="leaveReason" class="leave-ta" data-leave="reason" rows="4"></textarea><div class="leave-cnt" data-leave="count"></div><p class="leave-msg" data-leave="msg"></p><div class="leave-act"><button type="button" class="pr2-btn ghost" data-leave="cancel">Cancel</button><button type="button" class="pr2-btn" data-leave="submit">Send request</button></div></form></div>';
       d.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") e.preventDefault();
       });
@@ -4311,6 +4318,7 @@ ${ICONS}
         }
         if (k === "submit") this._leaveTrySubmit();
       });
+      d.addEventListener("close", () => this._leaveMulti && this._leaveMultiClosed());
       d.addEventListener("input", (e) => {
         const t = e.target;
         if (t && t.getAttribute && t.getAttribute("data-leave") === "reason") this._leaveCount();
@@ -4336,6 +4344,7 @@ ${ICONS}
       const d = this._leaveDialog();
       this._leaveLesson = lesson || null;
       this._leaveGen = (this._leaveGen || 0) + 1;
+      if (this._leaveMulti) this._leaveMultiOff();
       const ta = this._leaveEl("reason");
       if (ta) ta.value = "";
       const msg = this._leaveEl("msg");
@@ -4356,7 +4365,7 @@ ${ICONS}
       const c = this._leaveEl("count");
       if (c) c.textContent = String(REASON_CAP - n) + " characters left";
       const btn = this._leaveEl("submit");
-      if (btn) btn.disabled = over || !!this._leaveBusy;
+      if (btn) btn.disabled = over || (this._leaveMulti ? this._leaveMultiBlocked() : !!this._leaveBusy || this._leaveFly().has((this._leaveLesson || {}).lessonId));
     }
     /* 提交那一下先过字数闸。超了就停在这里:不发请求、弹层留在填写态。 */
     _leaveTrySubmit() {
@@ -4364,6 +4373,7 @@ ${ICONS}
       const reason = String(ta && ta.value || "");
       const over = reason.trim().length > REASON_CAP;
       if (over) return;
+      if (this._leaveMulti) return void this._leaveMultiSend(reason);
       this._leaveSubmit(reason);
     }
     /* 结果句上屏。只放常量句,回包里的值一个都不拼进去。 */
@@ -4384,9 +4394,12 @@ ${ICONS}
        🔴 元素上只带【来源 + 下标】,不带标识本身 —— 标识要逐字发出去,而它进一趟 HTML 属性再取回来就不再有人能担保逼字节一样
        (首尾空白尤其)。从原数据源取回那个对象,标识一步不落 DOM。 */
     _leaveOpenFrom(el) {
-      const k = String(el.getAttribute("data-leave-k") || "");
-      const i = Number(el.getAttribute("data-leave-i"));
-      if (!Number.isInteger(i) || i < 0) return;
+      const lesson = this._leaveLessonAt(String(el.getAttribute("data-leave-k") || ""), Number(el.getAttribute("data-leave-i")));
+      if (lesson) this._leaveOpen(lesson);
+    }
+    /* 来源 + 下标 ⇒ 原数据源里的那个课行对象(单节入口与多节勾选共用,规格 SPEC-PAR-LEAVE-RESULTS-CE r0)。 */
+    _leaveLessonAt(k, i) {
+      if (!Number.isInteger(i) || i < 0) return null;
       let lesson = null;
       if (k.slice(0, 3) === "ov:") {
         const tt = this.S.snap && this.S.snap.child && this.S.snap.child.timetable;
@@ -4397,7 +4410,12 @@ ${ICONS}
         const arr = this._monthCache[k.slice(3)];
         lesson = Array.isArray(arr) ? arr[i] || null : null;
       }
-      if (lesson) this._leaveOpen(lesson);
+      return lesson;
+    }
+    /* 在途课号:单节与多节两个入口共用(pages#2889 gate r12)。某节在途时任何入口都不再发它,回来后才能人工再提 ——
+       各管各的闸挡不住「单节发出后关窗、去勾同一节」,同一课会并行写两次,后一发撞后端占位锁回失败,家长看到失败而其实已提交。 */
+    _leaveFly() {
+      return this._leaveInflight || (this._leaveInflight = /* @__PURE__ */ new Set());
     }
     /* 提交。调用点只有一个:render/leave.js 的 _leaveTrySubmit 过完字数闸之后。 */
     _leaveSubmit(reason) {
@@ -4407,18 +4425,52 @@ ${ICONS}
       const lessonId = l.lessonId;
       if (!childId) return;
       if (!lessonId) return;
+      const fly = this._leaveFly();
+      if (fly.has(lessonId)) return;
+      fly.add(lessonId);
       this._leaveBusy = true;
       const gen = this._leaveGen;
       this._leaveCount();
       this._api.submitLessonLeave({ childId, lessonId, reason }).then((res) => {
+        fly.delete(lessonId);
         this._leaveBusy = false;
         if (gen === this._leaveGen) this._leaveShow(res);
         this._leaveCount();
+        if (this._leaveLzOn) this._leavesRetry();
       }).catch((e) => {
+        fly.delete(lessonId);
         this._leaveBusy = false;
         if (gen === this._leaveGen) this._leaveShowErr(e && e.message);
         this._leaveCount();
       });
+    }
+  });
+
+  // src/parent-dashboard/wire/leavegate.js
+  var NEED = "_leaveSlot _renderLeaveExtras _leaveExtrasClick _leavesRetry _leaveSelState _leaveOpenMulti _leaveRowsPaint _leaveMultiClosed _leaveBatchRun _leaveMultiOff _leaveMultiBlocked _leaveMultiSend _leaveOverviewPatch".split(" ");
+  var M_wire_leavegate = methodsOf(class {
+    _leaveSlot(l, k, i, sel) {
+      this._leaveLzLoad();
+      return `<span class="leave-slot" data-leave-slot="${k}|${i}|${sel ? 1 : 0}"><button type="button" class="pr2-btn ghost sm leave-go" data-leave-k="${k}" data-leave-i="${i}">Request leave</button></span>`;
+    }
+    _leaveLzLoad() {
+      if (this._leaveLzAsked) return;
+      this._leaveLzAsked = true;
+      const g = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = g && typeof g === "object" ? g.modules : null;
+      const inl = M && typeof M === "object" && Object.prototype.hasOwnProperty.call(M, LEAVE_BASE) ? M[LEAVE_BASE] : null;
+      if (inl && typeof inl === "object") return void this._leaveLzMount(inl);
+      import(PR_LEAVE_URL).then((m) => this._leaveLzMount(m), () => this._leaveLzMount(null));
+    }
+    /* 件不全(取挂 / 少方法)⇒ 不装,在宿主元素上留一个 data-leave-lz="failed" 的痕,页面照旧单节。 */
+    _leaveLzMount(m) {
+      const L = m && m.LEAVE_M;
+      if (!L || NEED.some((n) => typeof L[n] !== "function")) return void this.setAttribute("data-leave-lz", "failed");
+      Object.assign(this, L);
+      this._leaveLzOn = true;
+      if (this.sr) {
+        this._leaveOverviewPatch();
+        this._renderTimetable();
+      }
     }
   });
 
@@ -4428,7 +4480,7 @@ ${ICONS}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error"];
     }
   };
-  Object.assign(ParentDashboard.prototype, M_state_lifecycle, M_state_consume, M_state_kid, M_wire_famtt, M_render_chrome, M_render_overview, M_render_timetable, M_render_progress, M_render_catchup, M_render_reports, M_render_messages, M_render_advice, M_render_tickets, M_wire_tickets, M_wire_updates, M_render_lesson_report, M_render_report_body, M_render_report_modal, M_wire_index, M_wire_attach, M_wire_upload, M_wire_forms, M_render_leave, M_wire_leave);
+  Object.assign(ParentDashboard.prototype, M_state_lifecycle, M_state_consume, M_state_kid, M_wire_famtt, M_render_chrome, M_render_overview, M_render_timetable, M_render_progress, M_render_catchup, M_render_reports, M_render_messages, M_render_advice, M_render_tickets, M_wire_tickets, M_wire_updates, M_render_lesson_report, M_render_report_body, M_render_report_modal, M_wire_index, M_wire_attach, M_wire_upload, M_wire_forms, M_render_leave, M_wire_leave, M_wire_leavegate);
   if (!customElements.get("parent-dashboard")) {
     customElements.define("parent-dashboard", ParentDashboard);
   }
