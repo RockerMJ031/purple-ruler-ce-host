@@ -1505,7 +1505,7 @@ Subject: ${cut(x.subject, 300)}
     _renderChrome(s) {
       const v = s.viewer || {}, sc = s.school || {};
       const vname = this._viewerName(s);
-      const rlabel = roleLabels(v.roles).join(" \xB7 ");
+      const rlabel = this._drillState() === "ok" ? s.actingFor.placeholderName.trim() : roleLabels(v.roles).join(" \xB7 ");
       this.$("topTrust").textContent = (sc.name || "") + (this._drillState() === "ok" ? " \xB7 read-only" : "");
       this.$("topName").textContent = vname || rlabel || "School staff";
       this.$("topRole").textContent = vname ? rlabel : v.entityType || "School";
