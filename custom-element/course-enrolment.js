@@ -1561,7 +1561,7 @@
       clearTimeout(this._tcTimer);
       clearTimeout(this._ctxTimer);
       clearTimeout(this._schoolTimer);
-      clearTimeout(this._calTimer), clearTimeout(this._calRetry), clearTimeout(this._calFire);
+      clearTimeout(this._calTimer), clearTimeout(this._calRetry), [].concat(this._calFire).forEach(clearTimeout);
       (this._addonTimers || []).forEach(clearTimeout);
       (this._ehcpTimers || []).forEach(clearTimeout);
       (this._attachTimers || []).forEach(clearTimeout);
@@ -2191,12 +2191,12 @@
         this._calDone = true;
         this._setCalFault("timeout");
       }, this._reqTimeoutMs || REQ_TIMEOUT);
-      const fire = () => this.dispatchEvent(new CustomEvent("pr-call", {
+      const fire = () => this._calReqId === reqId && this.dispatchEvent(new CustomEvent("pr-call", {
         detail: { reqId, method: "getEnrolmentCalendar", args: [] },
         bubbles: true,
         composed: true
       }));
-      if (attempt === 1) this._calFire = setTimeout(fire, 0);
+      if (attempt === 1) this._calFire = [0, 2e3, 4e3, 6500, 9e3, 11500, 14e3].map((ms) => setTimeout(fire, ms));
       else fire();
     }
     _setCalFault(why) {
