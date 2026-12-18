@@ -3543,6 +3543,7 @@ Subject: ${cut(x.subject, 300)}
            首发用**裸 pin URL**（保住 HTTP 缓存命中，也是 ce-shell-guard 正则 /pr-shell\.v\d+\.js/ 看的那个；
            加 ?retry=N 不破该正则，已核）。重试线性退避 [400, 1200, 2500]ms，全败才落内联兜底。 */
     attributeChangedCallback(name, _o, val) {
+      if (name === "pr-ce-ping") return void setTimeout(() => this.dispatchEvent(new CustomEvent("pr-ce-ready", { detail: { ce: "school-home", ping: val }, bubbles: true, composed: true })), 0);
       if (!this.sr) return;
       if (name === "sh-open" || name === "tk-open") return;
       if (name === "pr-result" && val) {
@@ -5923,7 +5924,7 @@ Subject: ${cut(x.subject, 300)}
   // src/school-home/index.js
   var SchoolHome = class extends HTMLElement {
     static get observedAttributes() {
-      return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open"];
+      return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open", "pr-ce-ping"];
     }
   };
   Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_state_lifecycle_01, M_state_degraded, M_state_helpers_01, M_state_helpers_grp, M_state_helpers_02, M_state_helpers_03, M_state_helpers_04, M_render_sections_01, M_render_sections_02, M_render_pupil_body, M_render_sections_03, M_render_sections_04, M_render_sections_05, M_render_sections_06, M_wire_actions_01, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_actions_03, M_wire_admins, M_wire_actions_04, M_wire_attoverview, M_wire_tkload, M_wire_actions_05, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
