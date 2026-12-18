@@ -4442,6 +4442,7 @@ ${ICONS}
         this._leaveBusy = false;
         if (gen === this._leaveGen) this._leaveShowErr(e && e.message);
         this._leaveCount();
+        if (this._leaveLzOn && this.sr) this._renderTimetable();
       });
     }
   });
