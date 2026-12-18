@@ -147,8 +147,15 @@
     return { state: "failed", failed };
   }
 
+  // src/shared/pages-base.js
+  var PAGES_BASE = "https://ce.purpleruler.com/";
+  function pagesUrl(p) {
+    if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
+    return PAGES_BASE + p;
+  }
+
   // src/shared/twilio-sdk.js
-  var SDK_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/custom-element/vendor/twilio-voice-2.18.5.js";
+  var SDK_URL = pagesUrl("custom-element/vendor/twilio-voice-2.18.5.js");
   var SDK_SRI = "sha384-skivadylnxMbkHoq5/ujp61T1rqqTs/7mdToaIrn0Q4Ayv7J+bQyeblvYYVZBsVr";
   var _sdk = null;
   var deviceCtor = () => window.Twilio && typeof window.Twilio.Device === "function" ? window.Twilio.Device : null;
@@ -181,8 +188,8 @@
 
   // src/cc-probe/index.js
   var SELF = document.currentScript && document.currentScript.src || "";
-  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-design-v2.css";
-  var PR_SHELL_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-shell.v2.js";
+  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : pagesUrl("assets/pr-design-v2.css");
+  var PR_SHELL_URL = pagesUrl("assets/pr-shell.v2.js");
   var CSS_REVEAL_TIMEOUT_MS = 2500;
   var WAIT_MS = 1e4;
   var TRACE_MAX = 20;

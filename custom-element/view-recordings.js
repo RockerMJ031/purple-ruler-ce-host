@@ -1,5 +1,5 @@
 /* view-recordings.js — 学生「我的录像」CE(REC-01 续篇)。tag=view-recordings(冻结契约,Wix Server URL 指向
-   https://rockermj031.github.io/purple-ruler-pages-V2/custom-element/view-recordings.js)。
+   https://ce.purpleruler.com/custom-element/view-recordings.js)。
    ── 列出 ≤90 天有录像的课(科目/日期/时间)；点某节 → pr-call getLessonRecordingUrl(sessionUuid) → 新窗口
       打开授权 URL(交互 + 错误态照抄 student-dashboard 的 Recording 按钮)。数据经 `recordings` attribute 由
       Velo 桥喂(键名契约待 SD-V2-Velo 联络日志定稿；先按 [{classId,subject,lessonDateStr,timeStr,sessionUuid}]
@@ -7,13 +7,13 @@
 (function () {
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const PR_CSS = SELF ? new URL('../assets/pr-design-v2.css', SELF).href
-    : 'https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-design-v2.css';
+    : 'https://ce.purpleruler.com/assets/pr-design-v2.css';
 
   // M1 consumption: the shared viewport-fit shell (installFitHost) is pinned to this absolute,
   // version-frozen GitHub Pages URL (see assets/pr-shell.v1.js version contract). CE bundles are
   // classic <script>, so we consume it via a RUNTIME dynamic import() in connectedCallback — never a
   // static import (illegal in a classic script). bugfix → edit v1 in place; breaking → new v2 URL.
-  const PR_SHELL_URL = 'https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-shell.v1.js';
+  const PR_SHELL_URL = 'https://ce.purpleruler.com/assets/pr-shell.v1.js';
 
   // PR-ESC-BEGIN · 真源 tests/arch/pr-esc.canonical.txt(ARCH-017 族①)· 改模板后跑 node scripts/sync-canonical.js
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

@@ -8,7 +8,7 @@
   // pr-design.css 相对“本脚本自身”定位:生产=github.io、本地测试=localhost,两边都对。
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const PR_CSS = SELF ? new URL('../assets/pr-design.css', SELF).href
-    : 'https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-design.css';
+    : 'https://ce.purpleruler.com/assets/pr-design.css';
 
   const MOCK_SNAPSHOT = {
     generatedAt: '2026-06-10T15:43:29.000Z',

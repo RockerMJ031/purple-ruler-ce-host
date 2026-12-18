@@ -7,7 +7,7 @@
  * 版本契约（README「共享壳层库」小节同步；改本文件前必读）
  * ───────────────────────────────────────────────────────────────────────────────────────────
  *   · `pr-shell.v2.js` 是【冻结文件名】。切过来的消费者 pin 这个绝对版本化 Pages URL：
- *       https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-shell.v2.js
+ *       https://ce.purpleruler.com/assets/pr-shell.v2.js
  *   · bugfix（行为不变的热修）→【原地改 v2】，全体消费者同时受益（一改多得）。
  *   · 结构性 / 破坏性改动 →【新建 pr-shell.v3.js】，逐页把消费者切到 v3；v2 全部退出后清空退役。
  *     绝不在 v2 里做 breaking change（在途消费者会一起碎）。

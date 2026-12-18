@@ -14,7 +14,7 @@
  * 版本契约（与 pr-shell.v1.js 同规矩）
  * ───────────────────────────────────────────────────────────────────────────────────────────
  *   · `pr-groupcards.v1.js` 是【冻结文件名】。消费者 pin 绝对版本化 Pages URL：
- *       https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-groupcards.v1.js
+ *       https://ce.purpleruler.com/assets/pr-groupcards.v1.js
  *   · bugfix（行为不变）→ 原地改 v1；结构性 / 破坏性改动 → 新建 v2 并逐页切换。
  *   · 🔴 TRUST-GROUPS-ROW(2026-09-02)是**结构性改动却原地改了 v1** —— 判据不是「改得小」,
  *     是**没有第二个消费者会被打断**:实测 `git grep renderGroupCards origin/main -- src/ custom-element/`

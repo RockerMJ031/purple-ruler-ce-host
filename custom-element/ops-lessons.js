@@ -265,11 +265,18 @@
 }
 `;
 
+  // src/shared/pages-base.js
+  var PAGES_BASE = "https://ce.purpleruler.com/";
+  function pagesUrl(p) {
+    if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
+    return PAGES_BASE + p;
+  }
+
   // src/ops-lessons/index.js
   var TITLE = "Internal lesson board";
   var ROLE_CHIP = "Lesson Viewer";
   var SELF = document.currentScript && document.currentScript.src || "";
-  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-design-v2.css";
+  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : pagesUrl("assets/pr-design-v2.css");
   var CSS_REVEAL_TIMEOUT_MS = 2500;
   var DAY2 = 864e5;
   var ymd = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(ms));

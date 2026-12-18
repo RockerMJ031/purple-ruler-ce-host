@@ -35,7 +35,7 @@
         对【整份文件原文】做子串匹配(含注释),写出名字就会被判成「这页接壳了」而报红。
         同型判据见本仓锚点硬约束③:判某代码在不在,不能 grep 它的名字。 */
   const SELF = (document.currentScript && document.currentScript.src) || '';
-  const PR_CSS = SELF ? new URL('../assets/pr-design-v2.css', SELF).href : 'https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-design-v2.css';   // 🔴 SELF 空时【不回退相对路径】:被内嵌/非 classic 加载时它为空,相对路径在生产(Wix 域)= CSS 404 样式全丢,而本地 harness 恰好存在而全绿(#794 gate 连抓两轮)⇒ 用冻结的 Pages 绝对基准
+  const PR_CSS = SELF ? new URL('../assets/pr-design-v2.css', SELF).href : 'https://ce.purpleruler.com/assets/pr-design-v2.css';   // 🔴 SELF 空时【不回退相对路径】:被内嵌/非 classic 加载时它为空,相对路径在生产(Wix 域)= CSS 404 样式全丢,而本地 harness 恰好存在而全绿(#794 gate 连抓两轮)⇒ 用冻结的 Pages 绝对基准
 
   // 单请求超时真源与存量 CE 同口径(course-enrolment.js:17);测试用 el._reqTimeoutMs 缩短。
   const REQ_TIMEOUT = 15000;

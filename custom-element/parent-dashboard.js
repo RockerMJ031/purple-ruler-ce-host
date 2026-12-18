@@ -2026,6 +2026,7 @@ ${ICONS}
         send();
         if (!BRIDGE_RESEND.has(method)) return;
         const armed = !this._hostAlive;
+        if (armed) this._pending.get(reqId).flush = send;
         BRIDGE_RESEND_MS.forEach((ms) => setTimeout(() => {
           if (armed && this._pending.has(reqId) && !this._hostAlive) send();
         }, ms));
@@ -2191,9 +2192,12 @@ ${ICONS}
         } catch {
           return;
         }
+        if (!msg || typeof msg !== "object" || Array.isArray(msg) || !Array.isArray(msg.results)) return;
+        const wasAlive = this._hostAlive;
         this._hostAlive = true;
         const acked = [];
-        for (const r of msg.results || []) {
+        for (const r of msg.results) {
+          if (!r || typeof r !== "object") continue;
           const slot = this._pending.get(r.reqId);
           if (!slot) continue;
           clearTimeout(slot.timer);
@@ -2202,6 +2206,13 @@ ${ICONS}
           if (r.ok) takeClockSample(r.data, Date.now());
           r.ok ? slot.resolve(r.data) : slot.reject(new Error(r.error && r.error.code || typeof r.error === "string" && r.error || "INTERNAL"));
         }
+        if (!wasAlive) this._pending.forEach((slot) => {
+          const f = slot.flush;
+          if (f) {
+            slot.flush = null;
+            f();
+          }
+        });
         if (this.sr) this._renderClockNote();
         if (acked.length) this.dispatchEvent(new CustomEvent("pr-ack", { detail: { reqIds: acked }, bubbles: true, composed: true }));
         return;

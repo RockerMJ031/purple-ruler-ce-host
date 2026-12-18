@@ -21,6 +21,13 @@
     }
   }
 
+  // src/shared/pages-base.js
+  var PAGES_BASE = "https://ce.purpleruler.com/";
+  function pagesUrl(p) {
+    if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
+    return PAGES_BASE + p;
+  }
+
   // src/course-enrolment/lib/env.js
   var SELF = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
   var rel = (p, fallback) => SELF ? new URL(p, SELF).href : fallback;
@@ -31,21 +38,21 @@
   };
   var PR_CSS_INLINE = inlineVal("css", (v) => !/@import/i.test(v.replace(/\/\*[\s\S]*?\*\//g, "")));
   var PR_DESIGN = PR_INLINE && PR_INLINE.design && typeof PR_INLINE.design.then === "function" ? PR_INLINE.design : null;
-  var PR_CSS = rel("../assets/pr-design-v2.css", "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-design-v2.css");
-  var CSV_PART_PAGES = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-csv.v1.js";
+  var PR_CSS = rel("../assets/pr-design-v2.css", pagesUrl("assets/pr-design-v2.css"));
+  var CSV_PART_PAGES = pagesUrl("assets/pr-course-enrolment-csv.v1.js");
   var CSV_PART_URL = PR_INLINE ? CSV_PART_PAGES : rel("../assets/pr-course-enrolment-csv.v1.js", CSV_PART_PAGES);
-  var PARTNER_PART_PAGES = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-partner.v1.js";
+  var PARTNER_PART_PAGES = pagesUrl("assets/pr-course-enrolment-partner.v1.js");
   var PARTNER_PART_URL = PR_INLINE ? PARTNER_PART_PAGES : rel("../assets/pr-course-enrolment-partner.v1.js", PARTNER_PART_PAGES);
-  var OUTCOME_PART_PAGES = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-outcome.v1.js";
+  var OUTCOME_PART_PAGES = pagesUrl("assets/pr-course-enrolment-outcome.v1.js");
   var OUTCOME_PART_URL = PR_INLINE ? OUTCOME_PART_PAGES : rel("../assets/pr-course-enrolment-outcome.v1.js", OUTCOME_PART_PAGES);
-  var ATTACH_PART_PAGES = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-attach.v1.js";
+  var ATTACH_PART_PAGES = pagesUrl("assets/pr-course-enrolment-attach.v1.js");
   var ATTACH_PART_URL = PR_INLINE ? ATTACH_PART_PAGES : rel("../assets/pr-course-enrolment-attach.v1.js", ATTACH_PART_PAGES);
-  var GROWTH_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-growth.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-growth.v1.js");
-  var CHECKS_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-checks.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-checks.v1.js");
-  var BREAKS_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-breaks.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-breaks.v1.js");
-  var GROUPSTEP_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-groupstep.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-groupstep.v1.js");
-  var STEP3_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-step3.v1.js", pages))("https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-course-enrolment-step3.v1.js");
-  var ENQ_URL = rel("./course-enrolment-enquiry.js", "https://rockermj031.github.io/purple-ruler-pages-V2/custom-element/course-enrolment-enquiry.js");
+  var GROWTH_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-growth.v1.js", pages))(pagesUrl("assets/pr-course-enrolment-growth.v1.js"));
+  var CHECKS_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-checks.v1.js", pages))(pagesUrl("assets/pr-course-enrolment-checks.v1.js"));
+  var BREAKS_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-breaks.v1.js", pages))(pagesUrl("assets/pr-course-enrolment-breaks.v1.js"));
+  var GROUPSTEP_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-groupstep.v1.js", pages))(pagesUrl("assets/pr-course-enrolment-groupstep.v1.js"));
+  var STEP3_PART_URL = ((pages) => PR_INLINE ? pages : rel("../assets/pr-course-enrolment-step3.v1.js", pages))(pagesUrl("assets/pr-course-enrolment-step3.v1.js"));
+  var ENQ_URL = rel("./course-enrolment-enquiry.js", pagesUrl("custom-element/course-enrolment-enquiry.js"));
   var ENQ_URLS = PR_INLINE && Array.isArray(PR_INLINE.enq) && PR_INLINE.enq.length && PR_INLINE.enq.every((u) => typeof u === "string" && u) ? PR_INLINE.enq : [ENQ_URL];
   var PAGE = 25;
   var CAL_MAX_TRIES = 3;
@@ -922,8 +929,8 @@
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
     return m ? `${+m[3]} ${MONTH_ABBR[+m[2] - 1]}` : "";
   };
-  var PR_SHELL_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-shell.v1.js";
-  var PR_CONFIRM_URL = "https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-confirm.v1.js";
+  var PR_SHELL_URL = pagesUrl("assets/pr-shell.v1.js");
+  var PR_CONFIRM_URL = pagesUrl("assets/pr-confirm.v1.js");
   var CBRK_CAP = 4;
   var CBRK_COPY = {
     head: "Term breaks",

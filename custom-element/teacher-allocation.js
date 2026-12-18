@@ -12,7 +12,7 @@
   if (customElements.get('teacher-allocation')) return;
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const PR_CSS = SELF ? new URL('../assets/pr-design.css', SELF).href
-    : 'https://rockermj031.github.io/purple-ruler-pages-V2/assets/pr-design.css';
+    : 'https://ce.purpleruler.com/assets/pr-design.css';
 
   /* ─────────────────────────────────────────────────────────────
      STYLE — pr-design tokens for all color/font/radius/shadow.
