@@ -218,8 +218,10 @@ function ogFilter(rows, sel) {
 var OG_NOMATCH = "There are no open groups for this subject and grade right now.";
 function ogSectionHtml(og, mode, act) {
   const list = Array.isArray(og.catalogue) ? og.catalogue : null;
-  const rows = list ? list.filter(ogRowOk) : [];
-  const bad = !list || rows.length !== list.length, deg = og.degraded === true;
+  const ok = list ? list.filter(ogRowOk) : [];
+  const bad = !list || ok.length !== list.length, deg = og.degraded === true;
+  const mine = Array.isArray(og.joined) ? new Set(og.joined.filter(isObj).map((j2) => j2.classId)) : null;
+  const rows = ok.filter((r) => !(mine && ogSeats(r) === 0 && !mine.has(r.classId)));
   const title = typeof og.productName === "string" && og.productName.trim() ? og.productName : OG_SAY.title;
   const jc = act && act.join === true ? ogJoinCtx(og, mode) : null, tc = ogJoinCtx(og, mode).tc, cat = list ? list.filter(isObj) : [], joinRows = /* @__PURE__ */ new Map(), f = ogFilter(rows, act && act.sel);
   const jOf = (r) => {
