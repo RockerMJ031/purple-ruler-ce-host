@@ -220,7 +220,8 @@ function ogSectionHtml(og, mode, act) {
   const list = Array.isArray(og.catalogue) ? og.catalogue : null;
   const ok = list ? list.filter(ogRowOk) : [];
   const bad = !list || ok.length !== list.length, deg = og.degraded === true;
-  const mine = Array.isArray(og.joined) ? new Set(og.joined.filter(isObj).map((j2) => j2.classId)) : null;
+  const jOk = (j2) => isObj(j2) && typeof j2.classId === "string" && j2.classId !== "" && j2.classId === j2.classId.trim();
+  const mine = Array.isArray(og.joined) && og.joined.every(jOk) ? new Set(og.joined.map((j2) => j2.classId)) : null;
   const rows = ok.filter((r) => !(mine && ogSeats(r) === 0 && !mine.has(r.classId)));
   const title = typeof og.productName === "string" && og.productName.trim() ? og.productName : OG_SAY.title;
   const jc = act && act.join === true ? ogJoinCtx(og, mode) : null, tc = ogJoinCtx(og, mode).tc, cat = list ? list.filter(isObj) : [], joinRows = /* @__PURE__ */ new Map(), f = ogFilter(rows, act && act.sel);
@@ -230,7 +231,7 @@ function ogSectionHtml(og, mode, act) {
     return j2;
   };
   const cell = (r) => ({ subject: ogSubjHtml(r, { grade: "data-og-grade", mode }), starts: ogMid(r.earliestStartIso, r) === "mid" && ogSeats(r) >= 1 && ogNextLesson(r) ? `<span data-og-next>${esc(ogNextLesson(r))}</span>` : isoDay(r.termStartIso) ? fmtDateStr(r.termStartIso) : "\u2014", course: ogCourseHtml(r, mode), time: esc(r.timeText).split(", ").map((t) => `<span style="white-space:nowrap">${t}</span>`).join(", "), ends: fmtDateStr(r.termEndIso), places: ogPlaces(r), price: ogCatPrice(r, mode), j: jOf(r) });
-  const say = bad || deg ? `<div class="pr2-msg" data-st="err" data-og-say="degraded" style="margin-top:10px">${OG_SAY.degraded}</div>` : rows.length ? "" : `<p class="pr2-tnote" data-og-say="empty" style="margin-top:10px">${OG_SAY.empty}</p>`;
+  const say = bad || deg ? `<div class="pr2-msg" data-st="err" data-og-say="degraded" style="margin-top:10px">${OG_SAY.degraded}</div>` : rows.length ? "" : `<p class="pr2-tnote" data-og-say="empty" style="margin:0;padding:12px var(--pr2-pad) 16px">${OG_SAY.empty}</p>`;
   const all = rows.map((r) => [r.classId, cell(r)]), cells = all.filter(([id]) => f.shown.some((r) => r.classId === id)), jcol = (id, c) => jc ? `<td data-og-col="join">${c.j === OK_JOIN ? joinBtn(joinRows.get(id)) : ""}</td>` : "";
   const unav = jc && (!jc.tc || !jc.pay.length) ? `<p class="pr2-tnote" data-ogjn-say="unavailable" style="margin-top:10px">${OGJN_UNAVAILABLE}</p>` : "";
   const table = `<div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th class="pr2-c-grow">Subject</th><th class="pr2-c-date">${OG_COL.starts}</th><th>Course</th><th>Time</th><th class="pr2-c-date">${OG_COL.ends}</th><th class="pr2-c-num">Places</th><th class="pr2-c-num" style="white-space:normal">${OG_COL.price}</th>${jc ? '<th aria-label="Join"></th>' : ""}</tr></thead><tbody>` + cells.map(([id, c]) => `<tr data-og-row="${esc(id)}"><td class="pr2-c-grow" data-og-col="subject" style="white-space:normal;overflow-wrap:anywhere">${c.subject}</td><td class="pr2-c-date" data-og-col="starts">${c.starts}</td><td data-og-col="course">${c.course}</td><td data-og-col="time" style="white-space:normal">${c.time}</td><td class="pr2-c-date" data-og-col="ends">${c.ends}</td><td class="pr2-c-num" data-og-col="places">${c.places}</td><td class="pr2-c-num" data-og-col="price">${c.price}</td>${jcol(id, c)}</tr>`).join("") + "</tbody></table></div>";
