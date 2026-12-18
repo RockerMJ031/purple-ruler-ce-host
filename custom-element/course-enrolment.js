@@ -1565,7 +1565,7 @@
       (this._addonTimers || []).forEach(clearTimeout);
       (this._ehcpTimers || []).forEach(clearTimeout);
       (this._attachTimers || []).forEach(clearTimeout);
-      (this._sowTimers || []).forEach(clearTimeout), this._sowReqIds && this._sowReqIds.clear();
+      (this._sowTimers || []).forEach(clearTimeout), this._sowReqIds && this._sowReqIds.clear(), this._grwLive && this._grwLive.forEach((f) => f());
       clearTimeout(this._tt);
       const t = this.shadowRoot && this.shadowRoot.getElementById("prToast");
       if (t) t.style.opacity = "0";

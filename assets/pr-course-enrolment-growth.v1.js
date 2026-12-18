@@ -270,11 +270,11 @@ function grwCatOf(env, face) {
 }
 function growthPart({ esc: esc2, REQ_TIMEOUT, HPW }) {
   const send = (host, method, args, onDone) => {
-    const reqId = host.nextReqId(), hooks = host._reqHooks || (host._reqHooks = /* @__PURE__ */ new Map());
-    const end = (r) => (clearTimeout(timer), hooks.delete(reqId), onDone(r));
-    const timer = setTimeout(() => hooks.has(reqId) && end(null), host._reqTimeoutMs || REQ_TIMEOUT);
-    hooks.set(reqId, end);
-    host.dispatchEvent(new CustomEvent("pr-call", { detail: { reqId, method, args }, bubbles: true, composed: true }));
+    const reqId = host.nextReqId(), hooks = host._reqHooks || (host._reqHooks = /* @__PURE__ */ new Map()), live = host._grwLive || (host._grwLive = /* @__PURE__ */ new Map()), fire = () => hooks.has(reqId) && host.dispatchEvent(new CustomEvent("pr-call", { detail: { reqId, method, args }, bubbles: true, composed: true }));
+    const stop = () => (clearTimeout(timer), again.forEach(clearTimeout), hooks.delete(reqId), live.delete(reqId)), end = (r) => (stop(), onDone(r));
+    const timer = setTimeout(() => hooks.has(reqId) && end(null), host._reqTimeoutMs || REQ_TIMEOUT), again = /^listOpenGroup(Catalogue|Candidates)$/.test(method) ? [2e3, 4e3, 6500, 9e3, 11500, 14e3].map((ms) => setTimeout(fire, ms)) : [];
+    hooks.set(reqId, end), live.set(reqId, stop);
+    fire();
     return reqId;
   };
   const head = (t, sub) => `<h2 class="pr-stephead" data-step-head tabindex="-1">${t}</h2>${sub ? `<p class="pr-stepsub">${sub}</p>` : ""}`;
