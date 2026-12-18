@@ -63,6 +63,7 @@
   // src/parent-dashboard/lib/bridge.js
   var BRIDGE_RESEND = /* @__PURE__ */ new Set(["switchChild", "getReportDetail", "getParentSchedule", "acknowledgeAdviceUpdate"]);
   var BRIDGE_RESEND_MS = [400, 1200, 2500];
+  var BRIDGE_ALIVE_FLUSH_MS = 1200;
 
   // src/shared/pages-base.js
   var PAGES_BASE = "https://ce.purpleruler.com/";
@@ -2025,10 +2026,21 @@ ${ICONS}
         const send = () => this.dispatchEvent(new CustomEvent("pr-call", { detail: { reqId, method, args }, bubbles: true, composed: true }));
         send();
         if (!BRIDGE_RESEND.has(method)) return;
+        const slot = this._pending.get(reqId);
+        if (method === "switchChild") {
+          this._pending.forEach((o) => {
+            if (o.sw) {
+              o.sw = false;
+              o.dead = true;
+              o.flush = null;
+            }
+          });
+          slot.sw = true;
+        }
         const armed = !this._hostAlive;
-        if (armed) this._pending.get(reqId).flush = send;
+        if (armed) slot.flush = send;
         BRIDGE_RESEND_MS.forEach((ms) => setTimeout(() => {
-          if (armed && this._pending.has(reqId) && !this._hostAlive) send();
+          if (armed && this._pending.has(reqId) && !slot.dead && !this._hostAlive) send();
         }, ms));
       });
       this._bridgeCall = bridgeCall;
@@ -2206,13 +2218,13 @@ ${ICONS}
           if (r.ok) takeClockSample(r.data, Date.now());
           r.ok ? slot.resolve(r.data) : slot.reject(new Error(r.error && r.error.code || typeof r.error === "string" && r.error || "INTERNAL"));
         }
-        if (!wasAlive) this._pending.forEach((slot) => {
+        if (!wasAlive) setTimeout(() => this._pending.forEach((slot) => {
           const f = slot.flush;
           if (f) {
             slot.flush = null;
             f();
           }
-        });
+        }), BRIDGE_ALIVE_FLUSH_MS);
         if (this.sr) this._renderClockNote();
         if (acked.length) this.dispatchEvent(new CustomEvent("pr-ack", { detail: { reqIds: acked }, bubbles: true, composed: true }));
         return;
