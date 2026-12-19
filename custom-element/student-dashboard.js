@@ -1686,16 +1686,28 @@ ${ICONS}
       }
       this._pending = /* @__PURE__ */ new Map();
       this._seq = 0;
+      this._resendGen = 0;
+      this._resentIds = /* @__PURE__ */ new Set();
       const BRIDGE_TIMEOUT_MS = 9e3;
       const REDISPATCHABLE = /* @__PURE__ */ new Set(["getStudentSchedule", "getStudentLessonReports", "getMyRecordings"]);
-      const dispatchOnce = (method, args, resolve, reject) => {
+      const RESEND_AT_MS = [2e3, 4e3, 6500];
+      const dispatchOnce = (method, args, resolve, reject, resend) => {
         const reqId = `r${++this._seq}`;
         const timer = setTimeout(() => {
           this._pending.delete(reqId);
+          if (resend) this._resentIds.add(reqId);
           reject(Object.assign(new Error("Bridge timeout: " + method), { isTimeout: true }));
         }, BRIDGE_TIMEOUT_MS);
-        this._pending.set(reqId, { resolve, reject, timer });
-        this.dispatchEvent(new CustomEvent("pr-call", { detail: { reqId, method, args }, bubbles: true, composed: true }));
+        this._pending.set(reqId, { resolve, reject, timer, resend: !!resend });
+        const fire = () => this.dispatchEvent(new CustomEvent("pr-call", { detail: { reqId, method, args }, bubbles: true, composed: true }));
+        fire();
+        if (!resend) return;
+        const gen = this._resendGen;
+        RESEND_AT_MS.forEach((ms) => setTimeout(() => {
+          if (gen !== this._resendGen || !this.isConnected || !this._pending.has(reqId)) return;
+          this._bridgeResends = (this._bridgeResends || 0) + 1;
+          fire();
+        }, ms));
       };
       const bridgeCall = (method, ...args) => new Promise((resolve, reject) => {
         if (!REDISPATCHABLE.has(method)) return dispatchOnce(method, args, resolve, reject);
@@ -1705,7 +1717,7 @@ ${ICONS}
           if (!coldAtDispatch) return reject(err);
           this._bridgeRetries = (this._bridgeRetries || 0) + 1;
           dispatchOnce(method, args, resolve, reject);
-        });
+        }, coldAtDispatch);
       });
       this._bridgeCall = bridgeCall;
       this._test_bridgeCall = bridgeCall;
@@ -2116,6 +2128,7 @@ ${ICONS}
       this._clearLoadWatch();
       if (this._onHash) window.removeEventListener("hashchange", this._onHash);
       if (this._lsnWarn) window.removeEventListener("beforeunload", this._lsnWarn);
+      this._resendGen = (this._resendGen || 0) + 1;
       this._joinQ = null;
       if (this._onVis) document.removeEventListener("visibilitychange", this._onVis);
       if (this._shellCleanup) this._shellCleanup();
@@ -2321,10 +2334,14 @@ ${ICONS}
         const acked = [];
         for (const r of msg.results || []) {
           const slot = this._pending.get(r.reqId);
-          if (!slot) continue;
+          if (!slot) {
+            if (this._resentIds && this._resentIds.has(r.reqId)) acked.push(r.reqId);
+            continue;
+          }
           clearTimeout(slot.timer);
           this._pending.delete(r.reqId);
           acked.push(r.reqId);
+          if (slot.resend) this._resentIds.add(r.reqId);
           if (r.ok) {
             const d = r.data;
             if (d && typeof d === "object" && d.ok === false) {
