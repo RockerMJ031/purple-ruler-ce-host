@@ -1517,7 +1517,7 @@ ${ICONS}
 /* \u2014\u2014\u2014 view-only tag \u2014 Inter label + lock (never mono for an English word \xB7 check 4) \u2014\u2014\u2014 */
 .viewonly-tag{display:inline-flex;align-items:center;gap:5px;font:500 11.5px var(--pr2-sans);color:var(--pr2-ink-500);letter-spacing:0}
 .viewonly-tag .pr2-icon{width:12px;height:12px;color:var(--pr2-ink-400);flex:none}
-.viewonly-tag .pr2-mono{font-size:11px;color:var(--pr2-ink-400)}
+.viewonly-tag .pr2-mono{font-size:11px;color:var(--pr2-ink-400)}/* \u4EA7\u54C1\u8272\u5B57\u6BCD\u5757(NO.9713 \u63A8\u5E7F\u4E8C,\u89C4\u683C SPEC-DS-PRODUCT-COLOUR-r0 \u7B2C\u4E5D\u8282):\u603B\u89C8 Programme \u683C\u4E0E\u62A5\u544A\u8868\u7684\u5B57\u6BCD\u5757 Academy \u5B9E\u5FC3\u4E3B\u8272\u767D\u5B57,\u5176\u4F59\u6D45\u5E95\u4E3B\u8272\u5B57\u65E0\u63CF\u8FB9(\u540C\u5B66\u6821\u540D\u5355\u5F62);\u4EE4\u724C\u6302\u5728\u672C\u9875\u6839 .sh-root;\u5171\u4EAB .pr2-cat \u4E0D\u52A8;\u51FA\u52E4\u6570\u5B57\u4E0D\u6539\u84DD(\u53EA\u9650\u5B66\u6821\u770B\u677F)\u3002 */.sh-root .pr2-cat.a{background:var(--pr2-pc-a);color:#fff;border:0}.sh-root .pr2-cat.b{background:var(--pr2-pc-b-bg);color:var(--pr2-pc-b);border:0}.sh-root .pr2-cat.c{background:var(--pr2-pc-c-bg);color:var(--pr2-pc-c);border:0}.sh-root .pr2-cat.d{background:var(--pr2-pc-d-bg);color:var(--pr2-pc-d);border:0}.sh-root .pr2-cat.e{background:var(--pr2-pc-e-bg);color:var(--pr2-pc-e);border:0}.sh-root .pr2-cat.g{background:var(--pr2-pc-g-bg);color:var(--pr2-pc-g);border:0}
 
 /* \u2014\u2014\u2014 topbar account menu (userBtn \u2192 <dialog>) \u2014 ported from student-dashboard \u2014\u2014\u2014 */
 .pr2-user{cursor:pointer;border-radius:var(--pr2-r-ctl);transition:background .12s}
