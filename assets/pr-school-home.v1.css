@@ -341,3 +341,30 @@
   .pr2-skus:not([data-n]) .pr2-sku .un{margin-top:2px}
   .pr2-skus:not([data-n]) .pr2-sku .ft{width:auto;flex-direction:row;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--pr2-line-soft)}
 }
+/* NO.9711 产品色(法条 §2.4;规格 docs/specs/SPEC-DS-PRODUCT-COLOUR-r0.md 2.2 / 2.3):本页只写 var(--pr2-pc-*) / var(--pr2-acc),不写字面色(ds-fourth-hue CE(A))。
+   产品卡:卡顶一条 5px 产品色带、卡头浅底、产品名产品色、字母块实心;价钱与 Details / Enrol 用强调蓝。共享 .pr2-cat 不动(信托 / 家长看板本期不变)。 */
+.sh-root .pr2-sku:has(.pr2-cat.a){--pc:var(--pr2-pc-a);--pct:var(--pr2-pc-a-bg)}
+.sh-root .pr2-sku:has(.pr2-cat.b){--pc:var(--pr2-pc-b);--pct:var(--pr2-pc-b-bg)}
+.sh-root .pr2-sku:has(.pr2-cat.c){--pc:var(--pr2-pc-c);--pct:var(--pr2-pc-c-bg)}
+.sh-root .pr2-sku:has(.pr2-cat.d){--pc:var(--pr2-pc-d);--pct:var(--pr2-pc-d-bg)}
+.sh-root .pr2-sku:has(.pr2-cat.e){--pc:var(--pr2-pc-e);--pct:var(--pr2-pc-e-bg)}
+.sh-root .pr2-sku:has(.pr2-cat.g){--pc:var(--pr2-pc-g);--pct:var(--pr2-pc-g-bg)}
+.sh-root .pr2-sku{border-top:5px solid var(--pc)}
+.sh-root .pr2-sku .pr2-cat{background:var(--pc);color:#fff;border:0}
+.sh-root .pr2-sku .hd .nm{color:var(--pc)}
+.sh-root .pr2-sku .pr{color:var(--pr2-acc)}
+.sh-root .pr2-sku .pr small{color:var(--pr2-acc)}
+.sh-root .pr2-sku .ft button:not(:disabled){color:var(--pr2-acc)}
+/* 卡头浅底铺满卡宽:只英镑六张卡(美国四张卡在平板 / 手机是横排,卡头不铺底,只带色带与字色)。卡的左右内边距在这里写定(桌面 22、平板 18、手机 16,与 NO.9658 的版式同值),卡头负边距与它逐值对上,不靠别处的内边距恰好相等。 */
+.sh-root .pr2-skus:not([data-n]) .pr2-sku{padding:0 18px 12px}
+.sh-root .pr2-skus:not([data-n]) .pr2-sku .hd{background:var(--pct);margin:0 -18px 10px;padding:14px 18px 10px}
+@media (min-width:1025px){.sh-root .pr2-skus:not([data-n]) .pr2-sku{padding:0 22px 14px}.sh-root .pr2-skus:not([data-n]) .pr2-sku .hd{margin:0 -22px 12px;padding:16px 22px 12px}}
+@media (max-width:640px){.sh-root .pr2-skus:not([data-n]) .pr2-sku{padding:0 16px 14px}.sh-root .pr2-skus:not([data-n]) .pr2-sku .hd{flex:0 0 calc(100% + 32px);margin:0 -16px 0;padding:12px 16px 10px}.sh-root .pr2-skus:not([data-n]) .pr2-sku .prwrap{flex-basis:100%;text-align:left}}
+/* Pupils 名单:字母块 Academy 实心、其余浅底主色字无描边;出勤率三档数字用强调蓝,前面的小方块仍按档位绿 / 琥珀 / 红(共享规则),无数据(—)不变。只本页(出勤数字范围甲,编排者 12-19 定)。 */
+.sh-root #sec-pupils .pr2-cat.a{background:var(--pr2-pc-a);color:#fff;border:0}
+.sh-root #sec-pupils .pr2-cat.b{background:var(--pr2-pc-b-bg);color:var(--pr2-pc-b);border:0}
+.sh-root #sec-pupils .pr2-cat.c{background:var(--pr2-pc-c-bg);color:var(--pr2-pc-c);border:0}
+.sh-root #sec-pupils .pr2-cat.d{background:var(--pr2-pc-d-bg);color:var(--pr2-pc-d);border:0}
+.sh-root #sec-pupils .pr2-cat.e{background:var(--pr2-pc-e-bg);color:var(--pr2-pc-e);border:0}
+.sh-root #sec-pupils .pr2-cat.g{background:var(--pr2-pc-g-bg);color:var(--pr2-pc-g);border:0}
+.sh-root #sec-pupils .pr2-att[data-st="att-high"],.sh-root #sec-pupils .pr2-att[data-st="att-watch"],.sh-root #sec-pupils .pr2-att[data-st="att-risk"]{color:var(--pr2-acc)}
