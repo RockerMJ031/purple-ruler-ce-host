@@ -43,10 +43,17 @@ var ogGrade = (r) => {
   const g = r.gradeBand;
   return isObj(g) && [g.entry, g.target].every((n) => Number.isInteger(n) && n >= 1 && n <= 9) && g.entry < g.target ? g : null;
 };
-var ogAimHtml = (g) => `<b>Aim: grade ${g.target}</b> (from ${g.entry})`;
+var ogBandHtml = (g) => `Grades ${g.entry}\u2013${g.target} \xB7 each pupil aims one grade higher`;
+var ogGrade89 = (v) => v === "8" || v === "9";
+var OG_BAND_SAY = /* @__PURE__ */ Object.freeze({ banner: "Each group covers a small range of grades, and every pupil aims one grade higher.", filterHint: "Showing groups that include the pupil's current grade" });
+var ogInBand = (v, g) => {
+  const n = Number(v);
+  return typeof v === "string" && /^[1-9]$/.test(v) && !!g && n >= g.entry && n <= g.target;
+};
+var ogBandReady = (picked, g) => picked.every((p) => !ogGrade89(p.grade) && ogInBand(p.grade, g));
 var ogGradeLine = (r, at) => {
   const g = ogGrade(r);
-  return g ? `<div class="pr2-tnote" ${at}>${ogAimHtml(g)}</div>` : "";
+  return g ? `<div class="pr2-tnote" ${at}>${ogBandHtml(g)}</div>` : "";
 };
 var pounds = (p) => "\xA3" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 var gbpOf = (p) => p % 100 ? pounds(p) : "\xA3" + (p / 100).toLocaleString("en-GB");
@@ -205,14 +212,14 @@ function ogBannerHtml(rows, mode, tc, mid = rows.some((r) => ogMid(r.earliestSta
   }), money = (v) => gbp2 ? gbpOf(v) : credits(v);
   const when = s && e && s <= e ? ` from ${longDay(s, s.slice(0, 4) !== e.slice(0, 4))} to ${longDay(e, true)}` : "";
   const price = tot === null ? "" : `: <b style="color:#fff">${money(tot)} per pupil for the whole course</b>${gbp2 ? " (excl. VAT)" : ""}${ph === null ? "" : `, just <b data-og-bhour style="color:#fff;background:rgba(255,255,255,.16);padding:1px 7px;border-radius:6px;white-space:nowrap">${money(ph)} an hour</b>`}`;
-  return `<div data-og-banner style="margin:4px var(--pr2-pad) 16px;border-radius:12px;padding:20px 24px;background:linear-gradient(120deg,var(--pr2-p800),var(--pr2-p600) 55%,var(--pr2-p500))"><span data-og-badge style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#fff;color:var(--pr2-p700);border-radius:999px;padding:3px 10px;margin-bottom:10px">New${s ? ` \xB7 Spring ${s.slice(0, 4)}` : ""}</span><h3 data-og-btitle style="margin:0 0 8px;font-size:22px;line-height:1.25;font-weight:700;color:#fff">Growth: one GCSE grade up, <span style="color:var(--pr2-green-bg)">or 40% back</span></h3><p data-og-bbody style="margin:0;max-width:860px;line-height:1.55;font-size:14px;color:var(--pr2-p100)">Live online GCSE ${subj ? esc(subj) + " " : ""}in small groups${cap ? ` of up to ${cap} pupils` : ""}. Two one-hour lessons a week${when}${price}. Each group starts at one grade and aims for the next. If a pupil attends more than 80% of lessons and still misses the target grade, we refund 40% of the price \u2014 see our ${termsBtn(tc, "b", LINK + ";color:#fff")}.${mid ? ` <span data-og-mid>${OG_MID_SAY}</span>` : ""} Choose a group below and press Join to add your pupils.</p></div><div data-og-tcbody="b" style="margin:0 var(--pr2-pad)"></div>`;
+  return `<div data-og-banner style="margin:4px var(--pr2-pad) 16px;border-radius:12px;padding:20px 24px;background:linear-gradient(120deg,var(--pr2-p800),var(--pr2-p600) 55%,var(--pr2-p500))"><span data-og-badge style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#fff;color:var(--pr2-p700);border-radius:999px;padding:3px 10px;margin-bottom:10px">New${s ? ` \xB7 Spring ${s.slice(0, 4)}` : ""}</span><h3 data-og-btitle style="margin:0 0 8px;font-size:22px;line-height:1.25;font-weight:700;color:#fff">Growth: one GCSE grade up, <span style="color:var(--pr2-green-bg)">or 40% back</span></h3><p data-og-bbody style="margin:0;max-width:860px;line-height:1.55;font-size:14px;color:var(--pr2-p100)">Live online GCSE ${subj ? esc(subj) + " " : ""}in small groups${cap ? ` of up to ${cap} pupils` : ""}. Two one-hour lessons a week${when}${price}. ${OG_BAND_SAY.banner} If a pupil attends more than 80% of lessons and still misses the target grade, we refund 40% of the price \u2014 see our ${termsBtn(tc, "b", LINK + ";color:#fff")}.${mid ? ` <span data-og-mid>${OG_MID_SAY}</span>` : ""} Choose a group below and press Join to add your pupils.</p></div><div data-og-tcbody="b" style="margin:0 var(--pr2-pad)"></div>`;
 }
 var OGF = [["s", "Subject", "All subjects"], ["y", "Year", "Year 10 or 11"], ["g", "Pupil's current grade", "Any grade"]];
 function ogFilter(rows, sel) {
-  const opt = { s: [...new Set(rows.map((r) => r.subject.trim()).filter(Boolean))], y: ["Year 10", "Year 11"], g: [...new Set(rows.map((r) => ogGrade(r)).filter(Boolean).map((g) => g.entry))].sort((a, b) => a - b).map(String) };
+  const opt = { s: [...new Set(rows.map((r) => r.subject.trim()).filter(Boolean))], y: ["Year 10", "Year 11"], g: [...new Set(rows.map((r) => ogGrade(r)).filter(Boolean).flatMap((g) => Array.from({ length: g.target - g.entry + 1 }, (_, i) => g.entry + i)))].sort((a, b) => a - b).map(String) };
   const v = (k) => sel && opt[k].includes(sel[k]) ? sel[k] : "";
-  const shown = rows.filter((r) => (!v("s") || r.subject.trim() === v("s")) && (!v("g") || ogGrade(r) && String(ogGrade(r).entry) === v("g")));
-  const html = '<style>.og-f{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:0 var(--pr2-pad) 14px}.og-f .pr2-field{flex:0 1 200px}.og-h{flex:1 1 0;min-width:160px;min-height:var(--pr2-tap);display:flex;align-items:center}.og-p{padding:12px var(--pr2-pad) 16px;margin:0}.og-p:empty{display:none}@container pr2-tcard (max-width:640px){.og-f .pr2-field{flex:1 1 40%}.og-h{display:none}}</style><div class="og-f" data-og-filters>' + OGF.map(([k, l, d]) => `<div class="pr2-field"><label for="ogf-${k}">${esc(l)}</label><select class="pr2-input" id="ogf-${k}" data-og-filter="${k}"><option value="">${esc(d)}</option>${opt[k].map((o) => `<option${o === v(k) ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`).join("") + `<span class="pr2-tnote og-h" data-og-hint>Showing groups that start at the pupil's current grade</span></div>`;
+  const shown = rows.filter((r) => (!v("s") || r.subject.trim() === v("s")) && (!v("g") || ogInBand(v("g"), ogGrade(r))));
+  const html = '<style>.og-f{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:0 var(--pr2-pad) 14px}.og-f .pr2-field{flex:0 1 200px}.og-h{flex:1 1 0;min-width:160px;min-height:var(--pr2-tap);display:flex;align-items:center}.og-p{padding:12px var(--pr2-pad) 16px;margin:0}.og-p:empty{display:none}@container pr2-tcard (max-width:640px){.og-f .pr2-field{flex:1 1 40%}.og-h{display:none}}</style><div class="og-f" data-og-filters>' + OGF.map(([k, l, d]) => `<div class="pr2-field"><label for="ogf-${k}">${esc(l)}</label><select class="pr2-input" id="ogf-${k}" data-og-filter="${k}"><option value="">${esc(d)}</option>${opt[k].map((o) => `<option${o === v(k) ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`).join("") + `<span class="pr2-tnote og-h" data-og-hint>${OG_BAND_SAY.filterHint}</span></div>`;
   return { html, shown };
 }
 var OG_NOMATCH = "There are no open groups for this subject and grade right now.";
@@ -289,6 +296,11 @@ var OGJ_TXT = Object.freeze({
   gradeLabel: "What did the pupil get in their last Mock?",
   gradeHint: "This group is for pupils who got grade {n} in their last Mock. Please check the pupil's grade."
 });
+var OGJ_BAND_TXT = /* @__PURE__ */ Object.freeze({
+  bandHint: "This group is for pupils who got grades {lo} to {hi} in their last Mock. Please check the pupil's grade.",
+  grade89: "We don't run a group for pupils already at grade 8 or 9 yet. Please contact us if you'd like to discuss options."
+});
+var ogBandHint = (g) => OGJ_BAND_TXT.bandHint.replace("{lo}", () => String(g.entry)).replace("{hi}", () => String(g.target));
 var LFH_OPTS = [["home", "At home"], ["school", "At school"], ["both", "Both"]];
 var LFH_VALUES = LFH_OPTS.map(([v]) => v);
 var YG_SET = new Set(Array.from({ length: 13 }, (_, i) => "Y" + (i + 1)));
@@ -354,7 +366,7 @@ function ogJoinReady(s) {
   const bad = [
     [s.picked.length > 0, OGJ_TXT.noPupil],
     [s.picked.every((p) => LFH_VALUES.includes(p.lfh)), OGJ_TXT.lfhRequired],
-    [s.picked.every((p) => p.grade === String(s.entry)), ""],
+    [typeof s.gradeOk === "boolean" ? s.gradeOk : s.picked.every((p) => p.grade === String(s.entry)), ""],
     [nameOk && s.news.every((n) => NEW_YG.includes(n.yearGroup)), OGJ_TXT.newIncomplete],
     [mailOk, OGJ_TXT.badEmail],
     [!!s.start && s.start >= s.min && s.start <= s.max, OGJ_TXT.noStart],
@@ -542,7 +554,7 @@ var M_wire_ogjoin = methodsOf(class {
       tcTicked: tick.checked && !tick.disabled,
       asked: this._ogjAsked,
       contacts,
-      entry: row.gradeBand.entry
+      gradeOk: ogBandReady(picked, row.gradeBand)
     }, row, ctx.credit);
   }
   /* 重算屏上派生的一切:勾上的人才出 learningFromHome、价行 / 没课句、钮旁原因句、提交钮。 */
@@ -561,10 +573,10 @@ var M_wire_ogjoin = methodsOf(class {
       if (!on) g.querySelector("[data-ogjn-gsel]").value = "";
       g.hidden = !on;
     });
-    const n = String(this._ogjRow.gradeBand.entry), hint = OGJ_TXT.gradeHint.replace("{n}", () => n);
+    const band = this._ogjRow.gradeBand, hint = ogBandHint(band);
     d.querySelectorAll("[data-ogjn-grade]").forEach((g) => {
       const v = g.querySelector("[data-ogjn-gsel]").value, h = g.querySelector("[data-ogjn-ghint]");
-      h.textContent = hint, h.hidden = g.hidden || !(v !== "" && v !== n || g.hasAttribute("data-ogjn-gnamed"));
+      h.textContent = ogGrade89(v) ? OGJ_BAND_TXT.grade89 : hint, h.hidden = g.hidden || !(v !== "" && (ogGrade89(v) || !ogInBand(v, band)) || g.hasAttribute("data-ogjn-gnamed"));
     });
     const s = this._ogjState(), rd = ogJoinReady(s), inb = s.start && s.start >= s.min && s.start <= s.max;
     d.querySelector("[data-ogjn-pricebox]").innerHTML = !inb ? "" : s.weeks ? `<p data-ogjn-price>${esc(ogPriceLine(s, this._ogjCtx.credit))}</p>${ogMid(s.start, this._ogjRow) === "mid" ? `<p class="pr2-tnote" data-ogjn-mid>${esc(OG_MID_J3)}</p>` : ""}` : `<p class="pr2-msg" data-st="err" data-ogjn-say="noweeks">${esc(OGJ_TXT.noWeeks)}</p>`;
@@ -629,7 +641,7 @@ var M_wire_ogjoin = methodsOf(class {
       const g = els[i] && els[i].querySelector("[data-ogjn-grade]");
       if (g) g.setAttribute("data-ogjn-gnamed", "");
     });
-    this._ogjSay("msg", ok ? "" : OGJ_TXT.gradeHint.replace("{n}", () => String(this._ogjRow.gradeBand.entry)));
+    this._ogjSay("msg", ok ? "" : ogBandHint(this._ogjRow.gradeBand));
     this._ogjSync();
   }
   /* 条款勾选清掉并在本弹窗里不可再勾(OG_TC_MISSING;不带明细的 OG_INPUT_BAD / VALIDATION_FAILED):不拿旧版本、旧日期自动重试。 */

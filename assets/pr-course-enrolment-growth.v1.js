@@ -175,7 +175,7 @@ function ogJoinReady(s) {
   const bad = [
     [s.picked.length > 0, OGJ_TXT.noPupil],
     [s.picked.every((p) => LFH_VALUES.includes(p.lfh)), OGJ_TXT.lfhRequired],
-    [s.picked.every((p) => p.grade === String(s.entry)), ""],
+    [typeof s.gradeOk === "boolean" ? s.gradeOk : s.picked.every((p) => p.grade === String(s.entry)), ""],
     [nameOk && s.news.every((n) => NEW_YG.includes(n.yearGroup)), OGJ_TXT.newIncomplete],
     [mailOk, OGJ_TXT.badEmail],
     [!!s.start && s.start >= s.min && s.start <= s.max, OGJ_TXT.noStart],
