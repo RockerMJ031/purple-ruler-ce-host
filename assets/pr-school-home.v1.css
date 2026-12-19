@@ -318,9 +318,26 @@
 .sh-root .pr2-kpi [data-att-ov]{white-space:normal}
 /* NO.7881 2026-11-15 MJ「就是打字 extend」:Pupils 到期格 Extend = 浅紫底紫边紫字的字钮(三端都露字);到期标 + 钮一行、钮贴右缘 ⇒ 各行对齐;盒高 44,上下透明边 6px ⇒ 看得见 32 高。 */
 .sh-root .pxr-endrow{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}.sh-root table .pxr-endrow{flex-wrap:nowrap;gap:4px}.sh-root table .pxr-endext{padding:0 5px}.sh-root .pxr-endext{height:var(--pr2-tap);padding:0 10px;font-family:var(--pr2-sans);font-size:12.5px;font-weight:600;color:var(--pr2-brand);border:solid transparent;border-width:6px 0;border-radius:8px/14px;background:var(--pr2-p50) padding-box;box-shadow:inset 0 0 0 1px var(--pr2-p300)}.sh-root .pxr-endext:hover{background-color:var(--pr2-p100);color:var(--pr2-brand-deep)}
-.sh-root .pxr-else{display:block;margin:2px 0 6px;font:400 12px/1.45 var(--pr2-sans);color:var(--pr2-ink-700);white-space:normal;overflow-wrap:anywhere}/* NO.9475:已停 Academy 行标后那一句;单元格是 nowrap,这里要自己折行 */
+.sh-root .pxr-else{display:block;margin:6px 0 4px;font:400 12px/1.45 var(--pr2-sans);color:var(--pr2-ink-700);white-space:normal;overflow-wrap:anywhere}/* NO.9475:已停 Academy 行标后那一句;单元格是 nowrap,这里要自己折行 */
+.sh-root .pr2-tcard .pr2-table tbody td:has(> .pxr-else){padding-top:10px;padding-bottom:10px}/* NO.9689:表格行上下内边距是 0,带这句的格首行贴顶、末行贴底(MJ 12-19 截图末尾半行被裁)⇒ 这一格自己留白,行高随内容撑开 */
 .sh-root .pxr-endpg{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:12px;color:var(--pr2-ink-500)}/* ACE-ANYTIME e1 第 3 条:一格多钮时钮前的产品名,长了截断不撑宽 */
 .sh-root .pxr-endext.pxr-tone-near,.sh-root .pxr-endext.pxr-tone-near:hover{color:var(--pr2-amber);background-color:var(--pr2-amber-bg);box-shadow:inset 0 0 0 1px var(--pr2-amber)}.sh-root .pxr-endext.pxr-tone-off,.sh-root .pxr-endext.pxr-tone-off:hover{color:var(--pr2-green);background-color:var(--pr2-green-bg);box-shadow:inset 0 0 0 1px var(--pr2-green)}/* ACE-ANYTIME e2 第 1 条:28 天内琥珀 / 停课绿;浅紫不加类 */
 @media (min-width:1025px) { .pr2-skus[data-n="4"] { grid-template-columns:repeat(4,1fr); } }/* USC-C:美国学校四张产品卡在桌面占满四列;平板 / 手机沿设计系统单列 */
 .sh-root .pxr-endext.pxr-tone-renew,.sh-root .pxr-endext.pxr-tone-renew:hover{color:#fff;background-color:var(--pr2-ink-800);box-shadow:inset 0 0 0 1px var(--pr2-ink-800)}.sh-root .pr2-endpill.pxr-renew{background:var(--pr2-ink-800);color:#fff;border-color:var(--pr2-ink-800);font-weight:600}.sh-root .pr2-endpill.pxr-renew::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border:1.5px solid currentColor;border-radius:50%;vertical-align:1px}.sh-root #sec-pupils tr:has(.pxr-renew)>td,.sh-root #sec-pupils .pr2-pc:has(.pxr-renew){background:var(--pr2-bg)}.sh-root #sec-pupils tr:has(.pxr-renew)>td:first-child,.sh-root #sec-pupils .pr2-pc:has(.pxr-renew){box-shadow:inset 4px 0 0 var(--pr2-ink-800)}
 #rptBody{overflow-wrap:anywhere}#rptBody table{width:100%;table-layout:fixed;border-collapse:collapse}#rptBody td,#rptBody th{overflow-wrap:anywhere;text-align:left;vertical-align:top;padding:4px 6px}/* 2026-11-24 编排者 13:36Z:报告正文最长合法值(不可断长串 + 宽表格)390px 撑破卡片;同家长端 pages#2317 */
+/* NO.9658(MJ 12-18 19:4xZ 选做,照草样 v1):英镑学校六张产品卡 —— 桌面三列两行等高、平板两列、手机一列;说明最多两行不截;价格「金额 + 小灰单位」;页脚钉在卡底 */
+.pd-sec:has(> ul:empty){display:none}/* NO.9658:Growth 的 Details 抄不到的小节(空列表)整节不画;放页样式不占主包行数 */
+@media (min-width:641px){ .pr2-skus:not([data-n]) .pr2-sku .ds{min-height:calc(2 * 1.45em)} }
+.pr2-skus:not([data-n]) .pr2-sku .ft{margin-top:auto}
+.pr2-skus:not([data-n]) .pr2-sku .prwrap{margin-bottom:12px}
+@media (min-width:1025px){ .pr2-skus:not([data-n]){grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr} .pr2-skus:not([data-n]) .pr2-sku{padding:20px 22px 14px} }
+@media (min-width:641px) and (max-width:1024px){
+  .pr2-skus:not([data-n]){grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr}
+  .pr2-skus:not([data-n]) .pr2-sku{flex-direction:column;align-items:stretch;gap:0;padding:16px 18px 12px}
+  .pr2-skus:not([data-n]) .pr2-sku .hd{width:auto;margin-bottom:8px}
+  .pr2-skus:not([data-n]) .pr2-sku .ds{flex:none}
+  .pr2-skus:not([data-n]) .pr2-sku .prwrap{text-align:left}
+  .pr2-skus:not([data-n]) .pr2-sku .pr{margin-top:10px}
+  .pr2-skus:not([data-n]) .pr2-sku .un{margin-top:2px}
+  .pr2-skus:not([data-n]) .pr2-sku .ft{width:auto;flex-direction:row;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--pr2-line-soft)}
+}

@@ -37,7 +37,7 @@ const ccr = (n) => (n / 100).toFixed(2);
    tcWhy 照抄报名页 TC_MUST_ACCEPT(既有灰钮原因句);其余为本件补的界面短语。
    `<n>` / `<id>` 是占位,由 fill() 替换。消费者按常量断言,不抄字面。 */
 export const COPY = Object.freeze({
-  enrolledElsewhere: "This pupil is currently on {X}. Please extend their {X} course instead; if they need to come back to Academy, please contact us.",
+  enrolledElsewhere: 'Extend their {X} course instead. To return to Academy, contact us.',   // NO.9689(MJ 12-19 定 B,编排者默认句):改短,只一处 {X}
   estimateNote: EXACT_NOTE,
   estimateUnavailable: EXACT_UNAVAILABLE,
   creditAfter: 'Your credit balance will be <n> after this extension.',   // PXR-CREDIT-FACE-CE(CT-056 v0.1.46 第三节):<n> = 后端 afterCcr;下一句 = 余额读不出

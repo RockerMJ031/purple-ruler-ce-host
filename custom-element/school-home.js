@@ -489,7 +489,7 @@
       alt: ["Standalone clinical treatment", "Crisis intervention"],
       addons: []
     },
-    g: { name: "Growth", tag: "Small online group courses with a set academic goal, start date and end date", priceKey: "growthHour" }
+    g: { name: "Growth", tag: "Small online group courses with a set academic goal, start date and end date", priceKey: "growthHour", badges: ["One GCSE grade up, or 40% back"], desc: "Live online GCSE in small groups. Each group starts at one grade and aims for the next.", best: ["Year 10 or 11"], inc: ["Two one-hour lessons a week", "If a pupil attends more than 80% of lessons and still misses the target grade, we refund 40% of the price"], std: [], alt: [] }
   };
   var PR_SHELL_URL = /* @__PURE__ */ pagesUrl("assets/pr-shell.v2.js");
   var PR_CALENDAR_URL = /* @__PURE__ */ pagesUrl("assets/pr-calendar.v1.js");
@@ -1061,7 +1061,7 @@ Subject: ${cut(x.subject, 300)}
 <dialog class="pr2-dialog" id="prodDlg"><form method="dialog" class="pr2-sheet" style="max-width:640px">
   <div class="pr2-sheet-h"><div><h3 id="pdName">Programme guide</h3><div class="ctx" id="pdCtx"></div></div><button value="cancel" class="x" aria-label="Close">${ic("i-x")}</button></div>
   <div class="pr2-sheet-b" style="display:block">
-    <div class="pr2-seg" id="pdSeg" role="group" aria-label="Programme"><button type="button" class="pr2-mono" data-prod="a">A</button><button type="button" class="pr2-mono" data-prod="b">B</button><button type="button" class="pr2-mono" data-prod="c">C</button><button type="button" class="pr2-mono" data-prod="d">D</button><button type="button" class="pr2-mono" data-prod="e">E</button></div>
+    <div class="pr2-seg" id="pdSeg" role="group" aria-label="Programme"><button type="button" class="pr2-mono" data-prod="a">A</button><button type="button" class="pr2-mono" data-prod="b">B</button><button type="button" class="pr2-mono" data-prod="c">C</button><button type="button" class="pr2-mono" data-prod="d">D</button><button type="button" class="pr2-mono" data-prod="e">E</button><button type="button" class="pr2-mono" data-prod="g">G</button></div>
     <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-top:14px">
       <div style="display:flex;gap:10px;align-items:flex-start;min-width:0"><span class="pr2-cat lg a" id="pdCat">A</span><div class="pd-badges" id="pdBadges" style="margin-top:2px"></div></div>
       <div style="text-align:right;flex:none"><div class="pd-price" id="pdPrice"></div><span class="pd-sales" id="pdSales">Strategy Partner pricing \u2014 talk to Sales</span></div>
@@ -2153,8 +2153,8 @@ Subject: ${cut(x.subject, 300)}
     /** 组卡(小屏)。与表格行同源、同字段、同 fail-closed —— 只改载体不改判断。 */
     _secEnrol() {
       const u = this._usUnit(), keys = cardKeysOf(u), sku = (cat, un) => {
-        const p = this._product(cat, u), g = cat === "g", gh = g ? (this.S.prices || {})[p.priceKey] : null, gp = typeof gh === "number" && Number.isFinite(gh) ? Math.round(gh * 100) / 100 : 0, og = g && (this._lazyGot || {}).opengrp === true ? this._ogOf(sliceVis(this.S.snap, "groups")) : null, gm = og && this._ogFromHour(og), gf = gp >= 0.01 ? `${money(gp)} / hour` : gm ? `from ${money(gm)} / hour` : "";
-        return `<div class="pr2-sku"><div class="hd"><span class="pr2-cat lg ${cat}">${cat.toUpperCase()}</span><span class="nm">${p.name}</span></div><div class="ds">${p.tag}</div><div class="prwrap">${g && !gf ? "" : `<div class="pr">${g ? gf : u === "gbp" ? `${p.price} <small>${p.unit.replace(/ ex-VAT$/, "")}</small>` : this._usPrice(cat, u)}</div>`}<div class="un">${un}</div></div><div class="ft">${g ? "" : `<button type="button" class="pd-open" data-prod="${cat}" aria-label="View ${esc(p.name)} details">Details</button>`}<button type="button" data-write data-goto-url="/course-enrolment${g ? "?product=catg" : ""}" aria-label="Enrol in ${esc(p.name)}">Enrol ${ic("i-arrow")}</button></div></div>`;
+        const p = this._product(cat, u), g = cat === "g", gh = g ? (this.S.prices || {})[p.priceKey] : null, gp = typeof gh === "number" && Number.isFinite(gh) ? Math.round(gh * 100) / 100 : 0, og = g && (this._lazyGot || {}).opengrp === true ? this._ogOf(sliceVis(this.S.snap, "groups")) : null, gm = og && this._ogFromHour(og), gf = gp >= 0.01 ? `${money(gp)} <small>/ hour</small>` : gm ? `<small>from</small> ${money(gm)} <small>/ hour</small>` : "";
+        return `<div class="pr2-sku"><div class="hd"><span class="pr2-cat lg ${cat}">${cat.toUpperCase()}</span><span class="nm">${p.name}</span></div><div class="ds">${p.tag}</div><div class="prwrap">${g && !gf ? "" : `<div class="pr">${g ? gf : u === "gbp" ? `${p.price} <small>${p.unit.replace(/ ex-VAT$/, "")}</small>` : this._usPrice(cat, u)}</div>`}<div class="un">${un}</div></div><div class="ft"><button type="button" class="pd-open" data-prod="${cat}" aria-label="View ${esc(p.name)} details">Details</button><button type="button" data-write data-goto-url="/course-enrolment${g ? "?product=catg" : ""}" aria-label="Enrol in ${esc(p.name)}">Enrol ${ic("i-arrow")}</button></div></div>`;
       };
       return this._mast(
         "enrol",
@@ -2272,7 +2272,7 @@ Subject: ${cut(x.subject, 300)}
       const cat = this.$("pdCat");
       cat.className = "pr2-cat lg " + k;
       cat.textContent = k.toUpperCase();
-      this.$("pdPrice").innerHTML = u === "gbp" ? p.price + "<small> " + p.unit + "</small>" : this._usPrice(k, u);
+      this.$("pdPrice").innerHTML = k === "g" ? (this.sr.querySelector('#sec-enrol .pr2-sku:has(.pd-open[data-prod="g"]) .pr') || { innerHTML: "" }).innerHTML : u === "gbp" ? p.price + "<small> " + p.unit + "</small>" : this._usPrice(k, u);
       this.$("pdBadges").innerHTML = p.badges.map((b) => `<span class="pr2-pill ghost">${b}</span>`).join("");
       this.$("pdDesc").innerHTML = p.desc;
       this.$("pdBest").innerHTML = p.best.map((t) => this._pdLi("", "i-users", t)).join("");
