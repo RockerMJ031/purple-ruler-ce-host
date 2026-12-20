@@ -2321,6 +2321,11 @@ ${ICONS}
       }
     }
     /* gate states */
+    /* NO.9826:校正后的「现在」(毫秒),给请假懒件用。时钟样本只住主包这一份(common/clock.js 的模块变量);
+       懒件不再自己打包 common/clock.js —— 打包一份就多一个永远没人取样的副本,懒件里的可勾范围就按设备钟算了。 */
+    _clockNowMs() {
+      return correctedNow().getTime();
+    }
     _gated() {
       return !!this.S.denied;
     }
@@ -4529,7 +4534,7 @@ ${ICONS}
   });
 
   // src/parent-dashboard/sections/timetable/leave-gate.js
-  var NEED = "_leaveSlot _renderLeaveExtras _leaveExtrasClick _leavesRetry _leaveSelState _leaveOpenMulti _leaveRowsPaint _leaveMultiClosed _leaveBatchRun _leaveMultiOff _leaveMultiBlocked _leaveMultiSend _leaveOverviewPatch".split(" ");
+  var NEED = "_leaveSlot _renderLeaveExtras _leaveExtrasClick _leavesRetry _leaveSelState _leaveOpenMulti _leaveRowsPaint _leaveMultiClosed _leaveBatchRun _leaveMultiOff _leaveMultiBlocked _leaveMultiSend _leaveOverviewPatch _leaveNowMs".split(" ");
   var M_wire_leavegate = methodsOf(class {
     _leaveSlot(l, k, i, sel) {
       this._leaveLzLoad();

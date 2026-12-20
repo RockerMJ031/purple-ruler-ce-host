@@ -10,15 +10,6 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/parent-dashboard/common/clock.js
-var clockSample = null;
-function clockOffsetMs() {
-  return clockSample === null ? 0 : clockSample.offsetMs;
-}
-function correctedNow() {
-  return new Date(Date.now() + clockOffsetMs());
-}
-
 // src/parent-dashboard/common/text.js
 var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
@@ -283,6 +274,13 @@ var M_render_leave_list = methodsOf(class {
   }
   /* 一节课右侧那一格:有结果 ⇒ 标签;勾选状态下能勾 ⇒ 勾选框;否则照旧「Request leave」。
      selectable = 这一处允许勾(课表可以,总览只出标签)。 */
+  /* NO.9826:判「还能不能勾」用的「现在」取主包的 _clockNowMs(按服务端钟校正过的那份)。本件不打包 common/clock.js:
+     打包就多一份从没被取样的时钟,可勾范围恒按设备钟算(12-18 起的缺陷)。
+     🔴 本件地址不带版本,可能遇上缓存里的旧主包(没有 _clockNowMs)⇒ 回 NaN:lessonPickable 判不出 ⇒ 不能勾,
+        不退回设备钟(那正是要修掉的错);列表排序拿到 NaN 只是保持原顺序,不抛。 */
+  _leaveNowMs() {
+    return typeof this._clockNowMs === "function" ? this._clockNowMs() : NaN;
+  }
   _leaveSlot(l, k, i, selectable) {
     return `<span class="leave-slot" data-leave-slot="${esc(k)}|${i}|${selectable ? 1 : 0}">${this._leaveSlotInner(l, k, i, selectable)}</span>`;
   }
@@ -305,7 +303,7 @@ var M_render_leave_list = methodsOf(class {
     if (t) return `<span class="pr2-pill leave-tag" data-leave-tag="${t.key}" title="${esc(t.tag)}">${esc(t.tag)}</span>`;
     const s = this._leaveSelState();
     if (selectable && s.on) {
-      if (!lessonPickable(idx, l, correctedNow().getTime()) || this._leaveFly().has(l.lessonId)) return "";
+      if (!lessonPickable(idx, l, this._leaveNowMs()) || this._leaveFly().has(l.lessonId)) return "";
       const on = s.picked.has(l.lessonId);
       const full = !on && s.picked.size >= LEAVE_MULTI_MAX;
       return `<button type="button" class="leave-pick" role="checkbox" aria-checked="${on}" aria-label="${esc("Select " + (l.subject || "lesson") + " " + (l.startTimeStr || ""))}" data-leave-pk="${esc(k)}" data-leave-pi="${i}"${full ? " disabled" : ""}></button>`;
@@ -349,7 +347,7 @@ var M_render_leave_list = methodsOf(class {
     }
     const items = lv.items || [];
     if (!items.length) return "";
-    const now = correctedNow().getTime();
+    const now = this._leaveNowMs();
     const sorted = items.slice().sort((a, b) => Math.abs(a.lessonStartMs - now) - Math.abs(b.lessonStartMs - now));
     const pages = Math.ceil(sorted.length / PAGE);
     const pg = Math.min(Math.max(1, this._leavePage || 1), pages);
@@ -497,7 +495,7 @@ var M_wire_leave_multi = methodsOf(class {
     } else {
       if (s.picked.size >= LEAVE_MULTI_MAX) return;
       if (!s.picked.size) this._leaveBatchReset(s);
-      if (!lessonPickable(this._leaveIndex(), lesson, correctedNow().getTime()) || this._leaveFly().has(id)) return;
+      if (!lessonPickable(this._leaveIndex(), lesson, this._leaveNowMs()) || this._leaveFly().has(id)) return;
       s.picked.set(id, lesson);
     }
     this._renderTimetable();
@@ -507,7 +505,7 @@ var M_wire_leave_multi = methodsOf(class {
   _leavePrunePicked() {
     const s = this._leaveSel;
     if (!s || s.run || !s.picked.size) return;
-    const idx = this._leaveIndex(), now = correctedNow().getTime();
+    const idx = this._leaveIndex(), now = this._leaveNowMs();
     for (const [id, l] of Array.from(s.picked)) if (!lessonPickable(idx, l, now)) {
       s.picked.delete(id);
       s.stat.delete(id);
@@ -551,7 +549,7 @@ var M_wire_leave_multi = methodsOf(class {
         break;
       }
       const idx = this._leaveIndex();
-      if (!lessonPickable(idx, l, correctedNow().getTime())) {
+      if (!lessonPickable(idx, l, this._leaveNowMs())) {
         s.stat.set(l.lessonId, { st: "unsent" });
         if (idx) s.picked.delete(l.lessonId);
         this._leaveRowsPaint();
