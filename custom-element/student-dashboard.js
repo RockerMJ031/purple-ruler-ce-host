@@ -1752,7 +1752,7 @@ ${ICONS}
         const f = this.$(id);
         if (f) f.addEventListener("submit", (e) => {
           e.preventDefault();
-          this._careKick();
+          if (!this._careReady) this._careKick(() => f.requestSubmit());
         });
       });
       ["pr-host-ready", "pr-config", "pr-denied", "snapshot", "pr-error", "pr-result"].forEach((n) => {
