@@ -1881,7 +1881,7 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
       link.addEventListener("error", reveal);
       setTimeout(reveal, CSS_REVEAL_TIMEOUT_MS);
       this.sr.addEventListener("click", (e) => this._onClick(e));
-      this.sr.addEventListener("change", (e) => e.target.matches(".cc-asg-sel") ? this._assignPick(e.target) : e.target.id === "ccSchoolSel" ? this._pickSchool(e.target) : e.target.id === "ccWhoSel" ? this._pickWho(e.target) : this._onSmsChange(e.target));
+      this.sr.addEventListener("change", (e) => this._onChange(e));
       this.sr.addEventListener("keydown", (e) => {
         if (e.key === "Escape") this._navClose();
       });
@@ -1920,22 +1920,74 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
     }
   });
 
+  // src/call-centre/shell/registry.js
+  var REGISTRY = [
+    { id: "lanes", first: true, roots: ["ccTop", "ccSchool", "ccLanes"], visible: () => true, enter: null, render: "_lanesHtml", click: "_lanesClick", change: "_lanesChange", piece: null },
+    { id: "log", roots: ["callDlg"], visible: (el) => el.$("callDlg").open, enter: "_openLog", render: "_paintForm", click: "_logClick", change: "_onSmsChange", piece: null },
+    { id: "dial", roots: ["ccBar"], visible: (el) => el._dialS !== "idle", enter: "_dial", render: null, click: "_dialClick", change: null, piece: null },
+    { id: "request", roots: ["reqDlg"], visible: (el) => el.$("reqDlg").open, enter: "_reqOpen", render: null, click: "_reqClick", change: null, piece: null }
+  ];
+  REGISTRY.forEach(Object.freeze);
+  Object.freeze(REGISTRY);
+  var enterOf = (id) => REGISTRY.find((s) => s.id === id).enter;
+  var GLOBAL_CLICKS = Object.freeze([
+    ["goto", (t) => t.hasAttribute("data-goto"), (el, t) => {
+      el._pickLane(t.getAttribute("data-goto"));
+    }],
+    ["menu", (t) => t.id === "ccMenu", (el) => {
+      el._navOpen();
+    }],
+    ["refresh", (t) => t.getAttribute("data-act") === "refresh", (el) => {
+      el._notes.clear();
+      el._refresh();
+    }],
+    ["request", (t) => t.getAttribute("data-act") === "request", (el) => {
+      el[enterOf("request")]();
+    }],
+    ["log", (t) => t.getAttribute("data-act") === "log", (el, t) => {
+      el[enterOf("log")](t.getAttribute("data-item"));
+    }],
+    ["dial", (t) => t.getAttribute("data-act") === "dial", (el, t) => {
+      const c = el._cardAt(t), p = c ? dialPickOf(c, t.getAttribute("data-target") === "contact" ? "contact" : "parent") : { target: "parent" };
+      if (!p) {
+        el._trace("dial:target-bad");
+        return el._note(c.itemId, "dialTargetBad");
+      }
+      el[enterOf("dial")](c ? c.itemId : void 0, p.target === "contact" ? p.tel : c ? c.phone : null, p.target);
+    }]
+  ]);
+  function sectionAt(el, target) {
+    for (const s of REGISTRY) for (const id of s.roots) {
+      const r = el.$(id);
+      if (r && r.contains(target)) return s;
+    }
+    return null;
+  }
+
   // src/call-centre/shell/events.js
   var eventMethods = methodsOf(class {
     _onClick(e) {
       const t = e.target instanceof Element ? e.target.closest("button") : null;
       if (!t || t.disabled) return;
+      for (const [, match, run] of GLOBAL_CLICKS) if (match(t)) {
+        run(this, t);
+        return;
+      }
+      const s = sectionAt(this, t);
+      if (s && s.click) this[s.click](e, t);
+    }
+    _onChange(e) {
+      const s = sectionAt(this, e.target);
+      if (s && s.change) this[s.change](e.target);
+    }
+  });
+
+  // src/call-centre/sections/lanes/events.js
+  var laneEventMethods = {
+    _lanesClick(e, t) {
       const help = e.target.closest(".cc-help");
       if (help) {
         help.setAttribute("aria-expanded", help.getAttribute("aria-expanded") === "true" ? "false" : "true");
-        return;
-      }
-      if (t.hasAttribute("data-goto")) {
-        this._pickLane(t.getAttribute("data-goto"));
-        return;
-      }
-      if (t.id === "ccMenu") {
-        this._navOpen();
         return;
       }
       if (t.hasAttribute("data-page")) {
@@ -1945,45 +1997,23 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
       }
       const act = t.getAttribute("data-act");
       const item = t.getAttribute("data-item");
-      if (act === "refresh") {
-        this._notes.clear();
-        this._refresh();
-        return;
-      }
-      if (act === "request") {
-        this._reqOpen();
-        return;
-      }
       if (act === "claim") {
         this._notes.delete(item);
         this._claimCard(item);
         return;
       }
-      if (act === "log") {
-        this._openLog(item);
-        return;
-      }
-      if (act === "release") {
-        this._release().then(() => this._refresh());
-        return;
-      }
-      if (act === "dial") {
-        const c = this._cardAt(t), p = c ? dialPickOf(c, t.getAttribute("data-target") === "contact" ? "contact" : "parent") : { target: "parent" };
-        if (!p) {
-          this._trace("dial:target-bad");
-          return this._note(c.itemId, "dialTargetBad");
-        }
-        this._dial(c ? c.itemId : void 0, p.target === "contact" ? p.tel : c ? c.phone : null, p.target);
-        return;
-      }
-      if (act === "hangup") {
-        this._hangup();
-        return;
-      }
-      if (act === "dismiss") {
-        this._dialDismiss();
-        return;
-      }
+      if (act === "release") this._release().then(() => this._refresh());
+    },
+    _lanesChange(t) {
+      if (t.matches(".cc-asg-sel")) this._assignPick(t);
+      else if (t.id === "ccSchoolSel") this._pickSchool(t);
+      else if (t.id === "ccWhoSel") this._pickWho(t);
+    }
+  };
+
+  // src/call-centre/sections/log/events.js
+  var logEventMethods = {
+    _logClick(e, t) {
       if (t.hasAttribute("data-outcome")) {
         this._pickOutcome(t.getAttribute("data-outcome"));
         return;
@@ -2000,11 +2030,29 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
         this._saveCall();
         return;
       }
-      if (t.id === "logTkBtn") return this._tkToggle();
-      if (t.id === "logClose") {
-        this._closeLog();
+      if (t.id === "logTkBtn") {
+        this._tkToggle();
         return;
       }
+      if (t.id === "logClose") this._closeLog();
+    }
+  };
+
+  // src/call-centre/sections/dial/events.js
+  var dialEventMethods = {
+    _dialClick(e, t) {
+      const act = t.getAttribute("data-act");
+      if (act === "hangup") {
+        this._hangup();
+        return;
+      }
+      if (act === "dismiss") this._dialDismiss();
+    }
+  };
+
+  // src/call-centre/sections/request/events.js
+  var requestEventMethods = {
+    _reqClick(e, t) {
       if (t.id === "reqFind") {
         this._lsClear();
         this._reqFind();
@@ -2024,7 +2072,7 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
       }
       if (t.id === "reqClose") this._reqClose();
     }
-  });
+  };
 
   // src/call-centre/index.js
   var CallCentre = class extends HTMLElement {
@@ -2158,7 +2206,7 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
       });
     }
   };
-  Object.assign(CallCentre.prototype, bridgeMethods, traceMethods, leaseMethods, claimMethods, saveMethods, smsMethods, ticketMethods, assignMethods, requestMethods, leadSearchMethods, shellMethods, laneMethods, navMethods, topbarMethods, schoolMethods, whoMethods, dialMethods, lifecycleMethods, eventMethods);
+  Object.assign(CallCentre.prototype, bridgeMethods, traceMethods, leaseMethods, claimMethods, saveMethods, smsMethods, ticketMethods, assignMethods, requestMethods, leadSearchMethods, shellMethods, laneMethods, navMethods, topbarMethods, schoolMethods, whoMethods, dialMethods, lifecycleMethods, eventMethods, laneEventMethods, logEventMethods, dialEventMethods, requestEventMethods);
   CallCentre.prototype._reqCss = PR_CSS;
   if (!customElements.get("call-centre")) customElements.define("call-centre", CallCentre);
 })();
