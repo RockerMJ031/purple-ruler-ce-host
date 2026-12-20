@@ -78,7 +78,7 @@ const CSS = `
 .gc-sub{font:400 12px/1.35 var(--pr2-sans);color:var(--pr2-ink-500);overflow-wrap:anywhere}
 /* Weekly 收成一格摘要(MJ 同日「别把五个 Weekly 时间徽章堆成一坨」)。+N 的全量走 title:
    原生 tooltip = 零 JS 状态、键盘可达、不会像绝对定位弹层那样在窄屏溢出(gc-menu 那个坑)。 */
-.gc-wkmore{font:500 11px var(--pr2-mono);color:var(--pr2-ink-500);background:var(--pr2-tint,rgba(0,0,0,.04));
+.gc-wkmore{font:500 11px var(--pr2-mono);color:var(--pr2-ink-500);background:var(--pr2-line-soft);
   border-radius:999px;padding:1px 6px;margin-left:6px;white-space:nowrap}
 /* 琥珀注脚行:**只给异常组**(MJ 同日拍)。它是 noteOf 有话说时才出的第二行,横跨整表宽。
    刻意不收进折叠层 —— 它是那颗禁用按钮 aria-describedby 的唯一目标,藏起来 = 屏读死角。 */
@@ -122,14 +122,14 @@ const CSS = `
   min-width:44px;min-height:44px;cursor:pointer;border-radius:8px;color:var(--pr2-ink-500);
   font:600 15px var(--pr2-sans)}
 .gc-more>summary::-webkit-details-marker{display:none}
-.gc-more>summary:hover{background:var(--pr2-tint,rgba(0,0,0,.04));color:var(--pr2-ink-900)}
+.gc-more>summary:hover{background:var(--pr2-line-soft);color:var(--pr2-ink-900)}
 /* 🔴 关着的 <details> 里,绝对定位的子元素**照样参与布局**(实测:open=false 时 menu 仍有
    172×112 的盒子、右沿 488 > 视口 390 ⇒ 用户【不点也横向滚】)。所以不能指望浏览器 UA 样式
    帮你把它藏起来,必须自己显式 display:none —— 这条是量出来的,不是防御性冗余。 */
 .gc-more:not([open]) .gc-menu{display:none}
 .gc-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;display:flex;flex-direction:column;
   gap:6px;padding:8px;min-width:172px;background:var(--pr2-card);border:1px solid var(--pr2-line);
-  border-radius:10px;box-shadow:var(--pr2-shadow-md,0 6px 20px rgba(0,0,0,.12))}
+  border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
 .gc-menu .pr2-btn{width:100%;justify-content:flex-start}
 /* gate #1006 r1 ①:向上翻转那一档。由 JS 在打开时按剩余空间挂 .up(见 cellsOf 里的 toggle 监听)——
    纯 CSS 判不出「壳还剩多少空间」,而这正是被裁与否的唯一变量。 */
