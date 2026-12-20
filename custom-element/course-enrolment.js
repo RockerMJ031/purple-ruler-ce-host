@@ -170,17 +170,20 @@
     { n: 5, t: "Review", s: "Submit request" }
   ];
   var CSS_REVEAL_TIMEOUT_MS = 2500;
+  var STEP_H2 = '<h2 class="pr-stephead" data-step-head tabindex="-1">';
+  var ADDONS_LOAD_FAIL = "Couldn\u2019t load add-ons \u2014 re-select the product to retry.";
+  var GROUPS_INCOMPLETE = "Complete each group: name, subject, \u22651 valid session, and start & end dates.";
 
   // src/course-enrolment/lib/copy.js
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   var isErrEnvelope = (d) => !!(d && d.ok === false && d.code);
+  var INTERNAL_SAY = "Something went wrong on our side. Please try again \u2014 if it keeps happening, email support@purpleruler.com.";
   var ERROR_COPY = {
     compass_hours_below_subjects: CSH_SAY,
-    // NO.9489
     VALIDATION_FAILED: "Some of the details need fixing \u2014 please check the form and try again.",
     FORBIDDEN: "You don\u2019t have permission to do that. Please sign in again, or email support@purpleruler.com.",
-    INTERNAL: "Something went wrong on our side. Please try again \u2014 if it keeps happening, email support@purpleruler.com.",
-    UNKNOWN_METHOD: "Something went wrong on our side. Please try again \u2014 if it keeps happening, email support@purpleruler.com."
+    INTERNAL: INTERNAL_SAY,
+    UNKNOWN_METHOD: INTERNAL_SAY
   };
   var SUPPORT_EMAIL = "support@purpleruler.com";
   var GENERIC_ERROR = `Something went wrong. Please try again \u2014 if it keeps happening, email ${SUPPORT_EMAIL}.`;
@@ -242,7 +245,8 @@
     return kind === "p" ? /^\+?\d{7,15}$/.test(v.replace(/[\s().-]/g, "")) ? "" : PHONE_BAD : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "" : EMAIL_BAD;
   };
   var valAria = (k, v) => valErr(k, v) ? ' aria-invalid="true"' : "";
-  var valBox = (k, v) => valErr(k, v) ? `<div class="enr-card-err" role="alert" data-val-err="${k}">${esc(valErr(k, v))}</div>` : "";
+  var errBox = (key, m) => m ? `<div class="enr-card-err" role="alert" data-val-err="${key}">${esc(m)}</div>` : "";
+  var valBox = (k, v) => errBox(k, valErr(k, v));
   var yearMissing = (s) => YEARS.indexOf(String((s && s.year) == null ? "" : s.year)) < 0;
   var YEAR_REQUIRED = "Choose a year group \u2014 we use it to place the student in the right class.";
   var FIN_MAX = 200;
@@ -441,10 +445,9 @@
     t,
     `stu-${s._id}-${k}`,
     esc(label),
-    // ENR-FIELD-TOUCHED:shown 由调用方传 _reqShown;不传 ⇒ 恒显(旧行为)
     ` data-stureq="${s._id}" data-stukey="${k}"${k === "learningFromHome" ? ` data-touch="${k}:${s._id}"` : ""}${t === "select" || t === "area" ? "" : ` value="${esc(stuSafe(s, k))}"`}${t === "input" ? ` placeholder="${esc(o)}"` : ""}${e ? ' aria-invalid="true"' : ""}`,
     t === "select" ? o.map(([v, l]) => `<option value="${v}"${s[k] === v ? " selected" : ""}>${l}</option>`).join("") : t === "area" ? esc(stuSafe(s, k)) : "",
-    e ? `<div class="enr-card-err" role="alert" data-val-err="${k}">${esc(e)}</div>` : ""
+    errBox(k, e)
   )).join("") + fld("select", `stu-${s._id}-parentCallConsent`, "Parent agreed we can call them", ` data-stureq="${s._id}" data-stukey="parentCallConsent"`, CONSENT_OPTS.map(([v, l]) => `<option value="${v}"${s.parentCallConsent === v ? " selected" : ""}>${l}</option>`).join(""));
   var sendSel = (label, key, opts, s) => fld("select", `student-${s._id}-${key}`, esc(label), ` data-sendsel="${s._id}" data-sendkey="${key}"`, `<option value="">\u2014</option>` + opts.map((o) => `<option value="${esc(o)}"${o === s[key] ? " selected" : ""}>${esc(optLabel(o))}</option>`).join(""));
   var _toMin = (t) => {
@@ -664,7 +667,7 @@
       (this._addonTimers || (this._addonTimers = [])).push(setTimeout(() => {
         if (this._addonReqIds.has(reqId)) {
           this._addonReqIds.delete(reqId);
-          this.toast("Couldn\u2019t load add-ons \u2014 re-select the product to retry.");
+          this.toast(ADDONS_LOAD_FAIL);
         }
       }, this._reqTimeoutMs || REQ_TIMEOUT));
       this.dispatchEvent(new CustomEvent("pr-call", {
@@ -819,7 +822,7 @@
           ack.push(r.reqId);
           const pid = this._addonReqIds.get(r.reqId);
           this._addonReqIds.delete(r.reqId);
-          if (bridgeErr(r)) this.toast("Couldn\u2019t load add-ons \u2014 re-select the product to retry.");
+          if (bridgeErr(r)) this.toast(ADDONS_LOAD_FAIL);
           else if (r.ok) {
             this._addonsByProduct[pid] = Array.isArray(r.data) ? r.data : [];
             delete this._addonsFailed[pid];
@@ -901,6 +904,81 @@
     }
   });
 
+  // src/shared/loader.js
+  function inlineModule(url) {
+    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
+    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
+    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
+    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
+  }
+  function importShared(u) {
+    const m = inlineModule(u);
+    return m ? Promise.resolve(m) : import(
+      /* @vite-ignore */
+      u
+    );
+  }
+  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt) {
+    attempt = attempt || 0;
+    const BACKOFF = [400, 1200, 2500];
+    const q = attempt === 0 ? "" : `?retry=${attempt}`;
+    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
+      /* @vite-ignore */
+      `${u}${q}`
+    );
+    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
+      if (!host.isConnected || isDone()) return;
+      onLoad(mods);
+    }).catch(() => {
+      if (!host.isConnected || isDone()) return;
+      if (attempt < BACKOFF.length) {
+        setTimeout(() => {
+          if (host.isConnected && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1);
+        }, BACKOFF[attempt]);
+        return;
+      }
+      onFail();
+    });
+  }
+  function installSharedShellLoader(host, PR_SHELL_URL2, attempt) {
+    importWithRetry(
+      host,
+      [PR_SHELL_URL2],
+      () => !!host._shellCleanup,
+      ([m]) => {
+        if (!m || typeof m.installFitHost !== "function") throw new Error("bad shell module");
+        host._shellCleanup = m.installFitHost(host);
+      },
+      () => host._installInlineFallback(),
+      attempt
+    );
+  }
+
+  // src/course-enrolment/wire/lazy-part.js
+  var M_wire_lazy_part = methodsOf(class {
+    _lazyPart(k, { url, fn, deps, need, ms, deg, cap = Infinity }) {
+      const Ok = `_${k}Ok`, P = `_${k}P`, N = `_${k}N`;
+      if (this[Ok] || this[P] || this[N] >= cap) return this[P] || Promise.resolve(!!this[Ok]);
+      const n = this[N] || 0;
+      let shape = false;
+      return this[P] = new Promise((resolve) => {
+        let settled = false;
+        const done = (ok, why) => settled || (settled = true, clearTimeout(timer), this[P] = null, ok ? this[Ok] = true : (this[N] = n + 1, deg && this.isConnected && this._degrade(deg, why)), resolve(ok));
+        const timer = setTimeout(() => done(false, "timeout"), ms);
+        importWithRetry(this, [n ? url + "?n=" + n : url], () => settled, ([m]) => {
+          const ps = m && typeof m[fn] === "function" ? m[fn](deps) : null;
+          if (!ps || !need.every((x) => typeof ps[x] === "function")) {
+            shape = true;
+            throw new Error("bad part " + k);
+          }
+          for (const x of need) Object.getPrototypeOf(this)[x] = ps[x];
+          done(true);
+        }, () => done(false, shape ? "shape" : "net"));
+      });
+    }
+  });
+  var partNoteHtml = (attr, bad) => `<p class="pr2-tnote" data-${attr}-part="${bad ? "fail" : "loading"}">${bad ? "This part of the page couldn\u2019t load." : "Loading\u2026"}</p>`;
+
   // src/course-enrolment/lib/paste-dates.js
   var MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var BREAK_FAULT_COPY = {
@@ -968,56 +1046,6 @@
   var clientBreaksAckMissing = (st) => isClientEntry(st && st.calendar) && !cbrkRows(st).length && !(st && st.breaksAck);
   var clientBreakRanges = (st, lines) => cbrkRows(st).filter((r, i) => !cbrkRowErr(cbrkRows(st), i, lines)).map((r) => ({ start: r.start, end: r.end }));
   var clientBreaksBad = (st, lines) => isClientEntry(st && st.calendar) && cbrkRows(st).some((r, i) => !!cbrkRowErr(cbrkRows(st), i, lines));
-
-  // src/shared/loader.js
-  function inlineModule(url) {
-    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
-    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
-    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
-    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
-  }
-  function importShared(u) {
-    const m = inlineModule(u);
-    return m ? Promise.resolve(m) : import(
-      /* @vite-ignore */
-      u
-    );
-  }
-  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt) {
-    attempt = attempt || 0;
-    const BACKOFF = [400, 1200, 2500];
-    const q = attempt === 0 ? "" : `?retry=${attempt}`;
-    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
-      /* @vite-ignore */
-      `${u}${q}`
-    );
-    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
-      if (!host.isConnected || isDone()) return;
-      onLoad(mods);
-    }).catch(() => {
-      if (!host.isConnected || isDone()) return;
-      if (attempt < BACKOFF.length) {
-        setTimeout(() => {
-          if (host.isConnected && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1);
-        }, BACKOFF[attempt]);
-        return;
-      }
-      onFail();
-    });
-  }
-  function installSharedShellLoader(host, PR_SHELL_URL2, attempt) {
-    importWithRetry(
-      host,
-      [PR_SHELL_URL2],
-      () => !!host._shellCleanup,
-      ([m]) => {
-        if (!m || typeof m.installFitHost !== "function") throw new Error("bad shell module");
-        host._shellCleanup = m.installFitHost(host);
-      },
-      () => host._installInlineFallback(),
-      attempt
-    );
-  }
 
   // src/course-enrolment/lib/subject-text.js
   var SUBJECT_TEXT_RE = /^[\p{L}\p{N}](?:[\p{L}\p{N} &'(),.\/+\-]*[\p{L}\p{N}&'(),.\/+\-])?$/u;
@@ -1192,7 +1220,7 @@
     renderNeeds() {
       if (this._s3Ok) return this._s3Needs();
       const body = this.$("stepBody"), bad = !!this._s3Bad && !this._s3P;
-      body.innerHTML = `<p class="pr2-tnote" data-s3-part="${bad ? "fail" : "loading"}">${bad ? "This part of the page couldn\u2019t load." : "Loading\u2026"}</p>` + (bad ? '<button type="button" class="pr2-btn quiet sm" data-s3-retry>Try again</button>' : "");
+      body.innerHTML = partNoteHtml("s3", bad) + (bad ? '<button type="button" class="pr2-btn quiet sm" data-s3-retry>Try again</button>' : "");
       if (bad) return void (body.querySelector("[data-s3-retry]").onclick = () => (this._s3Bad = false, this.renderAll()));
       this._s3W || (this._s3W = true, this._s3Part().then((ok) => (this._s3W = false, this._s3Bad = !ok, this.isConnected && this.state.step === 3 && this.state.product !== "catg" && this.renderAll())));
     }
@@ -1365,7 +1393,6 @@
 .enr-lt-err{color:var(--pr2-red)}
 .enr-lt-hint{color:var(--pr2-ink-500);margin-top:2px}
 .enr-tto{grid-column:1/-1;border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}.enr-tto-q{font-weight:600;font-size:13px;margin-bottom:2px}.enr-tto .enr-tto-opt{display:flex;gap:10px;align-items:flex-start;text-transform:none;letter-spacing:normal;font-weight:400;color:var(--pr2-ink-700);margin:0;min-height:var(--pr2-tap);padding:10px 12px;border:1px solid var(--pr2-line-soft);border-radius:10px;font-size:13px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}.enr-tto-opt input{margin-top:2px;flex:none}.enr-tto-l{font-weight:600}.enr-tto-err{grid-column:1/-1}[data-tto-note]{overflow-wrap:anywhere}
-.enr-lt-opt{color:var(--pr2-ink-500);font-weight:400}
 @media(max-width:640px){.enr-lt-row{grid-template-columns:1fr 1fr auto}}
 .enr-addons-fail,.enr-addons-why,.enr-addon-note,.enr-cal-wait{font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700);overflow-wrap:anywhere}
 .enr-addons-fail,.enr-addons-why,.enr-addon-note,.enr-cal-wait{background:var(--pr2-amber-bg);border-left:3px solid var(--pr2-amber)}
@@ -1782,7 +1809,6 @@
     _assigneeCheck() {
       if (this._chkOk) this._asgCheckPart();
     }
-    // ENR-ASSIGNEE-CHECK:件没到 ⇒ 不核不挡(规格 A5)
     _assigneeHold() {
       return this.state.step === 4 && !!(this._asgPend && this._asgPend.has(asgVal(this.state)) || this.state.assigneeSrvErr);
     }
@@ -2029,7 +2055,7 @@
   var spanFixOk = (w) => w === null || !!w && typeof w === "object" && Object.keys(w).length === 2 && spanIso(w.endDate) && spanInt(w.weeks, 1);
   var spanOf = (l) => SPAN_KEYS.every((k) => !has(l, k)) ? { kind: "old" } : spanInt(l.schoolDays, 1) && spanInt(l.weeks, 1) && spanInt(l.holidayDaysExcluded, 0) && spanFixOk(l.wholeWeekEnd) ? { kind: "ok", l } : { kind: "bad" };
   var DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var MON = MONTH_ABBR;
   var spanDate = (iso) => ((d) => DOW[d.getUTCDay()] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()])(/* @__PURE__ */ new Date(iso + "T00:00:00Z"));
   var cnt = (k, w) => k + " " + w + (k === 1 ? "" : "s");
   var spanMain = (l) => cnt(l.schoolDays, "school day") + " \xB7 " + (l.schoolDays === l.weeks * 5 ? cnt(l.weeks, "week") : "charged as " + cnt(l.weeks, "week")) + (l.holidayDaysExcluded > 0 ? " \xB7 excludes school holidays" : "") + (Number.isFinite(l.sessions) ? " \xB7 " + cnt(l.sessions, "session") : "");
@@ -2424,7 +2450,7 @@
       if (n > 2 && this._slotBad()) return this._slotBlock();
       if (n > 2 && !this._payloadValid()) {
         if (this.state.step === 2) this._revealStep(), this.renderAll();
-        this.toast(this._mode() === "group" ? "Complete each group: name, subject, \u22651 valid session, and start & end dates." : "Check each student: start & end dates, and tick \u201CI understand\u201D for any lesson time outside the 30-minute grid.");
+        this.toast(this._mode() === "group" ? GROUPS_INCOMPLETE : "Check each student: start & end dates, and tick \u201CI understand\u201D for any lesson time outside the 30-minute grid.");
         return;
       }
       if (n > this.state.step && !skipEe && this._eeNeeded()) return this._eeConfirm(n);
@@ -2470,7 +2496,7 @@
           empty = '<div class="enr-empty" data-state="none-available">No products available right now<div style="margin-top:6px">Please contact <a href="mailto:support@purpleruler.com">support@purpleruler.com</a> and we\u2019ll get this set up for you.</div></div>';
         }
       }
-      this.$("stepBody").innerHTML = `<h2 class="pr-stephead" data-step-head tabindex="-1">Step 1 \xB7 Choose product</h2>
+      this.$("stepBody").innerHTML = `${STEP_H2}Step 1 \xB7 Choose product</h2>
          <p class="pr-stepsub">Pick the provision that fits. You'll add students next, then confirm how you'd like to pay.</p>
          <div class="enr-prod-grid" role="radiogroup" aria-label="Choose a product">${this._products.filter((p) => !(p.productId === "catg" && this._usFace())).map((p) => this.prodCard(p, p.productId === sel)).join("")}</div>${empty}`;
       const retry = this.$("stepBody").querySelector('[data-act="bootretry"]');
@@ -2583,7 +2609,7 @@
       if (this.state.page > pages) this.state.page = pages;
       const start = (this.state.page - 1) * PAGE;
       const pageRows = this.state.students.slice(start, start + PAGE);
-      this.$("stepBody").innerHTML = `<h2 class="pr-stephead" data-step-head tabindex="-1">Step 2 \xB7 Student information</h2>
+      this.$("stepBody").innerHTML = `${STEP_H2}Step 2 \xB7 Student information</h2>
          <p class="pr-stepsub">Add the students for this provision \u2014 add them one by one.</p>
          ${this._noTiers() ? `<div class="enr-addons-fail" role="alert" data-state="no-tiers">${TIERS_MISSING}</div>` : ""}
          <div id="termBreaks"></div>
@@ -2809,7 +2835,6 @@
     _openPartnerDialog() {
       return this._partnerOpen();
     }
-    // ENROL-SLIM-2:对话框与提交住懒加载件 assets/pr-course-enrolment-partner.v1.js,取件口在 wire/partner-lazy.js
     _hookResult(r, ack) {
       const h = this._reqHooks && this._reqHooks.get(r.reqId);
       if (!h) return false;
@@ -3236,7 +3261,7 @@
     _itBlock() {
       const f = (id, key, label, extra) => {
         const m = this._reqShown(key, "step4", this.state[key]) && this._itErr(key);
-        return `<div class="pr-field"${extra}><label for="${id}">${label}</label><input class="pr-input" id="${id}" value="${esc(this.state[key])}" autocomplete="off"${key === "itEmail" ? ' data-touch="itEmail:step4"' : ""}${m ? ' aria-invalid="true"' : ""}>` + (m ? `<div class="enr-card-err" role="alert" data-val-err="${key}">${esc(m)}</div>` : "") + `</div>`;
+        return `<div class="pr-field"${extra}><label for="${id}">${label}</label><input class="pr-input" id="${id}" value="${esc(this.state[key])}" autocomplete="off"${key === "itEmail" ? ' data-touch="itEmail:step4"' : ""}${m ? ' aria-invalid="true"' : ""}>` + errBox(key, m) + `</div>`;
       };
       return `<div class="pr2-card" style="padding:16px 20px;margin-top:14px"><div style="font-weight:600;color:var(--pr2-ink-700)">IT contact</div><div style="font-size:12.5px;color:var(--pr2-ink-500);margin:2px 0 10px">Who we contact to set up platform access for your students.</div>` + f("payment-it-name", "itName", "IT contact name (optional)", "") + f("payment-it-email", "itEmail", "IT contact email", ' style="margin-top:10px"') + `</div>`;
     }
@@ -3255,7 +3280,6 @@
   var DATE_ORDER = "The end date can\u2019t be before the start date.";
   var RE_KEYS = /* @__PURE__ */ new Set(["year", "email", "gEmail", "phone", "financeName", "financeEmail", "itEmail", "itName", "schoolName", "dates", "levelFrom", "levelTo", "dateOfBirth", "safeguardingNotes", "medicalNotes", "preferredName", "pronouns", "learningFromHome", "groupName"]);
   var blank = (v) => v == null || typeof v === "string" && !v.trim();
-  var errBox = (key, m) => m ? `<div class="enr-card-err" role="alert" data-val-err="${key}">${esc(m)}</div>` : "";
   var M_render_field_err = methodsOf(class {
     _datesErr(x) {
       const re = /^\d{4}-\d{2}-\d{2}$/;
@@ -3802,7 +3826,6 @@
     _csvPart() {
       return this._lazyPart("csv", { url: CSV_PART_URL, fn: "csvPart", deps: CSV_DEPS, need: CSV_NEED, ms: CSV_TIMEOUT_MS });
     }
-    // 取件逻辑住 wire/lazy-part.js(NO.8604 收敛);只装 CSV_NEED 三个名字(Architect 必改二)在那一处
     _renderCsvProblems() {
       const host = this.$("csvProblems");
       if (!host) return;
@@ -3832,7 +3855,6 @@
     _partnerPart() {
       return this._lazyPart("pt", { url: PARTNER_PART_URL, fn: "partnerPart", deps: PARTNER_DEPS, need: PARTNER_NEED, ms: PARTNER_TIMEOUT_MS });
     }
-    // 取件逻辑住 wire/lazy-part.js(NO.8604 收敛)
   });
 
   // src/course-enrolment/wire/outcome-lazy.js
@@ -3887,7 +3909,6 @@
     _outcomePart() {
       return this._lazyPart("oc", { url: OUTCOME_PART_URL, fn: "outcomePart", deps: OUTCOME_DEPS, need: OUTCOME_NEED, ms: OUTCOME_TIMEOUT_MS, deg: "outcome-part", cap: 2 });
     }
-    // 取件逻辑住 wire/lazy-part.js(NO.8604 收敛);原两条 r1 nit 的处置(失败满 2 轮不再起、摘下不留痕、shape 黏住)都在那一处
   });
 
   // src/course-enrolment/wire/checks-lazy.js
@@ -3915,7 +3936,7 @@
     renderTermBreaks() {
       const host = this.$("termBreaks"), bad = !!this._brkBad && !this._brkP;
       if (!host || this._brkOk) return host && (this._brkOwe = false, this._brkTermBreaks());
-      this._brkOwe = true, host.innerHTML = `<p class="pr2-tnote" data-brk-part="${bad ? "fail" : "loading"}">${bad ? "This part of the page couldn\u2019t load." : "Loading\u2026"}</p>` + (bad ? '<button type="button" class="pr2-btn quiet sm" data-brk-retry>Try again</button>' : "");
+      this._brkOwe = true, host.innerHTML = partNoteHtml("brk", bad) + (bad ? '<button type="button" class="pr2-btn quiet sm" data-brk-retry>Try again</button>' : "");
       if (bad) return void (host.querySelector("[data-brk-retry]").onclick = () => (this._brkBad = false, this.renderTermBreaks()));
       this._brkW || (this._brkW = true, this._brkPart().then((ok) => (this._brkW = false, this._brkBad = !ok, this.isConnected && this.state.step === 2 && this.state.product !== "catg" && (this.renderTermBreaks(), this.renderFoot()))));
     }
@@ -3924,30 +3945,6 @@
     }
     _brkPart() {
       return this._lazyPart("brk", { url: BREAKS_PART_URL, fn: "breaksPart", deps: BRK_DEPS, need: BRK_NEED, ms: 8e3, deg: "breaks-part" });
-    }
-  });
-
-  // src/course-enrolment/wire/lazy-part.js
-  var M_wire_lazy_part = methodsOf(class {
-    _lazyPart(k, { url, fn, deps, need, ms, deg, cap = Infinity }) {
-      const Ok = `_${k}Ok`, P = `_${k}P`, N = `_${k}N`;
-      if (this[Ok] || this[P] || this[N] >= cap) return this[P] || Promise.resolve(!!this[Ok]);
-      const n = this[N] || 0;
-      let shape = false;
-      return this[P] = new Promise((resolve) => {
-        let settled = false;
-        const done = (ok, why) => settled || (settled = true, clearTimeout(timer), this[P] = null, ok ? this[Ok] = true : (this[N] = n + 1, deg && this.isConnected && this._degrade(deg, why)), resolve(ok));
-        const timer = setTimeout(() => done(false, "timeout"), ms);
-        importWithRetry(this, [n ? url + "?n=" + n : url], () => settled, ([m]) => {
-          const ps = m && typeof m[fn] === "function" ? m[fn](deps) : null;
-          if (!ps || !need.every((x) => typeof ps[x] === "function")) {
-            shape = true;
-            throw new Error("bad part " + k);
-          }
-          for (const x of need) Object.getPrototypeOf(this)[x] = ps[x];
-          done(true);
-        }, () => done(false, shape ? "shape" : "net"));
-      });
     }
   });
 
@@ -4001,7 +3998,7 @@
     _abIdx: (t) => t._mode() !== "group" ? [] : t.state.groups.map((g, i) => g.abPattern === AB_FN ? i : -1).filter((i) => i >= 0),
     _abFnGroups: (t) => t._abIdx().map((i) => t.state.groups[i]),
     _abErr: (t, g, s = t._abSet()) => g.abPattern === void 0 ? "" : g.abPattern !== AB_FN ? AB_COPY.pattern : abAnchorBad(s.anchor) ? abAnchorMsg(s.anchor) : !AB_RULES.includes(s.rule) ? AB_COPY.rule : abRateBad(s.rate) ? AB_COPY.rate : !g.schedule.every((r) => AB_TAGS.includes(r.week)) ? AB_COPY.tag : !g.schedule.some((r) => AB_AB.includes(r.week)) ? AB_COPY.needAB : "",
-    _abErrHtml: (t, g, s = t._abSet(), e = g.abPattern === AB_FN && abAnchorBad(s.anchor) && !abAnchorShown(t, s) ? "" : t._abErr(g)) => e ? `<div class="enr-card-err" role="alert" data-val-err="${g.abPattern === AB_FN && abAnchorBad(t._abSet().anchor) ? "abWeekAStart" : "abSchedule"}">${esc(e)}</div>` : "",
+    _abErrHtml: (t, g, s = t._abSet(), e = g.abPattern === AB_FN && abAnchorBad(s.anchor) && !abAnchorShown(t, s) ? "" : t._abErr(g)) => errBox(g.abPattern === AB_FN && abAnchorBad(t._abSet().anchor) ? "abWeekAStart" : "abSchedule", e),
     _abOut: (t, g, s = t._abSet()) => g.abPattern === AB_FN ? { schedulePattern: AB_FN, abWeekAStart: s.anchor, abSchemaVersion: AB_SCHEMA, abResetRule: s.rule, abRateSeen: s.rate, abConsentVersion: AB_CONSENT } : {},
     _abRowOut: (t, g, r) => g.abPattern === AB_FN ? { week: r.week } : {},
     _abNewRow: (t, g) => g.abPattern === AB_FN ? { week: AB_FIRST } : null,
@@ -4009,12 +4006,9 @@
     _abRowHtml: (t, g, r) => g.abPattern !== AB_FN ? "" : `<div class="pr-field"><label>Week</label><select class="pr-select pr2-input" data-abweek="${g._id}" data-ssid="${r._id}">${AB_TAGS.map((x) => `<option value="${x}"${r.week === x ? " selected" : ""}>${x === "every" ? "Every week" : "Week " + x}</option>`).join("")}</select></div>`,
     _abWeeklyText: (t, g) => " \xB7 " + (g.abPattern === AB_FN ? abSplit(g) : abDayed(g.schedule).reduce((n, x) => n + computeHours(x.start, x.end), 0) + " h/week"),
     _abReviewRule: (t, g) => g.abPattern !== AB_FN ? "" : abReviewHalves(t._abSet()).filter((x) => x !== "").join(" \xB7 "),
-    /* e5 ⑧(P4):逐周预览出链接的条件 = 第二道能出的条件(每条隔周组恰一份合形日历、不 pending、无失败码);只读,不写确认哈希(P3)。 */
     _abPreviewOk: (t, q = t.state.quote) => t._abIdx().length > 0 && !!q && !t._quotePending && !t._abView(q),
     _abSpanTag: (t, g) => g && g.abPattern === AB_FN ? " \xB7 fortnightly (Week A / Week B)" : "",
-    // 复测 ⑤:组卡与 Review 的「≈ N weeks · M sessions」后缀;节数本身后端已按 A/B 周算
     _abReviewSets: (t, g, s = Array.isArray(g.schedule) ? g.schedule : []) => g.abPattern === AB_FN ? AB_AB.map((w) => ["Week " + w, s.filter((r) => r && [w, "every"].includes(r.week))]) : [["", s]],
-    // ENR-REVIEW-SLOTS:Review 每组时段按周分组;every 两周都上,两行都列;三值外的标哪行都不列
     _abHeadHtml: (t, g) => `<label>${g.abPattern === AB_FN ? "Fortnightly" : "Weekly"} schedule <span class="enr-weekly" style="color:var(--pr2-ink-500);font-weight:600">${t._abWeeklyText(g)}</span></label>${abHeadSet(t, g, t._abSet())}<div data-aberr="${g._id}">${t._abErrHtml(g)}</div>`,
     _abLinkHtml: (t, g) => g.abPattern === AB_FN ? `<button type="button" class="pr-linklike enr-ablink" data-abweekly="${g._id}">Use a weekly timetable instead</button>` : `<button type="button" class="pr-linklike enr-ablink" data-ablink="${g._id}" aria-haspopup="dialog">Need a fortnightly (Week A / Week B) timetable?</button>${g._abNoRate ? `<div class="enr-card-err" role="status" data-ab-norate="${g._id}">${esc(AB_COPY.rate)}</div>` : ""}`,
     _abEnable: (t, g) => (g.abPattern = AB_FN, g.schedule.forEach(abTagFirst)),
@@ -4027,7 +4021,6 @@
       ["[data-abpreview]", "abpreview", () => t._abCalendarPreview()],
       ["[data-abweek]", "abweek", (g, el) => abRow(g, el) && (abRow(g, el).week = el.value, t._abPaint(), t._scheduleQuote())]
     ].forEach(([sel, key, put]) => abWire(t, body, groupOf, sel, key, put)) || body.querySelectorAll("[data-abanchor]").forEach((el) => el.addEventListener("focusout", () => t._abPaint())),
-    // ②:失焦即碰过,本格就地重画红字 —— 🔴 隐式顺序:「碰过」由 field-err.js `_wireTouched` 在 shadowRoot 捕获阶段先登记,这里的重画才读得到;那边改冒泡,这里第一次失焦不红
     _abLineBad: (t, q) => t._mode() === "group" && t.state.groups.some((g) => g.abPattern === AB_FN ? abFnLineBad(abLine(q, g)) : abWeeklyLineBad(q, g)),
     _abCalBad: (t, q, idx = t._abIdx()) => !idx.length ? Object.prototype.hasOwnProperty.call(q, "abCalendars") : !Array.isArray(q.abCalendars) ? true : idx.some((i) => abCalOf(q, i).length !== 1 || abCalItemBad(abCalOf(q, i)[0])),
     _abView: (t, q) => t._abIssue ? t._abIssue : q && (t._abLineBad(q) || t._abCalBad(q)) ? AB_BAD_LINE : "",
@@ -4060,7 +4053,7 @@
   // src/course-enrolment/wire/growth-lazy.js
   var M_wire_growth_lazy = abMixin({
     _grwShow: (t, q = t.$("quoteSheet"), e = t.$("enrTotal")) => t._usFace() ? void (t.state.step = 1, t.renderAll()) : (q && (q.hidden = true, q.innerHTML = ""), e && (e.hidden = true), t._grwOk ? t._grwAll() : t._grwWait()),
-    _grwWait: (t, f = t.$("foot"), bad = !!t._grwBad) => (f && (f.innerHTML = ""), t.$("stepBody").innerHTML = `<p class="pr2-tnote" data-grw-part="${bad ? "fail" : "loading"}">${bad ? "This part of the page couldn\u2019t load." : "Loading\u2026"}</p>${bad ? '<button type="button" class="pr2-btn quiet sm" id="btnGrwPart">Try again</button>' : ""}`, bad && (t.$("btnGrwPart").onclick = () => (t._grwBad = false, t.renderAll())), bad || t._grwP || t._grwLoad()),
+    _grwWait: (t, f = t.$("foot"), bad = !!t._grwBad) => (f && (f.innerHTML = ""), t.$("stepBody").innerHTML = `${partNoteHtml("grw", bad)}${bad ? '<button type="button" class="pr2-btn quiet sm" id="btnGrwPart">Try again</button>' : ""}`, bad && (t.$("btnGrwPart").onclick = () => (t._grwBad = false, t.renderAll())), bad || t._grwP || t._grwLoad()),
     _grwLoad: (t) => (t._grwP = true, importWithRetry(t, [GROWTH_PART_URL], () => false, ([m]) => ((ms) => ms && typeof ms._grwAll === "function" ? (Object.assign(Object.getPrototypeOf(t), ms), t._grwOk = true, t._grwP = false, t.renderAll()) : t._grwFail("shape"))(m && typeof m.growthPart === "function" ? m.growthPart({ esc, REQ_TIMEOUT, HPW: GRW_HPW }) : null), () => t._grwFail("net"))),
     _grwFail: (t, why) => (t._grwP = false, t._grwBad = true, t._degrade("growth-part", why), t.renderAll())
   });
@@ -4072,7 +4065,7 @@
     renderGroupStep() {
       if (this._gsOk) return this._gsStep();
       const body = this.$("stepBody"), bad = !!this._gsBad && !this._gsP;
-      body.innerHTML = `<p class="pr2-tnote" data-gs-part="${bad ? "fail" : "loading"}">${bad ? "This part of the page couldn\u2019t load." : "Loading\u2026"}</p>` + (bad ? '<button type="button" class="pr2-btn quiet sm" data-gs-retry>Try again</button>' : "");
+      body.innerHTML = partNoteHtml("gs", bad) + (bad ? '<button type="button" class="pr2-btn quiet sm" data-gs-retry>Try again</button>' : "");
       if (bad) return void (body.querySelector("[data-gs-retry]").onclick = () => (this._gsBad = false, this.renderAll()));
       this._gsW || (this._gsW = true, this._gsPart().then((ok) => (this._gsW = false, this._gsBad = !ok, this.isConnected && this.state.step === 2 && this.state.product !== "catg" && this._mode() === "group" && this.renderAll())));
     }
@@ -4194,7 +4187,7 @@
       }
       if (this._slotBad()) return void this._slotBlock();
       if (!this._payloadValid()) {
-        this.toast(this._mode() === "group" ? "Complete each group: name, subject, \u22651 valid session, and start & end dates." : this._noTiers() ? TIERS_MISSING : this._badDateRows() > 0 ? "Check the start and end dates on every student \u2014 both are needed and the start must be after today." : this._gcrBad() ? "Check the course requirements on every group \u2014 untick the scheme of work box only if you\u2019re giving us your own link or PDF." : "Add at least one student before submitting.");
+        this.toast(this._mode() === "group" ? GROUPS_INCOMPLETE : this._noTiers() ? TIERS_MISSING : this._badDateRows() > 0 ? "Check the start and end dates on every student \u2014 both are needed and the start must be after today." : this._gcrBad() ? "Check the course requirements on every group \u2014 untick the scheme of work box only if you\u2019re giving us your own link or PDF." : "Add at least one student before submitting.");
         return;
       }
       if (this._ownerBad()) return void this.toast(ownerWhy(this.state.product, this.state.students));
@@ -4352,6 +4345,7 @@
   var abCalTable = (c) => `<table class="enr-abtbl"><thead><tr><th scope="col">Week of</th><th scope="col">Week</th><th scope="col">Sessions</th></tr></thead><tbody>${c.calendar.map((w) => `<tr${w.inBreak === true ? ' class="enr-abbrk"' : ""}><td>${esc(abDate(w.weekStart))}</td><td>${w.inBreak === true ? "School break" : esc(w.week)}</td><td>${esc(w.sessions)}</td></tr>`).join("")}</tbody></table><details class="enr-abtxt"><summary>Plain text view</summary><pre>${esc(c.calendar.map(abWeekText).join("\n"))}</pre></details>`;
   var abCalHtml = (g, c, l, s = c.summary, us = false) => `<section class="enr-abcal" data-abcal="${g._id}"><h4 class="enr-abcal-h">${esc(g.groupName || "New group")}</h4><p class="enr-absum" data-absum>${esc(s.aWeeks)} Week A weeks \xB7 ${esc(s.bWeeks)} Week B weeks \xB7 ${esc(abHrs(l.hours))} h in total${us ? "" : " \xB7 \xA3" + esc(abNum(l.total, 2)) + " before VAT"}</p>${s.anomalies.length ? `<ul class="enr-abwarn" data-abwarn>${s.anomalies.map((a) => `<li>${esc(a && AB_ANOM[a.kind] || "Check this week")} \xB7 ${esc(abDate(a && a.weekStart))}</li>`).join("")}</ul>` : ""}${abCalTable(c)}</section>`;
   var abLineOf = (q, g) => (Array.isArray(q.groupLines) ? q.groupLines : []).find((x) => x && x.groupId === g._id) || {};
+  var abCalList = (t, q) => t._abIdx().map((i) => abCalHtml(t.state.groups[i], t._abCalItem(q, i), abLineOf(q, t.state.groups[i]), void 0, t._usFace())).join("");
   var M_render_ab_dialogs = abMixin({
     _abRate: (t, p = (t._products || []).find((x) => x && x.productId === t.state.product), c = p && p.configV2, r = c && typeof c === "object" ? c.abScheduleUpliftRate : void 0) => typeof r === "number" && Number.isFinite(r) && r >= 0 ? r : null,
     _abStart: (t, g) => (g._abNoRate = t._abRate() === null) ? t.renderSchedules() : t._abConsent(g, ""),
@@ -4371,11 +4365,10 @@
     _abConsent: (t, g, why, rate = t._abRate(), ruleErr = why === AB_COPY.rule ? `<p class="enr-card-err" role="alert" data-ab-rule-err>${esc(why)}</p>` : "") => t._abDlg ? void 0 : rate === null ? t.toast(AB_COPY.rate, 6e3) : abConsentWire(t, g, rate, t._abOpen("enrAb1", abConsentHtml(rate, why, ruleErr))),
     _abCalendarDialog: (t, q = t.state.quote) => {
       if (t._abDlg || !q || t._abHoldBad()) return;
-      const close = t._abOpen("enrAb2", `<h3 class="enr-dialog-h" id="enrAb2-h">Check your fortnightly calendar</h3><p class="enr-dialog-b">Each row is one week, starting on its Monday. Greyed rows are school breaks.</p>${t._abIdx().map((i) => abCalHtml(t.state.groups[i], t._abCalItem(q, i), abLineOf(q, t.state.groups[i]), void 0, t._usFace())).join("")}<div class="enr-dialog-f"><button type="button" class="pr2-btn ghost sm" data-act="cancel">Back</button><button type="button" class="pr2-btn primary sm" data-act="ok">This calendar is correct</button></div>`);
+      const close = t._abOpen("enrAb2", `<h3 class="enr-dialog-h" id="enrAb2-h">Check your fortnightly calendar</h3><p class="enr-dialog-b">Each row is one week, starting on its Monday. Greyed rows are school breaks.</p>${abCalList(t, q)}<div class="enr-dialog-f"><button type="button" class="pr2-btn ghost sm" data-act="cancel">Back</button><button type="button" class="pr2-btn primary sm" data-act="ok">This calendar is correct</button></div>`);
       t._abDlg.querySelector("[data-act=ok]").onclick = () => (t._abOk = t._abHashes(), close(), t.submit());
     },
-    /* 勘误 e5 ⑧:Step 2 的逐周只读预览 —— 与第二道同一张表、同一个摘要;只有 Close,不写 _abOk(预览 ≠ 确认,提交前仍要过第二道)。 */
-    _abCalendarPreview: (t, q = t.state.quote) => t._abDlg || !t._abPreviewOk() ? void 0 : t._abOpen("enrAb3", `<h3 class="enr-dialog-h" id="enrAb3-h">Your fortnightly calendar</h3><p class="enr-dialog-b">Preview only \u2014 you will confirm it before you submit.</p>${t._abIdx().map((i) => abCalHtml(t.state.groups[i], t._abCalItem(q, i), abLineOf(q, t.state.groups[i]), void 0, t._usFace())).join("")}<div class="enr-dialog-f"><button type="button" class="pr2-btn primary sm" data-act="cancel">Close</button></div>`)
+    _abCalendarPreview: (t, q = t.state.quote) => t._abDlg || !t._abPreviewOk() ? void 0 : t._abOpen("enrAb3", `<h3 class="enr-dialog-h" id="enrAb3-h">Your fortnightly calendar</h3><p class="enr-dialog-b">Preview only \u2014 you will confirm it before you submit.</p>${abCalList(t, q)}<div class="enr-dialog-f"><button type="button" class="pr2-btn primary sm" data-act="cancel">Close</button></div>`)
   });
 
   // src/course-enrolment/render/empty-email-confirm.js
@@ -4385,18 +4378,8 @@
   var eeHtml = (rows) => `<h3 class="enr-dialog-h" id="enrEe-h">Some students have no email address</h3><p class="enr-dialog-b">We\u2019ll set up a placeholder address for them so their account can still be created. You can send us a real address later and we\u2019ll update it.</p><ul class="enr-dialog-b enr-ablist">${rows.map((r) => `<li>${esc(r)}</li>`).join("")}</ul><div class="enr-dialog-f"><button type="button" class="pr2-btn ghost sm" data-act="cancel">Go back and add them</button><button type="button" class="pr2-btn primary sm" data-act="ok">Continue without email</button></div>`;
   var M_render_empty_email_confirm = abMixin({
     _eeList: (t) => (Array.isArray(t.state.students) ? t.state.students : []).map((s, i) => eeEmpty(s) ? eeLabel(s, i) : null).filter((x) => x !== null),
-    /* 🔴 「学生那一步」随模式而变:单人腿在 Step 2,团课 pool 行在 Step 3(render/product-students.js
-       头注)。弹在用户【改得到邮箱】那一步,否则就是「拦在用户改不到的地方」,比不拦更坏(同文件
-       :53-60 那条疤)。CSV 的学生行进同一个 state.students、渲染在同一腿 ⇒ 不另写判据。 */
     _eeStep: (t) => t._mode() === "group" ? 3 : 2,
     _eeNeeded: (t) => t.state.step === t._eeStep() && t._eeList().length > 0,
-    /* 返回填写:停在本步(不调 go)、焦点落到**全局**第一个空邮箱框,零请求。
-       🔴 gate r1 判死(2026-11-28,SHAPE:pagination-focus):初版只查**当前页的 DOM**,而两腿的学生表
-          都按 PAGE=25 分页且**共用同一个 state.page**(render/product-students.js:210 与
-          render/needs-attach.js:224,ENR-PAGER-DEDUP 合成一份)⇒ 首个空邮箱在别页时当前页一个空框都没有,
-          回落到 all[0] **聚焦一个已填好的框**,而这条路的全部意义就是告诉人去哪填。判词只点名团课 pool,
-          单人腿同形 ⇒ 一并治。改成按**全局索引**找第一个空、算页、必要时切页重绘,再按**学生 id**
-          定位那个框(重绘后顺序不该再被信任)。 */
     _eeFocus: (t, all = Array.isArray(t.state.students) ? t.state.students : [], i = all.findIndex(eeEmpty)) => {
       if (i < 0) return;
       if (t.state.expanded && t.state.expanded.add) t.state.expanded.add(all[i]._id);
