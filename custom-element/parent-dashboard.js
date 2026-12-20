@@ -1884,10 +1884,7 @@ ${ICONS}
    base pr-design-v2.css \u7684 [data-nav="deep"] \u5757\u5DF2\u8986\u76D6 .pr2-side \u6E10\u53D8 / .pr2-nav / .pr2-brand /
    .pr2-credit .lab|.val / \u4FA7\u680F <a>;\u8FD9\u91CC\u53EA\u8865 base \u672A\u6D89\u53CA\u7684 parent \u81EA\u6709\u4EF6\u2014\u2014child switcher(.kid)
    \u4E0E credit \u63CF\u8FF0\u6BB5(.pr2-credit p),\u5426\u5219\u5B83\u4EEC\u7684\u6DF1\u8272 ink token \u843D\u5728\u6DF1\u7D2B\u8F68\u4E0A=\u4E0D\u53EF\u8BFB\u3002
-   \xA79 \u7EFF\u8865\u4E01(\u22655.1:1):\u51B7\u9ED8\u8BA4 --pr2-green #1d7a4d \u843D\u5728 green-bg #ecf5f0 \u4E0A\u4EC5 4.79:1(\u8FC7 AA\u3001\u4E0D\u8FC7 \xA79 \u7684
-   5.1 \u5FBD\u7AE0\u7EBF),\u6545\u6CBF\u7528 warm \u671F\u7684 CE-local \u52A0\u6DF1\u624B\u6CD5\u3001\u6539\u9489\u5728 .sh-root \u51B7\u6839 \u2192 #1a6e45 \u22485.62:1(\u5B9E\u6D4B)\u3002
-   \u4EC5\u672C CE \u751F\u6548,\u96F6\u8DE8-lane \u5F71\u54CD(CLAUDE.local.md '\u522B\u78B0\u522B\u4EBA lane')\u3002\u539F warm-only \u8865\u4E01\u968F warm \u4E00\u5E76\u5220\u3002 */
-.sh-root.pr2-base{ --pr2-green:#1a6e45; }   /* \xA79: working-at / delivered / att-high \u5FBD\u7AE0\u8FC7 5.1:1 */
+   \u72B6\u6001\u7EFF\u4E0D\u5728\u8FD9\u91CC\u8986\u5199:\u771F\u6E90\u9ED8\u8BA4\u4E3B\u9898\u5DF2\u662F #1a6e45(SPEC-DS-TOKEN-CLEAN-r0 \u53551),\u672C\u9875\u539F\u6765\u90A3\u4E00\u884C\u672C\u5730\u52A0\u6DF1\u968F\u53555 \u5220\u6389,\u8BA1\u7B97\u8272\u4E0D\u53D8\u3002 */
 /* child switcher \u2014 on-dark */
 [data-nav="deep"] .kid .kn{ color:rgba(255,255,255,.82); }
 [data-nav="deep"] .kid .ky{ color:rgba(255,255,255,.5); }
