@@ -212,7 +212,7 @@ var M_wire_leave = methodsOf(class {
   _lvOpen(c, action, id) {
     const r = c.list && c.list.rows.find((x) => x.requestId === id);
     if (!r || c.busy.has(id)) return;
-    if (!this.$("lvDlg")) this.sr.querySelector(".pr2-main").insertAdjacentHTML("beforeend", '<dialog class="pr2-dialog" id="lvDlg" aria-labelledby="lvTitle"></dialog>');
+    if (!this.$("lvDlg")) this.sr.querySelector(".pr2-main").insertAdjacentHTML("beforeend", '<dialog class="pr2-dialog" id="lvDlg" aria-labelledby="lvTitle"></dialog>'), this.$("lvDlg").addEventListener("keydown", (e) => e.key === "Enter" && e.target && e.target.tagName === "INPUT" && e.preventDefault());
     const d = this.$("lvDlg");
     d.innerHTML = leaveDlgHtml(action, r, this._lvTz, c.note.get(id) || "");
     const val = () => {

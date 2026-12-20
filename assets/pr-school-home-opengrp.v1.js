@@ -465,7 +465,7 @@ var M_wire_ogjoin = methodsOf(class {
     });
     d.addEventListener("click", (e) => this._ogjClick(e));
     d.addEventListener("change", () => this._ogjSync());
-    d.addEventListener("input", () => this._ogjSync());
+    d.addEventListener("input", () => this._ogjSync()), d.addEventListener("keydown", (e) => e.key === "Enter" && e.target && e.target.tagName === "INPUT" && e.preventDefault());
     return this.sr.append(d), d;
   }
   _ogjOpen(row) {
@@ -742,7 +742,7 @@ var M_wire_ogacts = methodsOf(class {
   _ogDlg() {
     let dlg = this.sr.getElementById("ogActDlg");
     if (dlg) return dlg;
-    dlg = document.createElement("dialog"), dlg.id = "ogActDlg", dlg.className = "pr2-dialog";
+    dlg = document.createElement("dialog"), dlg.id = "ogActDlg", dlg.className = "pr2-dialog", dlg.addEventListener("keydown", (e) => e.key === "Enter" && e.target && e.target.tagName === "INPUT" && e.preventDefault());
     dlg.innerHTML = '<form method="dialog" class="pr2-sheet danger"><div class="pr2-sheet-h"><h3></h3><button value="cancel" class="x" aria-label="Close">&times;</button></div><div class="pr2-sheet-b" style="white-space:normal;overflow-wrap:anywhere"></div><div class="pr2-sheet-f"></div></form>';
     dlg.style.maxWidth = "min(480px, calc(100vw - 32px))";
     return this.sr.append(dlg), dlg;

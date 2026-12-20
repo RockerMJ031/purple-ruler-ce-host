@@ -67,7 +67,7 @@ var SHELL = `<dialog class="pr2-dialog" id="assignDlg" aria-labelledby="assignTi
   <div class="pr2-sheet-f" id="assignFoot"></div></form></dialog>`;
 var M_wire_assign = methodsOf(class {
   _assignOpen() {
-    if (!this.$("assignDlg")) this.sr.querySelector(".pr2-main").insertAdjacentHTML("beforeend", SHELL);
+    if (!this.$("assignDlg")) this.sr.querySelector(".pr2-main").insertAdjacentHTML("beforeend", SHELL), this.$("assignDlg").addEventListener("keydown", (e) => e.key === "Enter" && e.target && e.target.tagName === "INPUT" && e.preventDefault());
     const st = this.S.asg = { gen: 0, phase: "staff", busy: false, err: null, ok: null, staff: [], pick: 0, cands: null, before: /* @__PURE__ */ new Set(), ticked: /* @__PURE__ */ new Set(), q: "" };
     this.$("assignDlg").showModal();
     this._assignPaint();
