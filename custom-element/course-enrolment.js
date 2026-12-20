@@ -1368,7 +1368,7 @@
 .enr-lt-opt{color:var(--pr2-ink-500);font-weight:400}
 @media(max-width:640px){.enr-lt-row{grid-template-columns:1fr 1fr auto}}
 .enr-addons-fail,.enr-addons-why,.enr-addon-note,.enr-cal-wait{font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700);overflow-wrap:anywhere}
-.enr-addons-fail,.enr-addons-why,.enr-addon-note,.enr-cal-wait{background:var(--pr2-warn-50, #fff8e6);border-left:3px solid var(--pr2-warn, #b8860b)}
+.enr-addons-fail,.enr-addons-why,.enr-addon-note,.enr-cal-wait{background:var(--pr2-amber-bg);border-left:3px solid var(--pr2-amber)}
 .enr-addons-fail,.enr-addons-why,.enr-addon-note,.enr-cal-wait{border-radius:6px;padding:9px 11px}
 .enr-sched{display:flex;flex-direction:column}
 .pr-input.enr-suggested{color:var(--pr2-ink-400)}

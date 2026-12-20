@@ -88,7 +88,7 @@ const CSS = [
      「不渲染 CTA」是 §四 的坏输入处置,盖掉它等于外链照样点得到(首跑 K-5d/K-5e 当场红)。 */
   'dialog[data-pr-confirm] [hidden]{display:none!important}',
   'dialog[data-pr-confirm]::backdrop{background:var(--pr2-backdrop,rgba(20,16,12,.55))}',
-  '[data-pr-confirm] .prc-body{background:var(--pr2-surface,#fff);border-radius:var(--pr2-r-card,14px);',
+  '[data-pr-confirm] .prc-body{background:var(--pr2-card,#ffffff);border-radius:var(--pr2-r-card,14px);',
   'padding:20px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}',
   '[data-pr-confirm] [data-confirm-title]{margin:0;font-size:1.15rem;line-height:1.3}',
   '[data-pr-confirm] [data-confirm-line]{margin:0;line-height:1.5}',
