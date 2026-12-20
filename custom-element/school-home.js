@@ -2871,7 +2871,7 @@ Subject: ${cut(x.subject, 300)}
       const sid = p.studentId != null ? String(p.studentId) : "";
       const wsid = typeof p.studentId === "string" ? p.studentId : "";
       const att = p.attPending ? attCell(p) : !pupilActive(p) ? `<span class="date na">\u2014</span>` : attCell(p);
-      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`, end = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || `<span class="date na">${this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? "\u2026" : "\u2014"}</span>` : this._pxrEnd(sid, endB) || endB;
+      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`, end = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || (this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? '<span class="date na" data-pend="end">\u2026</span>' : '<span class="date na">\u2014</span>') : this._pxrEnd(sid, endB) || endB;
       const login = canReset ? `<button class="pr2-btn quiet" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn quiet" disabled title="View only">Login</button>`;
       const cancel = canCancel ? `<button class="pr2-btn quiet danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn quiet danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
       const acts = pend ? `<span class="pr2-rowacts">${addPupilBtn(p, "pr2-btn quiet", canAdd)}</span>` : `<span class="pr2-rowacts">` + (pupilActive(p) ? login : "") + (sid ? `<button class="pr2-btn quiet" data-lrpupil="${esc(sid)}" data-lrname="${esc(p.name || "")}" title="See this pupil\u2019s lesson reports">Report</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t open their reports">Report</button>`) + (!pupilActive(p) ? "" : sid ? `<button class="pr2-btn quiet" data-advice="${esc(sid)}" data-advname="${esc(p.name || "")}" title="See the suggested next step for this pupil">Advice</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t look up their advice">Advice</button>`) + (pupilActive(p) ? cancel : "") + `</span>`;
@@ -2887,7 +2887,7 @@ Subject: ${cut(x.subject, 300)}
       const wsid = typeof p.studentId === "string" ? p.studentId : "";
       const login = canReset ? `<button class="pr2-btn ghost" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn ghost" disabled title="View only">Login</button>`;
       const cancel = canCancel ? `<button class="pr2-btn ghost danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn ghost danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
-      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : '<span style="color:var(--pr2-ink-300)">\u2014</span>', endV = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || `<span style="color:var(--pr2-ink-300)">${this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? "\u2026" : "\u2014"}</span>` : this._pxrEnd(sid, endB) || endB;
+      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : '<span style="color:var(--pr2-ink-300)">\u2014</span>', endV = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || (this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? '<span style="color:var(--pr2-ink-300)" data-pend="end">\u2026</span>' : '<span style="color:var(--pr2-ink-300)">\u2014</span>') : this._pxrEnd(sid, endB) || endB;
       const attV = p.attPending ? attCell(p) : !pupilActive(p) ? '<span style="color:var(--pr2-ink-300)">\u2014</span>' : attCell(p);
       return `<div class="pr2-pc" data-prog="${esc(p.programme || "")}" data-subj="${esc(p.subjects || "")}" data-st="${p.statusKey === "on" || p.statusKey === "off" ? p.statusKey : ""}"><div class="r1"><span class="nm">${esc(p.name)}</span><span class="yr">${dashCell(p.yearGroup)}</span>${p.ehcp ? '<span class="pr2-badge">EHCP</span>' : ""}${dupBadge(p)}${pend ? ONBOARDING_PILL : pupStatus(p)}</div>
         <div class="r2">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}${dashCell(p.programme)}<span class="sep">\xB7</span>${dashCell(p.subjects)}</div>
@@ -4456,7 +4456,7 @@ Subject: ${cut(x.subject, 300)}
       LEG_MODULES.forEach((m) => {
         this._legs[m] = legReset(old[m]);
       });
-      this._legAccess = {}, this._ovShown = false, clearTimeout(this._ovT), this._ovT = null;
+      this._legAccess = {}, this._ovShown = false, clearTimeout(this._ovT), this._ovT = null, clearTimeout(this._pupHoldT), this._pupHoldT = null, this._pupHold = false;
       this._legPartBad = false, (this._pending || /* @__PURE__ */ new Map()).forEach((p) => p.m === "getSchoolHomeModule" && (p.rs.forEach(clearTimeout), p.rs = []));
     }
     _legsStart() {
@@ -4507,7 +4507,7 @@ Subject: ${cut(x.subject, 300)}
       const m = SEC_MOD[sec];
       if (!m || snapModeOf(this.S.snap) !== "thin") return null;
       const k = this._legKind(m[0], m[1]);
-      if (!k || k === "ok") return null;
+      if ((!k || k === "ok") && !(sec === "pupils" && this._pupHold)) return null;
       const head = this._mast(sec, "School", SEC_TITLE[sec] || m[2], "");
       if (k === "failed" || k === "gate") return head + loadFail(m[2].toLowerCase(), legRetryable((this._legAccess || {})[m[0]], k) ? `<p><button type="button" class="pr2-btn quiet" data-leg-retry="${m[0]}">Try again</button></p>` : "") + "</section>";
       return head + `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true"></div><p role="status" data-leg-wait="${m[0]}">Loading\u2026</p></section>`;

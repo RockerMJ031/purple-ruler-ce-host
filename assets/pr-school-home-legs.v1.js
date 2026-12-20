@@ -113,6 +113,7 @@ function recentFillOf(snap, sl) {
 var recentView = (sl) => recentViewOf(sl, (r) => r);
 var viewOf = (sub) => sub === "pupilsPreview" ? rosterCountOf : sub === "recentlyEnded" ? recentView : sub ? (v) => v === void 0 ? -1 : 0 : () => 0;
 var OV_HOLD_MS = 8e3;
+var PUP_HOLD_MS = 2e3;
 var M_wire_legsrecv = methodsOf(class {
   _legGot(mod, req, res, sid) {
     this._legs[mod] = legSettle(this._legs[mod], req, res, { mod, schoolId: sid });
@@ -121,6 +122,7 @@ var M_wire_legsrecv = methodsOf(class {
   _legAfter(mod) {
     const st = this._legs[mod];
     if (st.phase === "gate" && !this.S.error) this.S.error = st.code;
+    if (mod === "provisions" && st.phase !== "loading" && st.phase !== "idle") this._pupHold = false, clearTimeout(this._pupHoldT);
     if (st.phase === "ok") this._legFold(mod, st.data);
     if (mod === "attendance") this.S.attOv = st.phase === "failed" ? { code: "attendance_overview_" + (st.cause === "shape" ? "shape" : "unavailable") } : null;
     this._legMark();
@@ -133,6 +135,11 @@ var M_wire_legsrecv = methodsOf(class {
     });
     if (mod === "roster" && (this._legs.provisions || {}).phase !== "ok" && data.pupilsPreview && Array.isArray(data.pupilsPreview.items)) {
       add.pupils = Object.assign({}, data.pupilsPreview, { items: data.pupilsPreview.items.map((r) => Object.assign({}, r, { attendance: { pending: true } })) });
+      if (this._legInflight("provisions") && this._pupHoldT == null) this._pupHold = true, this._pupHoldT = setTimeout(() => {
+        this._pupHold = false;
+        if (this.sr) this._render();
+      }, PUP_HOLD_MS);
+      !this._pxrMod && !this._pxrModFailed && this._pxrLoad();
     }
     const sn = Object.assign({}, this.S.snap, add);
     this.S.snap = Object.assign(sn, recentFillOf(sn, sn.recentlyEnded) || {});
