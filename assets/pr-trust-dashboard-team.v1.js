@@ -10,11 +10,11 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/trust-dashboard/lib/obj.js
+// src/trust-dashboard/common/obj.js
 var own = (T, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(T, k) ? T[k] : null;
 var isObj = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
-// src/trust-dashboard/lib/copy.js
+// src/trust-dashboard/common/copy.js
 var TEAM_DEG_COPY = { fallback: "Part of this list couldn\u2019t be checked just now, so it may be incomplete.", team: { trust_admins_foreign_row: "Some entries were left out because we couldn\u2019t confirm they belong to your organisation, so this list may be missing people.", trust_admins_truncated: "" }, requests: { trust_requests_foreign_row: "Some requests were left out because we couldn\u2019t confirm they belong to your organisation, so this list may be missing requests.", trust_requests_admin_check_unavailable: "We couldn\u2019t check which of these people already have an account, so some requests below may already be done.", trust_requests_truncated: "" } };
 var TEAM_ERR = {
   FORBIDDEN: ["You don\u2019t have access to team management", "Ask an administrator to grant you team access.", false],
@@ -49,7 +49,7 @@ var CAL_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
   ]
 });
 
-// src/trust-dashboard/lib/errors.js
+// src/trust-dashboard/common/errors.js
 var errCode = (e) => {
   if (e == null) return "INTERNAL";
   if (typeof e === "string") return e || "INTERNAL";
@@ -95,7 +95,7 @@ var safeCode = (c) => {
   return CODE_SHAPE.test(s) ? s : "";
 };
 
-// src/trust-dashboard/lib/dom.js
+// src/trust-dashboard/common/dom.js
 var elm = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -113,7 +113,7 @@ var fill = (n, kids) => {
   return n;
 };
 
-// src/trust-dashboard/lib/time.js
+// src/trust-dashboard/common/time.js
 var CLOCK_SKEW_MS = 5 * 60 * 1e3;
 var LONDON_STAMP = { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" };
 var stampLondon = (d) => {
@@ -124,7 +124,7 @@ var stampLondon = (d) => {
   }
 };
 
-// src/trust-dashboard/lib/snapshot.js
+// src/trust-dashboard/common/snapshot.js
 var sliceOf = (snap, key) => {
   const s = isObj(snap) ? snap[key] : null;
   return isObj(s) ? s : { visible: false };

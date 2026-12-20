@@ -10,10 +10,10 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/trust-dashboard/lib/obj.js
+// src/trust-dashboard/common/obj.js
 var isObj = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
-// src/trust-dashboard/lib/errors.js
+// src/trust-dashboard/common/errors.js
 var errCode = (e) => {
   if (e == null) return "INTERNAL";
   if (typeof e === "string") return e || "INTERNAL";

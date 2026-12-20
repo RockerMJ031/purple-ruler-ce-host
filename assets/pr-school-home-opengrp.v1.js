@@ -285,6 +285,8 @@ var OGJ_TXT = Object.freeze({
   newIncomplete: "Complete the new pupil\u2019s first name, last name and year group.",
   badEmail: "Please enter a valid pupil email address.",
   seats: "This group has {n} places left.",
+  seat1: "This group has 1 place left.",
+  // seat1:SPEC-ENR-GROWTH-MULTIPICK 第 13 条(勘误 e1,编排者 2026-12-19 定)n 为 1 写单数;两页同变,只经 ogSeatsSay 出句
   go: "Join group",
   cancel: "Cancel",
   tryAgain: "Try again",
@@ -300,6 +302,7 @@ var OGJ_BAND_TXT = /* @__PURE__ */ Object.freeze({
   bandHint: "This group is for pupils who got grades {lo} to {hi} in their last Mock. Please check the pupil's grade.",
   grade89: "We don't run a group for pupils already at grade 8 or 9 yet. Please contact us if you'd like to discuss options."
 });
+var ogSeatsSay = (n) => n === 1 ? OGJ_TXT.seat1 : OGJ_TXT.seats.replace("{n}", () => n);
 var ogBandHint = (g) => OGJ_BAND_TXT.bandHint.replace("{lo}", () => String(g.entry)).replace("{hi}", () => String(g.target));
 var LFH_OPTS = [["home", "At home"], ["school", "At school"], ["both", "Both"]];
 var LFH_VALUES = LFH_OPTS.map(([v]) => v);
@@ -371,7 +374,7 @@ function ogJoinReady(s) {
     [mailOk, OGJ_TXT.badEmail],
     [!!s.start && s.start >= s.min && s.start <= s.max, OGJ_TXT.noStart],
     [s.weeks > 0, ""],
-    [s.picked.length <= s.seats, OGJ_TXT.seats.replace("{n}", () => s.seats)],
+    [s.picked.length <= s.seats, ogSeatsSay(s.seats)],
     [s.payPath !== "", ""],
     [s.tcTicked === true, OGJ_TXT.tcWhy],
     [contactsOk, ""]
