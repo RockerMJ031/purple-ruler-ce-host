@@ -19,7 +19,7 @@ function ppMatch(opts, q) {
 
 // src/school-home/wire/pupilpick.js
 var ALL = "All pupils";
-var LIST_CSS = "position:absolute;top:calc(100% + 4px);left:0;z-index:20;min-width:100%;width:max-content;max-width:min(320px,80vw);max-height:280px;overflow:auto;box-sizing:border-box;background:var(--pr2-surface,#fff);border:1px solid var(--pr2-line,#d8d4e2);border-radius:10px;box-shadow:0 8px 24px rgba(30,20,60,.14);padding:4px 0";
+var LIST_CSS = "position:absolute;top:calc(100% + 4px);left:0;z-index:20;min-width:100%;width:max-content;max-width:min(320px,80vw);max-height:280px;overflow:auto;box-sizing:border-box;background:var(--pr2-card,#fff);border:1px solid var(--pr2-line,#d8d4e2);border-radius:10px;box-shadow:0 8px 24px rgba(30,20,60,.14);padding:4px 0";
 var ROW_CSS = "min-height:var(--pr2-tap,44px);display:flex;align-items:center;padding:0 12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
 var M_wire_pupilpick = methodsOf(class {
   _ppSync() {
@@ -69,7 +69,7 @@ var M_wire_pupilpick = methodsOf(class {
       d.id = "lrPupilOpt" + i;
       d.setAttribute("role", "option");
       d.dataset.v = r.id;
-      d.style.cssText = ROW_CSS + (i === 0 ? ";color:var(--pr2-muted,#6b6580)" : "");
+      d.style.cssText = ROW_CSS + (i === 0 ? ";color:var(--pr2-ink-500,#6e6a78)" : "");
       const t = document.createElement("span");
       t.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
       t.textContent = r.name;
@@ -78,7 +78,7 @@ var M_wire_pupilpick = methodsOf(class {
     });
     if (!hits.length && String(text).trim()) {
       const n = document.createElement("div");
-      n.style.cssText = ROW_CSS + ";cursor:default;color:var(--pr2-muted,#6b6580)";
+      n.style.cssText = ROW_CSS + ";cursor:default;color:var(--pr2-ink-500,#6e6a78)";
       n.textContent = "No pupils match";
       list.append(n);
     }

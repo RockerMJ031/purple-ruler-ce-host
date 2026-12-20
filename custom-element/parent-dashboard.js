@@ -60,7 +60,7 @@
     );
   }
 
-  // src/parent-dashboard/lib/bridge.js
+  // src/parent-dashboard/shell/bridge.js
   var BRIDGE_RESEND = /* @__PURE__ */ new Set(["switchChild", "getReportDetail", "getParentSchedule", "acknowledgeAdviceUpdate", "listChildLessonLeaves"]);
   var BRIDGE_RESEND_MS = [400, 1200, 2500];
   var BRIDGE_ALIVE_FLUSH_MS = 1200;
@@ -72,7 +72,8 @@
     return PAGES_BASE + p;
   }
 
-  // src/parent-dashboard/lib/inline.js
+  // src/parent-dashboard/shell/inline.js
+  var PR_SHELL_URL = pagesUrl("assets/pr-shell.v1.js");
   var PR_INLINE = null;
   try {
     const g = typeof window !== "undefined" ? window.__PR_INLINE__ : null;
@@ -95,33 +96,15 @@
   var PR_LOGO = inlineLogo || (SELF ? new URL("../assets/brand/pr-logo-mark.png", SELF).href : pagesUrl("assets/brand/pr-logo-mark.png"));
   var CSS_REVEAL_TIMEOUT_MS = 2500;
 
-  // src/parent-dashboard/lib/progress.js
-  function catOf(label) {
-    const p = String(label || "").toLowerCase();
-    if (p.includes("academy")) return "a";
-    if (p.includes("blueprint")) return "b";
-    if (p.includes("distinction")) return "d";
-    if (p.includes("evolve")) return "e";
-    if (p.includes("compass")) return "c";
-    return "";
-  }
+  // src/parent-dashboard/common/progress.js
   function progItems(p) {
     return (Array.isArray(p.items) ? p.items : []).map((it) => it && typeof it === "object" ? { label: String(it.label || it.code || ""), tooltip: String(it.tooltip || ""), cat: String(it.cat || "").toLowerCase() } : { label: "", tooltip: "", cat: "" }).filter((it) => it.label);
   }
-  var PROG_FPS = ["ef9fd6d0"];
-  var progFpWarned = false;
-  function progFpCheck(fp) {
-    if (!fp || PROG_FPS.indexOf(fp) !== -1 || progFpWarned) return;
-    progFpWarned = true;
-    console.warn(`[parent-dashboard] programme catalogue fingerprint mismatch \u2014 bundle built against ${PROG_FPS.join("/")}, backend sent ${fp}. Rendering what the backend sent.`);
-  }
 
-  // src/parent-dashboard/lib/text.js
+  // src/parent-dashboard/common/text.js
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-  // src/parent-dashboard/lib/copy.js
-  var FOOT_LESSON = "Written by your child\u2019s tutor after every lesson \xB7 reviewed by the Purple Ruler team";
-  var FOOT_HALFTERM = "Written automatically from every lesson \xB7 checked by the Purple Ruler team";
+  // src/parent-dashboard/common/copy.js
   var ERR_COPY = Object.assign(/* @__PURE__ */ Object.create(null), {
     NOT_LOGGED_IN: "Your session has ended \u2014 please sign in again.",
     VALIDATION_FAILED: "Something doesn\u2019t look right \u2014 please check the form and try again.",
@@ -181,7 +164,7 @@
   var rfCard = (code, style) => `<div class="sc-err"${style ? ` style="${style}"` : ""}><svg class="pr2-icon"><use href="#i-info"/></svg><div class="msg"><b>We couldn&rsquo;t load this just now</b><br>We couldn&rsquo;t read ` + (RF_NOTE[code] || "this section") + ` &mdash; this is a problem on our side, not a sign that there is nothing here. Please refresh in a moment.` + (RF_NOTE[code] ? "" : rfRef(code)) + `</div></div>`;
   var ADV_FAIL_MSG = "<b>We couldn&rsquo;t load the updates you&rsquo;ve shared just now</b><br>This is a problem on our side, not a sign you haven&rsquo;t shared any.";
 
-  // src/parent-dashboard/lib/recordings.js
+  // src/parent-dashboard/common/recordings.js
   var REC_KEYS = ["classId", "subject", "lessonDateStr", "timeStr", "sessionUuid", "group"];
   var recRow = (r) => {
     if (!r) return null;
@@ -207,38 +190,8 @@
     const partial = kept.length !== b.items.length;
     return { items: kept, truncated: b.truncated === true ? true : partial };
   };
-  var recFail = (rf) => rfHit(rf, "RECORDINGS_READ_FAILED");
-  var recView = (rec, rf) => {
-    if (recFail(rf)) return "fail";
-    if (rec === null) return "fail";
-    if (rec === void 0) return "none";
-    if (rec.items.length > 0) return "rows";
-    return "none";
-  };
-  var recPlayUrl = (data) => {
-    if (!data) return null;
-    if (typeof data.url !== "string") return null;
-    if (data.url === "") return null;
-    return data.url;
-  };
-  var REC_COPY = {
-    title: "Catch-up lesson recordings",
-    /* 🔴 这两段拼起来逐字 = r0 §4.1 冻结的 REC_COPY.fail(errCard 的既有两段结构:标题 + 正文);
-       gate r1 nit(copy-drift)点名要对齐,语义不变:说的是「取不到」,不是「你没有录像」。 */
-    failTitle: "We couldn&rsquo;t load catch-up recordings just now",
-    failBody: "This is a loading problem, not an empty list.",
-    partial: "This list may be incomplete.",
-    play: {
-      NOT_LOGGED_IN: "Please sign in again to watch this recording.",
-      VALIDATION_FAILED: "We couldn&rsquo;t open this recording &mdash; the link looks wrong.",
-      FORBIDDEN: "This recording isn&rsquo;t available to your account.",
-      EXPIRED: "This recording is no longer available (recordings are kept for 90 days).",
-      INTERNAL: "Something went wrong on our side. Please try again shortly."
-    }
-  };
-  var recPlayCopy = (code) => Object.prototype.hasOwnProperty.call(REC_COPY.play, code) ? REC_COPY.play[code] : REC_COPY.play.INTERNAL;
 
-  // src/parent-dashboard/lib/time.js
+  // src/parent-dashboard/common/time.js
   var pad2 = (n) => String(n).padStart(2, "0");
   var dKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
   var tKey = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -250,7 +203,6 @@
   };
   var monthKeyOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`;
   var MON_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var MON_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var parseLocal = (dateStr, timeStr) => {
     const dp = String(dateStr || "").split("-"), tp = String(timeStr || "0:0").split(":");
     return new Date(+dp[0], +dp[1] - 1, +dp[2], +tp[0] || 0, +tp[1] || 0);
@@ -261,7 +213,7 @@
     return isNaN(d) ? "" : DAY_SHORT[d.getDay()];
   };
 
-  // src/parent-dashboard/lib/tickets-pure.js
+  // src/parent-dashboard/common/tickets-pure.js
   var TK_CLOSED = /* @__PURE__ */ new Set(["resolved", "complete"]);
   var tkClosed = (key) => TK_CLOSED.has(String(key || "").toLowerCase());
   var tkLabel = (t) => t && typeof t.statusLabel === "string" && t.statusLabel.trim() ? t.statusLabel.trim() : "Status unknown";
@@ -361,7 +313,7 @@
     sel.dataset.filled = "1";
   };
 
-  // src/parent-dashboard/lib/normalize.js
+  // src/parent-dashboard/common/normalize.js
   function normalize(raw) {
     const d = raw && typeof raw === "object" ? raw : {};
     const p = d.parent && typeof d.parent === "object" ? d.parent : {};
@@ -470,17 +422,7 @@
     };
   }
 
-  // src/parent-dashboard/lib/urls.js
-  var PR_SHELL_URL = pagesUrl("assets/pr-shell.v1.js");
-  var PR_FAMTT_URL = pagesUrl("assets/pr-family-timetable.v1.js");
-  var FAMTT_FAIL = "We couldn't load this timetable just now. Please try again in a moment.";
-  var FAMTT_TRACE = "famtt:read-failed";
-  var FAMTT_BASE = "pr-family-timetable.v1.js";
-  var SELF2 = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
-  var LEAVE_BASE = "pr-parent-dashboard-leave.v1.js";
-  var PR_LEAVE_URL = SELF2 ? new URL("../assets/pr-parent-dashboard-leave.v1.js", SELF2).href : pagesUrl("assets/pr-parent-dashboard-leave.v1.js");
-
-  // src/parent-dashboard/lib/icons.js
+  // src/parent-dashboard/common/icons.js
   var ICONS = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
@@ -513,83 +455,8 @@
                   <h3 style="font-size:14px;font-weight:600;color:var(--pr2-ink-900);margin:0">${title}</h3>
                 </div>${body}</div></div>`;
 
-  // src/parent-dashboard/markup.js
-  var MARKUP = `
-<div class="pr2-base sh-root">
-${ICONS}
-<div class="pr2-app" id="app" data-nav="deep">
-  <div class="pr2-scrim" id="scrim"></div>
-
-  <!-- sidebar \xB7 DEEP royal rail (data-nav="deep" \xB7 \xA710 \xB7 MJ 2026-07-18) -->
-  <aside class="pr2-side" id="side" aria-label="Main navigation">
-    <div class="side-in">
-      <div class="pr2-brand">
-        <span class="mark logo"><img src="${PR_LOGO}" alt=""></span>
-        <div class="wd">Purple Ruler<small>Parent</small></div>
-      </div>
-      <div class="pr2-ticks" aria-hidden="true"></div>
-
-      <!-- child switcher \u2014 children come from the snapshot only (server-scoped
-           via ParentStudentLinks); the switcher never fetches by raw ID -->
-      <div class="pr2-ngroup" id="kidsLabel" hidden>Viewing</div>
-      <div class="kids" id="kids" role="group" aria-label="Choose a child"></div>
-      <!-- PAR-SILENT B5/B6:\u5207\u6362\u5931\u8D25 / \u7F13\u5B58\u8FC7\u671F\u7684\u7559\u75D5\u5751\u4F4D\u3002role=status \u21D2 \u5C4F\u5E55\u9605\u8BFB\u5668\u4E5F\u4F1A\u5FF5\u51FA\u6765,
-           \u4E0D\u7136\u300C\u7559\u75D5\u300D\u53EA\u5BF9\u770B\u5F97\u89C1\u7684\u4EBA\u6210\u7ACB\u3002 -->
-      <div class="kidnote" id="kidNote" role="status" hidden></div>
-
-      <div class="pr2-ngroup">Your child</div>
-      <a class="pr2-nav" href="#overview" data-sec="overview" aria-current="page"><svg class="pr2-icon"><use href="#i-grid"/></svg>Overview</a>
-      <a class="pr2-nav" href="#timetable" data-sec="timetable"><svg class="pr2-icon"><use href="#i-cal"/></svg>Timetable</a>
-      <a class="pr2-nav" href="#progress" data-sec="progress"><svg class="pr2-icon"><use href="#i-target"/></svg>Progress</a>
-      <a class="pr2-nav" href="#reports" data-sec="reports"><svg class="pr2-icon"><use href="#i-file"/></svg>Reports<span class="dot" id="repDot" hidden title="New report ready"></span></a>
-
-      <div class="pr2-ngroup">You &amp; the school</div>
-      <a class="pr2-nav" href="#messages" data-sec="messages"><svg class="pr2-icon"><use href="#i-msg"/></svg>Texts &amp; contact</a>
-      <a class="pr2-nav" href="#advice" data-sec="advice"><svg class="pr2-icon"><use href="#i-draft"/></svg>Share an update<span class="dot" id="advDot" hidden title="New reply from the team"></span></a>
-      <a class="pr2-nav" href="#tickets" data-sec="tickets"><svg class="pr2-icon"><use href="#i-ticket"/></svg>Tickets<span class="count" id="navCount" hidden>0</span></a>
-
-      <div class="pr2-side-foot">
-        <div class="pr2-credit">
-          <div class="lab">Something to tell us?</div>
-          <p style="margin:6px 0 6px;font-size:12px;line-height:1.55">
-            A new EHCP, a worry, a question &mdash; it all helps your child&rsquo;s tutors.</p>
-          <a href="#advice" data-goto="advice">Share an update &rarr;</a>
-        </div>
-      </div>
-    </div>
-  </aside>
-
-  <!-- main -->
-  <div class="pr2-main">
-    <header class="pr2-top">
-      <button class="pr2-menu-btn" id="menuBtn" aria-label="Open navigation"><svg class="pr2-icon" style="width:18px;height:18px"><use href="#i-menu"/></svg></button>
-      <div class="pr2-school">
-        <div class="trust" id="topSchool">Purple Ruler</div>
-        <div class="name" id="topName">Parent portal</div>
-      </div>
-      <span class="sp"></span>
-      <span class="sh-badge" id="mockBadge" hidden>Sample data</span>
-      <span class="pr2-term" id="termPill" style="cursor:default" hidden><svg class="pr2-icon"><use href="#i-cal"/></svg><span id="termLabel"></span></span>
-      <span class="pr2-vsep"></span>
-      <div class="pr2-user" id="userBtn" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Account menu">
-        <span class="pr2-avatar" id="avatar">&ndash;</span>
-        <div class="u-meta"><div class="nm" id="userNm">Parent</div><div class="ro" id="userRo">Parent / carer</div></div>
-        <svg class="pr2-icon caret"><use href="#i-arrow"/></svg>
-      </div>
-    </header>
-
-    <main class="pr2-content">
-      <div class="gate" id="gate" hidden></div>
-
-      <!-- CT-016 v1.3 \u901A\u7528\u8BFB\u5931\u8D25\u6761:\u843D\u4E0D\u5230\u4EFB\u4F55\u533A\u7684\u7801(\u65E0\u533A\u7684 CONTACT_CHANGE + \u672A\u77E5\u7801)\u3002
-           \u{1F534} \u5FC5\u987B\u5728 #secWrap \u3010\u5916\u9762\u3011\u2014\u2014 \u653E\u8FDB #sec-overview \u91CC,\u5BB6\u957F\u7AD9\u5728\u522B\u7684\u533A\u65F6\u8FD9\u6761\u5C31\u4E0D\u5B58\u5728\u4E86
-              (#1227 r1 blocking \u2462 \u5224\u6B7B:\u5148\u8FDB advice \u518D\u6536\u5230 CONTACT \u7801 \u21D2 \u5F7B\u5E95\u9759\u9ED8)\u3002
-              \u533A\u7EA7\u5931\u8D25\u5361\u4F4F\u5728\u5404\u81EA\u533A\u91CC\u662F\u5BF9\u7684(\u533A\u5728\u54EA\u5B83\u5728\u54EA);\u8FD9\u6761\u662F\u3010\u9875\u9762\u7EA7\u3011\u7684,\u6CA1\u6709\u81EA\u5DF1\u7684\u533A\u3002 -->
-      <div id="rfOther" hidden style="margin:0 0 14px"></div>
-
-      <div id="secWrap">
-      <p class="pr2-msg" id="clockNote" data-clocknote="1" hidden></p>
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 OVERVIEW (redesign 1a "Today first" \xB7 FT-018) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+  // src/parent-dashboard/sections/overview/markup.js
+  var OVERVIEW_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 OVERVIEW (redesign 1a "Today first" \xB7 FT-018) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec on" id="sec-overview" aria-label="Overview">
         <div class="pr2-masthead">
           <div>
@@ -672,8 +539,10 @@ ${ICONS}
           </div>
         </div>
       </section>
+`;
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 TIMETABLE (view only \xB7 FT-019 \xB7 leave FT-043) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+  // src/parent-dashboard/sections/timetable/markup.js
+  var TIMETABLE_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 TIMETABLE (view only \xB7 FT-019 \xB7 leave FT-043) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-timetable" aria-label="Timetable">
         <div class="pr2-masthead">
           <div>
@@ -702,8 +571,19 @@ ${ICONS}
           </div>
         </div>
       </section>
+`;
+  var TIMETABLE_DIALOG_MARKUP = `<!-- CATC-TIMETABLE-OWNER O4 \u7F16\u8F91\u9762(\u5951\u7EA6 \xA7\u4E94 D2\u2013D7;ADR-013 \u539F\u751F dialog):\u9762\u91CC\u7684\u4E00\u5207\u7531\u5171\u4EAB\u4EF6\u753B,\u672C\u6A21\u677F\u53EA\u7ED9\u5751\u4F4D\u4E0E\u5173\u7A97\u3002 -->
+<dialog class="pr2-dialog" id="famttDlg" aria-label="Weekly timetable">
+  <div class="pr2-sheet">
+    <div class="pr2-sheet-h"><h3 id="famttDlgTitle"></h3><button class="x" aria-label="Close" data-close="famttDlg"><svg class="pr2-icon"><use href="#i-x"/></svg></button></div><!-- MODAL-POLISH:\u539F\u6765\u8FD9\u91CC\u662F\u7A7A div,\u6807\u9898\u753B\u5728 sheet-b \u91CC \u21D2 \u5934\u90A3\u884C\u53EA\u5269\u4E00\u4E2A \xD7,82px \u7A7A\u767D\u538B\u7740\u6807\u9898 -->
+    <div class="pr2-sheet-b" style="grid-template-columns:1fr" id="famttDlgBody"></div>
+    <div class="pr2-sheet-f"><button class="pr2-btn ghost" data-close="famttDlg">Close</button></div>
+  </div>
+</dialog>
+`;
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 PROGRESS vs EXPECTATIONS (ARE \xB7 FT-039) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+  // src/parent-dashboard/sections/progress/markup.js
+  var PROGRESS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 PROGRESS vs EXPECTATIONS (ARE \xB7 FT-039) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-progress" aria-label="Progress vs expectations">
         <div class="pr2-masthead">
           <div>
@@ -729,8 +609,10 @@ ${ICONS}
           </div>
         </div>
       </section>
+`;
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 REPORTS (half-termly \xB7 FT-040) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+  // src/parent-dashboard/sections/reports/markup.js
+  var REPORTS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 REPORTS (half-termly \xB7 FT-040) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-reports" aria-label="Reports">
         <div class="pr2-masthead">
           <div>
@@ -764,8 +646,48 @@ ${ICONS}
           </div>
         </div>
       </section>
+`;
+  var REPORTS_DIALOGS_MARKUP = `<!-- report viewer (native dialog \xB7 ADR-013) -->
+<dialog class="pr2-dialog" id="repDlg">
+  <div class="pr2-sheet">
+    <div class="pr2-sheet-h">
+      <div><h3 id="repDlgTitle">Report</h3><div class="ctx rep-att" id="repDlgAtt"></div></div>
+      <button class="x" aria-label="Close" data-close="repDlg"><svg class="pr2-icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="pr2-sheet-b rep-scroll" style="grid-template-columns:1fr;gap:16px" id="repDlgBody"></div>
+    <div class="pr2-sheet-f">
+      <!-- Footer copy is PER REPORT TYPE, because #repDlg is a shared shell serving two different things
+           (_openLessonReport = a tutor's write-up of one lesson \xB7 _openReport = the half-term aggregate).
+           The default below is the HALF-TERM wording and stays as it was: that report really is compiled
+           from every lesson (its fields are attendancePct / overallBand / subjects / quote \u2014 no author),
+           so "automatically" is accurate there. _openLessonReport overrides it \u2014 see FOOT_LESSON. -->
+      <div class="est"><div class="e2" id="repDlgFoot">Written automatically from every lesson &middot; checked by the Purple Ruler team</div></div>
+      <button class="pr2-btn ghost" data-close="repDlg">Close</button>
+    </div>
+  </div>
+</dialog>
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 TEXTS & CONTACT (FT-041) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+<!-- Catch-up \u5F55\u50CF\u64AD\u653E\u7A97(LS-RECORDING-CATCHUP \u5355 PC)\u3002
+     \u26A0\uFE0F\u26A0\uFE0F URL \u536B\u751F\u7167 student-dashboard REC-1(MJ 2026-08-03 \u6536\u7D27;Architect 2026-11-05 21:21 \u5224\u8BCD\u70B9\u540D\u5BB6\u957F\u7AEF\u5BF9\u9F50,
+     \u7F16\u6392\u8005 21:49 \u88C1\u8D70 (a):\u683C\u52A0\u5728\u672C\u5B9E\u65BD\u5355\u3001\u51FA\u5904\u51B3\u7B56\u53F0 NO.7239,\u5C5E r0 \u5C04\u7A0B\u5916\u52A0\u56FA):
+       \xB7 \u64AD\u653E\u53F0 **\u7A7A\u7740\u662F\u6545\u610F\u7684** \u2014\u2014 \u64AD\u653E\u5668\u7531 _pcuMount() \u62FF\u5230\u6388\u6743 URL \u540E\u624D\u5EFA,URL \u4ECE\u4E0D\u51FA\u73B0\u5728\u8FD9\u4EFD\u9759\u6001\u6A21\u677F\u91CC;
+       \xB7 \u5173\u7A97\u5373\u62C6\u8282\u70B9(\u4E0D\u662F\u6E05 src):src='' \u7684 iframe \u4ECD\u5728 DOM \u91CC\u7559 about:blank,\u800C\u5BB6\u957F\u7684\u671F\u5F85\u662F\u300C\u5173\u4E86\u5C31\u6CA1\u4E86\u300D;
+       \xB7 URL **\u4E0D\u5B58\u5B9E\u4F8B**(\u7559\u7740\u7B49\u4E8E\u6362\u4E2A\u5730\u65B9\u5B58\u540C\u4E00\u6761\u94FE);\u4E0D\u4E0A\u5730\u5740\u680F\u3001\u4E0D\u8FDB\u5386\u53F2;
+       \xB7 **\u6CA1\u6709\u300COpen in new tab\u300D\u51FA\u53E3** \u2014\u2014 \u540C\u4ED3 view-recordings.js \u662F legacy \u7684 window.open \u505A\u6CD5,\u522B\u7167\u5B83\u6284\u3002 -->
+<dialog class="pr2-dialog" id="pcuDlg" aria-label="Catch-up lesson recording">
+  <div class="pr2-sheet">
+    <div class="pr2-sheet-h">
+      <div><h3 id="pcuDlgTitle">Catch-up lesson recording</h3></div>
+      <button class="x" aria-label="Close" data-pcu-close="1"><svg class="pr2-icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="pr2-sheet-b" style="grid-template-columns:1fr"><div class="pcu-stage" id="pcuStage"></div></div>
+    <div class="pr2-sheet-f"><button class="pr2-btn ghost" data-pcu-close="1">Close</button></div>
+  </div>
+</dialog>
+`;
+
+  // src/parent-dashboard/sections/messages/markup.js
+  var MESSAGES_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 TEXTS & CONTACT (FT-041) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-messages" aria-label="Texts and contact">
         <div class="pr2-masthead">
           <div>
@@ -803,8 +725,10 @@ ${ICONS}
           </div>
         </div>
       </section>
+`;
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 SHARE AN UPDATE (FT-020) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+  // src/parent-dashboard/sections/advice/markup.js
+  var ADVICE_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 SHARE AN UPDATE (FT-020) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-advice" aria-label="Share an update">
         <div class="pr2-masthead">
           <div>
@@ -877,8 +801,10 @@ ${ICONS}
           </div>
         </div>
       </section>
+`;
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 TICKETS (FT-042 \xB7 own tickets only) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+  // src/parent-dashboard/sections/tickets/markup.js
+  var TICKETS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 TICKETS (FT-042 \xB7 own tickets only) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-tickets" aria-label="Tickets">
         <div class="pr2-masthead">
           <div>
@@ -935,7 +861,106 @@ ${ICONS}
           </div>
         </div>
       </section>
+`;
+
+  // src/parent-dashboard/shell/markup.js
+  var MARKUP = [
+    `
+<div class="pr2-base sh-root">
+${ICONS}
+<div class="pr2-app" id="app" data-nav="deep">
+  <div class="pr2-scrim" id="scrim"></div>
+
+  <!-- sidebar \xB7 DEEP royal rail (data-nav="deep" \xB7 \xA710 \xB7 MJ 2026-07-18) -->
+  <aside class="pr2-side" id="side" aria-label="Main navigation">
+    <div class="side-in">
+      <div class="pr2-brand">
+        <span class="mark logo"><img src="${PR_LOGO}" alt=""></span>
+        <div class="wd">Purple Ruler<small>Parent</small></div>
       </div>
+      <div class="pr2-ticks" aria-hidden="true"></div>
+
+      <!-- child switcher \u2014 children come from the snapshot only (server-scoped
+           via ParentStudentLinks); the switcher never fetches by raw ID -->
+      <div class="pr2-ngroup" id="kidsLabel" hidden>Viewing</div>
+      <div class="kids" id="kids" role="group" aria-label="Choose a child"></div>
+      <!-- PAR-SILENT B5/B6:\u5207\u6362\u5931\u8D25 / \u7F13\u5B58\u8FC7\u671F\u7684\u7559\u75D5\u5751\u4F4D\u3002role=status \u21D2 \u5C4F\u5E55\u9605\u8BFB\u5668\u4E5F\u4F1A\u5FF5\u51FA\u6765,
+           \u4E0D\u7136\u300C\u7559\u75D5\u300D\u53EA\u5BF9\u770B\u5F97\u89C1\u7684\u4EBA\u6210\u7ACB\u3002 -->
+      <div class="kidnote" id="kidNote" role="status" hidden></div>
+
+      <div class="pr2-ngroup">Your child</div>
+      <a class="pr2-nav" href="#overview" data-sec="overview" aria-current="page"><svg class="pr2-icon"><use href="#i-grid"/></svg>Overview</a>
+      <a class="pr2-nav" href="#timetable" data-sec="timetable"><svg class="pr2-icon"><use href="#i-cal"/></svg>Timetable</a>
+      <a class="pr2-nav" href="#progress" data-sec="progress"><svg class="pr2-icon"><use href="#i-target"/></svg>Progress</a>
+      <a class="pr2-nav" href="#reports" data-sec="reports"><svg class="pr2-icon"><use href="#i-file"/></svg>Reports<span class="dot" id="repDot" hidden title="New report ready"></span></a>
+
+      <div class="pr2-ngroup">You &amp; the school</div>
+      <a class="pr2-nav" href="#messages" data-sec="messages"><svg class="pr2-icon"><use href="#i-msg"/></svg>Texts &amp; contact</a>
+      <a class="pr2-nav" href="#advice" data-sec="advice"><svg class="pr2-icon"><use href="#i-draft"/></svg>Share an update<span class="dot" id="advDot" hidden title="New reply from the team"></span></a>
+      <a class="pr2-nav" href="#tickets" data-sec="tickets"><svg class="pr2-icon"><use href="#i-ticket"/></svg>Tickets<span class="count" id="navCount" hidden>0</span></a>
+
+      <div class="pr2-side-foot">
+        <div class="pr2-credit">
+          <div class="lab">Something to tell us?</div>
+          <p style="margin:6px 0 6px;font-size:12px;line-height:1.55">
+            A new EHCP, a worry, a question &mdash; it all helps your child&rsquo;s tutors.</p>
+          <a href="#advice" data-goto="advice">Share an update &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- main -->
+  <div class="pr2-main">
+    <header class="pr2-top">
+      <button class="pr2-menu-btn" id="menuBtn" aria-label="Open navigation"><svg class="pr2-icon" style="width:18px;height:18px"><use href="#i-menu"/></svg></button>
+      <div class="pr2-school">
+        <div class="trust" id="topSchool">Purple Ruler</div>
+        <div class="name" id="topName">Parent portal</div>
+      </div>
+      <span class="sp"></span>
+      <span class="sh-badge" id="mockBadge" hidden>Sample data</span>
+      <span class="pr2-term" id="termPill" style="cursor:default" hidden><svg class="pr2-icon"><use href="#i-cal"/></svg><span id="termLabel"></span></span>
+      <span class="pr2-vsep"></span>
+      <div class="pr2-user" id="userBtn" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Account menu">
+        <span class="pr2-avatar" id="avatar">&ndash;</span>
+        <div class="u-meta"><div class="nm" id="userNm">Parent</div><div class="ro" id="userRo">Parent / carer</div></div>
+        <svg class="pr2-icon caret"><use href="#i-arrow"/></svg>
+      </div>
+    </header>
+
+    <main class="pr2-content">
+      <div class="gate" id="gate" hidden></div>
+
+      <!-- CT-016 v1.3 \u901A\u7528\u8BFB\u5931\u8D25\u6761:\u843D\u4E0D\u5230\u4EFB\u4F55\u533A\u7684\u7801(\u65E0\u533A\u7684 CONTACT_CHANGE + \u672A\u77E5\u7801)\u3002
+           \u{1F534} \u5FC5\u987B\u5728 #secWrap \u3010\u5916\u9762\u3011\u2014\u2014 \u653E\u8FDB #sec-overview \u91CC,\u5BB6\u957F\u7AD9\u5728\u522B\u7684\u533A\u65F6\u8FD9\u6761\u5C31\u4E0D\u5B58\u5728\u4E86
+              (#1227 r1 blocking \u2462 \u5224\u6B7B:\u5148\u8FDB advice \u518D\u6536\u5230 CONTACT \u7801 \u21D2 \u5F7B\u5E95\u9759\u9ED8)\u3002
+              \u533A\u7EA7\u5931\u8D25\u5361\u4F4F\u5728\u5404\u81EA\u533A\u91CC\u662F\u5BF9\u7684(\u533A\u5728\u54EA\u5B83\u5728\u54EA);\u8FD9\u6761\u662F\u3010\u9875\u9762\u7EA7\u3011\u7684,\u6CA1\u6709\u81EA\u5DF1\u7684\u533A\u3002 -->
+      <div id="rfOther" hidden style="margin:0 0 14px"></div>
+
+      <div id="secWrap">
+      <p class="pr2-msg" id="clockNote" data-clocknote="1" hidden></p>
+`,
+    OVERVIEW_MARKUP,
+    `
+`,
+    TIMETABLE_MARKUP,
+    `
+`,
+    PROGRESS_MARKUP,
+    `
+`,
+    REPORTS_MARKUP,
+    `
+`,
+    MESSAGES_MARKUP,
+    `
+`,
+    ADVICE_MARKUP,
+    `
+`,
+    TICKETS_MARKUP,
+    `      </div>
 
       <footer class="pr2-foot">
         <div class="fmk"><span>Purple Ruler &middot; Parent</span><span class="pr2-mono" id="footNote"></span></div>
@@ -945,57 +970,16 @@ ${ICONS}
   </div>
 </div>
 
-<!-- report viewer (native dialog \xB7 ADR-013) -->
-<dialog class="pr2-dialog" id="repDlg">
-  <div class="pr2-sheet">
-    <div class="pr2-sheet-h">
-      <div><h3 id="repDlgTitle">Report</h3><div class="ctx rep-att" id="repDlgAtt"></div></div>
-      <button class="x" aria-label="Close" data-close="repDlg"><svg class="pr2-icon"><use href="#i-x"/></svg></button>
-    </div>
-    <div class="pr2-sheet-b rep-scroll" style="grid-template-columns:1fr;gap:16px" id="repDlgBody"></div>
-    <div class="pr2-sheet-f">
-      <!-- Footer copy is PER REPORT TYPE, because #repDlg is a shared shell serving two different things
-           (_openLessonReport = a tutor's write-up of one lesson \xB7 _openReport = the half-term aggregate).
-           The default below is the HALF-TERM wording and stays as it was: that report really is compiled
-           from every lesson (its fields are attendancePct / overallBand / subjects / quote \u2014 no author),
-           so "automatically" is accurate there. _openLessonReport overrides it \u2014 see FOOT_LESSON. -->
-      <div class="est"><div class="e2" id="repDlgFoot">Written automatically from every lesson &middot; checked by the Purple Ruler team</div></div>
-      <button class="pr2-btn ghost" data-close="repDlg">Close</button>
-    </div>
-  </div>
-</dialog>
-
-<!-- Catch-up \u5F55\u50CF\u64AD\u653E\u7A97(LS-RECORDING-CATCHUP \u5355 PC)\u3002
-     \u26A0\uFE0F\u26A0\uFE0F URL \u536B\u751F\u7167 student-dashboard REC-1(MJ 2026-08-03 \u6536\u7D27;Architect 2026-11-05 21:21 \u5224\u8BCD\u70B9\u540D\u5BB6\u957F\u7AEF\u5BF9\u9F50,
-     \u7F16\u6392\u8005 21:49 \u88C1\u8D70 (a):\u683C\u52A0\u5728\u672C\u5B9E\u65BD\u5355\u3001\u51FA\u5904\u51B3\u7B56\u53F0 NO.7239,\u5C5E r0 \u5C04\u7A0B\u5916\u52A0\u56FA):
-       \xB7 \u64AD\u653E\u53F0 **\u7A7A\u7740\u662F\u6545\u610F\u7684** \u2014\u2014 \u64AD\u653E\u5668\u7531 _pcuMount() \u62FF\u5230\u6388\u6743 URL \u540E\u624D\u5EFA,URL \u4ECE\u4E0D\u51FA\u73B0\u5728\u8FD9\u4EFD\u9759\u6001\u6A21\u677F\u91CC;
-       \xB7 \u5173\u7A97\u5373\u62C6\u8282\u70B9(\u4E0D\u662F\u6E05 src):src='' \u7684 iframe \u4ECD\u5728 DOM \u91CC\u7559 about:blank,\u800C\u5BB6\u957F\u7684\u671F\u5F85\u662F\u300C\u5173\u4E86\u5C31\u6CA1\u4E86\u300D;
-       \xB7 URL **\u4E0D\u5B58\u5B9E\u4F8B**(\u7559\u7740\u7B49\u4E8E\u6362\u4E2A\u5730\u65B9\u5B58\u540C\u4E00\u6761\u94FE);\u4E0D\u4E0A\u5730\u5740\u680F\u3001\u4E0D\u8FDB\u5386\u53F2;
-       \xB7 **\u6CA1\u6709\u300COpen in new tab\u300D\u51FA\u53E3** \u2014\u2014 \u540C\u4ED3 view-recordings.js \u662F legacy \u7684 window.open \u505A\u6CD5,\u522B\u7167\u5B83\u6284\u3002 -->
-<dialog class="pr2-dialog" id="pcuDlg" aria-label="Catch-up lesson recording">
-  <div class="pr2-sheet">
-    <div class="pr2-sheet-h">
-      <div><h3 id="pcuDlgTitle">Catch-up lesson recording</h3></div>
-      <button class="x" aria-label="Close" data-pcu-close="1"><svg class="pr2-icon"><use href="#i-x"/></svg></button>
-    </div>
-    <div class="pr2-sheet-b" style="grid-template-columns:1fr"><div class="pcu-stage" id="pcuStage"></div></div>
-    <div class="pr2-sheet-f"><button class="pr2-btn ghost" data-pcu-close="1">Close</button></div>
-  </div>
-</dialog>
-
+`,
+    REPORTS_DIALOGS_MARKUP,
+    `
 <!-- contact update dialog removed (\u2464): online number change hidden until Twilio/OTP is wired. -->
 
 <!-- PAR-LEAVE-SUBMIT\uFF1A\u8BF7\u5047\u5F39\u5C42\u4E0D\u5728\u8FD9\u4EFD\u6A21\u677F\u91CC\uFF0C\u7531 render/leave.js \u5EFA\u3001\u8D70 submitLessonLeave\uFF08CT-063\uFF09\uFF1B\u5DE5\u5355\u8868\u5355\u7684 Leave \u7C7B\u522B\u4E0D\u52A8\u3002 -->
 
-<!-- CATC-TIMETABLE-OWNER O4 \u7F16\u8F91\u9762(\u5951\u7EA6 \xA7\u4E94 D2\u2013D7;ADR-013 \u539F\u751F dialog):\u9762\u91CC\u7684\u4E00\u5207\u7531\u5171\u4EAB\u4EF6\u753B,\u672C\u6A21\u677F\u53EA\u7ED9\u5751\u4F4D\u4E0E\u5173\u7A97\u3002 -->
-<dialog class="pr2-dialog" id="famttDlg" aria-label="Weekly timetable">
-  <div class="pr2-sheet">
-    <div class="pr2-sheet-h"><h3 id="famttDlgTitle"></h3><button class="x" aria-label="Close" data-close="famttDlg"><svg class="pr2-icon"><use href="#i-x"/></svg></button></div><!-- MODAL-POLISH:\u539F\u6765\u8FD9\u91CC\u662F\u7A7A div,\u6807\u9898\u753B\u5728 sheet-b \u91CC \u21D2 \u5934\u90A3\u884C\u53EA\u5269\u4E00\u4E2A \xD7,82px \u7A7A\u767D\u538B\u7740\u6807\u9898 -->
-    <div class="pr2-sheet-b" style="grid-template-columns:1fr" id="famttDlgBody"></div>
-    <div class="pr2-sheet-f"><button class="pr2-btn ghost" data-close="famttDlg">Close</button></div>
-  </div>
-</dialog>
-
+`,
+    TIMETABLE_DIALOG_MARKUP,
+    `
 <!-- account menu \xB7 native <dialog>.showModal() \xB7 ADR-013 (identity + Account & login[\u6761\u4EF6] + Log out) -->
 <dialog class="pr2-dialog acct" id="acctDlg" aria-label="Account">
   <div class="acct-menu">
@@ -1012,9 +996,10 @@ ${ICONS}
 </dialog>
 
 <div class="pr2-toast-host" id="toastHost"></div>
-`;
+`
+  ].join("");
 
-  // src/parent-dashboard/mock/index.js
+  // src/parent-dashboard/shell/mock.js
   var yyyymmdd = () => {
     const d = /* @__PURE__ */ new Date();
     return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
@@ -1358,59 +1343,8 @@ ${ICONS}
     };
   }
 
-  // src/parent-dashboard/styles.js
-  var STYLE = `
-/* FOUC gate:\u8868\u5C31\u7EEA\u524D\u6574\u5757\u9690\u85CF\u3002\u26A0\uFE0F \u7528 visibility \u4E0D\u7528 display:none \u2014\u2014 display:none \u4F1A\u8BA9 host \u9AD8\u5EA6
-   \u584C\u6210 0,fitHost \u91CF\u5230\u7684\u5C31\u662F 0,\u653E\u884C\u540E\u8FD8\u5F97\u91CD\u91CF\u4E00\u6B21;visibility \u4FDD\u4F4F\u76D2\u5B50\u5C3A\u5BF8\u3002 */
-:host([data-css-pending]) { visibility:hidden; }
-
-/* FLEX-FILL embed shell (MJ 2026-07-10 \u62CD\u677F Q1, Fable+Codex \u4E00\u81F4):
-   Wix gives the host a FIXED min-height (\u2248 tallest section frame). Pure size-to-content
-   leaves the frame bg showing below short sections (a white band). Instead the whole
-   chain is a flex column so the CE FILLS whatever height Wix's frame is \u2014 no magic number,
-   no vh (vh bakes a wrong huge box in the Wix iframe \u2014 see #29). Short sections fill with
-   the cool default .sh-root bg and the footer pins to the bottom; tall sections just grow. */
-:host { display:flex; flex-direction:column; }
-/* Full-screen headless app: fill the element's real width via Wix's official
-   --customElementWidth (bypasses the inline px width Wix injects on the host).
-   NOT 100vw \u2014 that ignores the scrollbar and causes mobile horizontal scroll.
-   Falls back to 100% off-Wix (dev host / tests). */
-.sh-root { position:relative; width:var(--customElementWidth, 100%); flex:1; display:flex; flex-direction:column; min-height:0; }
-.sh-root [hidden] { display:none !important; }   /* author display rules must not beat hidden */
-
-/* \u2014\u2014\u2014 section switching \u2014\u2014\u2014 */
-.app-sec{display:none}
-.app-sec.on{display:block}
-
-/* \u2014\u2014\u2014 child switcher (sidebar) \u2014\u2014\u2014 */
-.kids{display:grid;gap:4px;padding:10px 0 2px}
-.kid{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 10px;min-height:44px;
-  border:1px solid transparent;border-radius:var(--pr2-r-ctl);transition:background .12s ease-out,border-color .12s;cursor:pointer}
-.kid .kav{width:26px;height:26px;border-radius:50%;background:var(--pr2-inset);border:1px solid var(--pr2-line);
-  color:var(--pr2-ink-500);display:grid;place-items:center;font-size:10.5px;font-weight:600;flex:none}
-.kid .kb{min-width:0}
-.kid .kn{font-size:12.5px;font-weight:500;color:var(--pr2-ink-700);white-space:nowrap}
-.kid .ky{font:400 10.5px var(--pr2-mono);color:var(--pr2-ink-400)}
-.kid:hover{background:var(--pr2-inset)}
-.kid[aria-pressed="true"]{border-color:var(--pr2-line);background:var(--pr2-card);box-shadow:var(--pr2-shadow)}
-.kid[aria-pressed="true"] .kav{background:var(--pr2-p100);border-color:var(--pr2-p200);color:var(--pr2-brand)}
-.kid[aria-pressed="true"] .kn{color:var(--pr2-ink-900);font-weight:600}
-/* single child \u2192 static info card (settled look of the selected state, but not interactive) */
-.kid-static{cursor:default;border-color:var(--pr2-line);background:var(--pr2-card);box-shadow:var(--pr2-shadow)}
-.kid-static:hover{background:var(--pr2-card)}
-/* PAR-SILENT B5/B6:\u5207\u5B69\u5B50\u5931\u8D25 / \u7F13\u5B58\u53EF\u80FD\u8FC7\u671F\u7684\u7559\u75D5\u3002\u653E\u5728\u5BFC\u8F68\u3010\u4E0B\u65B9\u3011\u800C\u4E0D\u662F\u63D2\u8FDB .kids \u8FD9\u4E2A
-   grid \u5185\u90E8 \u2014\u2014 \u63D2\u8FDB\u53BB\u4F1A\u628A\u5B83\u5F53\u6210\u7B2C N \u4E2A\u5B69\u5B50\u6392\u7248,\u7A84\u5C4F\u9996\u5F53\u5176\u51B2\u3002\u7559\u75D5\u8981\u843D\u5728\u5BB6\u957F\u521A\u70B9\u51FB\u7684\u5730\u65B9:
-   \u89C6\u7EBF\u5C31\u5728\u5BFC\u8F68\u4E0A\u3002 */
-.kidnote{margin:2px 8px 6px;padding:8px 9px;border:1px solid var(--pr2-line);border-radius:8px;
-  background:var(--pr2-inset);font-size:11.5px;line-height:1.45;color:var(--pr2-ink-700)}
-.kidnote b{color:var(--pr2-ink-900)}
-.kidnote button{margin-top:6px;font:inherit;font-weight:500;color:var(--pr2-brand);background:none;
-  border:0;padding:0;cursor:pointer;text-decoration:underline;min-height:20px}
-.kid-static .kav{background:var(--pr2-p100);border-color:var(--pr2-p200);color:var(--pr2-brand)}
-.kid-static .kn{color:var(--pr2-ink-900);font-weight:600}
-.kid.busy{opacity:.6;pointer-events:none}
-
-/* \u2014\u2014\u2014 overview \u2014\u2014\u2014 */
+  // src/parent-dashboard/sections/overview/styles.js
+  var OVERVIEW_STYLE = `/* \u2014\u2014\u2014 overview \u2014\u2014\u2014 */
 .duo{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
 .rail{display:grid;gap:16px}
 /* \xA7KPI grid \u2014 5 cells since PAR-B2 dropped the structurally-unfillable rating cell (was repeat(6,1fr);
@@ -1514,32 +1448,10 @@ ${ICONS}
 .attw{font-weight:600}
 .attw[data-st="att-high"]{color:var(--pr2-green)} .attw[data-st="att-watch"]{color:var(--pr2-amber)} .attw[data-st="att-risk"]{color:var(--pr2-red)}
 
-/* \u2014\u2014\u2014 view-only tag \u2014 Inter label + lock (never mono for an English word \xB7 check 4) \u2014\u2014\u2014 */
-.viewonly-tag{display:inline-flex;align-items:center;gap:5px;font:500 11.5px var(--pr2-sans);color:var(--pr2-ink-500);letter-spacing:0}
-.viewonly-tag .pr2-icon{width:12px;height:12px;color:var(--pr2-ink-400);flex:none}
-.viewonly-tag .pr2-mono{font-size:11px;color:var(--pr2-ink-400)}/* \u4EA7\u54C1\u8272\u5B57\u6BCD\u5757(NO.9713 \u63A8\u5E7F\u4E8C,\u89C4\u683C SPEC-DS-PRODUCT-COLOUR-r0 \u7B2C\u4E5D\u8282):\u603B\u89C8 Programme \u683C\u4E0E\u62A5\u544A\u8868\u7684\u5B57\u6BCD\u5757 Academy \u5B9E\u5FC3\u4E3B\u8272\u767D\u5B57,\u5176\u4F59\u6D45\u5E95\u4E3B\u8272\u5B57\u65E0\u63CF\u8FB9(\u540C\u5B66\u6821\u540D\u5355\u5F62);\u4EE4\u724C\u6302\u5728\u672C\u9875\u6839 .sh-root;\u5171\u4EAB .pr2-cat \u4E0D\u52A8;\u51FA\u52E4\u6570\u5B57\u4E0D\u6539\u84DD(\u53EA\u9650\u5B66\u6821\u770B\u677F)\u3002 */.sh-root .pr2-cat.a{background:var(--pr2-pc-a);color:#fff;border:0}.sh-root .pr2-cat.b{background:var(--pr2-pc-b-bg);color:var(--pr2-pc-b);border:0}.sh-root .pr2-cat.c{background:var(--pr2-pc-c-bg);color:var(--pr2-pc-c);border:0}.sh-root .pr2-cat.d{background:var(--pr2-pc-d-bg);color:var(--pr2-pc-d);border:0}.sh-root .pr2-cat.e{background:var(--pr2-pc-e-bg);color:var(--pr2-pc-e);border:0}.sh-root .pr2-cat.g{background:var(--pr2-pc-g-bg);color:var(--pr2-pc-g);border:0}
+`;
 
-/* \u2014\u2014\u2014 topbar account menu (userBtn \u2192 <dialog>) \u2014 ported from student-dashboard \u2014\u2014\u2014 */
-.pr2-user{cursor:pointer;border-radius:var(--pr2-r-ctl);transition:background .12s}
-.pr2-user:hover{background:var(--pr2-inset)}
-.pr2-user:focus-visible{outline:2px solid var(--pr2-p400);outline-offset:2px}
-.pr2-user .caret{width:13px;height:13px;color:var(--pr2-ink-400);transform:rotate(90deg);flex:none;margin-left:2px}
-.pr2-dialog.acct{margin:56px 14px 0 auto;width:min(258px,calc(100vw - 28px))}
-.acct-menu{display:flex;flex-direction:column;padding:8px;background:var(--pr2-card);border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow)}
-.acct-head{display:flex;align-items:center;gap:10px;padding:6px 4px 10px 8px;border-bottom:1px solid var(--pr2-line-soft);margin-bottom:6px}
-.acct-head .u-meta{flex:1;min-width:0}
-.acct-x{margin-left:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
-  border:0;border-radius:var(--pr2-r-ctl);background:none;color:var(--pr2-ink-400);cursor:pointer;transition:background .12s,color .12s}
-.acct-x:hover{background:var(--pr2-inset);color:var(--pr2-ink-900)}
-.acct-x .pr2-icon{width:15px;height:15px}
-.acct-item{display:flex;align-items:center;gap:11px;padding:10px;border-radius:var(--pr2-r-ctl);font-size:13px;font-weight:500;
-  color:var(--pr2-ink-900);background:none;border:0;text-decoration:none;cursor:pointer;text-align:left;width:100%;min-height:44px}
-.acct-item .pr2-icon{width:16px;height:16px;color:var(--pr2-ink-500);flex:none}
-.acct-item:hover{background:var(--pr2-inset)}
-.acct-item:hover .pr2-icon{color:var(--pr2-ink-700)}
-.acct-item.danger,.acct-item.danger .pr2-icon,.acct-item.danger:hover .pr2-icon{color:var(--pr2-red)}
-
-/* \u2014\u2014\u2014 timetable month nav (\u2039 This month \u203A) \u2014 reuses the generic nav buttons \u2014\u2014\u2014 */
+  // src/parent-dashboard/sections/timetable/styles.js
+  var TIMETABLE_STYLE_MONTH = `/* \u2014\u2014\u2014 timetable month nav (\u2039 This month \u203A) \u2014 reuses the generic nav buttons \u2014\u2014\u2014 */
 .wknav{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
 .wkbtn{display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:30px;padding:0 6px;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);background:var(--pr2-card);color:var(--pr2-ink-700);font:500 12px var(--pr2-sans);cursor:pointer;transition:border-color .12s,background .12s}
 .wkbtn.lbl{padding:0 10px}
@@ -1581,47 +1493,8 @@ ${ICONS}
 .mag-h.today .dn{background:var(--pr2-brand);color:#fff;border-radius:6px;padding:1px 7px}
 .mag-empty{padding:26px 8px;text-align:center;color:var(--pr2-ink-500);font-size:13px}
 
-/* \u2014\u2014\u2014 lesson reports (per-lesson \xB7 #102) \u2014 list rows + client-side 25/page pager \u2014\u2014\u2014 */
-.lreps{padding:2px var(--pr2-pad) 6px}
-/* PCU(LS-RECORDING-CATCHUP \u5355 PC):Catch-up \u5F55\u50CF\u884C\u4E0E\u64AD\u653E\u53F0\u3002
-   \u{1F534} \u8FD9\u91CC\u3010\u53EA\u653E\u5E03\u5C40\u3011\u2014\u2014 Watch \u94AE\u7684\u547D\u4E2D\u76D2\u8D70 .pr2-btn \u7C7B\u65CF(height:var(--pr2-tap)),\u4E0D\u5728\u672C\u9875\u53E6\u5199\u5C3A\u5BF8
-      (Architect 2026-11-05 21:21 \u5224\u8BCD \u2465 \u628A\u94AE\u5C3A\u5BF8\u5224\u6210 reuse;\u81EA\u5DF1\u5199\u4E00\u4EFD = \u7B2C\u4E8C\u4E2A\u771F\u6E90)\u3002 */
-.pcu-row{display:flex;gap:10px;align-items:center;padding:11px 0;flex-wrap:wrap}
-.pcu-row+.pcu-row{border-top:1px solid var(--pr2-line-soft)}
-.pcu-row .pm{flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--pr2-ink-900);overflow-wrap:anywhere}
-.pcu-row .pd{font-size:12px;font-weight:400;color:var(--pr2-ink-500);margin-top:3px}
-.pcu-stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
-.pcu-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-.lrep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;cursor:pointer;padding:11px 6px;border-radius:var(--pr2-r-ctl)}
-.lrep+.lrep{border-top:1px solid var(--pr2-line-soft)}
-.lrep:hover{background:var(--pr2-inset)}
-.lrep .lr-when{flex:none;width:92px;font:500 12px var(--pr2-mono);color:var(--pr2-ink-500);font-variant-numeric:tabular-nums}
-.lrep .lr-who{flex:1;min-width:0}
-.lrep .lr-who .s{font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
-.lrep .lr-who .t{font-size:11.5px;color:var(--pr2-ink-500)}
-.lrep .lr-st{flex:none;font-size:11px;font-weight:500;padding:2px 9px;border-radius:999px}
-.lrep .lr-st.att{background:var(--pr2-green-bg);color:var(--pr2-green)}
-.lrep .lr-st.miss{background:var(--pr2-red-bg);color:var(--pr2-red)}
-.lrep .lr-go{flex:none;width:14px;height:14px;color:var(--pr2-ink-300)}
-.pgfoot{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px var(--pr2-pad) 12px;border-top:1px solid var(--pr2-line-soft)}
-.pgfoot[hidden]{display:none}
-.pgbtn{min-width:32px;height:32px;padding:0 9px;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);background:var(--pr2-card);font:500 12px var(--pr2-sans);color:var(--pr2-ink-700);cursor:pointer}
-.pgbtn:hover:not(:disabled){border-color:var(--pr2-ink-300)}
-.pgbtn:disabled{color:var(--pr2-ink-300);cursor:default}
-.pgbtn.on{background:var(--pr2-brand);color:#fff;border-color:var(--pr2-brand)}
-.pgfoot .pg-info{font-size:12px;color:var(--pr2-ink-500);margin:0 6px}
-
-/* \u2014\u2014\u2014 lesson rows (overview preview + mobile list) \u2014\u2014\u2014 */
-.lrows{padding:6px var(--pr2-pad) 14px}
-.lrow{display:flex;align-items:center;gap:14px;padding:12px 0}
-.lrow+.lrow{border-top:1px solid var(--pr2-line-soft)}
-.lrow .tm{font:500 13px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900);width:46px;flex:none}
-.lrow .who{flex:1;min-width:0}
-.lrow .who .s{font-size:13.5px;font-weight:500;color:var(--pr2-ink-900)}
-.lrow .who .t{font-size:11.5px;color:var(--pr2-ink-500);margin-top:1px}
-.lrow .none-t{font-size:12.5px;color:var(--pr2-ink-400);padding:2px 0}
-
-/* \u2014\u2014\u2014 schedule grid (desktop / tablet) \u2014 view-only, no join \u2014\u2014\u2014 */
+`;
+  var TIMETABLE_STYLE_GRID = `/* \u2014\u2014\u2014 schedule grid (desktop / tablet) \u2014 view-only, no join \u2014\u2014\u2014 */
 /* column count is data-driven: _renderTimetable sets --sg-days to the number of VISIBLE days
    (weekdays always + weekend only when it has lessons). Never hardcode 5 \u2014 the backend returns 7. */
 .sgrid{display:grid;grid-template-columns:60px repeat(var(--sg-days,5),minmax(0,1fr));gap:1px;background:var(--pr2-line);
@@ -1652,7 +1525,41 @@ ${ICONS}
 .slist .none{font-size:12px;color:var(--pr2-ink-400);padding:8px 0 12px}
 @media (max-width:640px){ .sgrid{display:none} .slist{display:block} }
 
-/* \u2014\u2014\u2014 latest report / report rows \u2014\u2014\u2014 */
+`;
+
+  // src/parent-dashboard/sections/reports/styles.js
+  var REPORTS_STYLE_LESSONS = `/* \u2014\u2014\u2014 lesson reports (per-lesson \xB7 #102) \u2014 list rows + client-side 25/page pager \u2014\u2014\u2014 */
+.lreps{padding:2px var(--pr2-pad) 6px}
+/* PCU(LS-RECORDING-CATCHUP \u5355 PC):Catch-up \u5F55\u50CF\u884C\u4E0E\u64AD\u653E\u53F0\u3002
+   \u{1F534} \u8FD9\u91CC\u3010\u53EA\u653E\u5E03\u5C40\u3011\u2014\u2014 Watch \u94AE\u7684\u547D\u4E2D\u76D2\u8D70 .pr2-btn \u7C7B\u65CF(height:var(--pr2-tap)),\u4E0D\u5728\u672C\u9875\u53E6\u5199\u5C3A\u5BF8
+      (Architect 2026-11-05 21:21 \u5224\u8BCD \u2465 \u628A\u94AE\u5C3A\u5BF8\u5224\u6210 reuse;\u81EA\u5DF1\u5199\u4E00\u4EFD = \u7B2C\u4E8C\u4E2A\u771F\u6E90)\u3002 */
+.pcu-row{display:flex;gap:10px;align-items:center;padding:11px 0;flex-wrap:wrap}
+.pcu-row+.pcu-row{border-top:1px solid var(--pr2-line-soft)}
+.pcu-row .pm{flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--pr2-ink-900);overflow-wrap:anywhere}
+.pcu-row .pd{font-size:12px;font-weight:400;color:var(--pr2-ink-500);margin-top:3px}
+.pcu-stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+.pcu-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.lrep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;cursor:pointer;padding:11px 6px;border-radius:var(--pr2-r-ctl)}
+.lrep+.lrep{border-top:1px solid var(--pr2-line-soft)}
+.lrep:hover{background:var(--pr2-inset)}
+.lrep .lr-when{flex:none;width:92px;font:500 12px var(--pr2-mono);color:var(--pr2-ink-500);font-variant-numeric:tabular-nums}
+.lrep .lr-who{flex:1;min-width:0}
+.lrep .lr-who .s{font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
+.lrep .lr-who .t{font-size:11.5px;color:var(--pr2-ink-500)}
+.lrep .lr-st{flex:none;font-size:11px;font-weight:500;padding:2px 9px;border-radius:999px}
+.lrep .lr-st.att{background:var(--pr2-green-bg);color:var(--pr2-green)}
+.lrep .lr-st.miss{background:var(--pr2-red-bg);color:var(--pr2-red)}
+.lrep .lr-go{flex:none;width:14px;height:14px;color:var(--pr2-ink-300)}
+.pgfoot{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px var(--pr2-pad) 12px;border-top:1px solid var(--pr2-line-soft)}
+.pgfoot[hidden]{display:none}
+.pgbtn{min-width:32px;height:32px;padding:0 9px;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);background:var(--pr2-card);font:500 12px var(--pr2-sans);color:var(--pr2-ink-700);cursor:pointer}
+.pgbtn:hover:not(:disabled){border-color:var(--pr2-ink-300)}
+.pgbtn:disabled{color:var(--pr2-ink-300);cursor:default}
+.pgbtn.on{background:var(--pr2-brand);color:#fff;border-color:var(--pr2-brand)}
+.pgfoot .pg-info{font-size:12px;color:var(--pr2-ink-500);margin:0 6px}
+
+`;
+  var REPORTS_STYLE_ROWS = `/* \u2014\u2014\u2014 latest report / report rows \u2014\u2014\u2014 */
 .fb{padding:2px 0 4px}
 .fb .q{font:italic 400 14px/1.6 var(--pr2-serif);color:var(--pr2-ink-900);margin:8px 0 8px;
   border-left:2px solid var(--pr2-p300);padding-left:12px}
@@ -1686,7 +1593,10 @@ ${ICONS}
 .rep-quiz .qz .ql{font-size:11px;color:var(--pr2-ink-500)}
 .rep-quiz .qz b{font-size:15px;font-weight:600;color:var(--pr2-ink-900)}
 
-/* \u2014\u2014\u2014 progress (ARE) \u2014\u2014\u2014 */
+`;
+
+  // src/parent-dashboard/sections/progress/styles.js
+  var PROGRESS_STYLE = `/* \u2014\u2014\u2014 progress (ARE) \u2014\u2014\u2014 */
 .are-intro{padding:14px var(--pr2-pad) 16px;font-size:12.5px;line-height:1.65;color:var(--pr2-ink-700)}
 .are-intro b{font-weight:600;color:var(--pr2-ink-900)}
 .subjrow{display:flex;align-items:flex-start;gap:14px;padding:14px 0;flex-wrap:wrap}
@@ -1703,7 +1613,10 @@ ${ICONS}
   font-size:11.5px;line-height:1.55;color:var(--pr2-ink-400)}
 .qa-note .pr2-icon{width:13px;height:13px;margin-top:1px;flex:none;color:var(--pr2-ink-400)}
 
-/* \u2014\u2014\u2014 messages \u2014\u2014\u2014 */
+`;
+
+  // src/parent-dashboard/sections/messages/styles.js
+  var MESSAGES_STYLE = `/* \u2014\u2014\u2014 messages \u2014\u2014\u2014 */
 .mrow{display:flex;align-items:flex-start;gap:12px;padding:13px 0;flex-wrap:wrap}
 .mrow+.mrow{border-top:1px solid var(--pr2-line-soft)}
 .mrow .pr2-icon{color:var(--pr2-ink-400);margin-top:2px}
@@ -1719,14 +1632,19 @@ ${ICONS}
 .pendtag{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:11.5px;color:var(--pr2-amber)}
 .pendtag i{width:6px;height:6px;border-radius:50%;background:var(--pr2-amber);flex:none}
 
-/* \u2014\u2014\u2014 forms & confirmations \u2014\u2014\u2014 */
-.formbody{padding:14px var(--pr2-pad) 18px;display:grid;gap:16px}
-.formbody .note{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;color:var(--pr2-ink-400);line-height:1.55}
-.formbody .note .pr2-icon{width:13px;height:13px;margin-top:1px;flex:none}
-.formbody .fr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.formbody.hidden{display:none}
-.formbody.sending{opacity:.65;pointer-events:none}
-/* \u2014\u2014\u2014 advice: ticket hint + "Your updates" list with team-reply blocks (Updates portal reply) \u2014\u2014\u2014 */
+`;
+  var MESSAGES_STYLE_OTP = `/* \u2014\u2014\u2014 OTP boxes \u2014\u2014\u2014 */
+.otp{display:flex;gap:8px}
+.otp input{width:40px;height:44px;text-align:center;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);
+  background:var(--pr2-card);font:500 16px var(--pr2-mono);color:var(--pr2-ink-900)}
+.otp input:focus{border-color:var(--pr2-p400);outline:none}
+.step{display:none}
+.step.on{display:grid;gap:14px}
+
+`;
+
+  // src/parent-dashboard/sections/advice/styles.js
+  var ADVICE_STYLE = `/* \u2014\u2014\u2014 advice: ticket hint + "Your updates" list with team-reply blocks (Updates portal reply) \u2014\u2014\u2014 */
 .adv-hint{display:flex;align-items:flex-start;gap:7px;margin:12px var(--pr2-pad) 0;padding:10px 12px;background:var(--pr2-inset);border:1px solid var(--pr2-line);border-radius:10px;font-size:12px;line-height:1.5;color:var(--pr2-ink-700)}
 .adv-hint .pr2-icon{width:14px;height:14px;color:var(--pr2-ink-500);flex:none;margin-top:1px}
 .adv-hint a{color:var(--pr2-brand);font-weight:500}
@@ -1781,18 +1699,10 @@ ${ICONS}
 .attchip .x:hover{background:var(--pr2-card);color:var(--pr2-ink-900)}
 .att-note{font-size:11px;color:var(--pr2-ink-400)}
 
-/* \u2014\u2014\u2014 \u964D\u7EA7\u7559\u75D5\u6761 \u2014\u2014\u2014 \u7425\u73C0\u8272"\u6709\u95EE\u9898"\u800C\u975E\u7EA2\u8272"\u574F\u4E86":\u6570\u636E\u662F\u90E8\u5206\u4E22,\u9875\u9762\u5176\u4F59\u90E8\u5206\u4ECD\u53EF\u7528 \u2014\u2014\u2014
-   \u{1F534} \u672C\u5757\u5728 STYLE \u6A21\u677F\u5B57\u7B26\u4E32\u3010\u5185\u90E8\u3011\u2014\u2014 \u6CE8\u91CA\u91CC\u4E00\u5F8B\u4E0D\u8BB8\u51FA\u73B0\u53CD\u5F15\u53F7(\u4F1A\u5F53\u573A\u7EC8\u6B62\u6A21\u677F\u5B57\u7B26\u4E32,
-   \u6574\u4E2A CE \u53D8 SyntaxError\u3001\u4E00\u6761\u7528\u4F8B\u90FD\u8DD1\u4E0D\u8D77\u6765)\u30022026-09-14 \u6211\u7528 markdown \u53CD\u5F15\u53F7\u5199\u8FD9\u6BB5\u8BF4\u660E,
-   \u8E29\u4E86\u4E00\u6B21,\u9760 node --check \u624D\u5B9A\u4F4D\u5230\u3002
-   \u26A0\uFE0F 2026-09-14 \u8D77\u552F\u4E00\u6D88\u8D39\u8005\u662F\u8BFE\u62A5\u533A\u6309\u884C\u7684 notices(r.degraded \u21D2 .deg-banner \u5361\u7247)\u3002
-   \u5FEB\u7167\u9876\u5C42\u90A3\u6761 degBanner \u6A2A\u5E45\u5DF2\u968F PAR-SNAP-DEGRADED-DEAD-CHANNEL \u5220\u9664(Architect 2026-09-14
-   \u88C1 B\u300C\u5BF9\u5FEB\u7167\u4F5C\u5E9F\u300D):\u5B83\u662F\u4E00\u6761 CE \u8BFB\u4E86\u3001\u6865\u900F\u4F20\u4E86\u3001\u800C**\u751F\u4EA7\u8005\u4ECE\u6765\u6CA1\u5EFA\u8FC7**\u7684\u901A\u9053,
-   \u5BB6\u957F\u9996\u9875\u90A3\u6761\u6A2A\u5E45\u81F3\u4ECA\u6CA1\u6709\u4EFB\u4F55\u4E00\u6B21\u80FD\u4EAE\u3002**\u6837\u5F0F\u7559\u7740\u4E0D\u662F\u6B8B\u7559** \u2014\u2014 notices \u5728\u7528\u3002 */
-/* 2026-11-25 PAR-RPTGATE-VIS-UNWRAP(NO.8309):\u4E0A\u9762\u6574\u6BB5\u75A4\u6CE8\u539F\u6587\u672A\u6539,\u4F46\u5B83\u6700\u540E\u4E00\u53E5\u8BF4\u7684
-   \u300C notices \u5728\u7528\u300D\u5DF2\u4E0D\u6210\u7ACB \u2014\u2014 notices \u968F CT-016 v1.5 \u9000\u573A,.deg-banner \u81EA\u6B64\u96F6\u6D88\u8D39\u8005,
-   \u4E94\u6761\u89C4\u5219\u5DF2\u5220\u3002RPTGATE-DEADCODE-GONE \u90A3\u4E00\u683C\u628A\u5B83\u7684\u96F6\u547D\u4E2D\u9489\u4F4F\u3002 */
-/* \u2014\u2014\u2014 ticket rows (loop: head + expandable completionSummary + Reopen \xB7 mirrors student #139) \u2014\u2014\u2014 */
+`;
+
+  // src/parent-dashboard/sections/tickets/styles.js
+  var TICKETS_STYLE = `/* \u2014\u2014\u2014 ticket rows (loop: head + expandable completionSummary + Reopen \xB7 mirrors student #139) \u2014\u2014\u2014 */
 .tkrow{display:flex;flex-direction:column;gap:8px;padding:12px 0}
 .tkrow+.tkrow{border-top:1px solid var(--pr2-line-soft)}
 .tkhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -1816,15 +1726,130 @@ ${ICONS}
 .pr2-pill[data-st="tkloop-open"]{background:var(--pr2-amber-bg);color:var(--pr2-amber)}
 .pr2-pill[data-st="tkloop-closed"]{background:var(--pr2-green-bg);color:var(--pr2-green)}
 
-/* \u2014\u2014\u2014 OTP boxes \u2014\u2014\u2014 */
-.otp{display:flex;gap:8px}
-.otp input{width:40px;height:44px;text-align:center;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);
-  background:var(--pr2-card);font:500 16px var(--pr2-mono);color:var(--pr2-ink-900)}
-.otp input:focus{border-color:var(--pr2-p400);outline:none}
-.step{display:none}
-.step.on{display:grid;gap:14px}
+`;
 
-/* \u2014\u2014\u2014 top bar: crowded embed topbar must not squeeze the 44px touch target \u2014\u2014\u2014 */
+  // src/parent-dashboard/shell/styles.js
+  var STYLE = [
+    `
+/* FOUC gate:\u8868\u5C31\u7EEA\u524D\u6574\u5757\u9690\u85CF\u3002\u26A0\uFE0F \u7528 visibility \u4E0D\u7528 display:none \u2014\u2014 display:none \u4F1A\u8BA9 host \u9AD8\u5EA6
+   \u584C\u6210 0,fitHost \u91CF\u5230\u7684\u5C31\u662F 0,\u653E\u884C\u540E\u8FD8\u5F97\u91CD\u91CF\u4E00\u6B21;visibility \u4FDD\u4F4F\u76D2\u5B50\u5C3A\u5BF8\u3002 */
+:host([data-css-pending]) { visibility:hidden; }
+
+/* FLEX-FILL embed shell (MJ 2026-07-10 \u62CD\u677F Q1, Fable+Codex \u4E00\u81F4):
+   Wix gives the host a FIXED min-height (\u2248 tallest section frame). Pure size-to-content
+   leaves the frame bg showing below short sections (a white band). Instead the whole
+   chain is a flex column so the CE FILLS whatever height Wix's frame is \u2014 no magic number,
+   no vh (vh bakes a wrong huge box in the Wix iframe \u2014 see #29). Short sections fill with
+   the cool default .sh-root bg and the footer pins to the bottom; tall sections just grow. */
+:host { display:flex; flex-direction:column; }
+/* Full-screen headless app: fill the element's real width via Wix's official
+   --customElementWidth (bypasses the inline px width Wix injects on the host).
+   NOT 100vw \u2014 that ignores the scrollbar and causes mobile horizontal scroll.
+   Falls back to 100% off-Wix (dev host / tests). */
+.sh-root { position:relative; width:var(--customElementWidth, 100%); flex:1; display:flex; flex-direction:column; min-height:0; }
+.sh-root [hidden] { display:none !important; }   /* author display rules must not beat hidden */
+
+/* \u2014\u2014\u2014 section switching \u2014\u2014\u2014 */
+.app-sec{display:none}
+.app-sec.on{display:block}
+
+/* \u2014\u2014\u2014 child switcher (sidebar) \u2014\u2014\u2014 */
+.kids{display:grid;gap:4px;padding:10px 0 2px}
+.kid{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 10px;min-height:44px;
+  border:1px solid transparent;border-radius:var(--pr2-r-ctl);transition:background .12s ease-out,border-color .12s;cursor:pointer}
+.kid .kav{width:26px;height:26px;border-radius:50%;background:var(--pr2-inset);border:1px solid var(--pr2-line);
+  color:var(--pr2-ink-500);display:grid;place-items:center;font-size:10.5px;font-weight:600;flex:none}
+.kid .kb{min-width:0}
+.kid .kn{font-size:12.5px;font-weight:500;color:var(--pr2-ink-700);white-space:nowrap}
+.kid .ky{font:400 10.5px var(--pr2-mono);color:var(--pr2-ink-400)}
+.kid:hover{background:var(--pr2-inset)}
+.kid[aria-pressed="true"]{border-color:var(--pr2-line);background:var(--pr2-card);box-shadow:var(--pr2-shadow)}
+.kid[aria-pressed="true"] .kav{background:var(--pr2-p100);border-color:var(--pr2-p200);color:var(--pr2-brand)}
+.kid[aria-pressed="true"] .kn{color:var(--pr2-ink-900);font-weight:600}
+/* single child \u2192 static info card (settled look of the selected state, but not interactive) */
+.kid-static{cursor:default;border-color:var(--pr2-line);background:var(--pr2-card);box-shadow:var(--pr2-shadow)}
+.kid-static:hover{background:var(--pr2-card)}
+/* PAR-SILENT B5/B6:\u5207\u5B69\u5B50\u5931\u8D25 / \u7F13\u5B58\u53EF\u80FD\u8FC7\u671F\u7684\u7559\u75D5\u3002\u653E\u5728\u5BFC\u8F68\u3010\u4E0B\u65B9\u3011\u800C\u4E0D\u662F\u63D2\u8FDB .kids \u8FD9\u4E2A
+   grid \u5185\u90E8 \u2014\u2014 \u63D2\u8FDB\u53BB\u4F1A\u628A\u5B83\u5F53\u6210\u7B2C N \u4E2A\u5B69\u5B50\u6392\u7248,\u7A84\u5C4F\u9996\u5F53\u5176\u51B2\u3002\u7559\u75D5\u8981\u843D\u5728\u5BB6\u957F\u521A\u70B9\u51FB\u7684\u5730\u65B9:
+   \u89C6\u7EBF\u5C31\u5728\u5BFC\u8F68\u4E0A\u3002 */
+.kidnote{margin:2px 8px 6px;padding:8px 9px;border:1px solid var(--pr2-line);border-radius:8px;
+  background:var(--pr2-inset);font-size:11.5px;line-height:1.45;color:var(--pr2-ink-700)}
+.kidnote b{color:var(--pr2-ink-900)}
+.kidnote button{margin-top:6px;font:inherit;font-weight:500;color:var(--pr2-brand);background:none;
+  border:0;padding:0;cursor:pointer;text-decoration:underline;min-height:20px}
+.kid-static .kav{background:var(--pr2-p100);border-color:var(--pr2-p200);color:var(--pr2-brand)}
+.kid-static .kn{color:var(--pr2-ink-900);font-weight:600}
+.kid.busy{opacity:.6;pointer-events:none}
+
+`,
+    OVERVIEW_STYLE,
+    `/* \u2014\u2014\u2014 view-only tag \u2014 Inter label + lock (never mono for an English word \xB7 check 4) \u2014\u2014\u2014 */
+.viewonly-tag{display:inline-flex;align-items:center;gap:5px;font:500 11.5px var(--pr2-sans);color:var(--pr2-ink-500);letter-spacing:0}
+.viewonly-tag .pr2-icon{width:12px;height:12px;color:var(--pr2-ink-400);flex:none}
+.viewonly-tag .pr2-mono{font-size:11px;color:var(--pr2-ink-400)}/* \u4EA7\u54C1\u8272\u5B57\u6BCD\u5757(NO.9713 \u63A8\u5E7F\u4E8C,\u89C4\u683C SPEC-DS-PRODUCT-COLOUR-r0 \u7B2C\u4E5D\u8282):\u603B\u89C8 Programme \u683C\u4E0E\u62A5\u544A\u8868\u7684\u5B57\u6BCD\u5757 Academy \u5B9E\u5FC3\u4E3B\u8272\u767D\u5B57,\u5176\u4F59\u6D45\u5E95\u4E3B\u8272\u5B57\u65E0\u63CF\u8FB9(\u540C\u5B66\u6821\u540D\u5355\u5F62);\u4EE4\u724C\u6302\u5728\u672C\u9875\u6839 .sh-root;\u5171\u4EAB .pr2-cat \u4E0D\u52A8;\u51FA\u52E4\u6570\u5B57\u4E0D\u6539\u84DD(\u53EA\u9650\u5B66\u6821\u770B\u677F)\u3002 */.sh-root .pr2-cat.a{background:var(--pr2-pc-a);color:#fff;border:0}.sh-root .pr2-cat.b{background:var(--pr2-pc-b-bg);color:var(--pr2-pc-b);border:0}.sh-root .pr2-cat.c{background:var(--pr2-pc-c-bg);color:var(--pr2-pc-c);border:0}.sh-root .pr2-cat.d{background:var(--pr2-pc-d-bg);color:var(--pr2-pc-d);border:0}.sh-root .pr2-cat.e{background:var(--pr2-pc-e-bg);color:var(--pr2-pc-e);border:0}.sh-root .pr2-cat.g{background:var(--pr2-pc-g-bg);color:var(--pr2-pc-g);border:0}
+
+/* \u2014\u2014\u2014 topbar account menu (userBtn \u2192 <dialog>) \u2014 ported from student-dashboard \u2014\u2014\u2014 */
+.pr2-user{cursor:pointer;border-radius:var(--pr2-r-ctl);transition:background .12s}
+.pr2-user:hover{background:var(--pr2-inset)}
+.pr2-user:focus-visible{outline:2px solid var(--pr2-p400);outline-offset:2px}
+.pr2-user .caret{width:13px;height:13px;color:var(--pr2-ink-400);transform:rotate(90deg);flex:none;margin-left:2px}
+.pr2-dialog.acct{margin:56px 14px 0 auto;width:min(258px,calc(100vw - 28px))}
+.acct-menu{display:flex;flex-direction:column;padding:8px;background:var(--pr2-card);border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow)}
+.acct-head{display:flex;align-items:center;gap:10px;padding:6px 4px 10px 8px;border-bottom:1px solid var(--pr2-line-soft);margin-bottom:6px}
+.acct-head .u-meta{flex:1;min-width:0}
+.acct-x{margin-left:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
+  border:0;border-radius:var(--pr2-r-ctl);background:none;color:var(--pr2-ink-400);cursor:pointer;transition:background .12s,color .12s}
+.acct-x:hover{background:var(--pr2-inset);color:var(--pr2-ink-900)}
+.acct-x .pr2-icon{width:15px;height:15px}
+.acct-item{display:flex;align-items:center;gap:11px;padding:10px;border-radius:var(--pr2-r-ctl);font-size:13px;font-weight:500;
+  color:var(--pr2-ink-900);background:none;border:0;text-decoration:none;cursor:pointer;text-align:left;width:100%;min-height:44px}
+.acct-item .pr2-icon{width:16px;height:16px;color:var(--pr2-ink-500);flex:none}
+.acct-item:hover{background:var(--pr2-inset)}
+.acct-item:hover .pr2-icon{color:var(--pr2-ink-700)}
+.acct-item.danger,.acct-item.danger .pr2-icon,.acct-item.danger:hover .pr2-icon{color:var(--pr2-red)}
+
+`,
+    TIMETABLE_STYLE_MONTH,
+    REPORTS_STYLE_LESSONS,
+    `/* \u2014\u2014\u2014 lesson rows (overview preview + mobile list) \u2014\u2014\u2014 */
+.lrows{padding:6px var(--pr2-pad) 14px}
+.lrow{display:flex;align-items:center;gap:14px;padding:12px 0}
+.lrow+.lrow{border-top:1px solid var(--pr2-line-soft)}
+.lrow .tm{font:500 13px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900);width:46px;flex:none}
+.lrow .who{flex:1;min-width:0}
+.lrow .who .s{font-size:13.5px;font-weight:500;color:var(--pr2-ink-900)}
+.lrow .who .t{font-size:11.5px;color:var(--pr2-ink-500);margin-top:1px}
+.lrow .none-t{font-size:12.5px;color:var(--pr2-ink-400);padding:2px 0}
+
+`,
+    TIMETABLE_STYLE_GRID,
+    REPORTS_STYLE_ROWS,
+    PROGRESS_STYLE,
+    MESSAGES_STYLE,
+    `/* \u2014\u2014\u2014 forms & confirmations \u2014\u2014\u2014 */
+.formbody{padding:14px var(--pr2-pad) 18px;display:grid;gap:16px}
+.formbody .note{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;color:var(--pr2-ink-400);line-height:1.55}
+.formbody .note .pr2-icon{width:13px;height:13px;margin-top:1px;flex:none}
+.formbody .fr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.formbody.hidden{display:none}
+.formbody.sending{opacity:.65;pointer-events:none}
+`,
+    ADVICE_STYLE,
+    `/* \u2014\u2014\u2014 \u964D\u7EA7\u7559\u75D5\u6761 \u2014\u2014\u2014 \u7425\u73C0\u8272"\u6709\u95EE\u9898"\u800C\u975E\u7EA2\u8272"\u574F\u4E86":\u6570\u636E\u662F\u90E8\u5206\u4E22,\u9875\u9762\u5176\u4F59\u90E8\u5206\u4ECD\u53EF\u7528 \u2014\u2014\u2014
+   \u{1F534} \u672C\u5757\u5728 STYLE \u6A21\u677F\u5B57\u7B26\u4E32\u3010\u5185\u90E8\u3011\u2014\u2014 \u6CE8\u91CA\u91CC\u4E00\u5F8B\u4E0D\u8BB8\u51FA\u73B0\u53CD\u5F15\u53F7(\u4F1A\u5F53\u573A\u7EC8\u6B62\u6A21\u677F\u5B57\u7B26\u4E32,
+   \u6574\u4E2A CE \u53D8 SyntaxError\u3001\u4E00\u6761\u7528\u4F8B\u90FD\u8DD1\u4E0D\u8D77\u6765)\u30022026-09-14 \u6211\u7528 markdown \u53CD\u5F15\u53F7\u5199\u8FD9\u6BB5\u8BF4\u660E,
+   \u8E29\u4E86\u4E00\u6B21,\u9760 node --check \u624D\u5B9A\u4F4D\u5230\u3002
+   \u26A0\uFE0F 2026-09-14 \u8D77\u552F\u4E00\u6D88\u8D39\u8005\u662F\u8BFE\u62A5\u533A\u6309\u884C\u7684 notices(r.degraded \u21D2 .deg-banner \u5361\u7247)\u3002
+   \u5FEB\u7167\u9876\u5C42\u90A3\u6761 degBanner \u6A2A\u5E45\u5DF2\u968F PAR-SNAP-DEGRADED-DEAD-CHANNEL \u5220\u9664(Architect 2026-09-14
+   \u88C1 B\u300C\u5BF9\u5FEB\u7167\u4F5C\u5E9F\u300D):\u5B83\u662F\u4E00\u6761 CE \u8BFB\u4E86\u3001\u6865\u900F\u4F20\u4E86\u3001\u800C**\u751F\u4EA7\u8005\u4ECE\u6765\u6CA1\u5EFA\u8FC7**\u7684\u901A\u9053,
+   \u5BB6\u957F\u9996\u9875\u90A3\u6761\u6A2A\u5E45\u81F3\u4ECA\u6CA1\u6709\u4EFB\u4F55\u4E00\u6B21\u80FD\u4EAE\u3002**\u6837\u5F0F\u7559\u7740\u4E0D\u662F\u6B8B\u7559** \u2014\u2014 notices \u5728\u7528\u3002 */
+/* 2026-11-25 PAR-RPTGATE-VIS-UNWRAP(NO.8309):\u4E0A\u9762\u6574\u6BB5\u75A4\u6CE8\u539F\u6587\u672A\u6539,\u4F46\u5B83\u6700\u540E\u4E00\u53E5\u8BF4\u7684
+   \u300C notices \u5728\u7528\u300D\u5DF2\u4E0D\u6210\u7ACB \u2014\u2014 notices \u968F CT-016 v1.5 \u9000\u573A,.deg-banner \u81EA\u6B64\u96F6\u6D88\u8D39\u8005,
+   \u4E94\u6761\u89C4\u5219\u5DF2\u5220\u3002RPTGATE-DEADCODE-GONE \u90A3\u4E00\u683C\u628A\u5B83\u7684\u96F6\u547D\u4E2D\u9489\u4F4F\u3002 */
+`,
+    TICKETS_STYLE,
+    MESSAGES_STYLE_OTP,
+    `/* \u2014\u2014\u2014 top bar: crowded embed topbar must not squeeze the 44px touch target \u2014\u2014\u2014 */
 .pr2-menu-btn{flex:none}
 .sh-badge{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
   background:var(--pr2-amber);color:#fff;padding:2px 8px;border-radius:999px;flex:none}
@@ -1942,9 +1967,10 @@ ${ICONS}
   .qcard .go .gt{display:none}
   .lrow{flex-wrap:wrap}
 }
-`;
+`
+  ].join("");
 
-  // src/parent-dashboard/state/lifecycle.js
+  // src/parent-dashboard/shell/lifecycle.js
   var M_state_lifecycle = methodsOf(class {
     connectedCallback() {
       if (this._mounted) return;
@@ -2172,7 +2198,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/lib/clock.js
+  // src/parent-dashboard/common/clock.js
   var CLOCK_HINT_MS = 12e4;
   var CLOCK_HINT_COPY = "Your device clock looks wrong, so lesson times here may not match. Please check your device time.";
   var clockSample = null;
@@ -2192,10 +2218,10 @@ ${ICONS}
     return Math.abs(clockOffsetMs()) > CLOCK_HINT_MS;
   }
 
-  // src/parent-dashboard/lib/sections.js
+  // src/parent-dashboard/shell/sections.js
   var SECTIONS = ["overview", "timetable", "progress", "reports", "messages", "advice", "tickets"];
 
-  // src/parent-dashboard/state/consume.js
+  // src/parent-dashboard/shell/consume.js
   var M_state_consume = methodsOf(class {
     _consume(name, val) {
       if (name === "pr-result" && val) {
@@ -2387,7 +2413,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/state/kid.js
+  // src/parent-dashboard/shell/kid.js
   var M_state_kid = methodsOf(class {
     /* ── child switching (server-scoped: only ids the snapshot returned) ── */
     /* force=true ⇒ 跳过「已经是当前孩子就不动」那条早退并绕过缓存重取。PAR-SILENT 族③(2026-08-25)需要它:
@@ -2459,7 +2485,16 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/wire/famtt.js
+  // src/parent-dashboard/sections/timetable/urls.js
+  var PR_FAMTT_URL = pagesUrl("assets/pr-family-timetable.v1.js");
+  var FAMTT_FAIL = "We couldn't load this timetable just now. Please try again in a moment.";
+  var FAMTT_TRACE = "famtt:read-failed";
+  var FAMTT_BASE = "pr-family-timetable.v1.js";
+  var SELF2 = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
+  var LEAVE_BASE = "pr-parent-dashboard-leave.v1.js";
+  var PR_LEAVE_URL = SELF2 ? new URL("../assets/pr-parent-dashboard-leave.v1.js", SELF2).href : pagesUrl("assets/pr-parent-dashboard-leave.v1.js");
+
+  // src/parent-dashboard/sections/timetable/famtt.js
   var M_wire_famtt = methodsOf(class {
     /* O4 接线(规格 §三 3.4 / §九 单 5;契约 §四 键面 · §五 D1–D8)。判定全在 assets/pr-family-timetable.v1.js、
        本页零判据副本;两条承重理由(不先判键 / 取不到件为什么出 D8)在该件头注「宿主接线」段。 */
@@ -2578,7 +2613,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/render/chrome.js
+  // src/parent-dashboard/shell/chrome.js
   var M_render_chrome = methodsOf(class {
     _renderClockNote() {
       const n = this.$("clockNote");
@@ -2724,7 +2759,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/lib/badges.js
+  // src/parent-dashboard/common/badges.js
   var attBand = (pct) => pct >= 90 ? "att-high" : pct >= 80 ? "att-watch" : "att-risk";
   var BAND = Object.assign(/* @__PURE__ */ Object.create(null), {
     above: { label: "Above expectations", st: "working-at" },
@@ -2737,22 +2772,8 @@ ${ICONS}
     return b.st ? `<span class="pr2-pill" data-st="${b.st}">${esc(b.label)}</span>` : `<span class="pr2-pill ghost">${esc(b.label)}</span>`;
   };
   var UPDATE_TYPE_LABEL = Object.assign(/* @__PURE__ */ Object.create(null), { ehcp: "New EHCP", learning_plan: "Updated learning plan", health: "Health or medication", other: "Update" });
-  var ADV_STATUS = Object.assign(/* @__PURE__ */ Object.create(null), {
-    pending: { label: "Delivered \u2014 waiting for the team to review", tone: "pending" },
-    // amber
-    synced: { label: "Received by the team", tone: "synced" },
-    // green
-    received: { label: "Received and applied by the teaching team", tone: "synced" }
-    // legacy green
-  });
-  var advStatus = (u) => {
-    if (u && typeof u.teamReply === "string" && u.teamReply.trim()) return { label: "Replied", tone: "replied" };
-    return ADV_STATUS[String(u && u.status || "").toLowerCase()] || { label: "Delivered \u2014 with the team", tone: "pending" };
-  };
-  var TICKET_ST = Object.assign(/* @__PURE__ */ Object.create(null), { "open": "ticket-open", "in_progress": "ticket-in-progress", "pending_close": "ticket-pending-close", "resolved": "ticket-resolved", "complete": "ticket-complete" });
-  var ticketSt = (key) => TICKET_ST[String(key || "").toLowerCase()] || "ticket-open";
 
-  // src/parent-dashboard/lib/live.js
+  // src/parent-dashboard/sections/overview/live.js
   function isLive(lesson, dateStr, now) {
     if (String(lesson.status || "") === "live") return true;
     let s;
@@ -2772,7 +2793,16 @@ ${ICONS}
     return t >= s && t <= e;
   }
 
-  // src/parent-dashboard/render/overview.js
+  // src/parent-dashboard/sections/overview/overview.js
+  var TICKET_ST = Object.assign(/* @__PURE__ */ Object.create(null), { "open": "ticket-open", "in_progress": "ticket-in-progress", "pending_close": "ticket-pending-close", "resolved": "ticket-resolved", "complete": "ticket-complete" });
+  var ticketSt = (key) => TICKET_ST[String(key || "").toLowerCase()] || "ticket-open";
+  var PROG_FPS = ["ef9fd6d0"];
+  var progFpWarned = false;
+  function progFpCheck(fp) {
+    if (!fp || PROG_FPS.indexOf(fp) !== -1 || progFpWarned) return;
+    progFpWarned = true;
+    console.warn(`[parent-dashboard] programme catalogue fingerprint mismatch \u2014 bundle built against ${PROG_FPS.join("/")}, backend sent ${fp}. Rendering what the backend sent.`);
+  }
   var M_render_overview = methodsOf(class {
     _renderOverview() {
       const ov = this.S.snap.child.overview;
@@ -2896,7 +2926,8 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/render/timetable.js
+  // src/parent-dashboard/sections/timetable/timetable.js
+  var MON_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var M_render_timetable = methodsOf(class {
     _renderTimetable() {
       const now = correctedNow();
@@ -3008,7 +3039,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/render/progress.js
+  // src/parent-dashboard/sections/progress/progress.js
   var M_render_progress = methodsOf(class {
     _renderProgress() {
       const are = this.S.snap.child.are;
@@ -3042,7 +3073,37 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/render/catchup.js
+  // src/parent-dashboard/sections/reports/catchup.js
+  var recFail = (rf) => rfHit(rf, "RECORDINGS_READ_FAILED");
+  var recView = (rec, rf) => {
+    if (recFail(rf)) return "fail";
+    if (rec === null) return "fail";
+    if (rec === void 0) return "none";
+    if (rec.items.length > 0) return "rows";
+    return "none";
+  };
+  var recPlayUrl = (data) => {
+    if (!data) return null;
+    if (typeof data.url !== "string") return null;
+    if (data.url === "") return null;
+    return data.url;
+  };
+  var REC_COPY = {
+    title: "Catch-up lesson recordings",
+    /* 🔴 这两段拼起来逐字 = r0 §4.1 冻结的 REC_COPY.fail(errCard 的既有两段结构:标题 + 正文);
+       gate r1 nit(copy-drift)点名要对齐,语义不变:说的是「取不到」,不是「你没有录像」。 */
+    failTitle: "We couldn&rsquo;t load catch-up recordings just now",
+    failBody: "This is a loading problem, not an empty list.",
+    partial: "This list may be incomplete.",
+    play: {
+      NOT_LOGGED_IN: "Please sign in again to watch this recording.",
+      VALIDATION_FAILED: "We couldn&rsquo;t open this recording &mdash; the link looks wrong.",
+      FORBIDDEN: "This recording isn&rsquo;t available to your account.",
+      EXPIRED: "This recording is no longer available (recordings are kept for 90 days).",
+      INTERNAL: "Something went wrong on our side. Please try again shortly."
+    }
+  };
+  var recPlayCopy = (code) => Object.prototype.hasOwnProperty.call(REC_COPY.play, code) ? REC_COPY.play[code] : REC_COPY.play.INTERNAL;
   var M_render_catchup = methodsOf(class {
     /* LS-RECORDING-CATCHUP 单 PC:Reports 区内的 Catch-up 组(编排者 2026-11-05 21:13 ① 裁落位)。 */
     _renderCatchup() {
@@ -3127,7 +3188,16 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/render/reports.js
+  // src/parent-dashboard/sections/reports/reports.js
+  function catOf(label) {
+    const p = String(label || "").toLowerCase();
+    if (p.includes("academy")) return "a";
+    if (p.includes("blueprint")) return "b";
+    if (p.includes("distinction")) return "d";
+    if (p.includes("evolve")) return "e";
+    if (p.includes("compass")) return "c";
+    return "";
+  }
   var M_render_reports = methodsOf(class {
     _renderReports() {
       this._renderCatchup();
@@ -3163,86 +3233,8 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/lib/report-sanitize.js
-  var RPT_TAGS = /* @__PURE__ */ new Set([
-    "p",
-    "br",
-    "hr",
-    "strong",
-    "b",
-    "em",
-    "i",
-    "u",
-    "s",
-    "small",
-    "sub",
-    "sup",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "ul",
-    "ol",
-    "li",
-    "dl",
-    "dt",
-    "dd",
-    "table",
-    "thead",
-    "tbody",
-    "tfoot",
-    "tr",
-    "td",
-    "th",
-    "caption",
-    "blockquote",
-    "pre",
-    "code",
-    "a",
-    "figure",
-    "figcaption"
-  ]);
-  var RPT_ATTRS = {
-    "*": /* @__PURE__ */ new Set(["title"]),
-    a: /* @__PURE__ */ new Set(["href"]),
-    td: /* @__PURE__ */ new Set(["colspan", "rowspan"]),
-    th: /* @__PURE__ */ new Set(["colspan", "rowspan", "scope"])
-  };
-  var RPT_URL_ATTRS = /* @__PURE__ */ new Set(["href"]);
-  var BLOCK_TAGS = /* @__PURE__ */ new Set([
-    "p",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "ul",
-    "ol",
-    "li",
-    "dl",
-    "dt",
-    "dd",
-    "table",
-    "thead",
-    "tbody",
-    "tfoot",
-    "tr",
-    "td",
-    "th",
-    "caption",
-    "blockquote",
-    "pre",
-    "figure",
-    "figcaption",
-    "hr"
-  ]);
-  var RPT_MAX_DEPTH = 64;
+  // src/parent-dashboard/sections/messages/messages.js
   var MSG_ICON = Object.assign(/* @__PURE__ */ Object.create(null), { recap: "i-msg", credentials: "i-lock", guide: "i-file", attendance: "i-info", other: "i-msg" });
-
-  // src/parent-dashboard/render/messages.js
   var M_render_messages = methodsOf(class {
     _renderMessages() {
       const s = this.S.snap;
@@ -3267,7 +3259,19 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/render/advice.js
+  // src/parent-dashboard/sections/advice/advice.js
+  var ADV_STATUS = Object.assign(/* @__PURE__ */ Object.create(null), {
+    pending: { label: "Delivered \u2014 waiting for the team to review", tone: "pending" },
+    // amber
+    synced: { label: "Received by the team", tone: "synced" },
+    // green
+    received: { label: "Received and applied by the teaching team", tone: "synced" }
+    // legacy green
+  });
+  var advStatus = (u) => {
+    if (u && typeof u.teamReply === "string" && u.teamReply.trim()) return { label: "Replied", tone: "replied" };
+    return ADV_STATUS[String(u && u.status || "").toLowerCase()] || { label: "Delivered \u2014 with the team", tone: "pending" };
+  };
   var M_render_advice = methodsOf(class {
     _renderAdvice() {
       this.$("advKid").innerHTML = this.S.snap.children.map((k) => `
@@ -3297,7 +3301,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/render/tickets.js
+  // src/parent-dashboard/sections/tickets/tickets.js
   var M_render_tickets = methodsOf(class {
     _renderTickets() {
       const s = this.S.snap;
@@ -3337,7 +3341,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/wire/tickets.js
+  // src/parent-dashboard/sections/tickets/ticket-actions.js
   var M_wire_tickets = methodsOf(class {
     /* PAR-ADDSUBJ CTA — one preselected topic, no new mechanism.
        Note what is deliberately NOT done here: the child is not set. `tkChild` already tracks the
@@ -3482,7 +3486,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/wire/updates.js
+  // src/parent-dashboard/sections/advice/updates.js
   var M_wire_updates = methodsOf(class {
     /* Acknowledge a team reply ("Confirm you've seen this"). Contract: acknowledgeAdviceUpdate({receiptId})
        → { ok:true }. DEFENSIVE / non-blocking: the back-end is queued at Parent-Velo, so the method may be
@@ -3535,7 +3539,8 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/render/lesson-report.js
+  // src/parent-dashboard/sections/reports/lesson-report.js
+  var FOOT_LESSON = "Written by your child\u2019s tutor after every lesson \xB7 reviewed by the Purple Ruler team";
   var M_render_lesson_report = methodsOf(class {
     _renderLessonReports() {
       const card = this.$("lessonCard");
@@ -3649,7 +3654,85 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/render/report-body.js
+  // src/parent-dashboard/sections/reports/report-sanitize.js
+  var RPT_TAGS = /* @__PURE__ */ new Set([
+    "p",
+    "br",
+    "hr",
+    "strong",
+    "b",
+    "em",
+    "i",
+    "u",
+    "s",
+    "small",
+    "sub",
+    "sup",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "ul",
+    "ol",
+    "li",
+    "dl",
+    "dt",
+    "dd",
+    "table",
+    "thead",
+    "tbody",
+    "tfoot",
+    "tr",
+    "td",
+    "th",
+    "caption",
+    "blockquote",
+    "pre",
+    "code",
+    "a",
+    "figure",
+    "figcaption"
+  ]);
+  var RPT_ATTRS = {
+    "*": /* @__PURE__ */ new Set(["title"]),
+    a: /* @__PURE__ */ new Set(["href"]),
+    td: /* @__PURE__ */ new Set(["colspan", "rowspan"]),
+    th: /* @__PURE__ */ new Set(["colspan", "rowspan", "scope"])
+  };
+  var RPT_URL_ATTRS = /* @__PURE__ */ new Set(["href"]);
+  var BLOCK_TAGS = /* @__PURE__ */ new Set([
+    "p",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "ul",
+    "ol",
+    "li",
+    "dl",
+    "dt",
+    "dd",
+    "table",
+    "thead",
+    "tbody",
+    "tfoot",
+    "tr",
+    "td",
+    "th",
+    "caption",
+    "blockquote",
+    "pre",
+    "figure",
+    "figcaption",
+    "hr"
+  ]);
+  var RPT_MAX_DEPTH = 64;
+
+  // src/parent-dashboard/sections/reports/report-body.js
   var M_render_report_body = methodsOf(class {
     /** 正文的 CE 二道门：白名单之外一律丢,判不出 ⇒ 空(fail-closed)。
         与学校端 \`src/school-home/state/helpers-02.js\` 的 \`_rptGate\` 同形同名。 */
@@ -3742,7 +3825,8 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/render/report-modal.js
+  // src/parent-dashboard/sections/reports/report-modal.js
+  var FOOT_HALFTERM = "Written automatically from every lesson \xB7 checked by the Purple Ruler team";
   var M_render_report_modal = methodsOf(class {
     _openReport(reportId) {
       const dlg = this.$("repDlg");
@@ -3772,7 +3856,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/wire/index.js
+  // src/parent-dashboard/shell/events.js
   var M_wire_index = methodsOf(class {
     _wire() {
       const stillOnChip = (ev) => {
@@ -4008,36 +4092,8 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/lib/attach.js
+  // src/parent-dashboard/sections/advice/attach-chip.js
   var fmtSize = (b) => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
-  var ATT_MAX = 10 * 1048576;
-  var ATT_TYPES = [
-    "application/pdf",
-    "application/msword",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "image/jpeg",
-    "image/png"
-  ];
-  var ATT_EXT = /\.(pdf|docx?|jpe?g|png)$/i;
-  var EXT_MIME = Object.assign(/* @__PURE__ */ Object.create(null), {
-    pdf: "application/pdf",
-    doc: "application/msword",
-    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    png: "image/png"
-  });
-  var GENERIC_MIME = /* @__PURE__ */ new Set(["", "application/octet-stream", "binary/octet-stream", "application/download"]);
-  var mimeFor = (name, browserType) => {
-    const t = String(browserType || "").trim().toLowerCase();
-    if (t && !GENERIC_MIME.has(t)) return browserType;
-    const m = /\.([a-z0-9]+)$/i.exec(String(name || ""));
-    const ext = m ? m[1].toLowerCase() : "";
-    return EXT_MIME[ext] || (browserType || "application/octet-stream");
-  };
-  var HANDLE_RE = /^ph_[0-9a-f]{32}$/;
-
-  // src/parent-dashboard/wire/attach.js
   var M_wire_attach = methodsOf(class {
     _chipVal(id) {
       const on = this.sr.querySelector(`#${id} .pr2-chip[aria-pressed="true"]`);
@@ -4064,7 +4120,24 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/wire/upload.js
+  // src/parent-dashboard/sections/advice/upload.js
+  var HANDLE_RE = /^ph_[0-9a-f]{32}$/;
+  var EXT_MIME = Object.assign(/* @__PURE__ */ Object.create(null), {
+    pdf: "application/pdf",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png"
+  });
+  var GENERIC_MIME = /* @__PURE__ */ new Set(["", "application/octet-stream", "binary/octet-stream", "application/download"]);
+  var mimeFor = (name, browserType) => {
+    const t = String(browserType || "").trim().toLowerCase();
+    if (t && !GENERIC_MIME.has(t)) return browserType;
+    const m = /\.([a-z0-9]+)$/i.exec(String(name || ""));
+    const ext = m ? m[1].toLowerCase() : "";
+    return EXT_MIME[ext] || (browserType || "application/octet-stream");
+  };
   var M_wire_upload = methodsOf(class {
     /* Upload the picked file for REAL, then hand OUR OWN handle to submitAdviceUpdate.
        Flow(CT-PAR13 冻结件 **v1.1** · 主仓 `origin/main` commit `ec405d69`,#859 已合入
@@ -4123,7 +4196,18 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/wire/forms.js
+  // src/parent-dashboard/common/attach.js
+  var ATT_MAX = 10 * 1048576;
+  var ATT_TYPES = [
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "image/jpeg",
+    "image/png"
+  ];
+  var ATT_EXT = /\.(pdf|docx?|jpe?g|png)$/i;
+
+  // src/parent-dashboard/shell/forms.js
   var M_wire_forms = methodsOf(class {
     _initForms() {
       const $ = (id) => this.$(id);
@@ -4250,7 +4334,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/lib/leave-copy.js
+  // src/parent-dashboard/sections/timetable/leave-copy.js
   var LEAVE_SENT = "Request sent \u2014 we\u2019ll let you know once it\u2019s confirmed.";
   var LEAVE_REPLAY = "No need to send again \u2014 your request for this lesson is already in.";
   var LEAVE_TICKETED = "We\u2019ve received your request. Our team will check a few details and confirm it with you \u2014 no need to send it again.";
@@ -4285,7 +4369,7 @@ ${ICONS}
     return Object.prototype.hasOwnProperty.call(ERR_COPY2, k) ? ERR_COPY2[k] : LEAVE_ERR_FALLBACK;
   }
 
-  // src/parent-dashboard/render/leave.js
+  // src/parent-dashboard/sections/timetable/leave-dialog.js
   var REASON_CAP = 2e3;
   var LEAVE_CSS = ".leave-dlg .leave-form{padding:20px 22px}.leave-dlg .leave-ta{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--pr2-ink-300);border-radius:8px}.leave-dlg .leave-cnt{font-size:11.5px;color:var(--pr2-ink-500);margin-top:4px}.leave-dlg .leave-msg{font-size:13px;margin:10px 0 0;color:var(--pr2-ink-700)}.leave-dlg .leave-act{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}@media (max-width:640px){.leave-go{min-height:var(--pr2-tap,44px)}}";
   var line = (r) => {
@@ -4385,7 +4469,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/wire/leave.js
+  // src/parent-dashboard/sections/timetable/leave-submit.js
   var M_wire_leave = methodsOf(class {
     /* 课行上那颗入口 ⇒ 那一节课。
        🔴 元素上只带【来源 + 下标】,不带标识本身 —— 标识要逐字发出去,而它进一趟 HTML 属性再取回来就不再有人能担保逼字节一样
@@ -4444,7 +4528,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/wire/leavegate.js
+  // src/parent-dashboard/sections/timetable/leave-gate.js
   var NEED = "_leaveSlot _renderLeaveExtras _leaveExtrasClick _leavesRetry _leaveSelState _leaveOpenMulti _leaveRowsPaint _leaveMultiClosed _leaveBatchRun _leaveMultiOff _leaveMultiBlocked _leaveMultiSend _leaveOverviewPatch".split(" ");
   var M_wire_leavegate = methodsOf(class {
     _leaveSlot(l, k, i, sel) {

@@ -56,7 +56,7 @@ const CSS = `
 .prc-grid .cd.today .dn{color:var(--pr2-brand);font-weight:700}
 .prc-grid .ev{font-size:11px;line-height:1.3;padding:3px 6px;border-radius:6px}
 .prc-grid .ev .tm{font:500 10px var(--pr2-mono);color:inherit;display:block}
-.prc-grid .ev .ygb{display:inline-block;margin-left:4px;padding:0 4px;border-radius:4px;font:600 9.5px var(--pr2-mono);background:var(--pr2-tint,rgba(0,0,0,.06));color:inherit}
+.prc-grid .ev .ygb{display:inline-block;margin-left:4px;padding:0 4px;border-radius:4px;font:600 9.5px var(--pr2-mono);background:var(--pr2-line-soft,#f0eff4);color:inherit}
 .prc-grid .cd .more{margin-top:2px;font-size:10.5px;font-weight:500;color:var(--pr2-brand);letter-spacing:.01em}
 .prc-grid .cd.has{cursor:pointer}
 .prc-grid .cd.has:hover{box-shadow:inset 0 0 0 1px var(--pr2-brand)}

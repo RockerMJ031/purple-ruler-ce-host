@@ -35,19 +35,19 @@ export const COPY = Object.freeze({
 const SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups';
 const CSS = `
 .rm-cta{height:var(--pr2-tap,44px);min-height:var(--pr2-tap,44px);padding:0 14px;border-radius:999px;border:1px solid var(--pr2-line,#e3e0ea);
-  background:var(--pr2-card,#fff);color:var(--pr2-ink,#2b2340);font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  background:var(--pr2-card,#fff);color:var(--pr2-ink-900,#17141f);font:inherit;font-size:13px;font-weight:600;cursor:pointer;
   display:inline-flex;align-items:center;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 dialog.pr2-dialog.rm-dlg{max-width:min(720px,92vw);width:100%}
 dialog.rm-dlg .pr2-sheet,dialog.rm-dlg .pr2-sheet *{box-sizing:border-box}
 dialog.rm-dlg .pr2-sheet{padding:18px;display:flex;flex-direction:column;gap:10px;max-width:100%}
 dialog.rm-dlg h2{margin:0;font-size:18px;line-height:1.3}
-dialog.rm-dlg p{margin:0;font-size:14px;line-height:1.55;color:var(--pr2-ink-2,#5b5370)}
+dialog.rm-dlg p{margin:0;font-size:14px;line-height:1.55;color:var(--pr2-ink-600,#54505e)}
 dialog.rm-dlg iframe{width:100%;max-width:100%;height:min(62vh,560px);border:1px solid var(--pr2-line,#e3e0ea);border-radius:12px;background:#fff}
 .rm-foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center}
 .rm-foot a,.rm-foot button{height:var(--pr2-tap,44px);min-height:var(--pr2-tap,44px);display:inline-flex;align-items:center;justify-content:center;
   padding:0 16px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
-.rm-foot a{background:var(--pr2-accent,#5b3fd1);color:#fff;border:0}
-.rm-foot button{background:transparent;color:var(--pr2-ink,#2b2340);border:1px solid var(--pr2-line,#e3e0ea)}
+.rm-foot a{background:var(--pr2-brand,#4b2e83);color:#fff;border:0}
+.rm-foot button{background:transparent;color:var(--pr2-ink-900,#17141f);border:1px solid var(--pr2-line,#e3e0ea)}
 @media (max-width:420px){.rm-cta{max-width:100%;font-size:12px;padding:0 10px}.rm-foot{justify-content:stretch}.rm-foot a,.rm-foot button{flex:1 1 auto}}
 `;
 

@@ -191,7 +191,7 @@ const CSS = `
 .epc-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 @container (min-width:641px){.epc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (min-width:1025px){.epc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.epc-card{border:1px solid var(--pr2-line,#e8e6ee);border-radius:10px;padding:12px 14px;min-width:0;background:var(--pr2-surface,#fff)}
+.epc-card{border:1px solid var(--pr2-line,#e8e6ee);border-radius:10px;padding:12px 14px;min-width:0;background:var(--pr2-card,#fff)}
 .epc-hd{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
 .epc-t{margin:0;font-size:14px;font-weight:600;min-width:0;overflow-wrap:anywhere}
 .epc-sub{margin:-4px 0 8px;font-size:12px;color:var(--pr2-ink-500,#6e6a78);overflow-wrap:anywhere}
@@ -233,7 +233,7 @@ const CSS = `
 .epc-tt-act{margin-top:10px}
 .epc-tt-btn{min-height:var(--pr2-tap,44px);padding:0 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--pr2-p700,#4b2e83);background:var(--pr2-p700,#4b2e83);color:#fff}
 .epc-tt-btn[disabled]{opacity:.55;cursor:default}
-.epc-tt-fb{min-height:var(--pr2-tap,44px);margin-top:8px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--pr2-line,#e8e6ee);background:var(--pr2-surface,#fff);color:var(--pr2-ink-900,#17141f)}
+.epc-tt-fb{min-height:var(--pr2-tap,44px);margin-top:8px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--pr2-line,#e8e6ee);background:var(--pr2-card,#fff);color:var(--pr2-ink-900,#17141f)}
 .epc-tt-all summary{min-height:var(--pr2-tap,44px);display:flex;align-items:center;cursor:pointer;font-size:12px;color:var(--pr2-p700,#4b2e83)}
 `;
 /* 样式随挂点所在的根(shadow root / document / 尚未挂上时的那棵游离子树)注入一次;已有带 data-epc 的就不再注入。 */
