@@ -114,6 +114,14 @@ var recentView = (sl) => recentViewOf(sl, (r) => r);
 var viewOf = (sub) => sub === "pupilsPreview" ? rosterCountOf : sub === "recentlyEnded" ? recentView : sub ? (v) => v === void 0 ? -1 : 0 : () => 0;
 var OV_HOLD_MS = 8e3;
 var PUP_HOLD_MS = 2e3;
+var PUP_FONT_MS = 1e3;
+var PUP_FONT_POLL_MS = 50;
+var PUP_FONTS = ["Inter", "IBM Plex Mono"];
+var pupFaceIn = (f, fam) => String(f.family).replace(/^["']|["']$/g, "") === fam && String(f.style) === "normal";
+var pupFacesOf = (fs, a = []) => (fs.forEach((f) => a.push(f)), a);
+var pupFaceAsk = (f, req) => (req.has(f) || (req.add(f), Promise.resolve(f.load()).catch(() => null)), false);
+var pupFontOne = (fs, req, fam, faces = pupFacesOf(fs).filter((f) => pupFaceIn(f, fam))) => faces.length > 0 && faces.map((f) => f.status === "loaded" || f.status === "error" || pupFaceAsk(f, req)).every(Boolean);
+var pupFontSettled = (fs, req) => PUP_FONTS.map((x) => pupFontOne(fs, req, x)).every(Boolean);
 var M_wire_legsrecv = methodsOf(class {
   _legGot(mod, req, res, sid) {
     this._legs[mod] = legSettle(this._legs[mod], req, res, { mod, schoolId: sid });
@@ -127,6 +135,21 @@ var M_wire_legsrecv = methodsOf(class {
     if (mod === "attendance") this.S.attOv = st.phase === "failed" ? { code: "attendance_overview_" + (st.cause === "shape" ? "shape" : "unavailable") } : null;
     this._legMark();
     if (this.sr) this._render();
+  }
+  _pupFontWait() {
+    if (this._pupFontDone) return false;
+    const fs = typeof document !== "undefined" ? document.fonts : null, req = this._pupFontReq || (this._pupFontReq = /* @__PURE__ */ new Set());
+    const ok = () => {
+      try {
+        return !fs || typeof fs.forEach !== "function" || pupFontSettled(fs, req);
+      } catch (e) {
+        return true;
+      }
+    };
+    const done = (draw) => this._pupFontDone || (this._pupFontDone = true, clearTimeout(this._pupFontT), clearInterval(this._pupFontP), draw && this.sr && this._render());
+    if (ok()) return done(false), false;
+    if (!this._pupFontT) this._pupFontT = setTimeout(() => done(true), PUP_FONT_MS), this._pupFontP = setInterval(() => ok() && done(true), PUP_FONT_POLL_MS);
+    return !this._pupFontDone;
   }
   _legFold(mod, data) {
     const add = {};

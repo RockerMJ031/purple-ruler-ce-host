@@ -4507,7 +4507,7 @@ Subject: ${cut(x.subject, 300)}
       const m = SEC_MOD[sec];
       if (!m || snapModeOf(this.S.snap) !== "thin") return null;
       const k = this._legKind(m[0], m[1]);
-      if ((!k || k === "ok") && !(sec === "pupils" && this._pupHold)) return null;
+      if ((!k || k === "ok") && !(sec === "pupils" && (this._pupHold || k === "ok" && this._pupFontWait()))) return null;
       const head = this._mast(sec, "School", SEC_TITLE[sec] || m[2], "");
       if (k === "failed" || k === "gate") return head + loadFail(m[2].toLowerCase(), legRetryable((this._legAccess || {})[m[0]], k) ? `<p><button type="button" class="pr2-btn quiet" data-leg-retry="${m[0]}">Try again</button></p>` : "") + "</section>";
       return head + `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true"></div><p role="status" data-leg-wait="${m[0]}">Loading\u2026</p></section>`;
