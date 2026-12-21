@@ -146,9 +146,10 @@ var M_wire_legsrecv = methodsOf(class {
         return true;
       }
     };
-    const done = (draw) => this._pupFontDone || (this._pupFontDone = true, clearTimeout(this._pupFontT), clearInterval(this._pupFontP), draw && this.sr && this._render());
+    const done = (draw) => this._pupFontDone || (this._pupFontDone = true, clearTimeout(this._pupFontT), clearTimeout(this._pupFontP), draw && this.sr && this._render());
+    const tick = () => ok() ? done(true) : this._pupFontDone || (this._pupFontP = setTimeout(tick, PUP_FONT_POLL_MS));
     if (ok()) return done(false), false;
-    if (!this._pupFontT) this._pupFontT = setTimeout(() => done(true), PUP_FONT_MS), this._pupFontP = setInterval(() => ok() && done(true), PUP_FONT_POLL_MS);
+    if (!this._pupFontT) this._pupFontT = setTimeout(() => done(true), PUP_FONT_MS), this._pupFontP = setTimeout(tick, PUP_FONT_POLL_MS);
     return !this._pupFontDone;
   }
   _legFold(mod, data) {
