@@ -17,7 +17,7 @@
     return PAGES_BASE + p;
   }
 
-  // src/student-dashboard/lib/inline.js
+  // src/student-dashboard/common/inline.js
   var PR_INLINE = typeof window !== "undefined" && window.__PR_INLINE__ || null;
   var inlineVal = (k, shapeOk) => {
     const v = PR_INLINE && PR_INLINE[k];
@@ -37,15 +37,15 @@
   };
   var RETRY_FALLBACK_COPY = "Your class list is still syncing \u2014 please try again in a moment";
 
-  // src/student-dashboard/lib/text.js
+  // src/student-dashboard/common/text.js
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-  // src/student-dashboard/lib/coerce.js
+  // src/student-dashboard/common/coerce.js
   var strOrEmpty = (v) => typeof v === "string" ? v : "";
   var estr = (v) => esc(strOrEmpty(v));
   var numOrNull = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 
-  // src/student-dashboard/lib/normalize.js
+  // src/student-dashboard/common/normalize.js
   function normalize(raw) {
     const d = raw && typeof raw === "object" ? raw : {};
     const sch = d.schedule && typeof d.schedule === "object" ? d.schedule : {};
@@ -94,50 +94,7 @@
     };
   }
 
-  // src/student-dashboard/lib/copy.js
-  var resStr = (v) => typeof v === "string" && v.trim() ? v.trim() : "";
-  var resUrlOf = (it, mode) => resStr(it && (mode === "download" ? it.downloadUrl : it.url));
-  var MSG = {
-    generic: "We couldn\u2019t send this just now \u2014 nothing you\u2019ve written has been lost. Please try again.",
-    offline: "You look offline \u2014 check your connection and try again. Nothing you\u2019ve written has been lost.",
-    notBound: "Your account isn\u2019t linked to a student record yet, so this can\u2019t be sent. Please ask your school to finish setting up your account.",
-    sgSuffix: " If you need someone right now, call Childline on 0800 1111 \u2014 free, any time \u2014 or tell your tutor in lesson chat."
-  };
-  var FB_MSG = {
-    FB_DUPLICATE: "You\u2019ve already sent feedback for this lesson \u2014 thank you. Pick another lesson, or choose \u201CNot about a specific lesson\u201D.",
-    FB_NOT_STARTED: "This lesson hasn\u2019t started yet \u2014 you can send feedback once it begins.",
-    FB_EXPIRED: "Feedback for this lesson closed 7 days after it ended. You can still choose \u201CNot about a specific lesson\u201D.",
-    FB_NOT_IN_ROSTER: "We can only take feedback for lessons you were in. If you think this is wrong, tell your tutor or your school.",
-    FB_NOT_ATTENDED: "We can only take feedback for lessons you attended. If you were in this lesson, tell your tutor or your school."
-  };
-  var TK_CAT_LABEL = {
-    "lesson-access": "Lesson access",
-    scheduling: "Scheduling",
-    technical: "Technical",
-    account: "Account & login",
-    other: "Other",
-    // STU-SUBJ1:漏了这行的话,工单列表会把原始值 `add-subject` 直接上屏
-    // (`TK_CAT_LABEL[t.category] || t.category`)—— 用户看见的是内部枚举名。
-    "add-subject": "Add a subject"
-  };
-  var TK_STATUS = {
-    open: { label: "Open", st: "ticket-open" },
-    "in-progress": { label: "In progress", st: "ticket-in-progress" },
-    "pending-close": { label: "Pending close", st: "ticket-pending-close" },
-    resolved: { label: "Resolved", st: "ticket-resolved" },
-    complete: { label: "Complete", st: "ticket-complete" },
-    "closed-no-response": { label: "Closed \u2014 no response", st: "ticket-complete" }
-  };
-  var TK_CLOSED = /* @__PURE__ */ new Set(["resolved", "complete", "closed-no-response"]);
-  var DEG_TK_READ = "tickets-read:failed";
-  var TK_READFAIL = '<div class="pr2-empty"><div class="disc"><svg class="pr2-icon"><use href="#i-ticket"/></svg></div><h3>We couldn\u2019t load your tickets</h3><p>This is a problem on our side, not yours \u2014 please try again in a moment.</p></div>';
-  var ERR_BANNER = `<div class="sc-err pr2-msg" data-st="err" role="alert" hidden>
-<svg class="pr2-icon"><use href="#i-info"/></svg>
-<div class="msg"></div>
-<button type="submit" class="pr2-btn ghost sm sc-retry">Try again</button>
-</div>`;
-
-  // src/student-dashboard/lib/icons.js
+  // src/student-dashboard/common/icons.js
   var ICONS = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -176,8 +133,8 @@
   </defs>
 </svg>`;
 
-  // src/student-dashboard/markup.p1.js
-  var MARKUP_1 = `
+  // src/student-dashboard/shell/markup-frame.js
+  var FRAME_HEAD = `
 <div class="pr2-base sh-root">
 ${ICONS}
 <!-- REC-01: transient error surface for a recording click (EXPIRED/FORBIDDEN/NOT_LOGGED_IN). Absolute
@@ -253,7 +210,33 @@ ${ICONS}
       <div class="gate" id="gate" hidden></div>
 
       <div id="secWrap">
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 HOME \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+`;
+  var FRAME_MID = `      </div><!-- /secWrap -->
+    </main>
+  </div>
+</div>
+
+<!-- account menu \xB7 native <dialog>.showModal() \xB7 ADR-013 (nav exits: home / account / logout) -->
+<dialog class="pr2-dialog acct" id="acctDlg" aria-label="Account">
+  <div class="acct-menu">
+    <div class="acct-head"><span class="pr2-avatar" id="acctAv">\u2013</span>
+      <div class="u-meta"><div class="nm" id="acctNm">Student</div><div class="ro" id="acctRo">&nbsp;</div></div>
+      <button type="button" class="acct-x" id="acctClose" aria-label="Close menu"><svg class="pr2-icon"><use href="#i-x"/></svg></button></div>
+    <a class="acct-item" id="acctHome" href="/"><svg class="pr2-icon"><use href="#i-home"/></svg>Purple Ruler website</a>
+    <a class="acct-item" id="acctAccount" hidden><svg class="pr2-icon"><use href="#i-user"/></svg>My account</a>
+    <button type="button" class="acct-item pr2-btn danger" id="logoutBtn"><svg class="pr2-icon"><use href="#i-logout"/></svg>Log out</button>
+    <!-- STU-SILENT:\u767B\u51FA\u5931\u8D25\u7684\u7559\u75D5\u3010\u957F\u5728\u5F39\u7A97\u91CC\u3011,\u56E0\u4E3A\u5931\u8D25\u65F6\u5F39\u7A97\u4E0D\u518D\u5173\u6389(\u89C1 #logoutBtn \u5904\u7684\u75A4\u6CE8\u91CA)\u3002 -->
+    <div class="sc-err pr2-msg" data-st="err" id="acctErr" role="alert" hidden>
+      <svg class="pr2-icon"><use href="#i-info"/></svg><div class="msg"></div></div>
+  </div>
+</dialog>
+
+`;
+  var FRAME_TAIL = `</div><!-- /sh-root -->
+`;
+
+  // src/student-dashboard/sections/home/markup.js
+  var HOME_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 HOME \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec on" id="sec-home" aria-label="Home">
         <!-- STU-17: course-ended signal (snapshot.reason === 'COURSE_ENDED'). Sits above the masthead so it
              is the first thing read. Signal ONLY this round \u2014 nothing below it is intercepted. -->
@@ -320,7 +303,10 @@ ${ICONS}
         </div>
       </section>
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 MY LESSONS (timetable on top \xB7 course cards below \xB7 FT-032) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+`;
+
+  // src/student-dashboard/sections/lessons/markup.js
+  var LESSONS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 MY LESSONS (timetable on top \xB7 course cards below \xB7 FT-032) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-lessons" aria-label="My lessons">
         <div class="pr2-masthead ctr">
           <div class="eyebrow" id="lessonsEyebrow">My learning</div>
@@ -354,7 +340,10 @@ ${ICONS}
         </div>
       </section>
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 RESOURCES (subject groups + anchors \xB7 FT-023) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+`;
+
+  // src/student-dashboard/sections/resources/markup.js
+  var RESOURCES_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 RESOURCES (subject groups + anchors \xB7 FT-023) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-resources" aria-label="Resources">
         <div class="pr2-masthead ctr">
           <div class="eyebrow" id="resEyebrow">My learning</div>
@@ -365,7 +354,10 @@ ${ICONS}
         <div class="colw rgroups" id="resGroups"></div>
       </section>
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 MY REPORTS (per-lesson reports \xB7 FT-027, MJ 2026-07-03) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+`;
+
+  // src/student-dashboard/sections/reports/markup.js
+  var REPORTS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 MY REPORTS (per-lesson reports \xB7 FT-027, MJ 2026-07-03) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-reports" aria-label="My reports">
         <div class="pr2-masthead ctr">
           <div class="eyebrow" id="repEyebrow">My learning</div>
@@ -394,7 +386,49 @@ ${ICONS}
         </div>
       </section>
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 WELLBEING (FT-024, ported from student-care) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+`;
+  var REPORT_DIALOG = `<!-- report viewer \xB7 native <dialog>.showModal() \xB7 ADR-013 -->
+<dialog class="pr2-dialog" id="repDlg">
+  <form method="dialog" class="pr2-sheet">
+    <div class="pr2-sheet-h">
+      <div><h3 id="repTitle">Lesson report</h3>
+      <div class="ctx" id="repCtx"></div></div>
+      <button type="submit" value="cancel" class="x" aria-label="Close"><svg class="pr2-icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="pr2-sheet-b rep-scroll" style="grid-template-columns:1fr;gap:16px" id="repBody"></div>
+    <div class="pr2-sheet-f">
+      <div class="est"><div class="e1" id="repFootA"></div><div class="e2">Lesson report</div></div>
+      <button type="submit" value="cancel" class="pr2-btn quiet">Close</button>
+    </div>
+  </form>
+</dialog>
+
+`;
+
+  // src/student-dashboard/common/copy.js
+  var resStr = (v) => typeof v === "string" && v.trim() ? v.trim() : "";
+  var resUrlOf = (it, mode) => resStr(it && (mode === "download" ? it.downloadUrl : it.url));
+  var MSG = {
+    generic: "We couldn\u2019t send this just now \u2014 nothing you\u2019ve written has been lost. Please try again.",
+    offline: "You look offline \u2014 check your connection and try again. Nothing you\u2019ve written has been lost.",
+    notBound: "Your account isn\u2019t linked to a student record yet, so this can\u2019t be sent. Please ask your school to finish setting up your account.",
+    sgSuffix: " If you need someone right now, call Childline on 0800 1111 \u2014 free, any time \u2014 or tell your tutor in lesson chat."
+  };
+  var FB_MSG = {
+    FB_DUPLICATE: "You\u2019ve already sent feedback for this lesson \u2014 thank you. Pick another lesson, or choose \u201CNot about a specific lesson\u201D.",
+    FB_NOT_STARTED: "This lesson hasn\u2019t started yet \u2014 you can send feedback once it begins.",
+    FB_EXPIRED: "Feedback for this lesson closed 7 days after it ended. You can still choose \u201CNot about a specific lesson\u201D.",
+    FB_NOT_IN_ROSTER: "We can only take feedback for lessons you were in. If you think this is wrong, tell your tutor or your school.",
+    FB_NOT_ATTENDED: "We can only take feedback for lessons you attended. If you were in this lesson, tell your tutor or your school."
+  };
+  var ERR_BANNER = `<div class="sc-err pr2-msg" data-st="err" role="alert" hidden>
+<svg class="pr2-icon"><use href="#i-info"/></svg>
+<div class="msg"></div>
+<button type="submit" class="pr2-btn ghost sm sc-retry">Try again</button>
+</div>`;
+
+  // src/student-dashboard/sections/wellbeing/markup.js
+  var WELLBEING_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 WELLBEING (FT-024, ported from student-care) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-wellbeing" aria-label="Wellbeing">
         <div class="pr2-masthead ctr">
           <div class="eyebrow">Care &amp; support</div>
@@ -454,8 +488,8 @@ ${ICONS}
 
 `;
 
-  // src/student-dashboard/markup.p2.js
-  var MARKUP_2 = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 SAFEGUARDING (FT-025, ported from student-care) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+  // src/student-dashboard/sections/safeguarding/markup.js
+  var SAFEGUARDING_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 SAFEGUARDING (FT-025, ported from student-care) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-safeguarding" aria-label="Safeguarding">
         <div class="pr2-masthead ctr">
           <div class="eyebrow">Care &amp; support</div>
@@ -523,7 +557,10 @@ ${ICONS}
         </div>
       </section>
 
-      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 SUPPORT & TICKETS (FT-013, ported from student-care) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
+`;
+
+  // src/student-dashboard/sections/support/markup.js
+  var SUPPORT_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 SUPPORT & TICKETS (FT-013, ported from student-care) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-support" aria-label="Support and tickets">
         <div class="pr2-masthead ctr">
           <div class="eyebrow">Care &amp; support</div>
@@ -606,43 +643,10 @@ ${ICONS}
             </div>
         </div>
       </section>
-      </div><!-- /secWrap -->
-    </main>
-  </div>
-</div>
+`;
 
-<!-- account menu \xB7 native <dialog>.showModal() \xB7 ADR-013 (nav exits: home / account / logout) -->
-<dialog class="pr2-dialog acct" id="acctDlg" aria-label="Account">
-  <div class="acct-menu">
-    <div class="acct-head"><span class="pr2-avatar" id="acctAv">\u2013</span>
-      <div class="u-meta"><div class="nm" id="acctNm">Student</div><div class="ro" id="acctRo">&nbsp;</div></div>
-      <button type="button" class="acct-x" id="acctClose" aria-label="Close menu"><svg class="pr2-icon"><use href="#i-x"/></svg></button></div>
-    <a class="acct-item" id="acctHome" href="/"><svg class="pr2-icon"><use href="#i-home"/></svg>Purple Ruler website</a>
-    <a class="acct-item" id="acctAccount" hidden><svg class="pr2-icon"><use href="#i-user"/></svg>My account</a>
-    <button type="button" class="acct-item pr2-btn danger" id="logoutBtn"><svg class="pr2-icon"><use href="#i-logout"/></svg>Log out</button>
-    <!-- STU-SILENT:\u767B\u51FA\u5931\u8D25\u7684\u7559\u75D5\u3010\u957F\u5728\u5F39\u7A97\u91CC\u3011,\u56E0\u4E3A\u5931\u8D25\u65F6\u5F39\u7A97\u4E0D\u518D\u5173\u6389(\u89C1 #logoutBtn \u5904\u7684\u75A4\u6CE8\u91CA)\u3002 -->
-    <div class="sc-err pr2-msg" data-st="err" id="acctErr" role="alert" hidden>
-      <svg class="pr2-icon"><use href="#i-info"/></svg><div class="msg"></div></div>
-  </div>
-</dialog>
-
-<!-- report viewer \xB7 native <dialog>.showModal() \xB7 ADR-013 -->
-<dialog class="pr2-dialog" id="repDlg">
-  <form method="dialog" class="pr2-sheet">
-    <div class="pr2-sheet-h">
-      <div><h3 id="repTitle">Lesson report</h3>
-      <div class="ctx" id="repCtx"></div></div>
-      <button type="submit" value="cancel" class="x" aria-label="Close"><svg class="pr2-icon"><use href="#i-x"/></svg></button>
-    </div>
-    <div class="pr2-sheet-b rep-scroll" style="grid-template-columns:1fr;gap:16px" id="repBody"></div>
-    <div class="pr2-sheet-f">
-      <div class="est"><div class="e1" id="repFootA"></div><div class="e2">Lesson report</div></div>
-      <button type="submit" value="cancel" class="pr2-btn quiet">Close</button>
-    </div>
-  </form>
-</dialog>
-
-<!-- \u2550\u2550\u2550\u2550\u2550 lesson feedback \xB7 native <dialog>.showModal() \xB7 ADR-013 (ported from student-care) \u2550\u2550\u2550\u2550\u2550 -->
+  // src/student-dashboard/common/dialogs-markup.js
+  var FEEDBACK_DIALOG = `<!-- \u2550\u2550\u2550\u2550\u2550 lesson feedback \xB7 native <dialog>.showModal() \xB7 ADR-013 (ported from student-care) \u2550\u2550\u2550\u2550\u2550 -->
 <dialog class="pr2-dialog" id="fbDlg">
   <div class="pr2-sheet">
     <div class="pr2-sheet-h">
@@ -712,7 +716,8 @@ ${ICONS}
   </div>
 </dialog>
 
-<!-- \u2550\u2550\u2550\u2550\u2550 enrolment-check ticket \xB7 native <dialog>.showModal() \xB7 ADR-013 (unbound "Ask us to check") \u2550\u2550\u2550\u2550\u2550 -->
+`;
+  var ENROLMENT_CHECK_DIALOG = `<!-- \u2550\u2550\u2550\u2550\u2550 enrolment-check ticket \xB7 native <dialog>.showModal() \xB7 ADR-013 (unbound "Ask us to check") \u2550\u2550\u2550\u2550\u2550 -->
 <dialog class="pr2-dialog" id="tkDlg" aria-label="Ask us to check your enrolment">
   <div class="pr2-sheet">
     <div class="pr2-sheet-h">
@@ -755,7 +760,8 @@ ${ICONS}
   </div>
 </dialog>
 
-<!-- \u2550\u2550\u2550\u2550\u2550 REC-1 recording player \xB7 native <dialog>.showModal() \xB7 ADR-013 \u2550\u2550\u2550\u2550\u2550
+`;
+  var RECORDING_DIALOG = `<!-- \u2550\u2550\u2550\u2550\u2550 REC-1 recording player \xB7 native <dialog>.showModal() \xB7 ADR-013 \u2550\u2550\u2550\u2550\u2550
      SPEC-lesson-recordings 2026-08-03 \u4FEE\u8BA2:\u56DE\u653E\u5728\u3010\u9875\u5185\u3011\u64AD,\u4E0D\u518D\u628A\u6D4F\u89C8\u5668\u5E26\u5230\u56DE\u653E URL \u4E0A\u3002
      \u4E3A\u4EC0\u4E48:\u90A3\u6761 URL \u8C01\u62FF\u5230\u90FD\u80FD\u770B \u2014\u2014 \u800C\u4E14 2026-08-03 SD-V2-Velo \u5B9E\u6D4B\u5B9A\u8C33\u5B83\u3010\u65E0\u7B7E\u540D\u3001\u65E0\u65F6\u6548\u3011,
      \u6240\u4EE5\u4E0D\u662F\u300C\u65F6\u6548\u5185\u53EF\u8F6C\u53D1\u300D\u800C\u662F\u3010\u6C38\u4E45\u53EF\u8F6C\u53D1\u3011,\u6BD4 spec \u5F53\u521D\u5199\u7684\u6B8B\u4F59\u98CE\u9669\u66F4\u9AD8(\u5F55\u5C4F\u66F4\u662F\u9632\u4E0D\u4F4F,
@@ -791,14 +797,13 @@ ${ICONS}
     </div>
   </div>
 </dialog>
-</div><!-- /sh-root -->
 `;
 
-  // src/student-dashboard/markup.js
-  var MARKUP = MARKUP_1 + MARKUP_2;
+  // src/student-dashboard/shell/markup.js
+  var MARKUP = FRAME_HEAD + HOME_MARKUP + LESSONS_MARKUP + RESOURCES_MARKUP + REPORTS_MARKUP + WELLBEING_MARKUP + SAFEGUARDING_MARKUP + SUPPORT_MARKUP + FRAME_MID + REPORT_DIALOG + FEEDBACK_DIALOG + ENROLMENT_CHECK_DIALOG + RECORDING_DIALOG + FRAME_TAIL;
 
-  // src/student-dashboard/styles.p1.js
-  var STYLE_1 = `
+  // src/student-dashboard/shell/style-parts.js
+  var SHELL_CSS_A = `
 /* CSS gate:\u8868\u5C31\u7EEA\u524D\u85CF\u4F4F,\u7531 connectedCallback \u4E09\u8DEF\u653E\u884C(load / error / ${CSS_REVEAL_TIMEOUT_MS}ms \u8D85\u65F6)\u3002
    \u26A0\uFE0F \u7528 visibility \u800C\u4E0D\u662F display:none \u2014\u2014 display:none \u4F1A\u8BA9 host \u9AD8\u5EA6\u584C\u6210 0,fitHost \u91CF\u5230\u7684\u5C31\u662F\u9519\u7684
    (\u5B83\u9760 innerHeight \u2212 top \u7B97\u5730\u677F)\u3002\u8FD9\u4E00\u884C\u6700\u5BB9\u6613\u88AB\u540E\u4EBA"\u4F18\u5316"\u6389,spec \u91CC\u5DF2\u9489\u6B7B\u3002
@@ -806,15 +811,8 @@ ${ICONS}
 :host([data-css-pending]) { visibility:hidden; }
 
 :host { display:flex; flex-direction:column; }
-/* \u5F62\u6001 A:\u5F55\u50CF\u7B5B\u9009\u680F \u2014\u2014 \u7A84\u5C4F\u81EA\u52A8\u6362\u884C,\u89E6\u6478\u76EE\u6807 \u226544px\u3002
-   align-items:center + \u4E09\u4E2A\u63A7\u4EF6\u540C\u4E00 min-height:\u540C\u884C\u7684 select \u4E0E Clear \u6309\u94AE\u57FA\u7EBF\u5FC5\u987B\u9F50(MJ 07-29 \u6807\u7684\u5BF9\u9F50\u5EA6)\u3002 */
-/* REC-UI\u2461:\u5F55\u50CF\u4F55\u65F6\u51FA\u73B0\u7684\u5E38\u9A7B\u9884\u671F\u3002\u5B89\u9759\u4E00\u6863 \u2014\u2014 \u5B83\u662F\u80CC\u666F\u77E5\u8BC6,\u4E0D\u662F\u8B66\u544A,\u522B\u62A2\u8D70 Watch \u7684\u6CE8\u610F\u529B\u3002 */
-.rec-when{font-size:12px;line-height:1.5;color:var(--pr2-ink-500);margin:0 0 10px}
-.resfilt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
-.resfilt select,.resfilt .pr2-btn{min-height:44px;box-sizing:border-box}
-.resfilt .pr2-btn{display:inline-flex;align-items:center}
-
-/* \u2500\u2500 select \u6536\u8D77\u6001\u7EDF\u4E00(MJ 07-29 \u6253\u78E8\u9879)\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+`;
+  var SHELL_CSS_B = `/* \u2500\u2500 select \u6536\u8D77\u6001\u7EDF\u4E00(MJ 07-29 \u6253\u78E8\u9879)\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
    \u26A0\uFE0F \u53EA\u505A\u3010\u6536\u8D77\u6001\u90A3\u4E2A\u6846\u3011\u3002\u539F\u751F select \u7684\u5C55\u5F00\u83DC\u5355(option \u5217\u8868)\u7531\u64CD\u4F5C\u7CFB\u7EDF/\u6D4F\u89C8\u5668\u6E32\u67D3,
    **CSS \u5B9A\u5236\u4E0D\u4E86** \u2014\u2014 \u60F3\u6539\u5C55\u5F00\u6001\u53EA\u80FD\u6362\u6210\u81EA\u5B9A\u4E49 listbox(button + role=listbox/option + \u952E\u76D8
    \u4E0A\u4E0B/Enter/Esc + aria-expanded/aria-activedescendant + \u7126\u70B9\u7BA1\u7406),\u90A3\u4F1A\u7ED9\u5B66\u751F\u7AEF\u5F15\u8FDB\u4E00\u6574\u5957
@@ -851,107 +849,8 @@ ${ICONS}
 .app-sec{display:none}
 .app-sec.on{display:block}
 
-/* \u2014\u2014\u2014 home composition \u2014\u2014\u2014 */
-.duo{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
-.rail{display:grid;gap:16px}
-.kpis-row{margin-top:16px;grid-template-columns:repeat(3,1fr)}
-/* v2.2.1: KPI strip demoted to a slim context line \u2014 the hero owns the fold */
-.kpis-row.slim .pr2-kpi{padding:9px 16px 8px;display:flex;align-items:baseline;gap:8px;min-width:0}
-.kpis-row.slim .pr2-kpi .lab{font-size:10px}
-.kpis-row.slim .pr2-kpi .val{margin:0 0 0 auto}
-.kpis-row.slim .pr2-kpi .val b{font-size:16px}
-.kpis-row.slim .pr2-kpi .sub,.kpis-row.slim .pr2-kpi .pr2-meter{display:none}
-
-/* \u2014\u2014\u2014 home \xB7 golden-sample IA (quick cards / notifications-in-card / feedback nudge) \u2014\u2014\u2014 */
-.home-l{display:grid;gap:16px}
-.q3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
-
-/* \u2014\u2014\u2014 premium home (2026-07-20): one focus card + collapsed KPI meta + this-week chips + quiet links \u2014\u2014\u2014 */
-.home-meta{margin-top:9px;font-size:12.5px;color:var(--pr2-ink-500);line-height:1.55}
-.home-meta .pr2-mono{color:var(--pr2-ink-700)}
-.home-empty{padding:14px var(--pr2-pad);font-size:12.5px;color:var(--pr2-ink-500)}
-/* \u2462 this-week strip INSIDE the focus card \u2014 solid chips (time+subject); empty days blank (no placeholder) */
-.wkstrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px var(--pr2-pad) 14px;border-bottom:1px solid var(--pr2-line-soft)}
-.wkstrip .wcol{display:flex;flex-direction:column;gap:5px;min-width:0}
-.wkstrip .wd{display:flex;justify-content:flex-start;gap:5px;align-items:baseline;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--pr2-ink-400)}
-.wkstrip .wd .pr2-mono{font-size:11px;color:var(--pr2-ink-500)}
-.wkstrip .wcol.today .wd,.wkstrip .wcol.today .wd .pr2-mono{color:var(--pr2-brand)}
-.wchip{display:flex;flex-direction:column;gap:1px;background:var(--pr2-p50);border-left:2px solid var(--pr2-p400);border-radius:3px;padding:3px 6px;min-width:0}
-.wchip .wt{font:500 10px var(--pr2-mono);color:var(--pr2-p600)}
-.wchip .ws{font-size:11px;font-weight:500;color:var(--pr2-ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wchip.live{background:var(--pr2-p100);border-left-color:var(--pr2-p500)}
-.wchip.done{background:var(--pr2-inset);border-left-color:var(--pr2-ink-300)}
-.wchip.done .wt,.wchip.done .ws{color:var(--pr2-ink-500)}
-.wchip.off{background:var(--pr2-red-bg);border-left-color:var(--pr2-red)}
-.wchip.off .wt{color:var(--pr2-red)}
-.wchip.off .ws{text-decoration:line-through;color:var(--pr2-ink-500)}
-/* \u2463 quiet link row \u2014 no card frame */
-.quicklinks{display:flex;flex-wrap:wrap;gap:2px 4px;padding:2px}
-.qlink2{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:0;background:none;border-radius:var(--pr2-r-ctl);
-  font-size:12.5px;font-weight:500;color:var(--pr2-ink-700);cursor:pointer;transition:background .12s,color .12s;min-height:44px}
-.qlink2 .pr2-icon{width:15px;height:15px;color:var(--pr2-ink-400);flex:none}
-.qlink2:hover{background:var(--pr2-inset);color:var(--pr2-ink-900)}
-.qlink2:hover .pr2-icon{color:var(--pr2-ink-700)}
-/* \u2464 desktop only: right rail bottom-aligns with the left column */
-@media (min-width:1025px){
-  .duo{align-items:stretch}
-  .rail{display:flex;flex-direction:column}
-  .rail .talk{margin-top:auto}
-}
-@media (max-width:640px){
-  /* \u2462 mobile: stack the week as day ROWS (label + inline chips) \u2014 no horizontal scroll; time+subject stay readable */
-  .wkstrip{grid-template-columns:none;grid-auto-flow:row;gap:6px}
-  .wkstrip .wcol{flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
-  .wkstrip .wd{flex:0 0 58px;justify-content:flex-start;gap:5px}
-  .wkstrip .wchip{flex-direction:row;align-items:baseline;gap:6px;max-width:100%}
-  .quicklinks{flex-direction:column;gap:0}
-  .qlink2{width:100%}
-}
-.qcard{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;background:var(--pr2-card);
-  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow);padding:16px;
-  transition:border-color .14s ease-out,background .14s ease-out;min-height:44px;cursor:pointer}
-.qcard:hover{border-color:var(--pr2-ink-300);background:var(--pr2-inset)}
-.qcard .disc{width:34px;height:34px;border-radius:50%;border:1px solid var(--pr2-line);background:var(--pr2-inset);display:grid;place-items:center;flex:none}
-.qcard .disc .pr2-icon{width:16px;height:16px;color:var(--pr2-ink-500)}
-.qcard .qb{display:flex;flex-direction:column;gap:3px}
-.qcard .qt{font-size:13px;font-weight:600;color:var(--pr2-ink-900)}
-.qcard .ql{font-size:11.5px;color:var(--pr2-ink-500);line-height:1.5}
-.qcard .go{margin-top:auto;font-size:12px;font-weight:500;color:var(--pr2-brand);display:inline-flex;align-items:center;gap:4px}
-.qcard .go .pr2-icon{width:12px;height:12px;transition:transform .14s ease-out}
-.qcard:hover .go .pr2-icon{transform:translateX(2px)}
-/* notifications rendered inside a .pr2-card \u2014 strip the standalone .nfy chrome so there is no
-   box-in-box (art-direction #3: one border level). */
-.nfy.plain{border:0;background:none;box-shadow:none;border-radius:0}
-.nfy.plain .nrow{padding:11px var(--pr2-pad)}
-/* feedback nudge for a recent finished lesson \u2014 moved OUT of Today's lessons (#10) */
-.remind{display:flex;align-items:center;gap:12px;border:1px solid var(--pr2-line);border-left:2px solid var(--pr2-amber);
-  background:var(--pr2-card);border-radius:var(--pr2-r-ctl);padding:11px 16px;box-shadow:var(--pr2-shadow)}
-.remind .pr2-icon{color:var(--pr2-amber);flex:none}
-.remind .tx{flex:1;min-width:0;font-size:12.5px;color:var(--pr2-ink-700)}
-.remind .tx b{font-weight:600;color:var(--pr2-ink-900)}
-.remind .pr2-btn{flex:none}
-/* \u300C\u8FDB\u4E0D\u53BB\u8BFE\u300D\u81EA\u67E5\u5361:<details> \u6536\u8D77\u53EA\u9732\u6807\u9898;\u6807\u9898\u4E0E\u4E09\u6761\u5165\u53E3\u7684\u89E6\u6478\u4E0B\u9650\u8D70 --pr2-tap\u3002 */
-.sc{padding:0 16px}.sc>.sc-h{min-height:var(--pr2-tap);display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--pr2-ink-900)}
-.sc-l{margin:0 0 6px;font-size:12.5px;color:var(--pr2-ink-700);overflow-wrap:anywhere}.sc-ls{display:flex;flex-direction:column;align-items:flex-start;padding-bottom:8px}.sc-a{min-height:var(--pr2-tap);padding:0;border:0;background:none;font:inherit;font-size:12px;text-align:left;color:var(--pr2-brand);text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
-/* STU-17 course-ended banner \u2014 same quiet card language as .remind, sat above the masthead. Amber = a
-   \u72B6\u6001 the student must act on (contact school), not an error. Wraps cleanly at every width. */
-.ce-banner{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--pr2-line);
-  border-left:2px solid var(--pr2-amber);background:var(--pr2-card);border-radius:var(--pr2-r-ctl);
-  padding:12px 16px;box-shadow:var(--pr2-shadow);margin-bottom:16px}
-.ce-banner .pr2-icon{color:var(--pr2-amber);flex:none;margin-top:1px}
-.ce-banner .tx{flex:1;min-width:0;font-size:12.5px;line-height:1.55;color:var(--pr2-ink-700);overflow-wrap:anywhere}
-.ce-banner .tx b{font-weight:600;color:var(--pr2-ink-900)}
-@media (max-width:1024px){ .home-l .duo,.duo{grid-template-columns:minmax(0,1fr)} }
-@media (max-width:640px){
-  .q3{grid-template-columns:1fr}
-  .qcard{flex-direction:row;align-items:center;gap:12px;min-height:0;padding:14px 16px}
-  .qcard .qb{flex:1;min-width:0}
-  .qcard .go{margin:0} .qcard .go .gt{display:none}
-  .remind{flex-wrap:wrap;row-gap:6px}
-}
-@media (max-width:640px){ .kpis-row.slim{grid-template-columns:1fr} }
-
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 v2.5 "\u7EB8\u611F\u884C\u7A0B\u5355" \u5168\u7AD9\u7248\u5F0F\uFF08\u5355\u680F\u5C45\u4E2D\uFF09\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+`;
+  var SHELL_CSS_C = `/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 v2.5 "\u7EB8\u611F\u884C\u7A0B\u5355" \u5168\u7AD9\u7248\u5F0F\uFF08\u5355\u680F\u5C45\u4E2D\uFF09\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
 .app-sec .pr2-masthead.ctr{text-align:center;display:block;padding-bottom:0}
 .pr2-masthead.ctr .eyebrow{justify-content:center}
 .pr2-masthead.ctr .sub{margin:0 auto;max-width:60ch}
@@ -977,234 +876,8 @@ ${ICONS}
 .colw.narrow{max-width:680px}
 .blk{display:flex;flex-direction:column;gap:10px}
 .blk>.pr2-caps{padding:0 2px}
-/* \xA78 New request: Topic (1fr) + Subject (2fr); stacks \u2264640 */
-.tkgrid{display:grid;grid-template-columns:1fr 2fr;gap:12px}
-@media (max-width:640px){ .tkgrid{grid-template-columns:1fr} }
-@media (max-width:640px){ .colw{gap:18px;margin-top:16px} }
-
-/* \u2014\u2014\u2014 Home hero \u4E09\u6001\uFF08A live / B next / C \u65E0\u8BFE\uFF09\u2014\u2014\u2014 */
-.hero.paper{padding:26px 32px}
-.hero .hgrid{display:flex;align-items:stretch;gap:22px}
-.hero .htime{flex:none;padding-right:22px;border-right:1px solid var(--pr2-line);display:flex;flex-direction:column;justify-content:center;min-width:96px}
-.hero .htime .t1{font:500 34px/1 var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900);letter-spacing:-.02em}
-.hero .htime .t2{font:400 12px var(--pr2-mono);color:var(--pr2-ink-400);margin-top:5px}
-.hero .hmid{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
-.hero .hmid .ht{font-size:20px;font-weight:600;letter-spacing:-.01em;color:var(--pr2-ink-900)}
-.hero .hmid .hsub{font-size:12.5px;color:var(--pr2-ink-500)}
-.hero .hmid .hrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.hero .hcta{flex:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:6px}
-.hero .hcta .pr2-btn.primary{height:46px;padding:0 20px}
-.hero .hcta .hnote{font-size:11px;color:var(--pr2-ink-400)}
-.hero.center{text-align:center;padding:24px 28px}
-.hero.center .hmid{align-items:center;gap:8px}
-.hero.center .hmid .ht{font-size:17px}
-.hero.center .hcta{align-items:center;margin-top:4px}
-@media (max-width:640px){
-  .hero.paper{padding:20px 18px}
-  .hero .hgrid{flex-direction:column;align-items:center;text-align:center;gap:14px}
-  .hero .htime{border-right:0;border-bottom:1px solid var(--pr2-line);padding:0 0 12px;width:100%;align-items:center}
-  .hero .htime .t1{font-size:32px}
-  .hero .hmid{align-items:center}
-  .hero .hcta{width:100%;align-items:stretch}
-  .hero .hcta .pr2-btn.primary{width:100%;height:48px}
-}
-
-/* \u2014\u2014\u2014 Attendance \u6A2A\u5E26 \u2014\u2014\u2014 */
-.attband{display:flex;align-items:center;gap:20px;padding:16px 22px;flex-wrap:wrap}
-.attband .ab-l{display:flex;flex-direction:column;gap:2px;flex:none}
-.attband .ab-l .lab{font-size:11px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--pr2-ink-500)}
-.attband .ab-l .v{font:500 28px/1 var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900)}
-.attband .ab-m{flex:1;min-width:160px}
-.attband .ab-m .sub{font-size:11.5px;color:var(--pr2-ink-500);margin-top:6px}
-.attband .ab-r{flex:none}
-@media (max-width:640px){ .attband{gap:12px} .attband .ab-m{flex-basis:100%;order:3} }
-
-/* \u2014\u2014\u2014 \u652F\u6301\u4E09\u683C\uFF08.pr2-kpis 3\u5217 <a>\uFF09+ New for you \u5355\u884C + \u5468\u6761 \u2014\u2014\u2014 */
-.pr2-kpis.sup3{grid-template-columns:repeat(3,1fr)}
-.pr2-kpi.sup{display:flex;flex-direction:column;gap:3px;text-decoration:none;cursor:pointer;padding:14px 16px;transition:background .12s}
-.pr2-kpi.sup:hover{background:var(--pr2-inset,#f3f0e9)}
-.pr2-kpi.sup .pr2-icon{width:15px;height:15px;color:var(--pr2-ink-500);margin-bottom:3px}
-.pr2-kpi.sup .t{font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
-.pr2-kpi.sup .s{font-size:11.5px;color:var(--pr2-ink-500)}
-@media (max-width:640px){ .pr2-kpis.sup3{grid-template-columns:1fr} .pr2-kpi.sup{min-height:44px} }
-.nfy{display:flex;flex-direction:column;background:var(--pr2-card);border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow);overflow:hidden}
-.nfy .nrow{display:flex;align-items:baseline;gap:8px;padding:12px 16px;background:none;border:0;text-align:left;cursor:pointer;width:100%;min-height:44px}
-.nfy .nrow+.nrow{border-top:1px solid var(--pr2-line-soft)}
-.nfy .nrow:hover .n1{color:var(--pr2-brand)}
-.nfy .nrow .nt{flex:1;min-width:0;font-size:12.5px;line-height:1.5}
-.nfy .nrow .n1{font-weight:500}
-.nfy .nrow .n1.ur{color:var(--pr2-ink-900)} .nfy .nrow .n1.rd{color:var(--pr2-ink-700)}
-.nfy .nrow .nb{color:var(--pr2-ink-500)}
-.nfy .nrow .ago{flex:none;font:400 11px var(--pr2-mono);color:var(--pr2-ink-400)}
-.pr2-kpis.wk{grid-template-columns:repeat(5,1fr)}
-.pr2-kpis.wk .pr2-kpi{padding:12px 10px 14px;text-align:center}
-.pr2-kpis.wk .pr2-kpi .lab{display:flex;flex-direction:column;gap:1px;align-items:center;color:var(--pr2-ink-500)}
-.pr2-kpis.wk .pr2-kpi.today .lab{color:var(--pr2-ink-900)}
-.pr2-kpis.wk .pr2-kpi.today{box-shadow:inset 0 2px 0 var(--pr2-p600)}
-.pr2-kpis.wk .sqs{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:9px;min-height:12px}
-.pr2-kpis.wk .pr2-sq{width:12px;height:12px}
-
-/* \u2014\u2014\u2014 week-strip dots \xB7 SEMANTIC (art-direction #5 \xB7 MJ 2026-07-18) \u2014\u2014\u2014
-   Evolves the #58 greyscale-safe treatment into the golden-sample semantic reading: state is
-   carried by COLOUR **and** SHAPE, so no legend is needed to decode it (#5). Replicates the
-   design system's data-att="signal" marks LOCALLY (scoped to #weekWrap) rather than adding the
-   global attribute (\xA711 reserves data-att="signal" for ops registers):
-     finished (lessonState 'done', any day) \u2192 green tile + CHECK  \u2713
-     cancelled                              \u2192 red tile   + CROSS  \u2715
-     live / upcoming / no-data              \u2192 hollow      + DASH   \u2013   (#5: grey = future/no-data)
-   Greyscale-safe: \u2713 / \u2715 / \u2013 are distinct shapes. Every dot still carries an aria-label (kept from
-   #58) \u2014 "Finished", never "Attended": 'done' = the lesson ended, attendance lives in My Reports.
-   Colours are the shared --pr2-green/red(-bg) tokens; nothing in pr-design-v2.css changes. */
-#weekWrap .pr2-sq{width:15px;height:15px;border-radius:5px;position:relative}
-#weekWrap .pr2-sq.on{background:var(--pr2-green-bg)}
-#weekWrap .pr2-sq.on::after{content:"";position:absolute;left:31%;top:20%;width:4px;height:7px;
-  border:1.6px solid var(--pr2-green);border-top:0;border-left:0;transform:rotate(40deg)}
-#weekWrap .pr2-sq.off{background:var(--pr2-red-bg)}
-#weekWrap .pr2-sq.off::before,#weekWrap .pr2-sq.off::after{content:"";position:absolute;left:50%;top:50%;
-  width:9px;height:1.6px;background:var(--pr2-red);border-radius:1px}
-#weekWrap .pr2-sq.off::before{transform:translate(-50%,-50%) rotate(45deg)}
-#weekWrap .pr2-sq.off::after{transform:translate(-50%,-50%) rotate(-45deg)}
-#weekWrap .pr2-sq.na{background:transparent;border:1px dashed var(--pr2-line)}
-#weekWrap .pr2-sq.na::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:30%;height:1.5px;background:var(--pr2-ink-300);border-radius:1px}
-@media (max-width:640px){ .pr2-kpis.wk{grid-template-columns:repeat(5,1fr)} .pr2-kpis.wk .pr2-kpi{padding:10px 4px 12px} }
-
 `;
-
-  // src/student-dashboard/styles.p2.js
-  var STYLE_2 = `/* \u2014\u2014\u2014 lesson rows \u2014\u2014\u2014 */
-.lrows{padding:6px var(--pr2-pad) 14px}
-.lrow{display:flex;align-items:center;gap:14px;padding:13px 0}
-.lrow+.lrow{border-top:1px solid var(--pr2-line-soft)}
-.lrow .tm{font:500 13px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900);width:46px;flex:none}
-.lrow .who{flex:1;min-width:0}
-.lrow .who .s{font-size:13.5px;font-weight:500;color:var(--pr2-ink-900)}
-.lrow .who .t{font-size:11.5px;color:var(--pr2-ink-500);margin-top:1px}
-.lrow .who .joinhint{font-size:11px;color:var(--pr2-ink-500);margin-top:2px;display:block}
-/* STU-JOIN-HELP \u5165\u53E3:\u6587\u5B57\u6309\u94AE\u5F62(\u4E0D\u662F pr2-btn \u2014\u2014 \u5B83\u4E0D\u4E0E Join \u4E89\u4E3B\u6B21),\u89E6\u6478\u4E0B\u9650\u8D70 --pr2-tap token\u3002 */
-.jh-open{display:inline-block;margin-top:2px;padding:0;border:0;background:none;font:inherit;font-size:11px;line-height:var(--pr2-tap);min-height:var(--pr2-tap);color:var(--pr2-brand);text-decoration:underline;cursor:pointer}
-.tkjh{margin:0 0 8px;font-size:12px;color:var(--pr2-ink-500)}.tkjh .jh-open{font-size:12px}
-.lrow .pr2-btn{flex:none}
-/* REC-01/\u2462 compact recording play icon (week grid cell / list row) */
-.pr2-recico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;padding:0;
-  border:1px solid var(--pr2-line,#e3ddd0);border-radius:8px;background:transparent;color:var(--pr2-brand);cursor:pointer}
-.pr2-recico:hover{background:var(--pr2-brand);color:#fff;border-color:var(--pr2-brand)}
-.pr2-recico .pr2-icon{width:15px;height:15px}
-.lrow.dim{opacity:.78}
-.lrow .none-t{font-size:12.5px;color:var(--pr2-ink-400);padding:2px 0}
-
-/* \u2014\u2014\u2014 quick links (v2.2.1: one quiet row \u2014 the 3 qcards duplicated sidebar +
-       need-to-talk entries and diluted the hero; see design review 2026-07-09) \u2014\u2014\u2014 */
-.quick{display:flex;gap:4px;flex-wrap:wrap;margin-top:16px;background:var(--pr2-card);
-  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow);padding:5px 8px}
-.qlink{display:inline-flex;align-items:center;gap:9px;padding:8px 12px;border-radius:var(--pr2-r-ctl);
-  font-size:12.5px;font-weight:500;color:var(--pr2-ink-700);cursor:pointer;min-height:40px;flex:1;
-  min-width:max-content;transition:background .12s ease-out,color .12s ease-out}
-.qlink .pr2-icon{color:var(--pr2-ink-400);width:15px;height:15px}
-.qlink:hover{background:var(--pr2-inset);color:var(--pr2-ink-900)}
-.qlink .go{margin-left:auto;width:12px;height:12px;color:var(--pr2-ink-300);transition:transform .14s ease-out}
-.qlink:hover .go{transform:translateX(2px);color:var(--pr2-brand)}
-@media (max-width:640px){ .quick{flex-direction:column;gap:0} .qlink{min-height:44px;flex:none;width:100%} }
-
-/* \u2014\u2014\u2014 hero (v2.2.1: time-state spotlight \u2014 live / next / after-lessons / quiet).
-       Green keel on live = active status, \xA72 state colour, not decoration. \u2014\u2014\u2014 */
-.hero{margin-top:16px;padding:16px var(--pr2-pad) 16px}
-.hero.live{box-shadow:var(--pr2-shadow),inset 3px 0 0 var(--pr2-green)}
-.hero .h1r{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:7px}
-.hero .ht{font-size:19px;font-weight:600;letter-spacing:-.015em;color:var(--pr2-ink-900)}
-.hero .hm{font:500 12.5px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-700)}
-.hero .hsub{margin-top:4px;font-size:12.5px;color:var(--pr2-ink-500)}
-.hero .hact{display:flex;gap:10px;align-items:center;margin-top:13px;flex-wrap:wrap}
-.hero .hact .pr2-btn.primary{height:38px;padding:0 18px}
-.hero .rep-quote{margin-top:10px;max-width:64ch}
-@media (max-width:640px){ .hero .hact .pr2-btn.primary{flex:1 1 100%;height:44px} }
-
-/* \u2014\u2014\u2014 notification rows \u2014\u2014\u2014 */
-.nrows{padding:4px var(--pr2-pad) 10px}
-.nrow{display:flex;align-items:flex-start;gap:11px;padding:11px 0;width:100%;text-align:left;border-radius:var(--pr2-r-ctl)}
-.nrow+.nrow{border-top:1px solid var(--pr2-line-soft)}
-.nrow .pr2-icon{color:var(--pr2-ink-400);margin-top:1px}
-.nrow .nb{flex:1;min-width:0}
-.nrow .nb .n1{display:block;font-size:12.5px;font-weight:500;color:var(--pr2-ink-900);line-height:1.4}
-.nrow .nb .n2{display:block;font-size:11.5px;color:var(--pr2-ink-500);margin-top:1px}
-.nrow .ago{font:400 11px var(--pr2-mono);color:var(--pr2-ink-400);flex:none;margin-top:2px}
-.nrow:hover .n1{color:var(--pr2-brand)}
-.nrow .udot{width:6px;height:6px;border-radius:50%;background:var(--pr2-amber);flex:none;margin-top:6px}
-.nempty{font-size:12.5px;color:var(--pr2-ink-400);padding:12px 0 14px}
-
-/* \u2014\u2014\u2014 need-to-talk card \u2014\u2014\u2014 */
-.talk{background:var(--pr2-inset)}
-.talk .tk{padding:16px var(--pr2-pad) 18px}
-.talk .th{display:flex;align-items:center;gap:9px;margin-bottom:8px}
-.talk .th .pr2-icon{color:var(--pr2-ink-500)}
-.talk .th h3{font-size:14px;font-weight:600;color:var(--pr2-ink-900);margin:0}
-.talk p{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-700)}
-.talk .row{display:flex;gap:8px;flex-wrap:wrap}
-
-/* \u2014\u2014\u2014 course cards (v2.5 \xA73) \u2014\u2014\u2014 */
-.courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.crs{display:flex;flex-direction:column;gap:9px;padding:16px var(--pr2-pad) 16px}
-.crs .crs-h{display:flex;align-items:center;gap:10px}
-.crs .crs-h .nm{font:500 21px/1.1 var(--pr2-serif);color:var(--pr2-ink-900);letter-spacing:-.005em}
-.crs .crs-h .pr2-pill{margin-left:auto}
-.crs .crs-tut{font-size:12.5px;color:var(--pr2-ink-500)}
-.crs .crs-tut b{font-weight:500;color:var(--pr2-ink-700)}
-.crs .crs-cid{font-size:11px;color:var(--pr2-ink-400);letter-spacing:.03em;text-transform:uppercase;margin-top:1px}
-.crs .crs-cid .pr2-mono{color:var(--pr2-ink-700);text-transform:none;letter-spacing:0;margin-left:5px;font-weight:500}
-.crs .crs-prog .pl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
-.crs .crs-prog .pl .pr2-mono{font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--pr2-ink-700)}
-.crs .crs-now{font-size:12.5px;color:var(--pr2-ink-500)}
-.crs .crs-now b{font-weight:500;color:var(--pr2-ink-900)}
-.crs .crs-ft{display:flex;align-items:center;gap:10px;padding-top:11px;margin-top:auto;border-top:1px solid var(--pr2-line-soft);font-size:12.5px;color:var(--pr2-ink-700)}
-.crs .crs-ft .nx{flex:1;min-width:0}
-.crs .crs-ft .pr2-att{margin-left:auto;flex:none}
-@media (max-width:640px){ .courses{grid-template-columns:1fr} }
-
-/* \u2014\u2014\u2014 This week: 5 day columns (v2.5 \xA73, desktop/tablet) \u2014\u2014\u2014 */
-.sgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--pr2-line);
-  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);overflow:hidden;margin:12px var(--pr2-pad) 6px}
-.sgcol{background:var(--pr2-card);display:flex;flex-direction:column;min-width:0}
-.sgcol.today{background:var(--pr2-inset,#f3f0e9)}
-.sgh{padding:9px 8px;text-align:center;font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--pr2-ink-400);border-bottom:1px solid var(--pr2-line-soft)}
-.sgh .pr2-mono{color:var(--pr2-ink-300);letter-spacing:0}
-.sgcol.today .sgh,.sgcol.today .sgh .pr2-mono{color:var(--pr2-brand)}
-.sgc{padding:10px 9px;min-width:0}
-.sgc+.sgc{border-top:1px solid var(--pr2-line-soft)}
-.sgc .ct{font:500 11px var(--pr2-mono);color:var(--pr2-ink-400);font-variant-numeric:tabular-nums}
-.sgc .cs{font-size:13px;font-weight:500;color:var(--pr2-ink-900);margin-top:2px;overflow-wrap:anywhere}
-.sgc .cn{font-size:11px;color:var(--pr2-ink-500);margin-top:1px}
-.sgc .cx{margin-top:7px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.sgc .cx .pr2-btn{width:max-content}
-.sgc.empty{display:flex;align-items:center;justify-content:center;min-height:52px}
-.sgc.empty .dash{width:12px;height:1.5px;background:var(--pr2-line);border-radius:1px}
-/* schedule list (mobile mirror) */
-.slist{display:none}
-.slist .sd{padding:12px var(--pr2-pad) 4px}
-.slist .sd+.sd{border-top:1px solid var(--pr2-line-soft)}
-.slist .sdh{display:flex;align-items:baseline;gap:8px;font-size:11px;font-weight:500;letter-spacing:.08em;
-  text-transform:uppercase;color:var(--pr2-ink-400);padding-bottom:2px}
-.slist .sdh .pr2-mono{font-size:11px;letter-spacing:0;text-transform:none;color:var(--pr2-ink-300)}
-.slist .sdh.today{color:var(--pr2-brand)}
-.slist .sdh.today .pr2-mono{color:var(--pr2-brand)}
-.slist .none{font-size:12px;color:var(--pr2-ink-400);padding:8px 0 12px}
-.week-empty{padding:8px var(--pr2-pad) 18px;font-size:12.5px;color:var(--pr2-ink-400)}
-/* My Lessons \u2014 week nav (v2.3) */
-.wknav{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
-.wkbtn{display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:30px;padding:0 6px;
-  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);background:var(--pr2-card);
-  color:var(--pr2-ink-700);font:500 12px var(--pr2-sans);cursor:pointer;transition:border-color .12s,background .12s}
-.wkbtn.lbl{padding:0 10px}
-.wkbtn:hover:not(:disabled){border-color:var(--pr2-ink-300)}
-.wkbtn:disabled{color:var(--pr2-ink-300);cursor:default}
-.wkbtn .pr2-icon{width:15px;height:15px}
-.wkbtn[data-wk="prev"] .pr2-icon{transform:scaleX(-1)}
-/* My Reports \u2014 filter bar (v2.3) */
-.repfilter{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;padding:12px var(--pr2-pad) 4px}
-.repfilter[hidden]{display:none}
-.repfilter .pr2-field{flex:1 1 150px;min-width:120px}
-.repfilter .rfclear{flex:0 0 auto;margin-bottom:1px}
-@media (max-width:640px){ .repfilter .pr2-field{flex:1 1 45%} }
-/* topbar account menu \u2014 nav exits (home / account / logout) \xB7 v2.4 */
+  var SHELL_CSS_D = `/* topbar account menu \u2014 nav exits (home / account / logout) \xB7 v2.4 */
 .pr2-user{cursor:pointer;border-radius:var(--pr2-r-ctl);transition:background .12s}
 .pr2-user:hover{background:var(--pr2-inset)}
 .pr2-user:focus-visible{outline:2px solid var(--pr2-p400);outline-offset:2px}
@@ -1244,102 +917,8 @@ ${ICONS}
 @media (max-width:640px){ .livechip{max-width:118px;padding:0 10px} .livechip.soon{display:none} .pr2-user .u-meta{display:none} .pr2-user{min-width:min-content} .sh-badge{display:none} }
 @media (max-width:640px){ .sgrid{display:none} .slist{display:block} }
 
-/* \u2014\u2014\u2014 resource rows \u2014\u2014\u2014 */
-/* \u{1F534} 2026-11-05 \u5355 SC:Catch-up \u7EC4\u6807\u9898 + \u4E24\u7EC4\u4E4B\u95F4\u90A3\u6761\u7EBF\u3002
-   rrows+rrows \u8FD9\u6761\u76F8\u90BB\u9009\u62E9\u5668\u5FC5\u987B\u6709 \u2014\u2014 rrow+rrow \u7684\u5206\u9694\u7EBF\u8DE8\u4E0D\u8FC7\u5BB9\u5668\u8FB9\u754C,\u6CA1\u5B83\u4E24\u7EC4\u4F1A\u8D34\u5728\u4E00\u8D77\u3001
-   \u770B\u8D77\u6765\u50CF\u6F0F\u4E86\u4E00\u6761\u7EBF;\u800C Q1 \u88C1 A \u4E0B\u53E6\u4E00\u7EC4\u4E0D\u51FA\u6807\u9898,\u7EC4\u8FB9\u754C\u53EA\u5269\u8FD9\u6761\u7EBF\u53EF\u7528\u3002
-   \u6807\u9898\u523B\u610F\u4E0D\u5199 white-space:nowrap \u2014\u2014 320 \u6863\u88C5\u4E0D\u4E0B\u8FD9 26 \u4E2A\u5B57\u7B26\u65F6\u8981\u8BA9\u5B83\u6298\u884C,
-   \u4E0D\u6298\u5C31\u662F\u628A\u9876\u680F\u90A3\u6761 7px \u6A2A\u6EA2(#1891)\u5728\u5F55\u50CF\u5757\u91CC\u91CD\u72AF\u4E00\u6B21\u3002
-   \u26A0\uFE0F \u672C\u6BB5\u6CE8\u91CA\u5185**\u4E0D\u8BB8\u51FA\u73B0\u53CD\u5F15\u53F7**:\u8FD9\u6574\u7247 CSS \u4F4F\u5728\u6A21\u677F\u4E32\u91CC,\u53CD\u5F15\u53F7\u4F1A\u628A\u6A21\u677F\u5B57\u9762\u91CF\u5F53\u573A\u622A\u65AD
-   (#1891 \u90A3\u6761\u75A4\u6CE8\u91CA\u8E29\u8FC7\u4E00\u6B21,\u4ECA\u5929\u540C\u4E00\u5904\u7B2C\u4E8C\u6B21 \u2014\u2014 node --check \u6293\u5F97\u5230,npm run build:ce \u6293\u4E0D\u5230)\u3002 */
-.rgrp{margin:0;padding:12px var(--pr2-pad) 0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--pr2-ink-700)}
-.rrows+.rrows{border-top:1px solid var(--pr2-line-soft)}
-.rrows{padding:4px var(--pr2-pad) 10px}
-.rrow{display:flex;align-items:center;gap:12px;padding:12px 0;flex-wrap:wrap}
-.rrow+.rrow{border-top:1px solid var(--pr2-line-soft)}
-.rrow .pr2-icon{color:var(--pr2-ink-400)}
-.rrow .rb{flex:1;min-width:180px}
-.rrow .rb .r1{font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
-.rrow .rb .r2{font:400 11px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-400);margin-top:2px}
-.rrow .acts{display:flex;gap:2px;margin-left:auto}
-.rgroups{display:grid;gap:20px}
-.res-none{border:1px dashed var(--pr2-line);border-radius:var(--pr2-r-card);padding:26px 20px;text-align:center;font-size:12.5px;color:var(--pr2-ink-500)}
-.rrow .rt{width:16px;height:16px;flex:none}
-
-/* \u2014\u2014\u2014 My Reports (v2.2.1: term stats + latest spotlight + quiet month-grouped log) \u2014\u2014\u2014 */
-/* \xA75 stats strip = .pr2-kpis 3-col; Attended green / Missed red */
-.pr2-kpis.rep3{grid-template-columns:repeat(3,1fr)}
-.pr2-kpis.rep3 .pr2-kpi .val b.g{color:var(--pr2-green)}
-.pr2-kpis.rep3 .pr2-kpi .val b.r{color:var(--pr2-red)}
-@media (max-width:640px){ .pr2-kpis.rep3{grid-template-columns:1fr} }
-/* \xA75 latest-report spotlight */
-.spot{padding:24px var(--pr2-pad) 22px;display:flex;flex-direction:column;gap:8px}
-.spot .sp-cap{display:flex;align-items:center;gap:8px}
-.spot .sp-h{font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--pr2-ink-900)}
-.spot .sp-m{font:400 11.5px var(--pr2-mono);color:var(--pr2-ink-400)}
-.spot .rep-quote{margin:4px 0 2px;max-width:70ch}
-.spot .sp-a{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap}
-@media (max-width:640px){ .spot .sp-a .pr2-btn{flex:1;min-height:44px} }
-/* \xA75 Filter \u2193 toggle */
-.repfiltbtn{margin-left:auto;display:inline-flex;align-items:center;gap:4px;background:none;border:0;cursor:pointer;
-  font-size:12.5px;font-weight:500;color:var(--pr2-brand);padding:2px 4px}
-.repfiltbtn .pr2-icon{width:12px;height:12px;transform:rotate(90deg);transition:transform .14s}
-.repfiltbtn[aria-expanded="true"] .pr2-icon{transform:rotate(-90deg)}
-/* \xA76/\xA77/\xA78 care: what-happens steps + form caps labels */
-.steps{padding:6px var(--pr2-pad) 14px;display:flex;flex-direction:column}
-.step{display:flex;gap:12px;padding:11px 0;align-items:flex-start}
-.step+.step{border-top:1px solid var(--pr2-line-soft)}
-.step .sn{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;
-  background:var(--pr2-p50,#efeafb);color:var(--pr2-brand)}
-.step p{margin:0;font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700)}
-.formbody .pr2-field>.pr2-caps,.formbody .pr2-field>label.pr2-caps{display:block;margin-bottom:9px}
-.emg-bar{display:flex;gap:11px;align-items:flex-start;padding:13px 16px;border:1px solid var(--pr2-line);
-  border-radius:var(--pr2-r-ctl);background:var(--pr2-inset,#f3f0e9);font-size:12px;line-height:1.55;color:var(--pr2-ink-700)}
-.emg-bar .pr2-icon{color:var(--pr2-ink-400);flex:none;margin-top:2px;width:15px;height:15px}
-.emg-bar b{font-weight:600;color:var(--pr2-ink-900)}
-.pr2-kpis.sup3.assure .pr2-kpi.sup{cursor:default}
-.pr2-kpis.sup3.assure .pr2-kpi.sup:hover{background:var(--pr2-card)}
-.rmonth{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--pr2-ink-500);
-  padding:14px 0 4px;border-bottom:1px solid var(--pr2-line-soft)}
-.rmonth:first-child{padding-top:6px}
-.rmonth .mstat{font:400 10.5px var(--pr2-mono);letter-spacing:0;text-transform:none;color:var(--pr2-ink-400)}
-.rmonth .mmiss{color:var(--pr2-red)}
-.reprow{display:flex;align-items:center;gap:12px;padding:12px 0;width:100%;text-align:left;cursor:pointer}
-.reprow+.reprow{border-top:1px solid var(--pr2-line-soft)}
-.reprow .rb{flex:1;min-width:0}
-.reprow .rb .r1{font-size:13.5px;font-weight:500;color:var(--pr2-ink-900)}
-.reprow .rb .r2{font-size:11.5px;color:var(--pr2-ink-500);margin-top:2px}
-.reprow>.pr2-att{flex:none}
-/* pre/post-lesson quiz \u2014 two compact columns (raw 0\u20131 \u2192 %; "\u2014" when absent). SD-V2 lesson-reports.
-   .rb is flex:1 so it pushes quiz + pill + chev to the right; the row's gap:12px spaces them. */
-.reprow>.rquiz{flex:none;display:flex;gap:14px}
-.rquiz .qz{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;min-width:34px}
-.rquiz .qz .ql{font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--pr2-ink-400)}
-.rquiz .qz b{font-size:13px;font-weight:500;color:var(--pr2-ink-800)}
-@media (max-width:640px){ .reprow>.rquiz{gap:10px} .rquiz .qz{min-width:30px} }
-.reprow .rb .r3{font-size:12px;color:var(--pr2-ink-500);margin-top:3px;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap;max-width:72ch}
-.reprow .chev{flex:none;width:14px;height:14px;color:var(--pr2-ink-300);transition:transform .14s ease-out,color .12s}
-.reprow:hover .rb .r1{color:var(--pr2-brand)}
-.reprow:hover .chev{color:var(--pr2-brand);transform:translateX(2px)}
-/* pager footer */
-.pgfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  padding:12px var(--pr2-pad) 14px;border-top:1px solid var(--pr2-line-soft)}
-.pgfoot .pgsum{font:400 11.5px var(--pr2-mono);color:var(--pr2-ink-400)}
-
-/* \u2014\u2014\u2014 report viewer dialog body \u2014\u2014\u2014 */
-.rep-att{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--pr2-ink-700)}
-.rep-quote{font:italic 400 15px/1.6 var(--pr2-serif);color:var(--pr2-ink-900);margin:0;
-  border-left:2px solid var(--pr2-p300);padding-left:14px}
-.rep-sub h4{font-size:13px;font-weight:600;color:var(--pr2-ink-900);margin:0 0 3px;display:flex;align-items:baseline;gap:8px}
-.rep-sub h4 .pr2-mono{font-size:11px;color:var(--pr2-ink-400);font-weight:400}
-.rep-sub p{margin:0;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-700)}
-.rep-scroll{max-height:56vh;overflow:auto}
-
 `;
-
-  // src/student-dashboard/styles.p3.js
-  var STYLE_3 = `/* \u2014\u2014\u2014 top bar bell + sample badge \u2014\u2014\u2014 */
+  var SHELL_CSS_E = `/* \u2014\u2014\u2014 top bar bell + sample badge \u2014\u2014\u2014 */
 .pr2-menu-btn{flex:none}   /* crowded embed topbar must not squeeze the 44px touch target */
 .bellbtn{position:relative;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;
   border-radius:var(--pr2-r-ctl);color:var(--pr2-ink-700);flex:none}
@@ -1458,7 +1037,390 @@ ${ICONS}
    is re-scoped from .sc-root to .sh-root.
    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
 .sh-root [hidden] { display:none !important; }   /* author display (.pr2-btn \u7B49) \u4E0D\u5F97\u538B\u8FC7 hidden */
-/* REC-01 recording error toast \u2014 absolute inside .sh-root (never fixed: Wix host transform). */
+`;
+  var SHELL_CSS_F = `/* JOIN-SERVER-CLOCK U3:\u8BBE\u5907\u65F6\u949F\u504F\u5DEE\u63D0\u793A,\u5185\u5BB9\u533A\u9876\u3001\u6240\u6709\u5206\u8282\u5171\u7528\u4E00\u884C(.pr2-msg \u76AE\u80A4\u6765\u81EA pr-design-v2) */
+.pr2-msg[data-clock-skew] { margin:0 0 12px; }
+.pr2-msg[data-clock-skew][hidden] { display:none; }
+
+`;
+
+  // src/student-dashboard/sections/resources/styles.js
+  var RESOURCES_CSS_A = `/* \u5F62\u6001 A:\u5F55\u50CF\u7B5B\u9009\u680F \u2014\u2014 \u7A84\u5C4F\u81EA\u52A8\u6362\u884C,\u89E6\u6478\u76EE\u6807 \u226544px\u3002
+   align-items:center + \u4E09\u4E2A\u63A7\u4EF6\u540C\u4E00 min-height:\u540C\u884C\u7684 select \u4E0E Clear \u6309\u94AE\u57FA\u7EBF\u5FC5\u987B\u9F50(MJ 07-29 \u6807\u7684\u5BF9\u9F50\u5EA6)\u3002 */
+/* REC-UI\u2461:\u5F55\u50CF\u4F55\u65F6\u51FA\u73B0\u7684\u5E38\u9A7B\u9884\u671F\u3002\u5B89\u9759\u4E00\u6863 \u2014\u2014 \u5B83\u662F\u80CC\u666F\u77E5\u8BC6,\u4E0D\u662F\u8B66\u544A,\u522B\u62A2\u8D70 Watch \u7684\u6CE8\u610F\u529B\u3002 */
+.rec-when{font-size:12px;line-height:1.5;color:var(--pr2-ink-500);margin:0 0 10px}
+.resfilt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.resfilt select,.resfilt .pr2-btn{min-height:44px;box-sizing:border-box}
+.resfilt .pr2-btn{display:inline-flex;align-items:center}
+
+`;
+  var RESOURCES_CSS_B = `/* \u2014\u2014\u2014 resource rows \u2014\u2014\u2014 */
+/* \u{1F534} 2026-11-05 \u5355 SC:Catch-up \u7EC4\u6807\u9898 + \u4E24\u7EC4\u4E4B\u95F4\u90A3\u6761\u7EBF\u3002
+   rrows+rrows \u8FD9\u6761\u76F8\u90BB\u9009\u62E9\u5668\u5FC5\u987B\u6709 \u2014\u2014 rrow+rrow \u7684\u5206\u9694\u7EBF\u8DE8\u4E0D\u8FC7\u5BB9\u5668\u8FB9\u754C,\u6CA1\u5B83\u4E24\u7EC4\u4F1A\u8D34\u5728\u4E00\u8D77\u3001
+   \u770B\u8D77\u6765\u50CF\u6F0F\u4E86\u4E00\u6761\u7EBF;\u800C Q1 \u88C1 A \u4E0B\u53E6\u4E00\u7EC4\u4E0D\u51FA\u6807\u9898,\u7EC4\u8FB9\u754C\u53EA\u5269\u8FD9\u6761\u7EBF\u53EF\u7528\u3002
+   \u6807\u9898\u523B\u610F\u4E0D\u5199 white-space:nowrap \u2014\u2014 320 \u6863\u88C5\u4E0D\u4E0B\u8FD9 26 \u4E2A\u5B57\u7B26\u65F6\u8981\u8BA9\u5B83\u6298\u884C,
+   \u4E0D\u6298\u5C31\u662F\u628A\u9876\u680F\u90A3\u6761 7px \u6A2A\u6EA2(#1891)\u5728\u5F55\u50CF\u5757\u91CC\u91CD\u72AF\u4E00\u6B21\u3002
+   \u26A0\uFE0F \u672C\u6BB5\u6CE8\u91CA\u5185**\u4E0D\u8BB8\u51FA\u73B0\u53CD\u5F15\u53F7**:\u8FD9\u6574\u7247 CSS \u4F4F\u5728\u6A21\u677F\u4E32\u91CC,\u53CD\u5F15\u53F7\u4F1A\u628A\u6A21\u677F\u5B57\u9762\u91CF\u5F53\u573A\u622A\u65AD
+   (#1891 \u90A3\u6761\u75A4\u6CE8\u91CA\u8E29\u8FC7\u4E00\u6B21,\u4ECA\u5929\u540C\u4E00\u5904\u7B2C\u4E8C\u6B21 \u2014\u2014 node --check \u6293\u5F97\u5230,npm run build:ce \u6293\u4E0D\u5230)\u3002 */
+.rgrp{margin:0;padding:12px var(--pr2-pad) 0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--pr2-ink-700)}
+.rrows+.rrows{border-top:1px solid var(--pr2-line-soft)}
+.rrows{padding:4px var(--pr2-pad) 10px}
+.rrow{display:flex;align-items:center;gap:12px;padding:12px 0;flex-wrap:wrap}
+.rrow+.rrow{border-top:1px solid var(--pr2-line-soft)}
+.rrow .pr2-icon{color:var(--pr2-ink-400)}
+.rrow .rb{flex:1;min-width:180px}
+.rrow .rb .r1{font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
+.rrow .rb .r2{font:400 11px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-400);margin-top:2px}
+.rrow .acts{display:flex;gap:2px;margin-left:auto}
+.rgroups{display:grid;gap:20px}
+.res-none{border:1px dashed var(--pr2-line);border-radius:var(--pr2-r-card);padding:26px 20px;text-align:center;font-size:12.5px;color:var(--pr2-ink-500)}
+.rrow .rt{width:16px;height:16px;flex:none}
+
+`;
+  var RESOURCES_CSS_C = `/* STU-SILENT:\u8D44\u6E90\u6CA1\u6709\u53EF\u6253\u5F00\u7684\u94FE\u63A5\u65F6,\u66FF\u4EE3\u90A3\u4E2A\u300C\u70B9\u4E86\u6CA1\u53CD\u5E94\u300D\u7684 Open \u6309\u94AE\u3002 */
+.res-nolink{flex:none;font-size:11.5px;color:var(--pr2-ink-700);opacity:.85}
+
+`;
+
+  // src/student-dashboard/sections/home/styles.js
+  var HOME_CSS_A = `/* \u2014\u2014\u2014 home composition \u2014\u2014\u2014 */
+.duo{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+.rail{display:grid;gap:16px}
+.kpis-row{margin-top:16px;grid-template-columns:repeat(3,1fr)}
+/* v2.2.1: KPI strip demoted to a slim context line \u2014 the hero owns the fold */
+.kpis-row.slim .pr2-kpi{padding:9px 16px 8px;display:flex;align-items:baseline;gap:8px;min-width:0}
+.kpis-row.slim .pr2-kpi .lab{font-size:10px}
+.kpis-row.slim .pr2-kpi .val{margin:0 0 0 auto}
+.kpis-row.slim .pr2-kpi .val b{font-size:16px}
+.kpis-row.slim .pr2-kpi .sub,.kpis-row.slim .pr2-kpi .pr2-meter{display:none}
+
+/* \u2014\u2014\u2014 home \xB7 golden-sample IA (quick cards / notifications-in-card / feedback nudge) \u2014\u2014\u2014 */
+.home-l{display:grid;gap:16px}
+.q3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+
+/* \u2014\u2014\u2014 premium home (2026-07-20): one focus card + collapsed KPI meta + this-week chips + quiet links \u2014\u2014\u2014 */
+.home-meta{margin-top:9px;font-size:12.5px;color:var(--pr2-ink-500);line-height:1.55}
+.home-meta .pr2-mono{color:var(--pr2-ink-700)}
+.home-empty{padding:14px var(--pr2-pad);font-size:12.5px;color:var(--pr2-ink-500)}
+/* \u2462 this-week strip INSIDE the focus card \u2014 solid chips (time+subject); empty days blank (no placeholder) */
+.wkstrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px var(--pr2-pad) 14px;border-bottom:1px solid var(--pr2-line-soft)}
+.wkstrip .wcol{display:flex;flex-direction:column;gap:5px;min-width:0}
+.wkstrip .wd{display:flex;justify-content:flex-start;gap:5px;align-items:baseline;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--pr2-ink-400)}
+.wkstrip .wd .pr2-mono{font-size:11px;color:var(--pr2-ink-500)}
+.wkstrip .wcol.today .wd,.wkstrip .wcol.today .wd .pr2-mono{color:var(--pr2-brand)}
+.wchip{display:flex;flex-direction:column;gap:1px;background:var(--pr2-p50);border-left:2px solid var(--pr2-p400);border-radius:3px;padding:3px 6px;min-width:0}
+.wchip .wt{font:500 10px var(--pr2-mono);color:var(--pr2-p600)}
+.wchip .ws{font-size:11px;font-weight:500;color:var(--pr2-ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wchip.live{background:var(--pr2-p100);border-left-color:var(--pr2-p500)}
+.wchip.done{background:var(--pr2-inset);border-left-color:var(--pr2-ink-300)}
+.wchip.done .wt,.wchip.done .ws{color:var(--pr2-ink-500)}
+.wchip.off{background:var(--pr2-red-bg);border-left-color:var(--pr2-red)}
+.wchip.off .wt{color:var(--pr2-red)}
+.wchip.off .ws{text-decoration:line-through;color:var(--pr2-ink-500)}
+/* \u2463 quiet link row \u2014 no card frame */
+.quicklinks{display:flex;flex-wrap:wrap;gap:2px 4px;padding:2px}
+.qlink2{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:0;background:none;border-radius:var(--pr2-r-ctl);
+  font-size:12.5px;font-weight:500;color:var(--pr2-ink-700);cursor:pointer;transition:background .12s,color .12s;min-height:44px}
+.qlink2 .pr2-icon{width:15px;height:15px;color:var(--pr2-ink-400);flex:none}
+.qlink2:hover{background:var(--pr2-inset);color:var(--pr2-ink-900)}
+.qlink2:hover .pr2-icon{color:var(--pr2-ink-700)}
+/* \u2464 desktop only: right rail bottom-aligns with the left column */
+@media (min-width:1025px){
+  .duo{align-items:stretch}
+  .rail{display:flex;flex-direction:column}
+  .rail .talk{margin-top:auto}
+}
+@media (max-width:640px){
+  /* \u2462 mobile: stack the week as day ROWS (label + inline chips) \u2014 no horizontal scroll; time+subject stay readable */
+  .wkstrip{grid-template-columns:none;grid-auto-flow:row;gap:6px}
+  .wkstrip .wcol{flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+  .wkstrip .wd{flex:0 0 58px;justify-content:flex-start;gap:5px}
+  .wkstrip .wchip{flex-direction:row;align-items:baseline;gap:6px;max-width:100%}
+  .quicklinks{flex-direction:column;gap:0}
+  .qlink2{width:100%}
+}
+.qcard{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;background:var(--pr2-card);
+  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow);padding:16px;
+  transition:border-color .14s ease-out,background .14s ease-out;min-height:44px;cursor:pointer}
+.qcard:hover{border-color:var(--pr2-ink-300);background:var(--pr2-inset)}
+.qcard .disc{width:34px;height:34px;border-radius:50%;border:1px solid var(--pr2-line);background:var(--pr2-inset);display:grid;place-items:center;flex:none}
+.qcard .disc .pr2-icon{width:16px;height:16px;color:var(--pr2-ink-500)}
+.qcard .qb{display:flex;flex-direction:column;gap:3px}
+.qcard .qt{font-size:13px;font-weight:600;color:var(--pr2-ink-900)}
+.qcard .ql{font-size:11.5px;color:var(--pr2-ink-500);line-height:1.5}
+.qcard .go{margin-top:auto;font-size:12px;font-weight:500;color:var(--pr2-brand);display:inline-flex;align-items:center;gap:4px}
+.qcard .go .pr2-icon{width:12px;height:12px;transition:transform .14s ease-out}
+.qcard:hover .go .pr2-icon{transform:translateX(2px)}
+/* notifications rendered inside a .pr2-card \u2014 strip the standalone .nfy chrome so there is no
+   box-in-box (art-direction #3: one border level). */
+.nfy.plain{border:0;background:none;box-shadow:none;border-radius:0}
+.nfy.plain .nrow{padding:11px var(--pr2-pad)}
+/* feedback nudge for a recent finished lesson \u2014 moved OUT of Today's lessons (#10) */
+.remind{display:flex;align-items:center;gap:12px;border:1px solid var(--pr2-line);border-left:2px solid var(--pr2-amber);
+  background:var(--pr2-card);border-radius:var(--pr2-r-ctl);padding:11px 16px;box-shadow:var(--pr2-shadow)}
+.remind .pr2-icon{color:var(--pr2-amber);flex:none}
+.remind .tx{flex:1;min-width:0;font-size:12.5px;color:var(--pr2-ink-700)}
+.remind .tx b{font-weight:600;color:var(--pr2-ink-900)}
+.remind .pr2-btn{flex:none}
+/* \u300C\u8FDB\u4E0D\u53BB\u8BFE\u300D\u81EA\u67E5\u5361:<details> \u6536\u8D77\u53EA\u9732\u6807\u9898;\u6807\u9898\u4E0E\u4E09\u6761\u5165\u53E3\u7684\u89E6\u6478\u4E0B\u9650\u8D70 --pr2-tap\u3002 */
+.sc{padding:0 16px}.sc>.sc-h{min-height:var(--pr2-tap);display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--pr2-ink-900)}
+.sc-l{margin:0 0 6px;font-size:12.5px;color:var(--pr2-ink-700);overflow-wrap:anywhere}.sc-ls{display:flex;flex-direction:column;align-items:flex-start;padding-bottom:8px}.sc-a{min-height:var(--pr2-tap);padding:0;border:0;background:none;font:inherit;font-size:12px;text-align:left;color:var(--pr2-brand);text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
+/* STU-17 course-ended banner \u2014 same quiet card language as .remind, sat above the masthead. Amber = a
+   \u72B6\u6001 the student must act on (contact school), not an error. Wraps cleanly at every width. */
+.ce-banner{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--pr2-line);
+  border-left:2px solid var(--pr2-amber);background:var(--pr2-card);border-radius:var(--pr2-r-ctl);
+  padding:12px 16px;box-shadow:var(--pr2-shadow);margin-bottom:16px}
+.ce-banner .pr2-icon{color:var(--pr2-amber);flex:none;margin-top:1px}
+.ce-banner .tx{flex:1;min-width:0;font-size:12.5px;line-height:1.55;color:var(--pr2-ink-700);overflow-wrap:anywhere}
+.ce-banner .tx b{font-weight:600;color:var(--pr2-ink-900)}
+@media (max-width:1024px){ .home-l .duo,.duo{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:640px){
+  .q3{grid-template-columns:1fr}
+  .qcard{flex-direction:row;align-items:center;gap:12px;min-height:0;padding:14px 16px}
+  .qcard .qb{flex:1;min-width:0}
+  .qcard .go{margin:0} .qcard .go .gt{display:none}
+  .remind{flex-wrap:wrap;row-gap:6px}
+}
+@media (max-width:640px){ .kpis-row.slim{grid-template-columns:1fr} }
+
+`;
+  var HOME_CSS_B = `/* \u2014\u2014\u2014 Home hero \u4E09\u6001\uFF08A live / B next / C \u65E0\u8BFE\uFF09\u2014\u2014\u2014 */
+.hero.paper{padding:26px 32px}
+.hero .hgrid{display:flex;align-items:stretch;gap:22px}
+.hero .htime{flex:none;padding-right:22px;border-right:1px solid var(--pr2-line);display:flex;flex-direction:column;justify-content:center;min-width:96px}
+.hero .htime .t1{font:500 34px/1 var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900);letter-spacing:-.02em}
+.hero .htime .t2{font:400 12px var(--pr2-mono);color:var(--pr2-ink-400);margin-top:5px}
+.hero .hmid{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.hero .hmid .ht{font-size:20px;font-weight:600;letter-spacing:-.01em;color:var(--pr2-ink-900)}
+.hero .hmid .hsub{font-size:12.5px;color:var(--pr2-ink-500)}
+.hero .hmid .hrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero .hcta{flex:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:6px}
+.hero .hcta .pr2-btn.primary{height:46px;padding:0 20px}
+.hero .hcta .hnote{font-size:11px;color:var(--pr2-ink-400)}
+.hero.center{text-align:center;padding:24px 28px}
+.hero.center .hmid{align-items:center;gap:8px}
+.hero.center .hmid .ht{font-size:17px}
+.hero.center .hcta{align-items:center;margin-top:4px}
+@media (max-width:640px){
+  .hero.paper{padding:20px 18px}
+  .hero .hgrid{flex-direction:column;align-items:center;text-align:center;gap:14px}
+  .hero .htime{border-right:0;border-bottom:1px solid var(--pr2-line);padding:0 0 12px;width:100%;align-items:center}
+  .hero .htime .t1{font-size:32px}
+  .hero .hmid{align-items:center}
+  .hero .hcta{width:100%;align-items:stretch}
+  .hero .hcta .pr2-btn.primary{width:100%;height:48px}
+}
+
+/* \u2014\u2014\u2014 Attendance \u6A2A\u5E26 \u2014\u2014\u2014 */
+.attband{display:flex;align-items:center;gap:20px;padding:16px 22px;flex-wrap:wrap}
+.attband .ab-l{display:flex;flex-direction:column;gap:2px;flex:none}
+.attband .ab-l .lab{font-size:11px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--pr2-ink-500)}
+.attband .ab-l .v{font:500 28px/1 var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900)}
+.attband .ab-m{flex:1;min-width:160px}
+.attband .ab-m .sub{font-size:11.5px;color:var(--pr2-ink-500);margin-top:6px}
+.attband .ab-r{flex:none}
+@media (max-width:640px){ .attband{gap:12px} .attband .ab-m{flex-basis:100%;order:3} }
+
+/* \u2014\u2014\u2014 \u652F\u6301\u4E09\u683C\uFF08.pr2-kpis 3\u5217 <a>\uFF09+ New for you \u5355\u884C + \u5468\u6761 \u2014\u2014\u2014 */
+.pr2-kpis.sup3{grid-template-columns:repeat(3,1fr)}
+.pr2-kpi.sup{display:flex;flex-direction:column;gap:3px;text-decoration:none;cursor:pointer;padding:14px 16px;transition:background .12s}
+.pr2-kpi.sup:hover{background:var(--pr2-inset,#f3f0e9)}
+.pr2-kpi.sup .pr2-icon{width:15px;height:15px;color:var(--pr2-ink-500);margin-bottom:3px}
+.pr2-kpi.sup .t{font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
+.pr2-kpi.sup .s{font-size:11.5px;color:var(--pr2-ink-500)}
+@media (max-width:640px){ .pr2-kpis.sup3{grid-template-columns:1fr} .pr2-kpi.sup{min-height:44px} }
+.nfy{display:flex;flex-direction:column;background:var(--pr2-card);border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow);overflow:hidden}
+.nfy .nrow{display:flex;align-items:baseline;gap:8px;padding:12px 16px;background:none;border:0;text-align:left;cursor:pointer;width:100%;min-height:44px}
+.nfy .nrow+.nrow{border-top:1px solid var(--pr2-line-soft)}
+.nfy .nrow:hover .n1{color:var(--pr2-brand)}
+.nfy .nrow .nt{flex:1;min-width:0;font-size:12.5px;line-height:1.5}
+.nfy .nrow .n1{font-weight:500}
+.nfy .nrow .n1.ur{color:var(--pr2-ink-900)} .nfy .nrow .n1.rd{color:var(--pr2-ink-700)}
+.nfy .nrow .nb{color:var(--pr2-ink-500)}
+.nfy .nrow .ago{flex:none;font:400 11px var(--pr2-mono);color:var(--pr2-ink-400)}
+.pr2-kpis.wk{grid-template-columns:repeat(5,1fr)}
+.pr2-kpis.wk .pr2-kpi{padding:12px 10px 14px;text-align:center}
+.pr2-kpis.wk .pr2-kpi .lab{display:flex;flex-direction:column;gap:1px;align-items:center;color:var(--pr2-ink-500)}
+.pr2-kpis.wk .pr2-kpi.today .lab{color:var(--pr2-ink-900)}
+.pr2-kpis.wk .pr2-kpi.today{box-shadow:inset 0 2px 0 var(--pr2-p600)}
+.pr2-kpis.wk .sqs{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:9px;min-height:12px}
+.pr2-kpis.wk .pr2-sq{width:12px;height:12px}
+
+/* \u2014\u2014\u2014 week-strip dots \xB7 SEMANTIC (art-direction #5 \xB7 MJ 2026-07-18) \u2014\u2014\u2014
+   Evolves the #58 greyscale-safe treatment into the golden-sample semantic reading: state is
+   carried by COLOUR **and** SHAPE, so no legend is needed to decode it (#5). Replicates the
+   design system's data-att="signal" marks LOCALLY (scoped to #weekWrap) rather than adding the
+   global attribute (\xA711 reserves data-att="signal" for ops registers):
+     finished (lessonState 'done', any day) \u2192 green tile + CHECK  \u2713
+     cancelled                              \u2192 red tile   + CROSS  \u2715
+     live / upcoming / no-data              \u2192 hollow      + DASH   \u2013   (#5: grey = future/no-data)
+   Greyscale-safe: \u2713 / \u2715 / \u2013 are distinct shapes. Every dot still carries an aria-label (kept from
+   #58) \u2014 "Finished", never "Attended": 'done' = the lesson ended, attendance lives in My Reports.
+   Colours are the shared --pr2-green/red(-bg) tokens; nothing in pr-design-v2.css changes. */
+#weekWrap .pr2-sq{width:15px;height:15px;border-radius:5px;position:relative}
+#weekWrap .pr2-sq.on{background:var(--pr2-green-bg)}
+#weekWrap .pr2-sq.on::after{content:"";position:absolute;left:31%;top:20%;width:4px;height:7px;
+  border:1.6px solid var(--pr2-green);border-top:0;border-left:0;transform:rotate(40deg)}
+#weekWrap .pr2-sq.off{background:var(--pr2-red-bg)}
+#weekWrap .pr2-sq.off::before,#weekWrap .pr2-sq.off::after{content:"";position:absolute;left:50%;top:50%;
+  width:9px;height:1.6px;background:var(--pr2-red);border-radius:1px}
+#weekWrap .pr2-sq.off::before{transform:translate(-50%,-50%) rotate(45deg)}
+#weekWrap .pr2-sq.off::after{transform:translate(-50%,-50%) rotate(-45deg)}
+#weekWrap .pr2-sq.na{background:transparent;border:1px dashed var(--pr2-line)}
+#weekWrap .pr2-sq.na::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:30%;height:1.5px;background:var(--pr2-ink-300);border-radius:1px}
+@media (max-width:640px){ .pr2-kpis.wk{grid-template-columns:repeat(5,1fr)} .pr2-kpis.wk .pr2-kpi{padding:10px 4px 12px} }
+
+`;
+  var HOME_CSS_C = `/* \u2014\u2014\u2014 quick links (v2.2.1: one quiet row \u2014 the 3 qcards duplicated sidebar +
+       need-to-talk entries and diluted the hero; see design review 2026-07-09) \u2014\u2014\u2014 */
+.quick{display:flex;gap:4px;flex-wrap:wrap;margin-top:16px;background:var(--pr2-card);
+  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);box-shadow:var(--pr2-shadow);padding:5px 8px}
+.qlink{display:inline-flex;align-items:center;gap:9px;padding:8px 12px;border-radius:var(--pr2-r-ctl);
+  font-size:12.5px;font-weight:500;color:var(--pr2-ink-700);cursor:pointer;min-height:40px;flex:1;
+  min-width:max-content;transition:background .12s ease-out,color .12s ease-out}
+.qlink .pr2-icon{color:var(--pr2-ink-400);width:15px;height:15px}
+.qlink:hover{background:var(--pr2-inset);color:var(--pr2-ink-900)}
+.qlink .go{margin-left:auto;width:12px;height:12px;color:var(--pr2-ink-300);transition:transform .14s ease-out}
+.qlink:hover .go{transform:translateX(2px);color:var(--pr2-brand)}
+@media (max-width:640px){ .quick{flex-direction:column;gap:0} .qlink{min-height:44px;flex:none;width:100%} }
+
+/* \u2014\u2014\u2014 hero (v2.2.1: time-state spotlight \u2014 live / next / after-lessons / quiet).
+       Green keel on live = active status, \xA72 state colour, not decoration. \u2014\u2014\u2014 */
+.hero{margin-top:16px;padding:16px var(--pr2-pad) 16px}
+.hero.live{box-shadow:var(--pr2-shadow),inset 3px 0 0 var(--pr2-green)}
+.hero .h1r{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:7px}
+.hero .ht{font-size:19px;font-weight:600;letter-spacing:-.015em;color:var(--pr2-ink-900)}
+.hero .hm{font:500 12.5px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-700)}
+.hero .hsub{margin-top:4px;font-size:12.5px;color:var(--pr2-ink-500)}
+.hero .hact{display:flex;gap:10px;align-items:center;margin-top:13px;flex-wrap:wrap}
+.hero .hact .pr2-btn.primary{height:38px;padding:0 18px}
+.hero .rep-quote{margin-top:10px;max-width:64ch}
+@media (max-width:640px){ .hero .hact .pr2-btn.primary{flex:1 1 100%;height:44px} }
+
+/* \u2014\u2014\u2014 notification rows \u2014\u2014\u2014 */
+.nrows{padding:4px var(--pr2-pad) 10px}
+.nrow{display:flex;align-items:flex-start;gap:11px;padding:11px 0;width:100%;text-align:left;border-radius:var(--pr2-r-ctl)}
+.nrow+.nrow{border-top:1px solid var(--pr2-line-soft)}
+.nrow .pr2-icon{color:var(--pr2-ink-400);margin-top:1px}
+.nrow .nb{flex:1;min-width:0}
+.nrow .nb .n1{display:block;font-size:12.5px;font-weight:500;color:var(--pr2-ink-900);line-height:1.4}
+.nrow .nb .n2{display:block;font-size:11.5px;color:var(--pr2-ink-500);margin-top:1px}
+.nrow .ago{font:400 11px var(--pr2-mono);color:var(--pr2-ink-400);flex:none;margin-top:2px}
+.nrow:hover .n1{color:var(--pr2-brand)}
+.nrow .udot{width:6px;height:6px;border-radius:50%;background:var(--pr2-amber);flex:none;margin-top:6px}
+.nempty{font-size:12.5px;color:var(--pr2-ink-400);padding:12px 0 14px}
+
+/* \u2014\u2014\u2014 need-to-talk card \u2014\u2014\u2014 */
+.talk{background:var(--pr2-inset)}
+.talk .tk{padding:16px var(--pr2-pad) 18px}
+.talk .th{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.talk .th .pr2-icon{color:var(--pr2-ink-500)}
+.talk .th h3{font-size:14px;font-weight:600;color:var(--pr2-ink-900);margin:0}
+.talk p{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-700)}
+.talk .row{display:flex;gap:8px;flex-wrap:wrap}
+
+`;
+
+  // src/student-dashboard/sections/support/styles.js
+  var SUPPORT_CSS_A = `/* \xA78 New request: Topic (1fr) + Subject (2fr); stacks \u2264640 */
+.tkgrid{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+@media (max-width:640px){ .tkgrid{grid-template-columns:1fr} }
+@media (max-width:640px){ .colw{gap:18px;margin-top:16px} }
+
+`;
+  var SUPPORT_CSS_B = `/* support channels (care) \u2014 .nrows already defined by home shell */
+.chan { display:flex; align-items:flex-start; gap:11px; padding:12px 0; }
+.chan + .chan { border-top:1px solid var(--pr2-line-soft); }
+.chan .pr2-icon { color:var(--pr2-ink-400); margin-top:1px; }
+.chan .cb .c1 { font-size:12.5px; font-weight:500; color:var(--pr2-ink-900); }
+.chan .cb .c2 { font-size:11.5px; color:var(--pr2-ink-500); margin-top:1px; line-height:1.5; }
+.emg { margin-top:4px; padding:12px 14px; border:1px solid var(--pr2-line); border-radius:var(--pr2-r-ctl); background:var(--pr2-inset);
+  font-size:12px; line-height:1.55; color:var(--pr2-ink-700); }
+.emg b { font-weight:600; color:var(--pr2-ink-900); }
+
+/* ticket rows (care) \u2014 .rrows already defined by home shell */
+.tkrow { padding:12px 0; }
+.tkrow + .tkrow { border-top:1px solid var(--pr2-line-soft); }
+.tkhead { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.tkrow.hasreply .tkhead { cursor:pointer; }
+.tkrow .id { font:500 11.5px var(--pr2-mono); font-variant-numeric:tabular-nums; color:var(--pr2-ink-400); flex:none; }
+.tkrow .tb { flex:1; min-width:170px; }
+.tkrow .tb .t1 { font-size:13px; font-weight:500; color:var(--pr2-ink-900); overflow-wrap:anywhere; }
+.tkrow .tb .t2 { font-size:11.5px; color:var(--pr2-ink-500); margin-top:1px; }
+.tkrow .ago { font:400 11px var(--pr2-mono); color:var(--pr2-ink-400); }
+/* ticket reply closed-loop: unread dot \xB7 chevron \xB7 expandable team reply */
+.tkdot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--pr2-red); margin-left:6px; vertical-align:middle; }
+.tkchev { width:13px; height:13px; color:var(--pr2-ink-400); flex:none; transition:transform .15s; }
+.tkrow.open .tkchev { transform:rotate(90deg); }
+.tkreply { display:none; margin:10px 0 2px; padding:12px 14px; border:1px solid var(--pr2-line); border-radius:10px; background:var(--pr2-inset); }
+.tkrow.open .tkreply { display:block; }
+.tkreply .tkrtext { font-size:13px; color:var(--pr2-ink-800); line-height:1.55; margin:0; overflow-wrap:anywhere; }
+.tkreply .tksig { font-size:11.5px; font-weight:500; color:var(--pr2-ink-500); margin-top:8px; }
+/* \u2462 Reopen affordance on closed tickets \u2014 quiet, right-aligned, below the head/reply */
+.tkactions { display:flex; justify-content:flex-end; margin-top:8px; }
+.tkactions .pr2-btn { flex:none; }
+.formbody .note.leave-note { color:var(--pr2-ink-600); }
+.opt { text-transform:none; letter-spacing:0; font-weight:400; color:var(--pr2-ink-300); }
+
+`;
+
+  // src/student-dashboard/common/style-parts.js
+  var COMMON_CSS_A = `/* \u2014\u2014\u2014 lesson rows \u2014\u2014\u2014 */
+.lrows{padding:6px var(--pr2-pad) 14px}
+.lrow{display:flex;align-items:center;gap:14px;padding:13px 0}
+.lrow+.lrow{border-top:1px solid var(--pr2-line-soft)}
+.lrow .tm{font:500 13px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900);width:46px;flex:none}
+.lrow .who{flex:1;min-width:0}
+.lrow .who .s{font-size:13.5px;font-weight:500;color:var(--pr2-ink-900)}
+.lrow .who .t{font-size:11.5px;color:var(--pr2-ink-500);margin-top:1px}
+.lrow .who .joinhint{font-size:11px;color:var(--pr2-ink-500);margin-top:2px;display:block}
+/* STU-JOIN-HELP \u5165\u53E3:\u6587\u5B57\u6309\u94AE\u5F62(\u4E0D\u662F pr2-btn \u2014\u2014 \u5B83\u4E0D\u4E0E Join \u4E89\u4E3B\u6B21),\u89E6\u6478\u4E0B\u9650\u8D70 --pr2-tap token\u3002 */
+.jh-open{display:inline-block;margin-top:2px;padding:0;border:0;background:none;font:inherit;font-size:11px;line-height:var(--pr2-tap);min-height:var(--pr2-tap);color:var(--pr2-brand);text-decoration:underline;cursor:pointer}
+.tkjh{margin:0 0 8px;font-size:12px;color:var(--pr2-ink-500)}.tkjh .jh-open{font-size:12px}
+.lrow .pr2-btn{flex:none}
+/* REC-01/\u2462 compact recording play icon (week grid cell / list row) */
+.pr2-recico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;padding:0;
+  border:1px solid var(--pr2-line,#e3ddd0);border-radius:8px;background:transparent;color:var(--pr2-brand);cursor:pointer}
+.pr2-recico:hover{background:var(--pr2-brand);color:#fff;border-color:var(--pr2-brand)}
+.pr2-recico .pr2-icon{width:15px;height:15px}
+.lrow.dim{opacity:.78}
+.lrow .none-t{font-size:12.5px;color:var(--pr2-ink-400);padding:2px 0}
+
+`;
+  var COMMON_CSS_B = `/* \xA76/\xA77/\xA78 care: what-happens steps + form caps labels */
+.steps{padding:6px var(--pr2-pad) 14px;display:flex;flex-direction:column}
+.step{display:flex;gap:12px;padding:11px 0;align-items:flex-start}
+.step+.step{border-top:1px solid var(--pr2-line-soft)}
+.step .sn{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;
+  background:var(--pr2-p50,#efeafb);color:var(--pr2-brand)}
+.step p{margin:0;font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700)}
+.formbody .pr2-field>.pr2-caps,.formbody .pr2-field>label.pr2-caps{display:block;margin-bottom:9px}
+.emg-bar{display:flex;gap:11px;align-items:flex-start;padding:13px 16px;border:1px solid var(--pr2-line);
+  border-radius:var(--pr2-r-ctl);background:var(--pr2-inset,#f3f0e9);font-size:12px;line-height:1.55;color:var(--pr2-ink-700)}
+.emg-bar .pr2-icon{color:var(--pr2-ink-400);flex:none;margin-top:2px;width:15px;height:15px}
+.emg-bar b{font-weight:600;color:var(--pr2-ink-900)}
+.pr2-kpis.sup3.assure .pr2-kpi.sup{cursor:default}
+.pr2-kpis.sup3.assure .pr2-kpi.sup:hover{background:var(--pr2-card)}
+.rmonth{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--pr2-ink-500);
+  padding:14px 0 4px;border-bottom:1px solid var(--pr2-line-soft)}
+.rmonth:first-child{padding-top:6px}
+.rmonth .mstat{font:400 10.5px var(--pr2-mono);letter-spacing:0;text-transform:none;color:var(--pr2-ink-400)}
+.rmonth .mmiss{color:var(--pr2-red)}
+.reprow{display:flex;align-items:center;gap:12px;padding:12px 0;width:100%;text-align:left;cursor:pointer}
+.reprow+.reprow{border-top:1px solid var(--pr2-line-soft)}
+.reprow .rb{flex:1;min-width:0}
+.reprow .rb .r1{font-size:13.5px;font-weight:500;color:var(--pr2-ink-900)}
+.reprow .rb .r2{font-size:11.5px;color:var(--pr2-ink-500);margin-top:2px}
+.reprow>.pr2-att{flex:none}
+`;
+  var COMMON_CSS_C = `/* pager footer */
+.pgfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px var(--pr2-pad) 14px;border-top:1px solid var(--pr2-line-soft)}
+.pgfoot .pgsum{font:400 11.5px var(--pr2-mono);color:var(--pr2-ink-400)}
+
+`;
+  var COMMON_CSS_D = `/* REC-01 recording error toast \u2014 absolute inside .sh-root (never fixed: Wix host transform). */
 /* \u{1F534} \u7559\u75D5\u5FC5\u987B\u5728\u3010\u5F53\u524D\u89C6\u53E3\u3011\u91CC\u3002\u539F\u6765\u662F absolute \u76F8\u5BF9 .sh-root \u21D2 \u843D\u5728\u6574\u9875\u6700\u4E0B\u9762,\u5B9E\u6D4B\u4E09\u89C6\u53E3\u53EF\u89C1\u9762\u79EF**\u5168\u662F 0**
    (mobile top 1789 / \u89C6\u53E3\u9AD8 664)= \u7B49\u4E8E\u6CA1\u7559\u75D5\u3002\u89E3\u6CD5\u7167 :616 \u4FA7\u8FB9\u680F\u90A3\u4E2A\u5B9E\u6218\u9A8C\u8BC1\u8FC7\u7684\u6A21\u5F0F(absolute \u5916\u58F3 +
    sticky \u5185\u5C42)\u3002\u{1F534} \u5916\u58F3\u5FC5\u987B pointer-events:none,\u5426\u5219\u94FA\u6EE1\u6574\u9875\u628A\u70B9\u51FB\u5168\u5403\u6389(\u7528\u4F8B\u9489\u7740)\u3002
@@ -1499,16 +1461,8 @@ ${ICONS}
 /* two-column composition \u2014 care adds .stack */
 .stack { display:grid; gap:16px; }
 
-/* wellbeing moods */
-.moods { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
-.mood { display:flex; flex-direction:column; align-items:center; gap:7px; padding:13px 4px 11px; border:1px solid var(--pr2-line);
-  border-radius:var(--pr2-r-ctl); background:var(--pr2-card); color:var(--pr2-ink-500); font-size:11.5px; font-weight:500;
-  transition:border-color .14s ease-out,background .14s ease-out,color .14s ease-out; min-height:44px; }
-.mood svg { width:26px; height:26px; stroke:currentColor; stroke-width:1.4; fill:none; stroke-linecap:round; stroke-linejoin:round; }
-.mood:hover { border-color:var(--pr2-ink-300); color:var(--pr2-ink-900); }
-.mood[aria-pressed="true"] { border-color:var(--pr2-brand); background:var(--pr2-p50); color:var(--pr2-brand); }
-
-/* forms & confirmations */
+`;
+  var COMMON_CSS_E = `/* forms & confirmations */
 .formbody { padding:14px var(--pr2-pad) 18px; display:grid; gap:16px; }
 .formbody .note { display:flex; align-items:flex-start; gap:7px; font-size:11.5px; color:var(--pr2-ink-400); line-height:1.55; }
 .formbody .note .pr2-icon { width:13px; height:13px; margin-top:1px; flex:none; }
@@ -1527,63 +1481,16 @@ ${ICONS}
 .confirm .secure.rcpt { margin-top:-8px; }
 .confirm .secure .pr2-mono { color:var(--pr2-ink-700); }
 
-/* JOIN-SERVER-CLOCK U3:\u8BBE\u5907\u65F6\u949F\u504F\u5DEE\u63D0\u793A,\u5185\u5BB9\u533A\u9876\u3001\u6240\u6709\u5206\u8282\u5171\u7528\u4E00\u884C(.pr2-msg \u76AE\u80A4\u6765\u81EA pr-design-v2) */
-.pr2-msg[data-clock-skew] { margin:0 0 12px; }
-.pr2-msg[data-clock-skew][hidden] { display:none; }
-
-/* inline error banner \u2014 amber (calm), retry inside; never lose content */
+`;
+  var COMMON_CSS_F = `/* inline error banner \u2014 amber (calm), retry inside; never lose content */
 .sc-err { display:flex; align-items:flex-start; gap:10px; }
 .sc-err[hidden] { display:none; }
 .sc-err .pr2-icon { color:var(--pr2-red); flex:none; margin-top:2px; width:14px; height:14px; }
 .sc-err .msg { flex:1; min-width:0; }
 .sc-err .pr2-btn { flex:none; }
 
-/* STU-SILENT:\u8D44\u6E90\u6CA1\u6709\u53EF\u6253\u5F00\u7684\u94FE\u63A5\u65F6,\u66FF\u4EE3\u90A3\u4E2A\u300C\u70B9\u4E86\u6CA1\u53CD\u5E94\u300D\u7684 Open \u6309\u94AE\u3002 */
-.res-nolink{flex:none;font-size:11.5px;color:var(--pr2-ink-700);opacity:.85}
-
-/* assurance strip (safeguarding) */
-.assure { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--pr2-line); border:1px solid var(--pr2-line);
-  border-radius:var(--pr2-r-card); overflow:hidden; box-shadow:var(--pr2-shadow); margin-top:16px; }
-.assure > div { background:var(--pr2-card); padding:14px 16px; }
-.assure .at { display:flex; align-items:center; gap:7px; font-size:12px; font-weight:600; color:var(--pr2-ink-900); margin-bottom:5px; }
-.assure .at .pr2-icon { width:14px; height:14px; color:var(--pr2-ink-500); }
-.assure p { margin:0; font-size:11.5px; line-height:1.55; color:var(--pr2-ink-500); }
-
-/* support channels (care) \u2014 .nrows already defined by home shell */
-.chan { display:flex; align-items:flex-start; gap:11px; padding:12px 0; }
-.chan + .chan { border-top:1px solid var(--pr2-line-soft); }
-.chan .pr2-icon { color:var(--pr2-ink-400); margin-top:1px; }
-.chan .cb .c1 { font-size:12.5px; font-weight:500; color:var(--pr2-ink-900); }
-.chan .cb .c2 { font-size:11.5px; color:var(--pr2-ink-500); margin-top:1px; line-height:1.5; }
-.emg { margin-top:4px; padding:12px 14px; border:1px solid var(--pr2-line); border-radius:var(--pr2-r-ctl); background:var(--pr2-inset);
-  font-size:12px; line-height:1.55; color:var(--pr2-ink-700); }
-.emg b { font-weight:600; color:var(--pr2-ink-900); }
-
-/* ticket rows (care) \u2014 .rrows already defined by home shell */
-.tkrow { padding:12px 0; }
-.tkrow + .tkrow { border-top:1px solid var(--pr2-line-soft); }
-.tkhead { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-.tkrow.hasreply .tkhead { cursor:pointer; }
-.tkrow .id { font:500 11.5px var(--pr2-mono); font-variant-numeric:tabular-nums; color:var(--pr2-ink-400); flex:none; }
-.tkrow .tb { flex:1; min-width:170px; }
-.tkrow .tb .t1 { font-size:13px; font-weight:500; color:var(--pr2-ink-900); overflow-wrap:anywhere; }
-.tkrow .tb .t2 { font-size:11.5px; color:var(--pr2-ink-500); margin-top:1px; }
-.tkrow .ago { font:400 11px var(--pr2-mono); color:var(--pr2-ink-400); }
-/* ticket reply closed-loop: unread dot \xB7 chevron \xB7 expandable team reply */
-.tkdot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--pr2-red); margin-left:6px; vertical-align:middle; }
-.tkchev { width:13px; height:13px; color:var(--pr2-ink-400); flex:none; transition:transform .15s; }
-.tkrow.open .tkchev { transform:rotate(90deg); }
-.tkreply { display:none; margin:10px 0 2px; padding:12px 14px; border:1px solid var(--pr2-line); border-radius:10px; background:var(--pr2-inset); }
-.tkrow.open .tkreply { display:block; }
-.tkreply .tkrtext { font-size:13px; color:var(--pr2-ink-800); line-height:1.55; margin:0; overflow-wrap:anywhere; }
-.tkreply .tksig { font-size:11.5px; font-weight:500; color:var(--pr2-ink-500); margin-top:8px; }
-/* \u2462 Reopen affordance on closed tickets \u2014 quiet, right-aligned, below the head/reply */
-.tkactions { display:flex; justify-content:flex-end; margin-top:8px; }
-.tkactions .pr2-btn { flex:none; }
-.formbody .note.leave-note { color:var(--pr2-ink-600); }
-.opt { text-transform:none; letter-spacing:0; font-weight:400; color:var(--pr2-ink-300); }
-
-/* feedback dialog body */
+`;
+  var COMMON_CSS_G = `/* feedback dialog body */
 .fbwrap[hidden] { display:none; }
 /* feedback privacy notice \u2014 quiet grey line by the submit button; wraps full-width first on narrow footers */
 .fb-privacy{font-size:11.5px;line-height:1.4;color:var(--pr2-ink-400)}
@@ -1601,10 +1508,145 @@ ${ICONS}
 }
 `;
 
-  // src/student-dashboard/styles.js
-  var STYLE = STYLE_1 + STYLE_2 + STYLE_3;
+  // src/student-dashboard/sections/lessons/styles.js
+  var LESSONS_CSS_A = `/* \u2014\u2014\u2014 course cards (v2.5 \xA73) \u2014\u2014\u2014 */
+.courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.crs{display:flex;flex-direction:column;gap:9px;padding:16px var(--pr2-pad) 16px}
+.crs .crs-h{display:flex;align-items:center;gap:10px}
+.crs .crs-h .nm{font:500 21px/1.1 var(--pr2-serif);color:var(--pr2-ink-900);letter-spacing:-.005em}
+.crs .crs-h .pr2-pill{margin-left:auto}
+.crs .crs-tut{font-size:12.5px;color:var(--pr2-ink-500)}
+.crs .crs-tut b{font-weight:500;color:var(--pr2-ink-700)}
+.crs .crs-cid{font-size:11px;color:var(--pr2-ink-400);letter-spacing:.03em;text-transform:uppercase;margin-top:1px}
+.crs .crs-cid .pr2-mono{color:var(--pr2-ink-700);text-transform:none;letter-spacing:0;margin-left:5px;font-weight:500}
+.crs .crs-prog .pl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+.crs .crs-prog .pl .pr2-mono{font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--pr2-ink-700)}
+.crs .crs-now{font-size:12.5px;color:var(--pr2-ink-500)}
+.crs .crs-now b{font-weight:500;color:var(--pr2-ink-900)}
+.crs .crs-ft{display:flex;align-items:center;gap:10px;padding-top:11px;margin-top:auto;border-top:1px solid var(--pr2-line-soft);font-size:12.5px;color:var(--pr2-ink-700)}
+.crs .crs-ft .nx{flex:1;min-width:0}
+.crs .crs-ft .pr2-att{margin-left:auto;flex:none}
+@media (max-width:640px){ .courses{grid-template-columns:1fr} }
 
-  // src/student-dashboard/state/lifecycle.js
+/* \u2014\u2014\u2014 This week: 5 day columns (v2.5 \xA73, desktop/tablet) \u2014\u2014\u2014 */
+.sgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--pr2-line);
+  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);overflow:hidden;margin:12px var(--pr2-pad) 6px}
+.sgcol{background:var(--pr2-card);display:flex;flex-direction:column;min-width:0}
+.sgcol.today{background:var(--pr2-inset,#f3f0e9)}
+.sgh{padding:9px 8px;text-align:center;font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--pr2-ink-400);border-bottom:1px solid var(--pr2-line-soft)}
+.sgh .pr2-mono{color:var(--pr2-ink-300);letter-spacing:0}
+.sgcol.today .sgh,.sgcol.today .sgh .pr2-mono{color:var(--pr2-brand)}
+.sgc{padding:10px 9px;min-width:0}
+.sgc+.sgc{border-top:1px solid var(--pr2-line-soft)}
+.sgc .ct{font:500 11px var(--pr2-mono);color:var(--pr2-ink-400);font-variant-numeric:tabular-nums}
+.sgc .cs{font-size:13px;font-weight:500;color:var(--pr2-ink-900);margin-top:2px;overflow-wrap:anywhere}
+.sgc .cn{font-size:11px;color:var(--pr2-ink-500);margin-top:1px}
+.sgc .cx{margin-top:7px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.sgc .cx .pr2-btn{width:max-content}
+.sgc.empty{display:flex;align-items:center;justify-content:center;min-height:52px}
+.sgc.empty .dash{width:12px;height:1.5px;background:var(--pr2-line);border-radius:1px}
+/* schedule list (mobile mirror) */
+.slist{display:none}
+.slist .sd{padding:12px var(--pr2-pad) 4px}
+.slist .sd+.sd{border-top:1px solid var(--pr2-line-soft)}
+.slist .sdh{display:flex;align-items:baseline;gap:8px;font-size:11px;font-weight:500;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--pr2-ink-400);padding-bottom:2px}
+.slist .sdh .pr2-mono{font-size:11px;letter-spacing:0;text-transform:none;color:var(--pr2-ink-300)}
+.slist .sdh.today{color:var(--pr2-brand)}
+.slist .sdh.today .pr2-mono{color:var(--pr2-brand)}
+.slist .none{font-size:12px;color:var(--pr2-ink-400);padding:8px 0 12px}
+.week-empty{padding:8px var(--pr2-pad) 18px;font-size:12.5px;color:var(--pr2-ink-400)}
+/* My Lessons \u2014 week nav (v2.3) */
+.wknav{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
+.wkbtn{display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:30px;padding:0 6px;
+  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);background:var(--pr2-card);
+  color:var(--pr2-ink-700);font:500 12px var(--pr2-sans);cursor:pointer;transition:border-color .12s,background .12s}
+.wkbtn.lbl{padding:0 10px}
+.wkbtn:hover:not(:disabled){border-color:var(--pr2-ink-300)}
+.wkbtn:disabled{color:var(--pr2-ink-300);cursor:default}
+.wkbtn .pr2-icon{width:15px;height:15px}
+.wkbtn[data-wk="prev"] .pr2-icon{transform:scaleX(-1)}
+`;
+
+  // src/student-dashboard/sections/reports/styles.js
+  var REPORTS_CSS_A = `/* My Reports \u2014 filter bar (v2.3) */
+.repfilter{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;padding:12px var(--pr2-pad) 4px}
+.repfilter[hidden]{display:none}
+.repfilter .pr2-field{flex:1 1 150px;min-width:120px}
+.repfilter .rfclear{flex:0 0 auto;margin-bottom:1px}
+@media (max-width:640px){ .repfilter .pr2-field{flex:1 1 45%} }
+`;
+  var REPORTS_CSS_B = `/* \u2014\u2014\u2014 My Reports (v2.2.1: term stats + latest spotlight + quiet month-grouped log) \u2014\u2014\u2014 */
+/* \xA75 stats strip = .pr2-kpis 3-col; Attended green / Missed red */
+.pr2-kpis.rep3{grid-template-columns:repeat(3,1fr)}
+.pr2-kpis.rep3 .pr2-kpi .val b.g{color:var(--pr2-green)}
+.pr2-kpis.rep3 .pr2-kpi .val b.r{color:var(--pr2-red)}
+@media (max-width:640px){ .pr2-kpis.rep3{grid-template-columns:1fr} }
+/* \xA75 latest-report spotlight */
+.spot{padding:24px var(--pr2-pad) 22px;display:flex;flex-direction:column;gap:8px}
+.spot .sp-cap{display:flex;align-items:center;gap:8px}
+.spot .sp-h{font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--pr2-ink-900)}
+.spot .sp-m{font:400 11.5px var(--pr2-mono);color:var(--pr2-ink-400)}
+.spot .rep-quote{margin:4px 0 2px;max-width:70ch}
+.spot .sp-a{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap}
+@media (max-width:640px){ .spot .sp-a .pr2-btn{flex:1;min-height:44px} }
+/* \xA75 Filter \u2193 toggle */
+.repfiltbtn{margin-left:auto;display:inline-flex;align-items:center;gap:4px;background:none;border:0;cursor:pointer;
+  font-size:12.5px;font-weight:500;color:var(--pr2-brand);padding:2px 4px}
+.repfiltbtn .pr2-icon{width:12px;height:12px;transform:rotate(90deg);transition:transform .14s}
+.repfiltbtn[aria-expanded="true"] .pr2-icon{transform:rotate(-90deg)}
+`;
+  var REPORTS_CSS_C = `/* pre/post-lesson quiz \u2014 two compact columns (raw 0\u20131 \u2192 %; "\u2014" when absent). SD-V2 lesson-reports.
+   .rb is flex:1 so it pushes quiz + pill + chev to the right; the row's gap:12px spaces them. */
+.reprow>.rquiz{flex:none;display:flex;gap:14px}
+.rquiz .qz{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;min-width:34px}
+.rquiz .qz .ql{font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--pr2-ink-400)}
+.rquiz .qz b{font-size:13px;font-weight:500;color:var(--pr2-ink-800)}
+@media (max-width:640px){ .reprow>.rquiz{gap:10px} .rquiz .qz{min-width:30px} }
+.reprow .rb .r3{font-size:12px;color:var(--pr2-ink-500);margin-top:3px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;max-width:72ch}
+.reprow .chev{flex:none;width:14px;height:14px;color:var(--pr2-ink-300);transition:transform .14s ease-out,color .12s}
+.reprow:hover .rb .r1{color:var(--pr2-brand)}
+.reprow:hover .chev{color:var(--pr2-brand);transform:translateX(2px)}
+`;
+  var REPORTS_CSS_D = `/* \u2014\u2014\u2014 report viewer dialog body \u2014\u2014\u2014 */
+.rep-att{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--pr2-ink-700)}
+.rep-quote{font:italic 400 15px/1.6 var(--pr2-serif);color:var(--pr2-ink-900);margin:0;
+  border-left:2px solid var(--pr2-p300);padding-left:14px}
+.rep-sub h4{font-size:13px;font-weight:600;color:var(--pr2-ink-900);margin:0 0 3px;display:flex;align-items:baseline;gap:8px}
+.rep-sub h4 .pr2-mono{font-size:11px;color:var(--pr2-ink-400);font-weight:400}
+.rep-sub p{margin:0;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-700)}
+.rep-scroll{max-height:56vh;overflow:auto}
+
+`;
+
+  // src/student-dashboard/sections/wellbeing/styles.js
+  var WELLBEING_CSS_A = `/* wellbeing moods */
+.moods { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+.mood { display:flex; flex-direction:column; align-items:center; gap:7px; padding:13px 4px 11px; border:1px solid var(--pr2-line);
+  border-radius:var(--pr2-r-ctl); background:var(--pr2-card); color:var(--pr2-ink-500); font-size:11.5px; font-weight:500;
+  transition:border-color .14s ease-out,background .14s ease-out,color .14s ease-out; min-height:44px; }
+.mood svg { width:26px; height:26px; stroke:currentColor; stroke-width:1.4; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.mood:hover { border-color:var(--pr2-ink-300); color:var(--pr2-ink-900); }
+.mood[aria-pressed="true"] { border-color:var(--pr2-brand); background:var(--pr2-p50); color:var(--pr2-brand); }
+
+`;
+
+  // src/student-dashboard/sections/safeguarding/styles.js
+  var SAFEGUARDING_CSS_A = `/* assurance strip (safeguarding) */
+.assure { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--pr2-line); border:1px solid var(--pr2-line);
+  border-radius:var(--pr2-r-card); overflow:hidden; box-shadow:var(--pr2-shadow); margin-top:16px; }
+.assure > div { background:var(--pr2-card); padding:14px 16px; }
+.assure .at { display:flex; align-items:center; gap:7px; font-size:12px; font-weight:600; color:var(--pr2-ink-900); margin-bottom:5px; }
+.assure .at .pr2-icon { width:14px; height:14px; color:var(--pr2-ink-500); }
+.assure p { margin:0; font-size:11.5px; line-height:1.55; color:var(--pr2-ink-500); }
+
+`;
+
+  // src/student-dashboard/shell/styles.js
+  var STYLE = SHELL_CSS_A + RESOURCES_CSS_A + SHELL_CSS_B + HOME_CSS_A + SHELL_CSS_C + SUPPORT_CSS_A + HOME_CSS_B + COMMON_CSS_A + HOME_CSS_C + LESSONS_CSS_A + REPORTS_CSS_A + SHELL_CSS_D + RESOURCES_CSS_B + REPORTS_CSS_B + COMMON_CSS_B + REPORTS_CSS_C + COMMON_CSS_C + REPORTS_CSS_D + SHELL_CSS_E + COMMON_CSS_D + WELLBEING_CSS_A + COMMON_CSS_E + SHELL_CSS_F + COMMON_CSS_F + RESOURCES_CSS_C + SAFEGUARDING_CSS_A + SUPPORT_CSS_B + COMMON_CSS_G;
+
+  // src/student-dashboard/shell/lifecycle.js
   var M_state_lifecycle = methodsOf(class {
     connectedCallback() {
       if (this._mounted) return;
@@ -1818,7 +1860,7 @@ ${ICONS}
     });
   }
 
-  // src/student-dashboard/lib/loader.js
+  // src/student-dashboard/shell/loader.js
   var M_lib_loader = methodsOf(class {
     /* 语义与换装前逐条对齐:两道 isConnected 闸与 spec.installed() 幂等闸都在共享件里;
        导出核对(不是函数就抛)挪进 onLoad —— 抛出去照旧落进共享件的退避,行为不变。
@@ -1839,7 +1881,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/lib/urls.js
+  // src/student-dashboard/common/urls.js
   var PR_SHELL_URL = pagesUrl("assets/pr-shell.v1.js");
   var PR_JOINHELP_URL = pagesUrl("assets/pr-student-dashboard-joinhelp.v1.js");
   var PR_CARE_URL = pagesUrl("assets/pr-student-dashboard-care.v1.js");
@@ -1847,7 +1889,7 @@ ${ICONS}
   var PR_MOCK_URL = pagesUrl("assets/pr-student-dashboard-mock.v1.js");
   var JH_LINK = '<button type="button" class="jh-open" data-jh-open>Having trouble joining?</button>';
 
-  // src/student-dashboard/lib/shell-loader.js
+  // src/student-dashboard/shell/shell-loader.js
   var M_lib_shell_loader = methodsOf(class {
     _loadSharedShell() {
       const pre = typeof window !== "undefined" && window.__PR_SHELL_V1__ || null;
@@ -1893,7 +1935,7 @@ ${ICONS}
        把原型上的壳遮住,所以正常路径根本走不到壳;真走到了,只能是件没挂这个方法,停在这里不转圈。 */
   });
 
-  // src/student-dashboard/lib/tickets-pure.js
+  // src/student-dashboard/common/tickets-pure.js
   var str = (v, fallback) => typeof v === "string" ? v : fallback || "";
   var iso = (v) => typeof v === "string" && isFinite(Date.parse(v)) ? v : "";
   var lgcy = (v) => {
@@ -1925,7 +1967,7 @@ ${ICONS}
     };
   };
 
-  // src/student-dashboard/lib/time.js
+  // src/student-dashboard/common/time.js
   var pad2 = (n) => String(n).padStart(2, "0");
   var dKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
   var DAY_MS = 864e5;
@@ -1966,7 +2008,7 @@ ${ICONS}
     return e ? e.getTime() : NaN;
   }
 
-  // src/student-dashboard/lib/dates.js
+  // src/student-dashboard/common/dates.js
   function dayShort(dateStr) {
     const d = parseLocal(dateStr, "00:00");
     return d ? `${WDS[d.getDay()]} ${d.getDate()} ${MMM[d.getMonth()]}` : String(dateStr || "");
@@ -1995,7 +2037,11 @@ ${ICONS}
     return m;
   }
 
-  // src/student-dashboard/wire/care.js
+  // src/student-dashboard/common/care.js
+  var StudentDashboard = null;
+  function bindCareHost(cls) {
+    StudentDashboard = cls;
+  }
   var M_wire_care = methodsOf(class {
     _openFeedback(...a) {
       if (this._careReady) return void 0;
@@ -2084,7 +2130,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/wire/joinhelp.js
+  // src/student-dashboard/common/joinhelp.js
   var M_wire_joinhelp = methodsOf(class {
     /* STU-JOIN-HELP:指南是【内容渲染器】不是增强件 —— 拉不到时要显式落到开工单。
        学校网络拦站时本件也可能拉不到,而那正是 Fix G 讲的那类学生 ⇒ 弹个空白框等于把人困在原地。 */
@@ -2120,7 +2166,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/state/teardown.js
+  // src/student-dashboard/shell/teardown.js
   var M_state_teardown = methodsOf(class {
     disconnectedCallback() {
       clearInterval(this._tick);
@@ -2140,7 +2186,7 @@ ${ICONS}
     // file (all consumers are then forced to match), NOT here. Markers below are the exact region compared.
   });
 
-  // src/student-dashboard/state/fit.js
+  // src/student-dashboard/shell/fit.js
   var M_state_fit = methodsOf(class {
     // PR-SHELL-FALLBACK-BEGIN
     /* viewport-fit inline fallback (承重墙). host min-height = max(window.innerHeight − top, 0): inline
@@ -2211,7 +2257,7 @@ ${ICONS}
            (不带参数时零渲染零监听,以后每次真机 UAT 都能复用),要摘时照上面这条执行。 */
   });
 
-  // src/student-dashboard/lib/prdiag-on-pure.js
+  // src/student-dashboard/common/prdiag-on-pure.js
   var prdiagOn = (search) => {
     try {
       return new URLSearchParams(search).get("prdiag") === "1";
@@ -2220,7 +2266,7 @@ ${ICONS}
     }
   };
 
-  // src/student-dashboard/wire/prdiag.js
+  // src/student-dashboard/shell/prdiag.js
   var M_wire_prdiag = methodsOf(class {
     _prdiagOn() {
       try {
@@ -2272,7 +2318,7 @@ ${ICONS}
     // ══ PRDIAG 结束 ═══════════════════════════════════════════════════════════════════════════
   });
 
-  // src/student-dashboard/state/attrs.js
+  // src/student-dashboard/shell/attrs.js
   var M_state_attrs = methodsOf(class {
     attributeChangedCallback(name, _o, val) {
       if (!this.sr || val == null) return;
@@ -2280,7 +2326,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/lib/clock.js
+  // src/student-dashboard/common/clock.js
   var CLOCK_SKEW_NOTICE_MS = 12e4;
   var CLOCK_SKEW_COPY = "Your device clock looks wrong, so lesson times may be off. Please check your device time.";
   var clockSample = null;
@@ -2297,10 +2343,10 @@ ${ICONS}
     return clockSample === null ? 0 : clockSample.offsetMs;
   }
 
-  // src/student-dashboard/lib/bound-pure.js
+  // src/student-dashboard/common/bound-pure.js
   var boundFromSnapshot = (p) => typeof p.bound === "boolean" ? p.bound : false;
 
-  // src/student-dashboard/lib/envelope.js
+  // src/student-dashboard/common/envelope.js
   var envelopeError = (d) => {
     const code = typeof d.code === "string" && d.code.trim() ? d.code.trim() : "INTERNAL";
     const e = new Error(code);
@@ -2311,11 +2357,11 @@ ${ICONS}
     return e;
   };
 
-  // src/student-dashboard/lib/sections.js
+  // src/student-dashboard/common/sections.js
   var SECTIONS = ["home", "lessons", "resources", "reports", "wellbeing", "safeguarding", "support"];
   var PAGE_SIZE = 25;
 
-  // src/student-dashboard/state/consume.js
+  // src/student-dashboard/shell/consume.js
   var M_state_consume = methodsOf(class {
     _consume(name, val, resync) {
       const FRAMES = /* @__PURE__ */ new Set(["pr-host-ready", "pr-result"]);
@@ -2459,7 +2505,7 @@ ${ICONS}
        non-fatal by design — the user-facing action already happened) */
   });
 
-  // src/student-dashboard/state/call.js
+  // src/student-dashboard/shell/call.js
   var M_state_call = methodsOf(class {
     _call(method, payload) {
       this._bridgeCall(method, payload).catch(() => {
@@ -2489,7 +2535,7 @@ ${ICONS}
            Both entries (Home rows, Resources "Lesson recordings", week-grid icon) call this one function. */
   });
 
-  // src/student-dashboard/lib/recordings.js
+  // src/student-dashboard/common/recordings.js
   var FB_REFETCH_MIN_MS = 6e4;
   var REC_WINDOW_MS = 90 * 864e5;
   var REC_WINDOW_DAYS = Math.round(REC_WINDOW_MS / 864e5);
@@ -2513,7 +2559,7 @@ ${ICONS}
     return `<button class="pr2-btn ${cls} sm" data-rec="${esc(sid)}" title="Watch the lesson recording"><svg class="pr2-icon" style="width:14px;height:14px"><use href="#i-video"/></svg>Recording</button>`;
   }
 
-  // src/student-dashboard/wire/recordings.js
+  // src/student-dashboard/common/recording-player.js
   var M_wire_recordings = methodsOf(class {
     _openRecording(sid, btn) {
       sid = (sid || "").trim();
@@ -2659,7 +2705,7 @@ ${ICONS}
        函数前先跑 `student-dashboard-ce.spec.js:2013`(真 open + popup;stub 用例对此零区分力)。 */
   });
 
-  // src/student-dashboard/wire/external.js
+  // src/student-dashboard/shell/external.js
   var M_wire_external = methodsOf(class {
     _openExternal(url) {
       let w = null;
@@ -2736,7 +2782,7 @@ ${ICONS}
     /* hard block: access denied (not signed in) → full lockout, no sections. */
   });
 
-  // src/student-dashboard/wire/lesson.js
+  // src/student-dashboard/common/lesson-dialog.js
   var LSN_CSS = `dialog.pr2-dialog.lsn{box-sizing:border-box;width:min(560px,100%)}dialog.pr2-dialog.lsn.embed[open]{display:flex;flex-direction:column;width:calc(100% - 32px);height:calc(100% - 32px);max-width:none;max-height:none;padding:12px}.lsn .lsn-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.lsn .lsn-bar .pr2-btn{min-height:var(--pr2-tap)}.lsn .lsn-msg:empty{display:none}.lsn .lsn-stage{flex:1;min-height:0;margin-top:8px}.lsn .lsn-stage:empty{display:none}.lsn .lsn-stage iframe{display:block;width:100%;height:100%;border:0;border-radius:8px}
 @media (max-width:640px){dialog.pr2-dialog.lsn.embed[open]{width:100%;height:100%;margin:0;border-radius:0}}`;
   var LSN_HTML = `<div class="lsn-bar"><button type="button" class="pr2-btn ghost sm" id="lsnFull">Full screen</button><button type="button" class="pr2-btn ghost sm" id="lsnTab">Open in a new tab</button><button type="button" class="pr2-btn primary sm" id="lsnLeave">Leave lesson</button></div>
@@ -2834,7 +2880,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/state/flags.js
+  // src/student-dashboard/shell/flags.js
   var M_state_flags = methodsOf(class {
     _gated() {
       return !!this.S.denied;
@@ -2870,7 +2916,7 @@ ${ICONS}
     /* `quiet` = 后台自发那一发(NO.7901 到点 / 回前台)。🔴 r1 blocking:原两个调用方都只在页面【已是错误态】时调它,「reject ⇒ 置 S.error ⇒ 整屏错误卡」才一直无害;本单第一次用在健康页面上,一次抖动就会把好看板换成错误卡 ⇒ 规格 §四 R4 要求静默。判例:复用既有出口前先问「它的失败语义在我这个新场景下还成立吗」。 */
   });
 
-  // src/student-dashboard/state/resync.js
+  // src/student-dashboard/shell/resync.js
   var M_state_resync = methodsOf(class {
     _resyncSnapshot(auto, quiet) {
       const genAtDispatch = this._snapGen;
@@ -2949,7 +2995,7 @@ ${ICONS}
        它必须让位给可重试的失败卡,否则骨架仍会赢(它在 _renderGate 里排在前面)。 */
   });
 
-  // src/student-dashboard/state/loadwatch.js
+  // src/student-dashboard/shell/loadwatch.js
   var M_state_loadwatch = methodsOf(class {
     _loading() {
       return !!(this.S.cfg.authed && !this.S.fed && !this._gated() && !this._error() && !this._unbound() && !this.S.timedOut);
@@ -3027,7 +3073,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/state/route.js
+  // src/student-dashboard/shell/route.js
   var M_state_route = methodsOf(class {
     $(id) {
       return this.sr.getElementById(id);
@@ -3081,13 +3127,13 @@ ${ICONS}
     /* ── event wiring (delegated) ──────────────────────────────── */
   });
 
-  // src/student-dashboard/lib/reports-error-pure.js
+  // src/student-dashboard/common/reports-error-pure.js
   var classifyReportsError = (e) => {
     const c = e && (e.code || e.message) || "";
     return c === "BINDING_UNRESOLVED" || c === "NOT_LOGGED_IN" ? "binding" : true;
   };
 
-  // src/student-dashboard/wire/index.js
+  // src/student-dashboard/shell/events.js
   var M_wire_index = methodsOf(class {
     _wire() {
       this.sr.addEventListener("click", (e) => {
@@ -3419,7 +3465,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/wire/notif.js
+  // src/student-dashboard/sections/home/notif.js
   var M_wire_notif = methodsOf(class {
     _notifClick(id) {
       const n = this.S.data.notifications.find((x) => String(x.notifId) === String(id));
@@ -3442,7 +3488,7 @@ ${ICONS}
     /* ── report viewer (native dialog · ADR-013) ───────────────── */
   });
 
-  // src/student-dashboard/wire/report.js
+  // src/student-dashboard/sections/reports/report-open.js
   var M_wire_report = methodsOf(class {
     _openReport(reportId) {
       const r = this.S.data.reports.items.find((x) => String(x.reportId) === String(reportId));
@@ -3476,7 +3522,7 @@ ${ICONS}
     /* ── renders ───────────────────────────────────────────────── */
   });
 
-  // src/student-dashboard/render/all.js
+  // src/student-dashboard/shell/render-all.js
   var M_render_all = methodsOf(class {
     _renderAll() {
       if (!this.sr) return;
@@ -3510,7 +3556,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/render/gate.js
+  // src/student-dashboard/shell/gate.js
   var M_render_gate = methodsOf(class {
     _renderGate() {
       const g = this.$("gate"), wrap = this.$("secWrap");
@@ -3587,7 +3633,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/lib/lesson-state.js
+  // src/student-dashboard/common/lesson-state.js
   var JOIN_EARLY_MS = 30 * 6e4;
   function lessonState(l, now) {
     if (l.status === "cancelled") return "cancelled";
@@ -3605,7 +3651,7 @@ ${ICONS}
     return s ? s.getTime() : 0;
   }
 
-  // src/student-dashboard/render/chrome.js
+  // src/student-dashboard/shell/chrome.js
   var M_render_chrome = methodsOf(class {
     _renderChrome() {
       const ub = this._unbound();
@@ -3680,7 +3726,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/render/lesson-row.js
+  // src/student-dashboard/common/lesson-row.js
   var M_render_lesson_row = methodsOf(class {
     _lessonRowHTML(l, now, opts) {
       const o = opts || {};
@@ -3725,7 +3771,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/lib/class-changes.js
+  // src/student-dashboard/common/class-changes.js
   var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   var plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
   var subj = (v) => {
@@ -3751,7 +3797,7 @@ ${ICONS}
     return out.slice(0, 5);
   }
 
-  // src/student-dashboard/lib/selfcheck.js
+  // src/student-dashboard/sections/home/selfcheck.js
   var SC_TITLE = "Can't join your lesson?";
   var SC_COPY = ["Please look for the Join button on your lesson card.", "This course has ended. Please ask your school if you need to continue.", "You're not in a class yet. Please ask your school to check.", "No lessons in the next 14 days. Expected one? Please ask your school.", "Next: {subject}, {date} at {time}. Join opens 30 minutes before \u2014 please come back then.", "Your {subject} lesson is open. Please press Join. If it says to wait for a leader, your teacher isn't in yet.", "You can't join this {subject} lesson. Please raise a ticket and we'll check.", "Your next lesson is after this week. Please see your timetable."];
   var SC_LINKS = ["Camera, mic or network problem? Please open the joining guide.", "Can't come to a lesson? Please let us know.", "Still stuck? Please raise a ticket."];
@@ -3793,7 +3839,7 @@ ${ICONS}
     return { k: later ? "L7" : "L0" };
   }
 
-  // src/student-dashboard/render/home.js
+  // src/student-dashboard/sections/home/home.js
   var M_render_home = methodsOf(class {
     _renderHome() {
       const now = new Date(this._nowMs());
@@ -3948,7 +3994,7 @@ ${ICONS}
        returns — subsequent ±7 paging keys off that, so it can't drift. */
   });
 
-  // src/student-dashboard/state/week.js
+  // src/student-dashboard/sections/lessons/week.js
   var M_state_week = methodsOf(class {
     _loadWeek(target) {
       const snap = this.S.data.schedule.weekStart;
@@ -4021,7 +4067,7 @@ ${ICONS}
        必须能区分【本来就没有】和【取失败了】)。 */
   });
 
-  // src/student-dashboard/state/recordings-queue.js
+  // src/student-dashboard/sections/resources/recordings-queue.js
   var M_state_recordings_queue = methodsOf(class {
     _ensureRecordings() {
       if (this._recState && this._recState !== "idle") return;
@@ -4086,7 +4132,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/lib/badges.js
+  // src/student-dashboard/common/badges.js
   function attBand(pct) {
     return pct >= 90 ? "att-high" : pct >= 80 ? "att-watch" : "att-risk";
   }
@@ -4098,7 +4144,7 @@ ${ICONS}
     return typeof n === "number" && isFinite(n) && n >= 0 && n <= 1 ? `${Math.round(n * 100)}%` : "\u2014";
   }
 
-  // src/student-dashboard/render/lessons.js
+  // src/student-dashboard/sections/lessons/lessons.js
   var M_render_lessons = methodsOf(class {
     _renderLessons() {
       const now = new Date(this._nowMs());
@@ -4202,7 +4248,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/render/resources.js
+  // src/student-dashboard/sections/resources/resources.js
   var M_render_resources = methodsOf(class {
     _renderResources() {
       const D = this.S.data;
@@ -4287,7 +4333,7 @@ ${ICONS}
        to state, drop stale selections, and toggle the Clear button + reveal the bar. */
   });
 
-  // src/student-dashboard/render/reports.js
+  // src/student-dashboard/sections/reports/reports.js
   var M_render_reports = methodsOf(class {
     _syncRepFilter(allItems) {
       const subjEl = this.$("rfSubject"), statEl = this.$("rfStatus"), fromEl = this.$("rfFrom"), toEl = this.$("rfTo"), clearEl = this.$("rfClear"), barEl = this.$("repFilter");
@@ -4438,7 +4484,7 @@ ${ICONS}
        看到编造的工单,比工单区空着坏得多,而且那正是 MOCK-NEVER-OVERWRITES-LIVE 守的那一族。 */
   });
 
-  // src/student-dashboard/state/apply.js
+  // src/student-dashboard/shell/apply.js
   var M_state_apply = methodsOf(class {
     _applySnapshot(snap, resync) {
       this._snapshot = snap;
@@ -4459,7 +4505,7 @@ ${ICONS}
        shell's _renderChrome (home half); this only touches the care-section copy. */
   });
 
-  // src/student-dashboard/render/identity.js
+  // src/student-dashboard/common/identity.js
   var M_render_identity = methodsOf(class {
     _renderIdentity() {
       const s = this._snapshot && this._snapshot.student || {};
@@ -4471,7 +4517,30 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/lib/format.js
+  // src/student-dashboard/sections/support/copy.js
+  var TK_CAT_LABEL = {
+    "lesson-access": "Lesson access",
+    scheduling: "Scheduling",
+    technical: "Technical",
+    account: "Account & login",
+    other: "Other",
+    // STU-SUBJ1:漏了这行的话,工单列表会把原始值 `add-subject` 直接上屏
+    // (`TK_CAT_LABEL[t.category] || t.category`)—— 用户看见的是内部枚举名。
+    "add-subject": "Add a subject"
+  };
+  var TK_STATUS = {
+    open: { label: "Open", st: "ticket-open" },
+    "in-progress": { label: "In progress", st: "ticket-in-progress" },
+    "pending-close": { label: "Pending close", st: "ticket-pending-close" },
+    resolved: { label: "Resolved", st: "ticket-resolved" },
+    complete: { label: "Complete", st: "ticket-complete" },
+    "closed-no-response": { label: "Closed \u2014 no response", st: "ticket-complete" }
+  };
+  var TK_CLOSED = /* @__PURE__ */ new Set(["resolved", "complete", "closed-no-response"]);
+  var DEG_TK_READ = "tickets-read:failed";
+  var TK_READFAIL = '<div class="pr2-empty"><div class="disc"><svg class="pr2-icon"><use href="#i-ticket"/></svg></div><h3>We couldn\u2019t load your tickets</h3><p>This is a problem on our side, not yours \u2014 please try again in a moment.</p></div>';
+
+  // src/student-dashboard/common/format.js
   var ago = (iso2) => {
     const t = Date.parse(iso2 || "");
     if (!isFinite(t)) return "";
@@ -4510,7 +4579,7 @@ ${ICONS}
     return { text: "", title: "" };
   };
 
-  // src/student-dashboard/render/tickets.js
+  // src/student-dashboard/sections/support/tickets.js
   var M_render_tickets = methodsOf(class {
     _renderTickets() {
       const list = this.$("ticketList");
@@ -4571,7 +4640,7 @@ ${ICONS}
        Namespaced by member so a shared device doesn't leak read-state across students. ── */
   });
 
-  // src/student-dashboard/state/tickets-read.js
+  // src/student-dashboard/sections/support/tickets-read.js
   var M_state_tickets_read = methodsOf(class {
     _tkKey() {
       return "sd:tkread:" + (this.S.cfg.memberId || "anon");
@@ -4605,7 +4674,7 @@ ${ICONS}
        the form into view. The student adds their comment and sends = a normal new ticket. */
   });
 
-  // src/student-dashboard/wire/tickets.js
+  // src/student-dashboard/sections/support/ticket-reopen.js
   var M_wire_tickets = methodsOf(class {
     _reopenTicket(id, subj2) {
       const form = this.$("tkForm"), confirm = this.$("tkConfirm");
@@ -4634,7 +4703,7 @@ ${ICONS}
        找不到回 null;找到也只是候选,可评与否由调用方看它自己的 feedbackEligible。 */
   });
 
-  // src/student-dashboard/lib/lookup.js
+  // src/student-dashboard/common/lookup.js
   var M_lib_lookup = methodsOf(class {
     _fbLessonById(id) {
       const want = String(id);
@@ -4656,7 +4725,7 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/state/mock-port.js
+  // src/student-dashboard/shell/mock-port.js
   var MOCK_EXPORTS = ["SAMPLE", "buildMock", "homeSnapshot", "joinLink", "lessonReports", "myRecordings", "receipt", "recordingUrl", "schedule", "ticket"];
   var M_state_mock_port = methodsOf(class {
     _mockShape(m) {
@@ -4729,7 +4798,7 @@ ${ICONS}
   });
 
   // src/student-dashboard/index.js
-  var StudentDashboard = class extends HTMLElement {
+  var StudentDashboard2 = class extends HTMLElement {
     /* 'pr-host-ready' —— 宿主就绪信号(REC-BRIDGE1,契约名固定、不带载荷)。
        ⚠️ 这一条【必须先于宿主那半上线】:跨仓守卫 ceHostSeamCoherence 腿1 硬断言
        「宿主喂的属性 ⊆ CE observedAttributes」,而它没有 ACK 豁免通道(开一个会影响全部 7 座桥)。
@@ -4743,8 +4812,9 @@ ${ICONS}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "pr-host-ready", "loading-timeout-ms"];
     }
   };
-  Object.assign(StudentDashboard.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_wire_report, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_week, M_state_recordings_queue, M_render_lessons, M_render_resources, M_render_reports, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup, M_state_mock_port);
+  Object.assign(StudentDashboard2.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_wire_report, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_week, M_state_recordings_queue, M_render_lessons, M_render_resources, M_render_reports, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup, M_state_mock_port);
+  bindCareHost(StudentDashboard2);
   if (!customElements.get("student-dashboard")) {
-    customElements.define("student-dashboard", StudentDashboard);
+    customElements.define("student-dashboard", StudentDashboard2);
   }
 })();
