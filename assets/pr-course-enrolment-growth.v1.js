@@ -236,7 +236,7 @@ var ogjSayOf = (c) => {
 };
 var ogjOk = (d, sent) => isObj2(d) && typeof d.requestId === "string" && d.requestId.trim() !== "" && d.classId === sent.classId && [d.added, d.pending].every((n) => Number.isInteger(n) && n >= 0) && d.added + d.pending === sent.pupils.length;
 
-// src/course-enrolment/common/growth/growth-blocks.js
+// src/course-enrolment/sections/growth/growth-blocks.js
 var isObj3;
 var own2;
 var ogGrade2;
@@ -368,7 +368,7 @@ function blocksPart({ esc: esc2, send, env, head, q, tap, band, priceLines, tcOp
   });
 }
 
-// src/course-enrolment/common/growth/growth-pupils.js
+// src/course-enrolment/sections/growth/growth-pupils.js
 var str2 = (v) => typeof v === "string" && v.trim() !== "";
 var POOL_BAD = Object.freeze({ ok: false, list: [], bad: false });
 function grwPoolOf(d) {
@@ -489,7 +489,7 @@ function pupilsPart({ esc: esc2, send, env, head, say, q, tap, GRW_SAY: GRW_SAY2
   });
 }
 
-// src/course-enrolment/common/growth/growth-quote.js
+// src/course-enrolment/sections/growth/growth-quote.js
 var QUOTE_BAD = Object.freeze({ per: [], totalPence: null });
 var sInt = (n, lo) => Number.isSafeInteger(n) && n >= lo;
 var PRICED_KEYS = ["classId", "termCode", "startDate", "pupilCount", "weeks", "perPupilPence", "totalPence"];
@@ -577,7 +577,7 @@ function quotePart({ esc: esc2, send, env, head, say, q, tap, band, tcOpen, GRW_
   });
 }
 
-// src/course-enrolment/common/growth/growth-submit.js
+// src/course-enrolment/sections/growth/growth-submit.js
 var CONTACT_PAIRS = ["finance", "it"];
 function submitPart({ esc: esc2, send, env, head, say, go, q, band, GRW_SAY: GRW_SAY2 }) {
   return methodsOf(class {

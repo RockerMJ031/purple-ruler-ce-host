@@ -10,7 +10,7 @@
     return out;
   }
 
-  // src/course-enrolment/lib/quietly.js
+  // src/course-enrolment/common/quietly.js
   var MISUSE = "quietly: pass exactly one function";
   function quietly(fn) {
     if (typeof fn !== "function") throw new TypeError(MISUSE);
@@ -28,7 +28,7 @@
     return PAGES_BASE + p;
   }
 
-  // src/course-enrolment/lib/env.js
+  // src/course-enrolment/common/env.js
   var SELF = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
   var rel = (p, fallback) => SELF ? new URL(p, SELF).href : fallback;
   var PR_INLINE = typeof window !== "undefined" && window.__PR_INLINE__ || null;
@@ -174,7 +174,7 @@
   var ADDONS_LOAD_FAIL = "Couldn\u2019t load add-ons \u2014 re-select the product to retry.";
   var GROUPS_INCOMPLETE = "Complete each group: name, subject, \u22651 valid session, and start & end dates.";
 
-  // src/course-enrolment/lib/copy.js
+  // src/course-enrolment/common/copy.js
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   var isErrEnvelope = (d) => !!(d && d.ok === false && d.code);
   var INTERNAL_SAY = "Something went wrong on our side. Please try again \u2014 if it keeps happening, email support@purpleruler.com.";
@@ -353,7 +353,7 @@
     }).then((j) => buildWixMediaRef(j, file.type));
   }
 
-  // src/course-enrolment/lib/slot-subject.js
+  // src/course-enrolment/common/slot-subject.js
   var SLOT_COPY = {
     label: "Subject",
     ph: "Select a subject",
@@ -378,7 +378,7 @@
   var slotPickHtml = (s, r, set, err) => `<div class="pr2-field enr-lt-subj"><label>${SLOT_COPY.label}</label><select class="pr2-input" data-lt="${s._id}" data-ltid="${r._id}" data-ltkey="subject" aria-label="${SLOT_COPY.aria}"${err && !slotPicked(r, set) ? ' aria-invalid="true"' : ""}><option value="">${SLOT_COPY.ph}</option>${set.map((v) => `<option value="${esc(v)}"${v === r.subject ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></div>`;
   var slotErrHtml = (ss) => ss && ss.err ? `<div class="enr-lt-err" role="alert" data-state="slotsubj">${esc(ss.err === "unpicked" ? SLOT_COPY.unpicked : SLOT_COPY.uncovered(ss.miss.join(", ")))}</div>` : "";
 
-  // src/course-enrolment/lib/timetable-owner.js
+  // src/course-enrolment/common/timetable-owner.js
   var OWNER_INITIAL = "school";
   var isEmailShape = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v == null ? "" : v).trim());
   function ownerFace(productId, owner, guardianEmail) {
@@ -399,7 +399,7 @@
   var TT_REVIEW = { __proto__: null, school: "Timetable: set by you", family: "Timetable: the family will add it", purple_ruler: "Timetable: Purple Ruler will arrange it" };
   var ttReviewRows = (row, pid, students, nameOf) => students.map((s) => ownerFace(pid, s.timetableOwner, s.gEmail) === null ? "" : row(nameOf(s) || "Student", `<span data-tto-review="${esc(s._id)}">${esc(TT_REVIEW[s.timetableOwner] || "\u2014")}</span>`)).join("");
 
-  // src/course-enrolment/lib/schedule.js
+  // src/course-enrolment/common/schedule.js
   var fullName = (s) => ((s.first || "") + " " + (s.last || "")).trim();
   var GROUP_SEND_KEYS = ["primaryNeed", "placementReason", "primarySend"];
   var sendPayload = (s, group) => {
@@ -520,7 +520,7 @@
     return bad(start) || bad(end);
   };
 
-  // src/course-enrolment/render/needs-attach.js
+  // src/course-enrolment/common/needs-attach.js
   var DOC_ATTACHING = "File received \u2014 linking to this student\u2026";
   var DOC_ATTACHED = "Uploaded \u2713 \u2014 linked to this student.";
   var DOC_ATTACH_FAILED = "Uploaded, but not yet linked \u2014 our team will follow up.";
@@ -607,7 +607,7 @@
     }
   });
 
-  // src/course-enrolment/state/bootstrap.js
+  // src/course-enrolment/shell/bootstrap.js
   var TC_CODES = ["tc_not_accepted", "tc_version_stale", "tc_unavailable"];
   var M_state_bootstrap = methodsOf(class {
     attributeChangedCallback(name, _o, val) {
@@ -954,7 +954,7 @@
     );
   }
 
-  // src/course-enrolment/wire/lazy-part.js
+  // src/course-enrolment/common/lazy-part.js
   var M_wire_lazy_part = methodsOf(class {
     _lazyPart(k, { url, fn, deps, need, ms, deg, cap = Infinity }) {
       const Ok = `_${k}Ok`, P = `_${k}P`, N = `_${k}N`;
@@ -979,7 +979,7 @@
   });
   var partNoteHtml = (attr, bad) => `<p class="pr2-tnote" data-${attr}-part="${bad ? "fail" : "loading"}">${bad ? "This part of the page couldn\u2019t load." : "Loading\u2026"}</p>`;
 
-  // src/course-enrolment/lib/paste-dates.js
+  // src/course-enrolment/common/paste-dates.js
   var MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var BREAK_FAULT_COPY = {
     span: "This break falls outside your course dates ({cs} to {ce}) \u2014 remove it with \u2715, or change the dates.",
@@ -1047,7 +1047,7 @@
   var clientBreakRanges = (st, lines) => cbrkRows(st).filter((r, i) => !cbrkRowErr(cbrkRows(st), i, lines)).map((r) => ({ start: r.start, end: r.end }));
   var clientBreaksBad = (st, lines) => isClientEntry(st && st.calendar) && cbrkRows(st).some((r, i) => !!cbrkRowErr(cbrkRows(st), i, lines));
 
-  // src/course-enrolment/lib/subject-text.js
+  // src/course-enrolment/common/subject-text.js
   var SUBJECT_TEXT_RE = /^[\p{L}\p{N}](?:[\p{L}\p{N} &'(),.\/+\-]*[\p{L}\p{N}&'(),.\/+\-])?$/u;
   var SUBJECT_TEXT_MIN = 2;
   var SUBJECT_TEXT_MAX = 64;
@@ -1105,7 +1105,7 @@
     return { topic: "subject", productId, subjectText: t.text };
   }
 
-  // src/course-enrolment/wire/students-groups.js
+  // src/course-enrolment/common/students-groups.js
   var perPupil = (u) => typeof u !== "string" || !u.trim() || /^per[_-]?student/i.test(u.trim());
   var pupilish = (g, poolIds) => Array.isArray(g.selectedStudentIds) && g.selectedStudentIds.some((id) => poolIds.has(id));
   var dropPerPupilAddons = (g, addons, poolIds) => g.addonIds = (g.addonIds || []).filter((id) => pupilish(g, poolIds) || !perPupil((addons.find((a) => a && a.addonId === id) || {}).priceUnit));
@@ -1213,7 +1213,7 @@
     }
   });
 
-  // src/course-enrolment/wire/step3-lazy.js
+  // src/course-enrolment/sections/needs/step3-lazy.js
   var S3_DEPS = { esc, BEHAVIOUR_CHALLENGE, FILE_ACCEPT, MAX_FILE_BYTES, PAGE, PLACEMENT_REASONS, PRIMARY_SENDS, SEND_CODES, STU_KEYS, ...{ fileStatusHtml, fileTypeOk, fld, fullName, sendSel, stuReqErr, stuReqFields, unitOf: unitOfProduct, YEARS, YEAR_REQUIRED, droppedHtml, ...{ poolEmailDup, purgePerPupilFrom, valAria, valBox, valErr, yearMissing } } };
   var S3_NEED = ["_s3Needs", "needsRow", "wireStuFields", "wireNeedsRows", "_onFilePick", "renderGroupStudents", ...["_assignCard", "poolRow", "wirePoolRows", "removePoolStudent", "_poolJoin", "renderMembers", "_routeWhy", "_routeOut", "_routeRows"]];
   var M_wire_step3_lazy = methodsOf(class {
@@ -1232,7 +1232,7 @@
     }
   });
 
-  // src/course-enrolment/state/order-defaults.js
+  // src/course-enrolment/common/order-defaults.js
   var PAY_DEFAULT = "po";
   function freshOrderState() {
     if (arguments.length !== 0) throw new TypeError("freshOrderState: takes no arguments");
@@ -1267,7 +1267,7 @@
     };
   }
 
-  // src/course-enrolment/css/style.js
+  // src/course-enrolment/shell/style.js
   var STYLE = `
 :host([data-css-pending]){visibility:hidden}
 :host{display:block;box-sizing:border-box;background:var(--pr2-bg);color:var(--pr2-ink-900);font-family:var(--pr2-sans);padding:24px 24px 104px;letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
@@ -1502,7 +1502,7 @@
     .enr-cr-banner.is-alert{border-left-color:var(--pr2-amber)}
   `;
 
-  // src/course-enrolment/wire/shell.js
+  // src/course-enrolment/shell/shell.js
   var BOOT_SLOW_MS = 8e3;
   var M_wire_shell = methodsOf(class {
     connectedCallback() {
@@ -1762,7 +1762,7 @@
     }
   });
 
-  // src/course-enrolment/render/assignee.js
+  // src/course-enrolment/common/assignee.js
   var ASSIGNEE_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
   var ASSIGNEE_MAX = 254;
   var ASSIGNEE_COPY = Object.freeze({
@@ -1830,7 +1830,7 @@
     }
   });
 
-  // src/course-enrolment/render/quote.js
+  // src/course-enrolment/shell/quote.js
   var LFH_WHY = "Choose where each student learns to continue.";
   var M_render_quote = methodsOf(class {
     renderAll() {
@@ -2047,7 +2047,7 @@
     }
   });
 
-  // src/course-enrolment/lib/span-hint.js
+  // src/course-enrolment/common/span-hint.js
   var SPAN_KEYS = ["schoolDays", "holidayDaysExcluded", "wholeWeekEnd"];
   var has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   var spanInt = (v, min) => typeof v === "number" && Number.isSafeInteger(v) && v >= min;
@@ -2077,7 +2077,7 @@
     return el.replaceChildren(m, f), el.hidden = false, el.toggleAttribute("data-span-short", s.l.schoolDays !== s.l.weeks * 5), true;
   };
 
-  // src/course-enrolment/render/credits.js
+  // src/course-enrolment/shell/credits.js
   var CR_UNIT_GBP = 35;
   var ACCOUNT_STATES = ["ok", "pending_topup", "overdrawn_alert"];
   var isInt = (x) => typeof x === "number" && isFinite(x) && Math.floor(x) === x;
@@ -2163,7 +2163,7 @@
     }
   });
 
-  // src/course-enrolment/lib/us-credit.js
+  // src/course-enrolment/common/us-credit.js
   var US_KEYS = ["unit", "needCcr", "balanceCcr", "afterCcr", "alert"];
   var usNum = (v) => v === null || Number.isSafeInteger(v);
   var usBad = (c, k = c && Object.keys(c), w = !!k && k.includes("balanceWithPayer")) => !c || typeof c !== "object" || Array.isArray(c) || k.length !== 5 + w || c.balanceWithPayer !== (w ? !!c.balanceWithPayer : void 0) || !US_KEYS.every((k2) => has(c, k2)) || c.unit !== "credit" ? true : !usNum(c.needCcr) || !usNum(c.balanceCcr) || !usNum(c.afterCcr) || typeof c.alert !== "boolean";
@@ -2171,7 +2171,7 @@
   var usCrText = (ccr, n = +(Math.abs(ccr) / 100).toFixed(2)) => (ccr < 0 ? "\u2212" : "") + n + (n === 1 ? " credit" : " credits");
   var US_COPY = { confirm: "Credits for this course will be confirmed", updating: "Your credit balance is updating", alert: "This will take you to \u221250 credits or below \u2014 we\u2019ll be in touch about a top-up. You can still enrol." };
 
-  // src/course-enrolment/render/us-credit.js
+  // src/course-enrolment/sections/payment/us-credit.js
   var M_render_us_credit = methodsOf(class {
     _usFace() {
       return !!this._us && this._us.face === "credit";
@@ -2197,7 +2197,7 @@
     }
   });
 
-  // src/course-enrolment/render/calendar.js
+  // src/course-enrolment/sections/needs/calendar.js
   var M_render_calendar = methodsOf(class {
     _loadCalendar() {
       if (this.state.calendar || this._calReqId || this._calRetry || this._calDone) return;
@@ -2364,7 +2364,7 @@
     }
   });
 
-  // src/course-enrolment/render/calendar-defaults.js
+  // src/course-enrolment/common/calendar-defaults.js
   var M_render_calendar_defaults = methodsOf(class {
     _dbrkSpans() {
       const rows = (this._mode() === "group" ? this.state.groups : this.state.students) || [];
@@ -2404,7 +2404,7 @@
     }
   });
 
-  // src/course-enrolment/render/client-breaks.js
+  // src/course-enrolment/sections/needs/client-breaks.js
   var M_render_client_breaks = methodsOf(class {
     _cbrkLines() {
       const rows = (this._mode() === "group" ? this.state.groups : this.state.students) || [];
@@ -2412,9 +2412,7 @@
     }
   });
 
-  // src/course-enrolment/render/product-students.js
-  var CATA_TIMETABLE = "Academy runs on a fixed weekly timetable \u2014 lesson times are shared after enrolment.";
-  var EVOLVE_TIMETABLE = "Choose the weekly session time you'd prefer \u2014 one session a week. We'll confirm it with you after enrolment.";
+  // src/course-enrolment/shell/product-students.js
   var M_render_product_students = methodsOf(class {
     go(n, skipEe) {
       if (n > 2 && this.state.step !== 2 && this._brkSkip()) return this.go(2);
@@ -2482,6 +2480,36 @@
         quietly(() => this.scrollIntoView({ behavior, block: "start" }));
       }
     }
+    _isPartner() {
+      return !!(this.state.member && this.state.member.isStrategyPartner);
+    }
+    _headSub(hide) {
+      const p = this.shadowRoot && this.shadowRoot.querySelector(".enr-head p");
+      if (p) p.hidden = !!hide;
+    }
+    _isCatA() {
+      return this.state.product === "academy";
+    }
+    _catcBad() {
+      return isCatC(this.state.product) && this.state.students.some((s) => catcHours(s).st !== "ok" && !(ownerSkipsT(this.state.product, s) && catcHours(s).st !== "required"));
+    }
+    _ownerBad() {
+      return ownerBad(this.state.product, this.state.students);
+    }
+    _noSubject() {
+      return this._isCatA() || this.state.product === "evolve";
+    }
+    _evolveSlotBad() {
+      return this.state.product === "evolve" && this.state.students.some((s) => {
+        const rows = s.schedule || [];
+        const slotOk = rows.length === 1 && schedRowOk(rows[0]);
+        return !slotOk;
+      });
+    }
+  });
+
+  // src/course-enrolment/sections/product/product.js
+  var M_render_product = methodsOf(class {
     renderProduct() {
       const sel = this.state.product;
       let empty = "";
@@ -2577,32 +2605,12 @@
         ${this._isPartner() ? "" : `<button type="button" class="enr-partner-cta" data-partner-cta aria-label="Talk to us about Strategy Partner pricing for ${esc(p.displayName)}">Talk to us \u2192</button>`}
       </div>`;
     }
-    _isPartner() {
-      return !!(this.state.member && this.state.member.isStrategyPartner);
-    }
-    _headSub(hide) {
-      const p = this.shadowRoot && this.shadowRoot.querySelector(".enr-head p");
-      if (p) p.hidden = !!hide;
-    }
-    _isCatA() {
-      return this.state.product === "academy";
-    }
-    _catcBad() {
-      return isCatC(this.state.product) && this.state.students.some((s) => catcHours(s).st !== "ok" && !(ownerSkipsT(this.state.product, s) && catcHours(s).st !== "required"));
-    }
-    _ownerBad() {
-      return ownerBad(this.state.product, this.state.students);
-    }
-    _noSubject() {
-      return this._isCatA() || this.state.product === "evolve";
-    }
-    _evolveSlotBad() {
-      return this.state.product === "evolve" && this.state.students.some((s) => {
-        const rows = s.schedule || [];
-        const slotOk = rows.length === 1 && schedRowOk(rows[0]);
-        return !slotOk;
-      });
-    }
+  });
+
+  // src/course-enrolment/sections/pupils/students.js
+  var CATA_TIMETABLE = "Academy runs on a fixed weekly timetable \u2014 lesson times are shared after enrolment.";
+  var EVOLVE_TIMETABLE = "Choose the weekly session time you'd prefer \u2014 one session a week. We'll confirm it with you after enrolment.";
+  var M_render_students = methodsOf(class {
     renderStudents() {
       const total = this.state.students.length;
       const pages = Math.max(1, Math.ceil(total / PAGE));
@@ -2757,7 +2765,7 @@
     }
   });
 
-  // src/course-enrolment/render/guest-partner.js
+  // src/course-enrolment/shell/guest-partner.js
   var GUEST_CTA_HREF = "/contact-us";
   var SALES_MEMBER_COPY = "Book a call";
   var SALES_GUEST_COPY = "Book a call with Sales";
@@ -2844,7 +2852,7 @@
     }
   });
 
-  // src/course-enrolment/render/group-requirements.js
+  // src/course-enrolment/sections/pupils/group-requirements.js
   var EXAM_BOARDS = ["AQA", "Edexcel", "OCR", "WJEC"];
   var TIERS = ["Foundation", "Higher"];
   var LEVEL_MAX = 200;
@@ -2903,39 +2911,138 @@
     }
   });
 
-  // src/course-enrolment/render/addon-lines.js
-  var groupsUniform = (groups) => groups.length > 1 && groups.length <= ADDON_CAP.groups && !!(groups[0] && groups[0].subject) && groups.every((g) => g.subject === groups[0].subject && (g.subjectOther || "") === (groups[0].subjectOther || "") && (g.selectedStudentIds || []).length === (groups[0].selectedStudentIds || []).length);
-  function addonRows({ q, group, uniform, ids, addons, us }) {
-    const arr = (v) => Array.isArray(v) ? v : [], obj = (x) => x && typeof x === "object" && !Array.isArray(x) ? x : null;
-    const lines = arr(q.groupLines).concat(arr(q.studentLines)).filter(obj), raw = arr(q.addonSummary), sum = raw.filter(obj);
-    const over = arr(q.groupLines).length + arr(q.studentLines).length > ADDON_CAP.lines || raw.length > ADDON_CAP.summary, ok = !over && sum.length === raw.length && new Set(sum.map((x) => x.addonId)).size === sum.length;
-    const idsOf = (l) => arr(l.addonLines).filter(obj).map((x) => x.addonId), known = new Set(lines.flatMap(idsOf));
-    const fin = (v) => typeof v === "number" && isFinite(v) && v > 0 && v === Math.round(v), seg = (v, w) => fin(v) ? ` &times; ${v} ${w}${v === 1 ? "" : "s"}` : "";
-    const wk = (id, w) => lines.filter((l) => idsOf(l).includes(id)).every((l) => l.weeks === w) ? w : void 0;
-    if (over) return [`<div data-addon-overflow>${esc(ADDONS_TOO_MANY)}</div>`];
-    return ids.map((id) => {
-      const e = ok && known.has(id) && sum.find((x) => x.addonId === id && (x.quantity === void 0 || fin(x.quantity))) || {};
-      const nm = esc(e.name || (addons.find((x) => x.addonId === id) || {}).displayName || id);
-      if (us) return `<div>${nm}</div>`;
-      const amt = typeof e.total === "number" && isFinite(e.total) ? "\xA3" + e.total.toFixed(2) : "&mdash;";
-      return group && !uniform ? `<div>${fin(e.groupCount) ? e.groupCount : "&mdash;"} of ${arr(q.groupLines).length || "&mdash;"} groups include ${nm} (+${amt})</div>` : `<div>${nm}${seg(e.studentCount, "student")}${seg(wk(id, e.weeks), "week")} = ${amt}</div>`;
-    });
-  }
-  function groupsCell(groups, lab = (g) => subjLabel(g.subject)) {
-    if (!groups.length) return "0";
-    const n = (groups[0].selectedStudentIds || []).length;
-    if (groups.length > ADDON_CAP.groups) return `${groups.length} groups`;
-    return groupsUniform(groups) ? `${groups.length} groups &middot; ${esc(lab(groups[0]))} &middot; ${n} student${n === 1 ? "" : "s"} each` : groups.map((g) => esc(g.groupName || "Untitled")).join(", ");
-  }
-  var PER_PUPIL_NOTE = '<div class="enr-addon-note">Add-ons are charged per pupil.</div>';
-  function addonsCell({ q, group, groups, students, addons, us }) {
-    const ids = [...new Set((group ? groups : students).flatMap((x) => x.addonIds || []))].sort();
-    const rows = addonRows({ q, group, uniform: group && groupsUniform(groups), ids, us, addons: (addons || []).filter((a) => !!a && typeof a === "object" && !Array.isArray(a)) });
-    return rows.length ? rows.join("") + PER_PUPIL_NOTE : "None";
-  }
-
-  // src/course-enrolment/render/payment-review.js
+  // src/course-enrolment/shell/payment-review.js
   var M_render_payment_review = methodsOf(class {
+    nextReqId() {
+      this._req = (this._req || 0) + 1;
+      return "enr-" + this._req;
+    }
+    _quotePayload() {
+      const { productId, paymentPath, students, groups, calendar } = this.buildPayload();
+      return { productId, paymentPath, students, groups, calendar };
+    }
+    _calendarPayload() {
+      const cal = this.state.calendar, sel = this.state.breakSel;
+      const out = [];
+      if (cal && Array.isArray(cal.breaks) && sel) {
+        for (const b of cal.breaks) {
+          const r = sel[b.breakId];
+          if (r && r.on && !this._breakRowFault(b, r) && !this._breakOutside(b, r)) out.push({ start: r.start, end: r.end });
+        }
+      }
+      const rng = isClientEntry(cal) ? clientBreakRanges(this.state, this._cbrkLines()) : out, ackDue = isClientEntry(cal) ? !rng.length && this.state.breaksAck : this.state.calendarFault === "empty" && this.state.breaksAck;
+      return ackDue ? { excludedRanges: rng, noBreaksAck: true } : { excludedRanges: rng };
+    }
+    buildPayload() {
+      const pid = this.state.product;
+      const group = this._mode() === "group";
+      const noSubj = this._noSubject();
+      const isCatA = this._isCatA();
+      const allowed = new Set((this._addonsByProduct[pid] || []).filter((a) => !!a && typeof a === "object" && !Array.isArray(a)).map((a) => a.addonId));
+      const students = this.state.students.map((s) => ({
+        id: s._id,
+        firstName: s.first,
+        surname: s.last,
+        email: s.email,
+        yearGroup: s.year,
+        parentName: s.gName,
+        parentEmail: s.gEmail,
+        parentPhone: s.phone,
+        subCategory: group ? "" : s.subCategory,
+        subject: this._subjOut(s),
+        supportProfile: group || noSubj ? "" : s.supportProfile || "",
+        ...sendPayload(s, group),
+        ...Object.assign(stuReqPayload(s), this._s3Ok ? this._routeOut(s) : {}),
+        ...(() => {
+          const rows = slotPayload(this._sentRows(s), this._slotSet(s));
+          return rows.length ? { schedule: rows } : {};
+        })(),
+        ...ownerFace(pid, s.timetableOwner, s.gEmail) !== null ? { timetableOwner: s.timetableOwner } : {},
+        startDate: group ? "" : s.startDate || "",
+        endDate: group ? "" : s.endDate || "",
+        hoursPerWeek: group || noSubj ? 0 : Number(s.hoursPerWeek) || 0,
+        addonIds: group ? [] : [...new Set((s.addonIds || []).filter((id) => allowed.has(id)))]
+      }));
+      const needsNotes = this.state.students.filter((s) => (s.needs || "").trim()).map((s) => `${(fullName(s) || "Student").trim()}: ${s.needs.trim()}`);
+      const billingNotes = [this.state.notes || "", ...needsNotes].filter(Boolean).join("\n");
+      const base = { productId: pid, paymentPath: this.state.pay === "card" ? "pay_stripe" : "po_invoice", billingNotes, ...this._financeKeys(), ...this._itKeys(), ...this._assigneeKeys(), ...this._schoolKeys(), calendar: this._calendarPayload(), tcVersion: this._tcVersion(), students };
+      if (!group) return Object.assign(base, { groups: [] });
+      const poolIds = new Set(this.state.students.map((s) => s._id));
+      base.groups = this.state.groups.map((g) => ({
+        id: g._id,
+        groupName: g.groupName,
+        subject: this._subjOf("g", g).value,
+        schedule: g.schedule.map((r) => ({ day: r.day, start: r.start, end: r.end, customTiming: isOffGrid(r.start, r.end), hours: computeHours(r.start, r.end), ...this._abRowOut(g, r) })),
+        weeklyHours: g.schedule.reduce((t, r) => t + computeHours(r.start, r.end), 0),
+        startDate: g.startDate || "",
+        endDate: g.endDate || "",
+        hasCustomTiming: g.schedule.some((r) => isOffGrid(r.start, r.end)),
+        selectedStudentIds: [...new Set(g.selectedStudentIds)].filter((id) => poolIds.has(id)),
+        addonIds: [...new Set((g.addonIds || []).filter((id) => allowed.has(id)))],
+        ...this._gcrOut(g),
+        ...this._abOut(g)
+      }));
+      return base;
+    }
+    _badDateRows() {
+      const rows = this._mode() === "group" ? this.state.groups : this.state.students;
+      return rows.filter((x) => !this._datesOk(x)).length;
+    }
+    _finErr(key) {
+      if (this.state.pay === "card") return "";
+      const v = String(this.state[key] == null ? "" : this.state[key]).trim();
+      if (!v) return key === "financeName" ? FIN_NAME_REQUIRED : FIN_EMAIL_REQUIRED;
+      if (v.length > FIN_MAX) return finTooLong(v.length);
+      return key === "financeEmail" ? valErr("financeEmail", v) : "";
+    }
+    _finBox(key) {
+      const m = this._reqShown(key, "step4", this.state[key]) && this._finErr(key);
+      return m ? `<div class="enr-card-err" role="alert" data-val-err="${key}">${esc(m)}</div>` : "";
+    }
+    _finBad() {
+      return !!(this._finErr("financeName") || this._finErr("financeEmail"));
+    }
+    _financeKeys() {
+      const po = this.state.pay !== "card";
+      const t = (k) => po ? String(this.state[k] == null ? "" : this.state[k]).trim() : "";
+      return { poNumber: "", financeEmail: t("financeEmail"), financeName: t("financeName") };
+    }
+    _minDate() {
+      const today = ukToday();
+      const d = /* @__PURE__ */ new Date(today + "T12:00:00Z");
+      d.setUTCDate(d.getUTCDate() + 1);
+      return d.toISOString().slice(0, 10);
+    }
+    _datesOk(x) {
+      return !this._datesErr(x);
+    }
+    _groupValid(g) {
+      const sessOk = g.schedule.length > 0 && g.schedule.every((r) => r.day && computeHours(r.start, r.end) > 0 && !(isOffGrid(r.start, r.end) && !r.ack));
+      const weekly = g.schedule.reduce((t, r) => t + computeHours(r.start, r.end), 0);
+      return !gNameErr(g.groupName) && !!g.groupName.trim() && !!(g.subject || "").trim() && this._subjOf("g", g).ok && sessOk && weekly > 0 && this._datesOk(g) && !this._abErr(g);
+    }
+    _valBad() {
+      return this.state.students.some((s) => yearMissing(s) || valErr("email", s.email) || valErr("gEmail", s.gEmail) || valErr("phone", s.phone));
+    }
+    _payloadValid() {
+      if (this._mode() === "group") {
+        return this.state.groups.length > 0 && this.state.groups.every((g) => this._groupValid(g));
+      }
+      const ids = new Set(this._subCategoriesOf(this.state.product).map((s) => s.id));
+      return this.state.students.length > 0 && this.state.students.every((s) => ids.has(s.subCategory) && this._datesOk(s) && this._schedAckOk(s) && this._subjOf("s", s).ok) && !this._slotBad();
+    }
+    _uplift() {
+      return upliftCtxOf(this._products.find((x) => x.productId === this.state.product));
+    }
+    _schedAckOk(s) {
+      const up = this._uplift();
+      if (!up || !(up.rate > 0) || ownerSkipsT(this.state.product, s)) return true;
+      return (s.schedule || []).filter(schedRowOk).every((r) => !isOffGrid(r.start, r.start) || !!r.ack);
+    }
+  });
+
+  // src/course-enrolment/sections/payment/payment.js
+  var M_render_payment = methodsOf(class {
     renderPayment() {
       if (this._usFace()) this.state.pay = "po";
       if (!this._stripeAvailable() && this.state.pay === "card") this.state.pay = "po";
@@ -3088,6 +3195,41 @@
         quietly(() => this._cardEl.focus());
       }
     }
+  });
+
+  // src/course-enrolment/common/addon-lines.js
+  var groupsUniform = (groups) => groups.length > 1 && groups.length <= ADDON_CAP.groups && !!(groups[0] && groups[0].subject) && groups.every((g) => g.subject === groups[0].subject && (g.subjectOther || "") === (groups[0].subjectOther || "") && (g.selectedStudentIds || []).length === (groups[0].selectedStudentIds || []).length);
+  function addonRows({ q, group, uniform, ids, addons, us }) {
+    const arr = (v) => Array.isArray(v) ? v : [], obj = (x) => x && typeof x === "object" && !Array.isArray(x) ? x : null;
+    const lines = arr(q.groupLines).concat(arr(q.studentLines)).filter(obj), raw = arr(q.addonSummary), sum = raw.filter(obj);
+    const over = arr(q.groupLines).length + arr(q.studentLines).length > ADDON_CAP.lines || raw.length > ADDON_CAP.summary, ok = !over && sum.length === raw.length && new Set(sum.map((x) => x.addonId)).size === sum.length;
+    const idsOf = (l) => arr(l.addonLines).filter(obj).map((x) => x.addonId), known = new Set(lines.flatMap(idsOf));
+    const fin = (v) => typeof v === "number" && isFinite(v) && v > 0 && v === Math.round(v), seg = (v, w) => fin(v) ? ` &times; ${v} ${w}${v === 1 ? "" : "s"}` : "";
+    const wk = (id, w) => lines.filter((l) => idsOf(l).includes(id)).every((l) => l.weeks === w) ? w : void 0;
+    if (over) return [`<div data-addon-overflow>${esc(ADDONS_TOO_MANY)}</div>`];
+    return ids.map((id) => {
+      const e = ok && known.has(id) && sum.find((x) => x.addonId === id && (x.quantity === void 0 || fin(x.quantity))) || {};
+      const nm = esc(e.name || (addons.find((x) => x.addonId === id) || {}).displayName || id);
+      if (us) return `<div>${nm}</div>`;
+      const amt = typeof e.total === "number" && isFinite(e.total) ? "\xA3" + e.total.toFixed(2) : "&mdash;";
+      return group && !uniform ? `<div>${fin(e.groupCount) ? e.groupCount : "&mdash;"} of ${arr(q.groupLines).length || "&mdash;"} groups include ${nm} (+${amt})</div>` : `<div>${nm}${seg(e.studentCount, "student")}${seg(wk(id, e.weeks), "week")} = ${amt}</div>`;
+    });
+  }
+  function groupsCell(groups, lab = (g) => subjLabel(g.subject)) {
+    if (!groups.length) return "0";
+    const n = (groups[0].selectedStudentIds || []).length;
+    if (groups.length > ADDON_CAP.groups) return `${groups.length} groups`;
+    return groupsUniform(groups) ? `${groups.length} groups &middot; ${esc(lab(groups[0]))} &middot; ${n} student${n === 1 ? "" : "s"} each` : groups.map((g) => esc(g.groupName || "Untitled")).join(", ");
+  }
+  var PER_PUPIL_NOTE = '<div class="enr-addon-note">Add-ons are charged per pupil.</div>';
+  function addonsCell({ q, group, groups, students, addons, us }) {
+    const ids = [...new Set((group ? groups : students).flatMap((x) => x.addonIds || []))].sort();
+    const rows = addonRows({ q, group, uniform: group && groupsUniform(groups), ids, us, addons: (addons || []).filter((a) => !!a && typeof a === "object" && !Array.isArray(a)) });
+    return rows.length ? rows.join("") + PER_PUPIL_NOTE : "None";
+  }
+
+  // src/course-enrolment/sections/review/review.js
+  var M_render_review = methodsOf(class {
     _reviewCalendarRow(row) {
       const cal = this.state.quote && this.state.quote.calendar;
       if (!cal) return "";
@@ -3124,135 +3266,9 @@
       this._wireTerms();
       if (!this.state.terms && !this._tcReqId && !this.state.tcFault) this._fetchTerms();
     }
-    nextReqId() {
-      this._req = (this._req || 0) + 1;
-      return "enr-" + this._req;
-    }
-    _quotePayload() {
-      const { productId, paymentPath, students, groups, calendar } = this.buildPayload();
-      return { productId, paymentPath, students, groups, calendar };
-    }
-    _calendarPayload() {
-      const cal = this.state.calendar, sel = this.state.breakSel;
-      const out = [];
-      if (cal && Array.isArray(cal.breaks) && sel) {
-        for (const b of cal.breaks) {
-          const r = sel[b.breakId];
-          if (r && r.on && !this._breakRowFault(b, r) && !this._breakOutside(b, r)) out.push({ start: r.start, end: r.end });
-        }
-      }
-      const rng = isClientEntry(cal) ? clientBreakRanges(this.state, this._cbrkLines()) : out, ackDue = isClientEntry(cal) ? !rng.length && this.state.breaksAck : this.state.calendarFault === "empty" && this.state.breaksAck;
-      return ackDue ? { excludedRanges: rng, noBreaksAck: true } : { excludedRanges: rng };
-    }
-    buildPayload() {
-      const pid = this.state.product;
-      const group = this._mode() === "group";
-      const noSubj = this._noSubject();
-      const isCatA = this._isCatA();
-      const allowed = new Set((this._addonsByProduct[pid] || []).filter((a) => !!a && typeof a === "object" && !Array.isArray(a)).map((a) => a.addonId));
-      const students = this.state.students.map((s) => ({
-        id: s._id,
-        firstName: s.first,
-        surname: s.last,
-        email: s.email,
-        yearGroup: s.year,
-        parentName: s.gName,
-        parentEmail: s.gEmail,
-        parentPhone: s.phone,
-        subCategory: group ? "" : s.subCategory,
-        subject: this._subjOut(s),
-        supportProfile: group || noSubj ? "" : s.supportProfile || "",
-        ...sendPayload(s, group),
-        ...Object.assign(stuReqPayload(s), this._s3Ok ? this._routeOut(s) : {}),
-        ...(() => {
-          const rows = slotPayload(this._sentRows(s), this._slotSet(s));
-          return rows.length ? { schedule: rows } : {};
-        })(),
-        ...ownerFace(pid, s.timetableOwner, s.gEmail) !== null ? { timetableOwner: s.timetableOwner } : {},
-        startDate: group ? "" : s.startDate || "",
-        endDate: group ? "" : s.endDate || "",
-        hoursPerWeek: group || noSubj ? 0 : Number(s.hoursPerWeek) || 0,
-        addonIds: group ? [] : [...new Set((s.addonIds || []).filter((id) => allowed.has(id)))]
-      }));
-      const needsNotes = this.state.students.filter((s) => (s.needs || "").trim()).map((s) => `${(fullName(s) || "Student").trim()}: ${s.needs.trim()}`);
-      const billingNotes = [this.state.notes || "", ...needsNotes].filter(Boolean).join("\n");
-      const base = { productId: pid, paymentPath: this.state.pay === "card" ? "pay_stripe" : "po_invoice", billingNotes, ...this._financeKeys(), ...this._itKeys(), ...this._assigneeKeys(), ...this._schoolKeys(), calendar: this._calendarPayload(), tcVersion: this._tcVersion(), students };
-      if (!group) return Object.assign(base, { groups: [] });
-      const poolIds = new Set(this.state.students.map((s) => s._id));
-      base.groups = this.state.groups.map((g) => ({
-        id: g._id,
-        groupName: g.groupName,
-        subject: this._subjOf("g", g).value,
-        schedule: g.schedule.map((r) => ({ day: r.day, start: r.start, end: r.end, customTiming: isOffGrid(r.start, r.end), hours: computeHours(r.start, r.end), ...this._abRowOut(g, r) })),
-        weeklyHours: g.schedule.reduce((t, r) => t + computeHours(r.start, r.end), 0),
-        startDate: g.startDate || "",
-        endDate: g.endDate || "",
-        hasCustomTiming: g.schedule.some((r) => isOffGrid(r.start, r.end)),
-        selectedStudentIds: [...new Set(g.selectedStudentIds)].filter((id) => poolIds.has(id)),
-        addonIds: [...new Set((g.addonIds || []).filter((id) => allowed.has(id)))],
-        ...this._gcrOut(g),
-        ...this._abOut(g)
-      }));
-      return base;
-    }
-    _badDateRows() {
-      const rows = this._mode() === "group" ? this.state.groups : this.state.students;
-      return rows.filter((x) => !this._datesOk(x)).length;
-    }
-    _finErr(key) {
-      if (this.state.pay === "card") return "";
-      const v = String(this.state[key] == null ? "" : this.state[key]).trim();
-      if (!v) return key === "financeName" ? FIN_NAME_REQUIRED : FIN_EMAIL_REQUIRED;
-      if (v.length > FIN_MAX) return finTooLong(v.length);
-      return key === "financeEmail" ? valErr("financeEmail", v) : "";
-    }
-    _finBox(key) {
-      const m = this._reqShown(key, "step4", this.state[key]) && this._finErr(key);
-      return m ? `<div class="enr-card-err" role="alert" data-val-err="${key}">${esc(m)}</div>` : "";
-    }
-    _finBad() {
-      return !!(this._finErr("financeName") || this._finErr("financeEmail"));
-    }
-    _financeKeys() {
-      const po = this.state.pay !== "card";
-      const t = (k) => po ? String(this.state[k] == null ? "" : this.state[k]).trim() : "";
-      return { poNumber: "", financeEmail: t("financeEmail"), financeName: t("financeName") };
-    }
-    _minDate() {
-      const today = ukToday();
-      const d = /* @__PURE__ */ new Date(today + "T12:00:00Z");
-      d.setUTCDate(d.getUTCDate() + 1);
-      return d.toISOString().slice(0, 10);
-    }
-    _datesOk(x) {
-      return !this._datesErr(x);
-    }
-    _groupValid(g) {
-      const sessOk = g.schedule.length > 0 && g.schedule.every((r) => r.day && computeHours(r.start, r.end) > 0 && !(isOffGrid(r.start, r.end) && !r.ack));
-      const weekly = g.schedule.reduce((t, r) => t + computeHours(r.start, r.end), 0);
-      return !gNameErr(g.groupName) && !!g.groupName.trim() && !!(g.subject || "").trim() && this._subjOf("g", g).ok && sessOk && weekly > 0 && this._datesOk(g) && !this._abErr(g);
-    }
-    _valBad() {
-      return this.state.students.some((s) => yearMissing(s) || valErr("email", s.email) || valErr("gEmail", s.gEmail) || valErr("phone", s.phone));
-    }
-    _payloadValid() {
-      if (this._mode() === "group") {
-        return this.state.groups.length > 0 && this.state.groups.every((g) => this._groupValid(g));
-      }
-      const ids = new Set(this._subCategoriesOf(this.state.product).map((s) => s.id));
-      return this.state.students.length > 0 && this.state.students.every((s) => ids.has(s.subCategory) && this._datesOk(s) && this._schedAckOk(s) && this._subjOf("s", s).ok) && !this._slotBad();
-    }
-    _uplift() {
-      return upliftCtxOf(this._products.find((x) => x.productId === this.state.product));
-    }
-    _schedAckOk(s) {
-      const up = this._uplift();
-      if (!up || !(up.rate > 0) || ownerSkipsT(this.state.product, s)) return true;
-      return (s.schedule || []).filter(schedRowOk).every((r) => !isOffGrid(r.start, r.start) || !!r.ack);
-    }
   });
 
-  // src/course-enrolment/render/it-contact.js
+  // src/course-enrolment/sections/payment/it-contact.js
   var M_render_it_contact = methodsOf(class {
     _itErr(key) {
       const v = String(this.state[key] == null ? "" : this.state[key]).trim();
@@ -3272,7 +3288,7 @@
     }
   });
 
-  // src/course-enrolment/render/field-err.js
+  // src/course-enrolment/shell/field-err.js
   var DATES_CHECK = "Check the start and end dates.";
   var DATE_START = "Add a start date.";
   var DATE_END = "Add an end date.";
@@ -3330,7 +3346,7 @@
     }
   });
 
-  // src/course-enrolment/render/review-detail.js
+  // src/course-enrolment/sections/review/review-detail.js
   var TT_NONE = "nothing scheduled";
   var ttOk = (r) => schedRowOk(r) && computeHours(r.start, r.end) > 0;
   var ttSort = (a, b) => DOWS.indexOf(a.day) - DOWS.indexOf(b.day) || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
@@ -3347,7 +3363,7 @@
     }
   });
 
-  // src/course-enrolment/render/school.js
+  // src/course-enrolment/sections/payment/school.js
   var usableStr = (v) => typeof v === "string" ? v.trim() : "";
   var \u8FD8\u7126\u70B9\u5230 = (n, \u533A, \u533A\u672B) => n && (n.focus(), \u533A ? n.setSelectionRange(\u533A[0], \u533A[1]) : (n.value = "", n.value = \u533A\u672B || ""));
   var CTX_SEND_AT = [120, 400, 900, 2e3, 4e3, 7e3, 11e3, 13500];
@@ -3536,7 +3552,7 @@
     }
   });
 
-  // src/course-enrolment/render/school-incr.js
+  // src/course-enrolment/sections/payment/school-incr.js
   var M_render_school_incr = methodsOf(class {
     _schoolLegsKick() {
       this._fetchSchoolCtx();
@@ -3593,7 +3609,7 @@
     }
   });
 
-  // src/course-enrolment/render/head-dash.js
+  // src/course-enrolment/shell/head-dash.js
   var M_render_head_dash = methodsOf(class {
     _paintBackToDash() {
       const DASH_OK = ["/schooldashboard", "/trustdashboard"];
@@ -3615,7 +3631,7 @@
     }
   });
 
-  // src/course-enrolment/render/subject-picker.js
+  // src/course-enrolment/sections/pupils/subject-picker.js
   var SUBJECT_CAP = `You can choose up to ${SUBJECT_MAX} subjects. Uncheck one to pick another.`;
   var OTHER_OPT = "Other \u2014 my subject isn't listed";
   var OTHER_MSG = { required: "Enter the subject name.", shape: "Use 2 to 64 characters: letters, numbers, spaces and & ' ( ) , . / + -", listed: "That subject is in the list \u2014 choose it there instead.", full: "You can choose up to 8 subjects. Uncheck one to add your own.", state: "Something went wrong with the subject list \u2014 reload the page and try again." };
@@ -3682,7 +3698,7 @@
     }
   });
 
-  // src/course-enrolment/render/slot-subject.js
+  // src/course-enrolment/sections/pupils/slot-subject.js
   var M_render_slot_subject = methodsOf(class {
     _subjOut(s) {
       return this._mode() === "group" || this._noSubject() ? "" : normSubject(s.subjectOtherOn === true ? this._subjOf("s", s).value : s.subject);
@@ -3723,7 +3739,7 @@
     }
   });
 
-  // src/course-enrolment/lib/compass-hours.js
+  // src/course-enrolment/common/compass-hours.js
   var cshShort = (n, raw) => {
     if (!(Number.isInteger(n) && n > 0)) return false;
     const t = typeof raw === "string" ? raw.trim() : typeof raw === "number" ? String(raw) : null;
@@ -3732,7 +3748,7 @@
     return !(Number.isFinite(h) && h >= n);
   };
 
-  // src/course-enrolment/render/compass-hours.js
+  // src/course-enrolment/sections/needs/compass-hours.js
   var M_render_compass_hours = methodsOf(class {
     _cshStuBad(s) {
       return isCatC(this.state.product) && !!s && cshShort(slotList(this._subjOut(s)).length, s.hoursPerWeek);
@@ -3752,7 +3768,7 @@
     }
   });
 
-  // src/course-enrolment/render/terms.js
+  // src/course-enrolment/sections/review/terms.js
   var M_render_terms = methodsOf(class {
     _fetchTerms() {
       if (this._tcReqId || this._isGuest()) return;
@@ -3794,7 +3810,7 @@
     }
   });
 
-  // src/course-enrolment/lib/roster-copy.js
+  // src/course-enrolment/common/roster-copy.js
   var ROSTER_PAIRS = [["rows_unusable", "We couldn\u2019t read any rows \u2014 check the columns and paste again."], ["rows_too_many", "That\u2019s more rows than we can take in one go \u2014 split the list and paste it in parts."], ["groups_unusable", "We couldn\u2019t read your groups \u2014 go back a step and check them."], ["groups_duplicate", "Two of your groups have the same name \u2014 rename one and try again."]];
   var UNKNOWN_ROSTER = "We couldn\u2019t use this list. Please get in touch and we\u2019ll sort it.";
   var ROSTER_MAP = new Map(ROSTER_PAIRS);
@@ -3805,7 +3821,7 @@
     }
   });
 
-  // src/course-enrolment/wire/csv-lazy.js
+  // src/course-enrolment/sections/pupils/csv-lazy.js
   var CSV_TIMEOUT_MS = 8e3;
   var CSV_NEED = ["_parseRosterCsv", "_onCsvPick", "_importCsvText"];
   var CSV_FAIL_SAY = "Couldn't load the upload. Try again.";
@@ -3843,7 +3859,7 @@
     }
   });
 
-  // src/course-enrolment/wire/partner-lazy.js
+  // src/course-enrolment/shell/partner-lazy.js
   var PARTNER_TIMEOUT_MS = 8e3;
   var PARTNER_NEED = ["_partnerDialog", "_partnerSubmit"];
   var PARTNER_FAIL_SAY = "Couldn't open the form. Try again.";
@@ -3857,7 +3873,7 @@
     }
   });
 
-  // src/course-enrolment/wire/outcome-lazy.js
+  // src/course-enrolment/sections/done/outcome-lazy.js
   var OUTCOME_TIMEOUT_MS = 8e3;
   var OUTCOME_COPY = {
     done: { title: "Request received", sub: "Your enrolment request has been submitted. A confirmation email is on its way; our team will be in touch within 2 working days.", act: "Check status" },
@@ -3911,7 +3927,7 @@
     }
   });
 
-  // src/course-enrolment/wire/checks-lazy.js
+  // src/course-enrolment/sections/review/checks-lazy.js
   var CHECKS_TIMEOUT_MS = 8e3;
   var CHECKS_NEED = ["_tcDialog", "_tcRecheckPart", "_tcAdopt", "_asgCheckPart"];
   var CHECKS_DEPS = { esc, quietly, bridgeErr, TC_STALE, REQ_TIMEOUT, ASSIGNEE_COPY, ASSIGNEE_REFUSE, asgVal };
@@ -3929,7 +3945,7 @@
     }
   });
 
-  // src/course-enrolment/wire/breaks-lazy.js
+  // src/course-enrolment/sections/needs/breaks-lazy.js
   var BRK_DEPS = { esc, ACAD_COPY, ACAD_ROWS, BRK_ACK_WHY, BREAK_FAULT_COPY, BREAK_IGNORED_COPY, CAL_WAIT_COPY, ...{ calFaultCopy, dayLabel, isClientEntry, CBRK_CAP, CBRK_COPY, cbrkRowErr, cbrkRows } };
   var BRK_NEED = ["_brkTermBreaks", "_wireTermBreaks", "renderClientBreaks", "_wireClientBreaks"];
   var M_wire_breaks_lazy = methodsOf(class {
@@ -3948,7 +3964,7 @@
     }
   });
 
-  // src/course-enrolment/render/ab-schedule.js
+  // src/course-enrolment/common/ab-schedule.js
   var AB_FN = "fortnightly";
   var AB_FIRST = "every";
   var AB_MONDAY = 1;
@@ -4050,7 +4066,7 @@
     }
   });
 
-  // src/course-enrolment/wire/growth-lazy.js
+  // src/course-enrolment/sections/growth/growth-lazy.js
   var M_wire_growth_lazy = abMixin({
     _grwShow: (t, q = t.$("quoteSheet"), e = t.$("enrTotal")) => t._usFace() ? void (t.state.step = 1, t.renderAll()) : (q && (q.hidden = true, q.innerHTML = ""), e && (e.hidden = true), t._grwOk ? t._grwAll() : t._grwWait()),
     _grwWait: (t, f = t.$("foot"), bad = !!t._grwBad) => (f && (f.innerHTML = ""), t.$("stepBody").innerHTML = `${partNoteHtml("grw", bad)}${bad ? '<button type="button" class="pr2-btn quiet sm" id="btnGrwPart">Try again</button>' : ""}`, bad && (t.$("btnGrwPart").onclick = () => (t._grwBad = false, t.renderAll())), bad || t._grwP || t._grwLoad()),
@@ -4058,7 +4074,7 @@
     _grwFail: (t, why) => (t._grwP = false, t._grwBad = true, t._degrade("growth-part", why), t.renderAll())
   });
 
-  // src/course-enrolment/wire/groupstep-lazy.js
+  // src/course-enrolment/sections/pupils/groupstep-lazy.js
   var GS_DEPS = { esc, GROUP_NAME_MAX, addonHelpHtml, gNameErr, fillAddonHelp, addonsFailedCopy, subjectVocab, unitText, DOWS, computeHours, isOffGrid, ...{ offgridAlertHtml, perPupil, pupilish, droppedHtml, PER_PUPIL_WHY, COPY, GCR, SEND_CODES, SOW_ACCEPT, SOW_MAX_BYTES, SOW_MIME } };
   var GS_NEED = ["_gsStep", "groupCard", "_subjectSelect", "wireGroupCards", "renderSchedules", "_offgridAlert", "scheduleRow", "wireSchedules", ...["renderGroupAddons", "_gcrField", "_wireGroupRequirements", "_gcrSowPick", "_gcrSowFail", "_gcrSowRetryAttach", "_gcrSowDone", "groupRequirements"]];
   var M_wire_groupstep_lazy = methodsOf(class {
@@ -4077,7 +4093,7 @@
     }
   });
 
-  // src/course-enrolment/wire/attach-lazy.js
+  // src/course-enrolment/sections/done/attach-lazy.js
   var ATTACH_PART_WAIT_MS = 8e3;
   var ATTACH_NEED = ["_atChain", "_sendAttach", "_clearAttachTimer", "_attachTimeout", "_attachDone", "_attachFail", "_retryAttach", "_retryAttachManual"];
   var ATTACH_DEPS = { REQ_TIMEOUT };
@@ -4124,7 +4140,7 @@
     }
   });
 
-  // src/course-enrolment/wire/roster.js
+  // src/course-enrolment/sections/pupils/roster-wire.js
   var M_wire_roster = methodsOf(class {
     _rosterCall(method, args, kind) {
       const reqId = this.nextReqId();
@@ -4150,7 +4166,7 @@
     }
   });
 
-  // src/course-enrolment/render/roster.js
+  // src/course-enrolment/sections/pupils/roster-render.js
   var isArr = Array.isArray;
   var M_render_roster = methodsOf(class {
     _templateFault(d) {
@@ -4173,7 +4189,7 @@
     }
   });
 
-  // src/course-enrolment/wire/submit-done.js
+  // src/course-enrolment/shell/submit-done.js
   var M_wire_submit_done = methodsOf(class {
     submit() {
       if (this.state.submitting) return;
@@ -4331,7 +4347,7 @@
     }
   });
 
-  // src/course-enrolment/render/ab-dialogs.js
+  // src/course-enrolment/sections/needs/ab-dialogs.js
   var AB_RULE_OPTS = [["restartAfterBreak", "After each school break, restart at Week A"], ["continuous", "Continue alternating"]];
   var AB_ANOM = { PARTIAL_BREAK: "Part-week school break", ANCHOR_IN_BREAK: "Week A starts in a school break" };
   var abPct = (r) => Math.round(r * 1e4) / 100;
@@ -4371,7 +4387,7 @@
     _abCalendarPreview: (t, q = t.state.quote) => t._abDlg || !t._abPreviewOk() ? void 0 : t._abOpen("enrAb3", `<h3 class="enr-dialog-h" id="enrAb3-h">Your fortnightly calendar</h3><p class="enr-dialog-b">Preview only \u2014 you will confirm it before you submit.</p>${abCalList(t, q)}<div class="enr-dialog-f"><button type="button" class="pr2-btn primary sm" data-act="cancel">Close</button></div>`)
   });
 
-  // src/course-enrolment/render/empty-email-confirm.js
+  // src/course-enrolment/shell/empty-email-confirm.js
   var eeEmpty = (s) => !String(s && s.email || "").trim();
   var eeLabel = (s, i, n = [s && s.first, s && s.last].map((x) => String(x || "").trim()).filter(Boolean).join(" ")) => "Student " + (i + 1) + (n ? " \u2014 " + n : "");
   var eeBox = (t, s) => t.shadowRoot.querySelector('[data-edit="' + s._id + '"][data-key=email],[data-pedit="' + s._id + '"][data-pkey=email]');
@@ -4400,7 +4416,7 @@
         return ["bootstrap", "pr-result", "pr-denied"];
       }
     }
-    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_subject_picker, M_render_slot_subject, M_render_compass_hours, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_checks_lazy, M_wire_breaks_lazy, M_wire_lazy_part, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm, M_wire_groupstep_lazy, M_wire_step3_lazy);
+    Object.assign(CourseEnrolmentWizard.prototype, M_state_bootstrap, M_wire_shell, M_render_quote, M_render_credits, M_render_us_credit, M_render_calendar, M_render_calendar_defaults, M_render_client_breaks, M_render_product_students, M_render_product, M_render_students, M_render_subject_picker, M_render_slot_subject, M_render_compass_hours, M_render_guest_partner, M_wire_students_groups, M_render_needs_attach, M_render_group_requirements, M_render_payment_review, M_render_payment, M_render_review, M_render_it_contact, M_render_assignee, M_render_field_err, M_render_review_detail, M_render_school, M_render_school_incr, M_render_head_dash, M_render_terms, M_wire_submit_done, M_lib_roster_copy, M_wire_csv_lazy, M_wire_partner_lazy, M_wire_outcome_lazy, M_wire_checks_lazy, M_wire_breaks_lazy, M_wire_lazy_part, M_wire_growth_lazy, M_wire_attach_lazy, M_wire_roster, M_render_roster, M_render_ab_schedule, M_render_ab_dialogs, M_render_empty_email_confirm, M_wire_groupstep_lazy, M_wire_step3_lazy);
     customElements.define("course-enrolment", CourseEnrolmentWizard);
   })();
 })();
