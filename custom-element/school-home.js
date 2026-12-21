@@ -258,26 +258,51 @@
       u
     );
   }
-  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt) {
+  var TOTAL_MS = 8e3;
+  var PARKED = /* @__PURE__ */ new WeakMap();
+  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt, g) {
     attempt = attempt || 0;
     const BACKOFF = [400, 1200, 2500];
     const q = attempt === 0 ? "" : `?retry=${attempt}`;
+    const end = () => {
+      g.dead = true;
+      clearTimeout(g.t);
+      clearTimeout(g.b);
+    };
+    const live = () => !g.dead && (host.isConnected === true || (end(), PARKED.set(host, (PARKED.get(host) || []).concat([[urls, isDone, onLoad, onFail]])), false));
+    if (!g) {
+      g = { dead: false };
+      g.t = setTimeout(() => {
+        if (live()) {
+          end();
+          if (!isDone()) onFail();
+        }
+      }, TOTAL_MS);
+    }
     const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
       /* @vite-ignore */
       `${u}${q}`
     );
     Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
-      if (!host.isConnected || isDone()) return;
+      if (!live() || isDone()) return;
       onLoad(mods);
+      end();
     }).catch(() => {
-      if (!host.isConnected || isDone()) return;
+      if (!live() || isDone()) return;
       if (attempt < BACKOFF.length) {
-        setTimeout(() => {
-          if (host.isConnected && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1);
+        g.b = setTimeout(() => {
+          if (live() && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1, g);
         }, BACKOFF[attempt]);
         return;
       }
+      end();
       onFail();
+    });
+  }
+  function resumeLoads(host) {
+    const a = PARKED.get(host);
+    if (a) PARKED.delete(host), a.forEach(([urls, isDone, onLoad, onFail]) => {
+      if (!isDone()) importWithRetry(host, urls, isDone, onLoad, onFail);
     });
   }
   function importPart(url) {
@@ -2597,6 +2622,7 @@ Subject: ${cut(x.subject, 300)}
   var BRIDGE_RESEND_MS = [1500, 3e3, 4500, 8e3, 2e4];
   var M_shell_lifecycle = methodsOf(class {
     connectedCallback() {
+      resumeLoads(this);
       if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? (this._loadAttOverview(), this._lvKick()) : 0, this.S.sec === "tickets" ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0, this.S.sec === "team" && sliceVis(this.S.snap, "team").connected === true ? (this._loadTeam(), this._loadAdmins()) : 0);
       this._wired = true;
       this._fitFallback();

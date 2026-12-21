@@ -10,6 +10,68 @@
     return out;
   }
 
+  // src/shared/loader.js
+  function inlineModule(url) {
+    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
+    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
+    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
+    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
+  }
+  function importShared(u) {
+    const m = inlineModule(u);
+    return m ? Promise.resolve(m) : import(
+      /* @vite-ignore */
+      u
+    );
+  }
+  var TOTAL_MS = 8e3;
+  var PARKED = /* @__PURE__ */ new WeakMap();
+  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt, g) {
+    attempt = attempt || 0;
+    const BACKOFF = [400, 1200, 2500];
+    const q = attempt === 0 ? "" : `?retry=${attempt}`;
+    const end = () => {
+      g.dead = true;
+      clearTimeout(g.t);
+      clearTimeout(g.b);
+    };
+    const live = () => !g.dead && (host.isConnected === true || (end(), PARKED.set(host, (PARKED.get(host) || []).concat([[urls, isDone, onLoad, onFail]])), false));
+    if (!g) {
+      g = { dead: false };
+      g.t = setTimeout(() => {
+        if (live()) {
+          end();
+          if (!isDone()) onFail();
+        }
+      }, TOTAL_MS);
+    }
+    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
+      /* @vite-ignore */
+      `${u}${q}`
+    );
+    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
+      if (!live() || isDone()) return;
+      onLoad(mods);
+      end();
+    }).catch(() => {
+      if (!live() || isDone()) return;
+      if (attempt < BACKOFF.length) {
+        g.b = setTimeout(() => {
+          if (live() && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1, g);
+        }, BACKOFF[attempt]);
+        return;
+      }
+      end();
+      onFail();
+    });
+  }
+  function resumeLoads(host) {
+    const a = PARKED.get(host);
+    if (a) PARKED.delete(host), a.forEach(([urls, isDone, onLoad, onFail]) => {
+      if (!isDone()) importWithRetry(host, urls, isDone, onLoad, onFail);
+    });
+  }
+
   // src/shared/pages-base.js
   var PAGES_BASE = "https://ce.purpleruler.com/";
   function pagesUrl(p) {
@@ -1649,6 +1711,7 @@ ${ICONS}
   // src/student-dashboard/shell/lifecycle.js
   var M_state_lifecycle = methodsOf(class {
     connectedCallback() {
+      resumeLoads(this);
       if (this._mounted) return;
       this._mounted = true;
       this._fitFallback();
@@ -1822,43 +1885,6 @@ ${ICONS}
       this._prdiagInstall();
     }
   });
-
-  // src/shared/loader.js
-  function inlineModule(url) {
-    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
-    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
-    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
-    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
-  }
-  function importShared(u) {
-    const m = inlineModule(u);
-    return m ? Promise.resolve(m) : import(
-      /* @vite-ignore */
-      u
-    );
-  }
-  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt) {
-    attempt = attempt || 0;
-    const BACKOFF = [400, 1200, 2500];
-    const q = attempt === 0 ? "" : `?retry=${attempt}`;
-    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
-      /* @vite-ignore */
-      `${u}${q}`
-    );
-    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
-      if (!host.isConnected || isDone()) return;
-      onLoad(mods);
-    }).catch(() => {
-      if (!host.isConnected || isDone()) return;
-      if (attempt < BACKOFF.length) {
-        setTimeout(() => {
-          if (host.isConnected && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1);
-        }, BACKOFF[attempt]);
-        return;
-      }
-      onFail();
-    });
-  }
 
   // src/student-dashboard/shell/loader.js
   var M_lib_loader = methodsOf(class {

@@ -1069,26 +1069,51 @@ ${acts ? `<div class="cc-acts">${acts}</div>` : ""}${ctx.note || ""}
       u
     );
   }
-  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt) {
+  var TOTAL_MS = 8e3;
+  var PARKED = /* @__PURE__ */ new WeakMap();
+  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt, g) {
     attempt = attempt || 0;
     const BACKOFF = [400, 1200, 2500];
     const q = attempt === 0 ? "" : `?retry=${attempt}`;
+    const end = () => {
+      g.dead = true;
+      clearTimeout(g.t);
+      clearTimeout(g.b);
+    };
+    const live = () => !g.dead && (host.isConnected === true || (end(), PARKED.set(host, (PARKED.get(host) || []).concat([[urls, isDone, onLoad, onFail]])), false));
+    if (!g) {
+      g = { dead: false };
+      g.t = setTimeout(() => {
+        if (live()) {
+          end();
+          if (!isDone()) onFail();
+        }
+      }, TOTAL_MS);
+    }
     const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
       /* @vite-ignore */
       `${u}${q}`
     );
     Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
-      if (!host.isConnected || isDone()) return;
+      if (!live() || isDone()) return;
       onLoad(mods);
+      end();
     }).catch(() => {
-      if (!host.isConnected || isDone()) return;
+      if (!live() || isDone()) return;
       if (attempt < BACKOFF.length) {
-        setTimeout(() => {
-          if (host.isConnected && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1);
+        g.b = setTimeout(() => {
+          if (live() && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1, g);
         }, BACKOFF[attempt]);
         return;
       }
+      end();
       onFail();
+    });
+  }
+  function resumeLoads(host) {
+    const a = PARKED.get(host);
+    if (a) PARKED.delete(host), a.forEach(([urls, isDone, onLoad, onFail]) => {
+      if (!isDone()) importWithRetry(host, urls, isDone, onLoad, onFail);
     });
   }
   function installSharedShellLoader(host, PR_SHELL_URL2, attempt) {
@@ -1845,6 +1870,7 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
   var CSS_REVEAL_TIMEOUT_MS = 2500;
   var lifecycleMethods = methodsOf(class {
     connectedCallback() {
+      resumeLoads(this);
       if (this.sr) return;
       this.sr = this.attachShadow({ mode: "open" });
       this.setAttribute("data-css-pending", "");
