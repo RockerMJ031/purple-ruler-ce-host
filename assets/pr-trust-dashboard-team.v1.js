@@ -520,9 +520,6 @@ var M_wire_team_scope = methodsOf(class {
   _teamAllowed(snap) {
     return this._scopeKind(snap).k === "none";
   }
-  _sectionAllowed(key, snap) {
-    return key !== "team" ? true : this._teamAllowed(snap);
-  }
   _asgOn() {
     return sliceOf(this.S.snap, "team").assignable === true && this._teamAllowed(this.S.snap);
   }
