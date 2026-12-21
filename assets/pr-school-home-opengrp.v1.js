@@ -10,7 +10,7 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/school-home/lib/core.js
+// src/school-home/common/core.js
 var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 // src/shared/date-fmt.js

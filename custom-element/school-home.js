@@ -10,7 +10,7 @@
     return out;
   }
 
-  // src/school-home/lib/acctreq-pure.js
+  // src/school-home/common/acctreq-pure.js
   var OUTCOMES = /* @__PURE__ */ new Set(["created", "already", "received"]);
   var outcomeOf = (data) => data !== null && typeof data === "object" && typeof data.outcome === "string" && OUTCOMES.has(data.outcome) ? data.outcome : "";
   var goodName = (v) => typeof v === "string" && v.trim().length <= 120 && !/[\u0000-\u001f\u007f-\u009f<>]/.test(v) ? v.trim() : "";
@@ -24,7 +24,7 @@
   var belongsTo = (n) => n ? `This email already belongs to ${n} at your organisation. Each person needs their own email \u2014 please use a different one.` : "This email already belongs to a colleague at your organisation. Please use a different one.";
   var belongsSay = (d) => belongsTo(goodName((d || {}).colleagueName));
 
-  // src/school-home/wire/acctreq.js
+  // src/school-home/shell/acctreq.js
   var ROLE_VALUES = /* @__PURE__ */ new Set(["school_admin", "attendance_officer", "finance", "dsl", "school_teacher"]);
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var ACCTREQ_SENT_COPY = "Sent for review \u2014 the team usually opens the account within 24 hours, then your colleague gets a set-password email";
@@ -132,7 +132,7 @@
     return PAGES_BASE + p;
   }
 
-  // src/school-home/env.js
+  // src/school-home/common/env.js
   var SELF = document.currentScript && document.currentScript.src || "";
   var PR_INLINE = typeof window !== "undefined" && window.__PR_INLINE__ || null;
   var inlineVal = (o, k, ok) => {
@@ -148,7 +148,7 @@
   var STYLE_BOOT = ":host { display:flex; flex-direction:column; }\n:host([data-css-pending]) { visibility:hidden; }\n";
   var CSS_REVEAL_TIMEOUT_MS = 2500;
 
-  // src/school-home/lib/core.js
+  // src/school-home/common/core.js
   var ROLE_LABEL = { school_admin: "School Admin", dsl: "DSL (Safeguarding)", attendance_officer: "Attendance Officer", finance: "Finance", school_teacher: "Teacher" };
   var PRICING_MAX_TRIES = 1;
   var PRICING_BACKOFF_MS = [];
@@ -209,7 +209,7 @@
     return `<span class="pr2-pill"${k ? ` data-st="${k}"` : ""}>${esc(label)}</span>`;
   };
 
-  // src/school-home/lib/grpadd.js
+  // src/school-home/common/grpadd.js
   var nnInt = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
   var nnNum = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
   var regOf = (st) => st === "failed" ? ["failed", "Couldn't add \u2014 our team will contact you", " red"] : st === "delayed" ? ["delayed", "Delayed \u2014 our team is on it", " amber"] : ["pending", "Registering", ""];
@@ -240,7 +240,7 @@
   };
   var GRP_FULL_SAY = "No group can take a new pupil right now";
 
-  // src/school-home/lib/support.js
+  // src/school-home/common/support.js
   var SUPPORT_EMAIL = "support@purpleruler.com";
   var supportMailto = (subject, body) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}` + (body ? `&body=${encodeURIComponent(body)}` : "");
 
@@ -297,7 +297,7 @@
     );
   }
 
-  // src/school-home/lib/misc.js
+  // src/school-home/common/misc.js
   var ENROL_URL = "/course-enrolment";
   var dISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   var dayPlus = (days) => {
@@ -543,7 +543,7 @@
     return `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}${m[4] ? ` \xB7 ${m[4]}` : ""}`;
   }
 
-  // src/school-home/lib/scope.js
+  // src/school-home/common/scope.js
   var SCOPE_COPY = /* @__PURE__ */ Object.freeze({ none: "No pupils assigned to you yet", emptyT: "No pupils are assigned to you yet", emptyB: "Your school admin chooses which pupils you look after, in Team & access. They will appear here as soon as they are assigned." });
   var ASSIGN_WRITE = "submitManagedStudents";
   function scopeOf(s) {
@@ -552,7 +552,7 @@
   }
   var scopeText = (sc) => sc.count ? `Showing your ${sc.count} ${sc.count === 1 ? "pupil" : "pupils"}` : SCOPE_COPY.none;
 
-  // src/school-home/lib/pupils.js
+  // src/school-home/common/pupils.js
   var msNum = (v) => {
     if (typeof v === "number") return isFinite(v) && v >= 0 ? v : null;
     if (typeof v === "string" && /^\d{1,15}$/.test(v.trim())) {
@@ -660,7 +660,7 @@
   };
   var progWords = (v, a = typeof v === "string" ? v.split(",") : Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === "string") ? v : []) => a.map((t) => t.trim()).filter(Boolean);
 
-  // src/school-home/lib/tickets.js
+  // src/school-home/common/tickets.js
   var TICKET_STATUS_BUCKET = {
     "open": "tkloop-open",
     "in progress": "tkloop-open",
@@ -764,8 +764,8 @@ Subject: ${cut(x.subject, 300)}
   var TKT_SAFEGUARDING_NOTE = "If a child is at immediate risk, call 999 now \u2014 do not wait for a ticket.";
   var TKT_FEE_NOTE = "\u24D8 Changes to scheduled provision take 2 weeks to come into effect. The following fees apply and will be invoiced: \u2022 Change involving lesson times outside standard :00 / :30 slots \u2014 \xA3200 \u2022 Change affecting more than 10 groups \u2014 \xA3200 \u2022 Expedited change (within 2 working days) \u2014 additional \xA3200. We will confirm the cost with you before making the change.";
 
-  // src/school-home/render/sections-01.js
-  var M_render_sections_01 = methodsOf(class {
+  // src/school-home/shell/shell-html.js
+  var M_shell_html = methodsOf(class {
     _shellHTML() {
       return `
 <div class="gate" id="gate" hidden><div class="disc">${ic("i-shield")}</div><h2 id="gateTitle">Access unavailable</h2><p id="gateMsg"></p><div style="margin-top:14px"><button class="pr2-btn primary" id="gateRefresh" hidden>Refresh</button></div></div>
@@ -1111,95 +1111,10 @@ Subject: ${cut(x.subject, 300)}
     /* ---------- static wiring (once) ---------- */
   });
 
-  // src/school-home/lib/att-overview.js
-  var attOvFromPayload = (d) => {
-    const ok = !!d && typeof d.attendedSessions === "number" && typeof d.totalSessions === "number";
-    return ok ? { a: d.attendedSessions, t: d.totalSessions, label: typeof d.academicYear === "string" ? d.academicYear : "", th: d.totalHideBelowPct } : { code: d && typeof d.degradedReason === "string" && d.degradedReason || "attendance_overview_unavailable" };
-  };
-  var attOvRetryBtn = () => '<button type="button" class="pr2-btn quiet" data-attov-retry>Try again</button>';
-  var attOvView = (ao) => {
-    const isNum = !!ao && typeof ao.a === "number" && typeof ao.t === "number" && ao.t > 0;
-    const code = ao && typeof ao.code === "string" ? ao.code : "";
-    return {
-      isNum,
-      code,
-      big: isNum ? ao.a : "\u2014",
-      sub: isNum ? (ao.a * 100 < ((x) => Number.isInteger(x) && x >= 0 && x <= 100 ? x : 45)(ao.th) * ao.t ? "" : "of " + ao.t + " ") + "this academic year" : !ao ? "Loading\u2026" : code === "attendance_overview_no_sessions" ? "No sessions yet this academic year" : "Couldn\u2019t load \u2014 " + esc(code.replace(/^attendance_overview_/, "")),
-      title: isNum ? ao.label ? "Academic year " + ao.label : "" : code
-    };
-  };
-
-  // src/school-home/lib/leg-state.js
-  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  var MODULE_KEYS = {
-    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
-    roster: ["pupilsPreview"],
-    attendance: ["attendanceOverview", "attendance"],
-    provisions: ["pupils", "provisions", "groups"],
-    recentlyEnded: ["recentlyEnded"],
-    // 2026-12-06 规格勘误 e1(velo 增补 A1):近期结束拆成第十个模块
-    feedback: ["feedback"],
-    tickets: ["tickets"],
-    finance: ["finance", "credits"],
-    safeguarding: ["safeguarding"],
-    familyTimetables: ["familyTimetables"]
-  };
-  var ACCESS_ITEMS = ["pupilsPreview", "attendanceOverview", "attendance", "pupils", "provisions", "groups", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
-  var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
-  function snapModeOf(snap) {
-    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
-    return isObj(snap.moduleAccess) ? "thin" : "bad";
-  }
-  var legRetryable = (access, kind) => access === "call" && kind === "failed";
-  function moduleAccessOf(access, mod) {
-    const keys = (MODULE_KEYS[mod] || []).filter((x) => ACCESS_ITEMS.includes(x));
-    if (!keys.length || mod === "shell" || !isObj(access)) return "shape";
-    let vis = false;
-    for (const k of keys) {
-      const a = own(access, k) ? access[k] : void 0;
-      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
-      if (a.visible) vis = true;
-    }
-    return vis ? "call" : "hidden";
-  }
-  function legInit() {
-    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
-  }
-  function legReset() {
-    return legInit();
-  }
-  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
-  function legOk(st) {
-    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
-    const s = st.settled;
-    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
-    if (new Set(s).size !== s.length) return false;
-    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
-    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
-    if (st.phase === "loading" && s.includes(st.sent)) return false;
-    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
-    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
-  }
-  function legBegin(st) {
-    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
-    const seq = cur.sent + 1;
-    const phase = cur.phase === "ok" ? "ok" : "loading";
-    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
-  }
-  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
-
-  // src/school-home/lib/gate-copy.js
+  // src/school-home/common/gate-copy.js
   var DENIED_GATE_TITLE = "Access unavailable";
   var ADMIN_DATA_CODES = ["ADMIN_ROW_CONFLICT", "ADMIN_ROW_PROBE_SATURATED"];
   var gateErrorCopy = (code) => ADMIN_DATA_CODES.indexOf(code) !== -1 ? { title: "Account setup problem", msg: "There's a problem with how your account is set up, so we can't open your dashboard. Please contact " + SUPPORT_EMAIL + " and we'll sort it out.", refresh: false } : { title: "Something went wrong", msg: "We couldn't load your dashboard just now. This isn't a problem with your account \u2014 please refresh, and contact " + SUPPORT_EMAIL + " if it keeps happening.", refresh: true };
-
-  // src/school-home/lib/behav.js
-  var behavDate = (v) => {
-    if (typeof v !== "string") return "";
-    const s = v.trim();
-    return /^\d{4}\/\d{2}\/\d{2}$/.test(s) ? s.replace(/\//g, "-") : "";
-  };
 
   // src/shared/us-face.js
   var CARDS_GBP = ["a", "b", "c", "d", "e", "g"];
@@ -1273,164 +1188,8 @@ Subject: ${cut(x.subject, 300)}
     return "\u24D8 Changes to scheduled provision take 2 weeks to come into effect. The following fees apply and will be deducted from your credits: \u2022 Change involving lesson times outside standard :00 / :30 slots \u2014 " + amount + " \u2022 Change affecting more than 10 groups \u2014 " + amount + " \u2022 Expedited change (within 2 business days) \u2014 additional " + amount + ". We will confirm the cost with you before making the change.";
   }
 
-  // src/school-home/lib/attendance.js
-  var ATT_WEEK_MAX = 104;
-  var CSV_MARK = Object.assign(/* @__PURE__ */ Object.create(null), { attended: "\u2713", absent: "\u2717", none: "\u2014" });
-  var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
-  var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
-  var wfWhen = (v, d = wfDate(v)) => d && Number.isFinite(d.getTime()) ? ((p) => `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`)(Object.fromEntries(WF_FMT.formatToParts(d).map((x) => [x.type, x.value]))) : "\u2014";
-
-  // src/shared/wf-call-copy.js
-  var WF_CALL_DESC = "From time to time we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
-  var WF_ADDON_DESC = "Every week we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
-  var DESC_STYLE = "display:block;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--pr2-ink-500);font-family:inherit";
-  var wfCallDescHtml = (tag = "span", pad = "", text = WF_CALL_DESC) => text ? `<${tag} data-wfdesc style="${DESC_STYLE}${pad}">${text}</${tag}>` : "";
-
-  // src/school-home/lib/subjects.js
-  var catLabel = (v) => {
-    const t = String(v == null ? "" : v).trim();
-    if (!t) return "";
-    return t.replace(/\S+/g, (w) => /[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1));
-  };
-  var catHue = (v) => {
-    const k = catLabel(v).toLowerCase();
-    let h = 0;
-    for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 360;
-    return h;
-  };
-  var SUBJ_DEPT = {
-    english: [
-      "english",
-      "english language",
-      "english lang",
-      "english literature",
-      "english lit",
-      "literacy",
-      "media studies",
-      "media",
-      "journalism",
-      "creative writing",
-      // ↓ 2026-08-06 生产实测(Import74)补入,不是猜的
-      "english combined",
-      "english literacy",
-      "esol"
-    ],
-    maths: [
-      "maths",
-      "math",
-      "mathematics",
-      "further maths",
-      "further mathematics",
-      "numeracy",
-      "statistics",
-      "stats"
-    ],
-    science: [
-      "science",
-      "combined science",
-      "science combined",
-      "triple science",
-      "biology",
-      "chemistry",
-      "physics",
-      "computing",
-      "computer science",
-      "ict",
-      "information technology",
-      "engineering"
-    ],
-    humanities: [
-      "history",
-      "geography",
-      "religious studies",
-      "religious education",
-      "re",
-      "rs",
-      "sociology",
-      "psychology",
-      "citizenship",
-      "politics",
-      "government and politics",
-      "economics",
-      "business studies",
-      "business",
-      "law",
-      "philosophy",
-      "classics",
-      "french",
-      "spanish",
-      "german",
-      "italian",
-      "latin",
-      "mandarin",
-      "mfl",
-      "modern foreign languages"
-    ],
-    "arts-pe": [
-      "art",
-      "art and design",
-      "fine art",
-      "photography",
-      "music",
-      "drama",
-      "theatre studies",
-      "performing arts",
-      "dance",
-      "pe",
-      "physical education",
-      "sport",
-      "design technology",
-      "dt",
-      "food technology",
-      "food preparation and nutrition",
-      "textiles",
-      "graphics",
-      "product design"
-    ]
-  };
-  var subjNorm = (v) => String(v == null ? "" : v).trim().toLowerCase().replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ");
-  var SUBJ_LOOKUP = (() => {
-    const m = /* @__PURE__ */ new Map();
-    Object.keys(SUBJ_DEPT).forEach((dept) => SUBJ_DEPT[dept].forEach((s) => m.set(subjNorm(s), dept)));
-    return m;
-  })();
-
-  // src/school-home/lib/welfare-recent.js
-  var WF_SUBJECT = "welfare call";
-  var WF_RECENT_MAX = 10;
-  var WF_FOLD = 5;
-  var WF_FOLD_W = 640;
-  var WF_ROW_STYLE = "width:100%;min-height:var(--pr2-tap);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer";
-  var WF_SPAN_STYLE = "display:block";
-  var WF_COPY = { empty: "No welfare calls yet", fail: "We couldn\u2019t load recent welfare calls." };
-  var subjOf = (it) => it && typeof it.subject === "string" ? it.subject.trim().toLowerCase() : "";
-  var isWelfareRow = (it) => subjOf(it) === WF_SUBJECT;
-  var wfRecentOf = (att) => {
-    if (!att || att.visible !== true) return null;
-    const r = att.recentWelfareCalls;
-    if (r === null) return { fail: true, items: [] };
-    if (!r || typeof r !== "object" || !Array.isArray(r.items)) return null;
-    return { fail: false, items: r.items.filter((c) => !!c && typeof c === "object").slice(0, WF_RECENT_MAX) };
-  };
-  var wfCallId = (c) => typeof c.callId === "string" && c.callId !== "" ? c.callId : "";
-  var wfFolded = (w) => typeof w === "number" && Number.isFinite(w) && w > 0 && w <= WF_FOLD_W;
-  var wfRowInner = (c, t, st = t === "span" ? ` style="${WF_SPAN_STYLE}"` : "") => `<${t} class="tb"><${t} class="t1"${st}>${esc(typeof c.pupilDisplayName === "string" && c.pupilDisplayName.trim() ? c.pupilDisplayName.trim() : "\u2014")}</${t}><${t} class="t2"${st}>${esc(wfWhen(c.callDate))}</${t}></${t}>${WF_OUTCOMES.has(c.outcome) ? `<span class="pr2-pill${c.outcome === "Answered" ? "" : " ghost"}">${esc(c.outcome)}</span>` : ""}`;
-  var wfRecentRow = (c, canOpen) => canOpen ? `<button type="button" class="tkmini wfrow" data-wfrow data-wfcall="${esc(wfCallId(c))}" aria-haspopup="dialog" style="${WF_ROW_STYLE}">${wfRowInner(c, "span")}</button>` : `<div class="tkmini" data-wfrow>${wfRowInner(c, "div")}</div>`;
-  var wfRows = (items) => items.map((c, i) => wfRecentRow(c, wfCallId(c) !== "" && items.findIndex((x) => wfCallId(x) === wfCallId(c)) === i));
-  var wfRecentCard = (w, folded, rows = w && !w.fail ? wfRows(w.items) : [], cut2 = folded === true && rows.length > WF_FOLD) => !w ? "" : `<section class="pr2-card" id="ovWelfare"${w.fail ? ' data-fail="wf:recent-unavailable"' : ""}><div class="pr2-card-h"><h2>Latest welfare calls</h2></div>${wfCallDescHtml("p", ";padding:8px var(--pr2-pad) 0")}
-  <div style="padding:6px var(--pr2-pad) 8px">${w.fail ? `<div class="pr2-msg" data-st="err">${WF_COPY.fail}</div>` : (cut2 ? rows.slice(0, WF_FOLD) : rows).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${WF_COPY.empty}</div></div></div>`}${cut2 ? `<button type="button" class="pr2-btn quiet" data-wfall>Show all ${rows.length}</button>` : ""}</div><div class="pr2-card-f"><a data-goto="attendance">All welfare calls \u2192</a></div></section>`;
-  var lrCardOf = (fb, lessons) => fb.connected && Array.isArray(fb.recent) ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Latest lesson reports</h2><span class="meta">last 7 days</span></div>
-              <div style="padding:6px var(--pr2-pad) 8px">${lessons.map((it) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(it.pupilDisplayName || "")} \u2014 ${esc(it.subject || "")}</div><div class="t2">${esc(it.lessonTime || "")}</div></div>${lessonStatusPill(it.status)}</div>`).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No lesson reports in the last 7 days</div></div></div>`}</div><div class="pr2-card-f"><a data-goto="feedback">All lesson reports \u2192</a></div></section>` : "";
-
-  // src/school-home/lib/add-support-face.js
-  var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
-  function wfRecentFor(snap, att, folded) {
-    return ukSchool(snap) ? wfRecentCard(wfRecentOf(att), folded) : "";
-  }
-
-  // src/school-home/render/sections-02.js
-  var M_render_sections_02 = methodsOf(class {
+  // src/school-home/shell/render.js
+  var M_shell_render = methodsOf(class {
     /* 日历筛选:科目(多选 chips)× 年级(单选 seg),**两维取交集**。
        ⚠️ 原实现靠**解析 `.ev` 的 textContent** 认科目(去掉时间前缀当 label)——
        那本来就脆(科目里带数字/破折号就会被前缀正则啃掉),而本单往课卡里加了年级徽标,
@@ -1545,6 +1304,251 @@ Subject: ${cut(x.subject, 300)}
     _contentHTML(s) {
       return this._secOverview(s) + this._secPupils(s) + this._secAre(s) + this._secAiReports(s) + this._secCalendar(s) + this._secAttendance(s) + this._secFeedback(s) + this._secSafeguarding(s) + this._hide3HTML(s) + this._secGroups(s) + (this._newCourseAllowed() ? this._secEnrol(s) : "") + this._secCredit(s) + this._secTickets(s) + this._secTeam(s) + (this._sectionVisible(s, "teacherscr") ? this._secTeacherScr(s) : "") + `<footer class="pr2-foot"><div>Purple Ruler &middot; Schools</div>${/* @__PURE__ */ ((u) => u === "credit" ? US_FOOTER : u === "gbp" ? "<div>DfE-accredited online education &middot; safeguarding-first</div>" : "")(this._usUnit())}</footer>`;
     }
+  });
+
+  // src/school-home/common/att-overview.js
+  var attOvFromPayload = (d) => {
+    const ok = !!d && typeof d.attendedSessions === "number" && typeof d.totalSessions === "number";
+    return ok ? { a: d.attendedSessions, t: d.totalSessions, label: typeof d.academicYear === "string" ? d.academicYear : "", th: d.totalHideBelowPct } : { code: d && typeof d.degradedReason === "string" && d.degradedReason || "attendance_overview_unavailable" };
+  };
+  var attOvRetryBtn = () => '<button type="button" class="pr2-btn quiet" data-attov-retry>Try again</button>';
+  var attOvView = (ao) => {
+    const isNum = !!ao && typeof ao.a === "number" && typeof ao.t === "number" && ao.t > 0;
+    const code = ao && typeof ao.code === "string" ? ao.code : "";
+    return {
+      isNum,
+      code,
+      big: isNum ? ao.a : "\u2014",
+      sub: isNum ? (ao.a * 100 < ((x) => Number.isInteger(x) && x >= 0 && x <= 100 ? x : 45)(ao.th) * ao.t ? "" : "of " + ao.t + " ") + "this academic year" : !ao ? "Loading\u2026" : code === "attendance_overview_no_sessions" ? "No sessions yet this academic year" : "Couldn\u2019t load \u2014 " + esc(code.replace(/^attendance_overview_/, "")),
+      title: isNum ? ao.label ? "Academic year " + ao.label : "" : code
+    };
+  };
+
+  // src/school-home/common/leg-state.js
+  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var MODULE_KEYS = {
+    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
+    roster: ["pupilsPreview"],
+    attendance: ["attendanceOverview", "attendance"],
+    provisions: ["pupils", "provisions", "groups"],
+    recentlyEnded: ["recentlyEnded"],
+    // 2026-12-06 规格勘误 e1(velo 增补 A1):近期结束拆成第十个模块
+    feedback: ["feedback"],
+    tickets: ["tickets"],
+    finance: ["finance", "credits"],
+    safeguarding: ["safeguarding"],
+    familyTimetables: ["familyTimetables"]
+  };
+  var ACCESS_ITEMS = ["pupilsPreview", "attendanceOverview", "attendance", "pupils", "provisions", "groups", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+  var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+  function snapModeOf(snap) {
+    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
+    return isObj(snap.moduleAccess) ? "thin" : "bad";
+  }
+  var legRetryable = (access, kind) => access === "call" && kind === "failed";
+  function moduleAccessOf(access, mod) {
+    const keys = (MODULE_KEYS[mod] || []).filter((x) => ACCESS_ITEMS.includes(x));
+    if (!keys.length || mod === "shell" || !isObj(access)) return "shape";
+    let vis = false;
+    for (const k of keys) {
+      const a = own(access, k) ? access[k] : void 0;
+      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
+      if (a.visible) vis = true;
+    }
+    return vis ? "call" : "hidden";
+  }
+  function legInit() {
+    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
+  }
+  function legReset() {
+    return legInit();
+  }
+  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
+  function legOk(st) {
+    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
+    const s = st.settled;
+    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
+    if (new Set(s).size !== s.length) return false;
+    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
+    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
+    if (st.phase === "loading" && s.includes(st.sent)) return false;
+    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
+    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
+  }
+  function legBegin(st) {
+    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
+    const seq = cur.sent + 1;
+    const phase = cur.phase === "ok" ? "ok" : "loading";
+    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
+  }
+  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
+
+  // src/school-home/common/behav.js
+  var behavDate = (v) => {
+    if (typeof v !== "string") return "";
+    const s = v.trim();
+    return /^\d{4}\/\d{2}\/\d{2}$/.test(s) ? s.replace(/\//g, "-") : "";
+  };
+
+  // src/school-home/common/attendance.js
+  var ATT_WEEK_MAX = 104;
+  var CSV_MARK = Object.assign(/* @__PURE__ */ Object.create(null), { attended: "\u2713", absent: "\u2717", none: "\u2014" });
+  var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
+  var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
+  var wfWhen = (v, d = wfDate(v)) => d && Number.isFinite(d.getTime()) ? ((p) => `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`)(Object.fromEntries(WF_FMT.formatToParts(d).map((x) => [x.type, x.value]))) : "\u2014";
+
+  // src/shared/wf-call-copy.js
+  var WF_CALL_DESC = "From time to time we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
+  var WF_ADDON_DESC = "Every week we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
+  var DESC_STYLE = "display:block;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--pr2-ink-500);font-family:inherit";
+  var wfCallDescHtml = (tag = "span", pad = "", text = WF_CALL_DESC) => text ? `<${tag} data-wfdesc style="${DESC_STYLE}${pad}">${text}</${tag}>` : "";
+
+  // src/school-home/common/subjects.js
+  var catLabel = (v) => {
+    const t = String(v == null ? "" : v).trim();
+    if (!t) return "";
+    return t.replace(/\S+/g, (w) => /[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1));
+  };
+  var catHue = (v) => {
+    const k = catLabel(v).toLowerCase();
+    let h = 0;
+    for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 360;
+    return h;
+  };
+  var SUBJ_DEPT = {
+    english: [
+      "english",
+      "english language",
+      "english lang",
+      "english literature",
+      "english lit",
+      "literacy",
+      "media studies",
+      "media",
+      "journalism",
+      "creative writing",
+      // ↓ 2026-08-06 生产实测(Import74)补入,不是猜的
+      "english combined",
+      "english literacy",
+      "esol"
+    ],
+    maths: [
+      "maths",
+      "math",
+      "mathematics",
+      "further maths",
+      "further mathematics",
+      "numeracy",
+      "statistics",
+      "stats"
+    ],
+    science: [
+      "science",
+      "combined science",
+      "science combined",
+      "triple science",
+      "biology",
+      "chemistry",
+      "physics",
+      "computing",
+      "computer science",
+      "ict",
+      "information technology",
+      "engineering"
+    ],
+    humanities: [
+      "history",
+      "geography",
+      "religious studies",
+      "religious education",
+      "re",
+      "rs",
+      "sociology",
+      "psychology",
+      "citizenship",
+      "politics",
+      "government and politics",
+      "economics",
+      "business studies",
+      "business",
+      "law",
+      "philosophy",
+      "classics",
+      "french",
+      "spanish",
+      "german",
+      "italian",
+      "latin",
+      "mandarin",
+      "mfl",
+      "modern foreign languages"
+    ],
+    "arts-pe": [
+      "art",
+      "art and design",
+      "fine art",
+      "photography",
+      "music",
+      "drama",
+      "theatre studies",
+      "performing arts",
+      "dance",
+      "pe",
+      "physical education",
+      "sport",
+      "design technology",
+      "dt",
+      "food technology",
+      "food preparation and nutrition",
+      "textiles",
+      "graphics",
+      "product design"
+    ]
+  };
+  var subjNorm = (v) => String(v == null ? "" : v).trim().toLowerCase().replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ");
+  var SUBJ_LOOKUP = (() => {
+    const m = /* @__PURE__ */ new Map();
+    Object.keys(SUBJ_DEPT).forEach((dept) => SUBJ_DEPT[dept].forEach((s) => m.set(subjNorm(s), dept)));
+    return m;
+  })();
+
+  // src/school-home/common/welfare-recent.js
+  var WF_SUBJECT = "welfare call";
+  var WF_RECENT_MAX = 10;
+  var WF_FOLD = 5;
+  var WF_FOLD_W = 640;
+  var WF_ROW_STYLE = "width:100%;min-height:var(--pr2-tap);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer";
+  var WF_SPAN_STYLE = "display:block";
+  var WF_COPY = { empty: "No welfare calls yet", fail: "We couldn\u2019t load recent welfare calls." };
+  var subjOf = (it) => it && typeof it.subject === "string" ? it.subject.trim().toLowerCase() : "";
+  var isWelfareRow = (it) => subjOf(it) === WF_SUBJECT;
+  var wfRecentOf = (att) => {
+    if (!att || att.visible !== true) return null;
+    const r = att.recentWelfareCalls;
+    if (r === null) return { fail: true, items: [] };
+    if (!r || typeof r !== "object" || !Array.isArray(r.items)) return null;
+    return { fail: false, items: r.items.filter((c) => !!c && typeof c === "object").slice(0, WF_RECENT_MAX) };
+  };
+  var wfCallId = (c) => typeof c.callId === "string" && c.callId !== "" ? c.callId : "";
+  var wfFolded = (w) => typeof w === "number" && Number.isFinite(w) && w > 0 && w <= WF_FOLD_W;
+  var wfRowInner = (c, t, st = t === "span" ? ` style="${WF_SPAN_STYLE}"` : "") => `<${t} class="tb"><${t} class="t1"${st}>${esc(typeof c.pupilDisplayName === "string" && c.pupilDisplayName.trim() ? c.pupilDisplayName.trim() : "\u2014")}</${t}><${t} class="t2"${st}>${esc(wfWhen(c.callDate))}</${t}></${t}>${WF_OUTCOMES.has(c.outcome) ? `<span class="pr2-pill${c.outcome === "Answered" ? "" : " ghost"}">${esc(c.outcome)}</span>` : ""}`;
+  var wfRecentRow = (c, canOpen) => canOpen ? `<button type="button" class="tkmini wfrow" data-wfrow data-wfcall="${esc(wfCallId(c))}" aria-haspopup="dialog" style="${WF_ROW_STYLE}">${wfRowInner(c, "span")}</button>` : `<div class="tkmini" data-wfrow>${wfRowInner(c, "div")}</div>`;
+  var wfRows = (items) => items.map((c, i) => wfRecentRow(c, wfCallId(c) !== "" && items.findIndex((x) => wfCallId(x) === wfCallId(c)) === i));
+  var wfRecentCard = (w, folded, rows = w && !w.fail ? wfRows(w.items) : [], cut2 = folded === true && rows.length > WF_FOLD) => !w ? "" : `<section class="pr2-card" id="ovWelfare"${w.fail ? ' data-fail="wf:recent-unavailable"' : ""}><div class="pr2-card-h"><h2>Latest welfare calls</h2></div>${wfCallDescHtml("p", ";padding:8px var(--pr2-pad) 0")}
+  <div style="padding:6px var(--pr2-pad) 8px">${w.fail ? `<div class="pr2-msg" data-st="err">${WF_COPY.fail}</div>` : (cut2 ? rows.slice(0, WF_FOLD) : rows).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${WF_COPY.empty}</div></div></div>`}${cut2 ? `<button type="button" class="pr2-btn quiet" data-wfall>Show all ${rows.length}</button>` : ""}</div><div class="pr2-card-f"><a data-goto="attendance">All welfare calls \u2192</a></div></section>`;
+  var lrCardOf = (fb, lessons) => fb.connected && Array.isArray(fb.recent) ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Latest lesson reports</h2><span class="meta">last 7 days</span></div>
+              <div style="padding:6px var(--pr2-pad) 8px">${lessons.map((it) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(it.pupilDisplayName || "")} \u2014 ${esc(it.subject || "")}</div><div class="t2">${esc(it.lessonTime || "")}</div></div>${lessonStatusPill(it.status)}</div>`).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No lesson reports in the last 7 days</div></div></div>`}</div><div class="pr2-card-f"><a data-goto="feedback">All lesson reports \u2192</a></div></section>` : "";
+
+  // src/school-home/common/add-support-face.js
+  var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
+  function wfRecentFor(snap, att, folded) {
+    return ukSchool(snap) ? wfRecentCard(wfRecentOf(att), folded) : "";
+  }
+
+  // src/school-home/sections/overview/overview-sec.js
+  var M_overview_sec = methodsOf(class {
     _secOverview(s) {
       var _a, _b, _c, _d, _e;
       const p = sliceVis(s, "pupils"), fb = sliceVis(s, "feedback"), tk = sliceVis(s, "tickets");
@@ -1602,68 +1606,8 @@ Subject: ${cut(x.subject, 300)}
        never a blank shell, never a crash. Rich fields (harness / future enrichment) light up as-is. */
   });
 
-  // src/school-home/render/pupil-body.js
-  var M_render_pupil_body = methodsOf(class {
-    _pupilBodyHtml() {
-      const all = this.S.pupAll || [];
-      const f = this.S.pupF || { p: "all", sub: "all", st: "all", q: "" };
-      const can = this.S.pupCan || { canReset: false, canCancel: false };
-      const hitSubj = (v) => f.sub === "all" || String(v || "").split(",").map((t) => t.trim()).includes(f.sub);
-      const hitSt = (v) => f.st === "all" || String(v || "") === f.st;
-      const q = String(f.q || "");
-      const hitName = (v) => !q || typeof v === "string" && v.toLowerCase().replace(/\s+/g, " ").trim().indexOf(q) !== -1;
-      const shown = all.filter((o) => (f.p === "all" || progWords(o.x.programme).some((w) => w.toLowerCase() === String(f.p).toLowerCase())) && hitSubj(o.x.subjects) && hitSt(o.x.statusKey) && hitName(o.x.name));
-      const total = shown.length, pages = Math.max(1, Math.ceil(total / PUP_PAGE_SIZE));
-      const page = Math.min(Math.max(1, this.S.pupPage || 1), pages);
-      this.S.pupPage = page;
-      const sliceP = shown.slice((page - 1) * PUP_PAGE_SIZE, page * PUP_PAGE_SIZE);
-      const rows = sliceP.map((o) => this._pupilRow(o.x, o.gi, can.canReset, can.canCancel, can.canAddGrp)).join("");
-      const cards = sliceP.map((o) => this._pupilCard(o.x, o.gi, can.canReset, can.canCancel, can.canAddGrp)).join("");
-      const count = pages > 1 ? `Showing ${(page - 1) * PUP_PAGE_SIZE + 1}\u2013${(page - 1) * PUP_PAGE_SIZE + sliceP.length} of ${total} pupils` : `Showing ${total} of ${total} pupils`;
-      const pager = pages > 1 ? `<button class="pr2-btn quiet" data-puppage="${page - 1}"${page <= 1 ? " disabled" : ""}>${ic("i-arrow", 13)}Prev</button><span class="pr2-mono" style="align-self:center">Page ${page} of ${pages}</span><button class="pr2-btn quiet" data-puppage="${page + 1}"${page >= pages ? " disabled" : ""}>Next${ic("i-arrow", 13)}</button>` : "";
-      const sco = scopeOf(this.S.snap), empty = sco && sco.count === 0 && all.length === 0 ? emptyState(SCOPE_COPY.emptyT, SCOPE_COPY.emptyB) : total === 0 && all.length > 0 ? q ? emptyState(
-        "No pupils match your search",
-        "Try a shorter part of the name, or clear the search to see everyone."
-      ) : emptyState(
-        "No pupils match these filters",
-        "Set the dropdowns above back to All to see everyone."
-      ) : "";
-      return { rows, cards, count, pager, empty, hasQ: !!q };
-    }
-    _renderPupilBody() {
-      const b = this._pupilBodyHtml();
-      const rowsEl = this.$("pupilRows");
-      if (rowsEl) rowsEl.innerHTML = b.rows;
-      const cardsEl = this.$("pupilCards");
-      if (cardsEl) cardsEl.innerHTML = b.cards;
-      const cnt = this.$("pupilCount");
-      if (cnt) cnt.textContent = b.count;
-      const pg = this.$("pupPager");
-      if (pg) pg.innerHTML = b.pager;
-      const em = this.$("pupilEmpty");
-      if (em) em.innerHTML = b.empty;
-      const tw = this.$("pupilTwrap");
-      if (tw) tw.classList.toggle("pup-off", !!b.empty);
-      if (cardsEl) cardsEl.classList.toggle("pup-off", !!b.empty);
-      const sx = this.$("pupilSearchClear");
-      if (sx) sx.classList.toggle("on", b.hasQ);
-      this._paintPupilStats([...(this.S.pstatById || /* @__PURE__ */ new Map()).keys()]), this._pxrSentMark();
-    }
-  });
-
-  // src/school-home/lib/tz.js
-  var TZ_MSG = Object.assign(/* @__PURE__ */ Object.create(null), { school_calendar_tz_unavailable: "We could not read your school\u2019s timezone record", school_calendar_tz_unmapped: "Your school\u2019s timezone is not one we recognise", school_calendar_tz_row_ambiguous: "More than one school matches your name, so we cannot tell which timezone is yours", school_calendar_tz_row_unresolved: "We could not match your school to a timezone record" });
-  var TZ_DEFAULT = "Europe/London";
-  var tzOf = (sc) => sc && typeof sc.timezone === "string" && sc.timezone.trim() ? sc.timezone.trim() : "";
-  var effTz = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc) || TZ_DEFAULT;
-  var effTzOrBlank = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc);
-  var tzNote = (sc) => {
-    const c = sc && sc.degraded === true && typeof sc.degradedReason === "string" ? sc.degradedReason.trim() : "";
-    return c ? degradedState("Times may be wrong", `${typeof TZ_MSG[c] === "string" ? TZ_MSG[c] : `Timezone unavailable \u2014 ${c.replace(/^school_calendar_/, "")}`}. Times below are shown in ${effTz(sc)} until this is fixed.`) : "";
-  };
-
-  // src/school-home/render/sections-03.js
-  var M_render_sections_03 = methodsOf(class {
+  // src/school-home/sections/pupils/pupils-sec.js
+  var M_pupils_sec = methodsOf(class {
     _secPupils(s) {
       const p = sliceVis(s, "pupils");
       const head = this._mast(
@@ -1724,6 +1668,34 @@ Subject: ${cut(x.subject, 300)}
       const sl = (this.S.snap || {}).provisions, m = this._pxrMod, ok = !!m && typeof m.endsKey === "function" && !!sl && sl.visible === true && sl.connected === true && Array.isArray(sl.items);
       return pupOrder(xs, (x) => ok && x.studentId != null ? m.endsKey(sl.items, String(x.studentId)) : null, (x) => x.attPct);
     }
+    /* SCH-D4 · fetch the weekly register once per school (pr-call getSchoolAttendance) then render.
+       Fields nullable → graceful degrade. connected:false is gated before we ever get here. */
+    /* ── SCH-P5-b · Pupils 的 END / ATTEND 两列(契约 MSG-0106)──
+       `getSchoolPupilLessonStats({ studentIds })`,**每批 ≤ 25**(后端硬限,超了直接
+       VALIDATION_FAILED、不静默 clamp)。分批**串行**发,不是一次并发几十个请求 ——
+       这是懒加载的全部意义:别为没人看的行抽干后端。 */
+    _renderPupilStatsNote(degraded) {
+      const foot = this.$("pupilFoot");
+      if (foot) foot.innerHTML = this._pupFoot(degraded);
+    }
+    _pupFoot(degraded) {
+      const bits = [], pu = (this.S.snap || {}).pupils || {}, c = pu.degraded === true && typeof pu.degradedReason === "string" ? pu.degradedReason.trim() : "", ST = ["attendance_store_miss", "attendance_store_unavailable"];
+      if (c && c !== ST[0]) bits.push("Attendance couldn&rsquo;t be loaded this time \u2014 it shows as &ldquo;\u2014&rdquo;. Please try again shortly." + (c !== ST[1] && /^\w+$/.test(c) ? ` <span class="pr2-ref">Ref: ${esc(c)}</span>` : ""));
+      if (this.S.pstatTruncated) bits.push("Last lesson couldn&rsquo;t be loaded for some pupils this time \u2014 please try again shortly.");
+      const rs = degraded && Array.isArray(degraded.reasons) ? degraded.reasons : [], kept = rs.filter((x) => !ST.includes(x)), cut2 = kept.length < rs.length;
+      if (degraded && degraded.on && !(cut2 && !kept.length)) {
+        const n = !cut2 && degraded.count > 0 ? `<b>${esc(degraded.count)}</b> pupil${degraded.count === 1 ? "" : "s"}` : "Some pupils";
+        bits.push(`${n} had incomplete lesson records \u2014 shown as &ldquo;\u2014&rdquo;. ` + (/^\w+(,\s*\w+)*$/.test(kept.join(", ")) ? `<span class="pr2-ref">Ref: ${esc(kept.join(", "))}</span>` : ""));
+      }
+      return bits.join(" &middot; ");
+    }
+    /* ── SCH-PUP-RPTADV · Advice 面板(纯文字,零动作)────────────────────────
+       数据来源 = `this.S.pstatById` 里**已经躺着**的那条 stats 记录(懒加载链存的是整条
+       记录,不是只存 END/ATTEND 两格)⇒ 打开面板不发任何请求、不改取数范围。 */
+  });
+
+  // src/school-home/sections/are/are-sec.js
+  var M_are_sec = methodsOf(class {
     _secAre(s) {
       const a = sliceVis(s, "are");
       const head = this._mast("are", "Reports \xB7 progress", "Pupil progress", `Where each pupil is working against the expected level for their age (ARE)`);
@@ -1732,6 +1704,10 @@ Subject: ${cut(x.subject, 300)}
       const body = rows.length ? `<div class="pr2-empty"><p><b>${rows.length}</b> published assessment${rows.length > 1 ? "s" : ""} received for your pupils. The progress table is still being built \u2014 it will appear here automatically, nothing for you to do.</p></div>` : `<div class="pr2-empty"><p>No published progress reports for your pupils yet this term. They appear here as teachers publish them.</p></div>`;
       return head + `<section class="pr2-card" style="margin-top:16px"><div class="pr2-card-h"><h2>English, Maths &amp; Science</h2></div>${body}</section></section>`;
     }
+  });
+
+  // src/school-home/sections/feedback/feedback-sec.js
+  var M_feedback_sec = methodsOf(class {
     /* Half-term 报告的小屏卡片(SCH-05b 同族补齐,2026-08-18)。
        与表格行**同源同序**:同一个 items、同一份 status/acts 判定,不另算一套。 */
     _secAiReports(s) {
@@ -1752,25 +1728,37 @@ Subject: ${cut(x.subject, 300)}
              \u4E0D\u7559\u4E00\u4E2A\u300C\u7B49\u5B83\u4E0A\u7EBF\u518D\u8BF4\u300D\u7684\u5DF2\u77E5\u5751\u3002 -->
         <div class="pr2-pcards">${items.map((it) => this._aiReportCard(it)).join("")}</div></section></section>`;
     }
-    /* 单2 · calendar wiring: the section body is a lazy pr-call getSchoolCalendar({monthStart?})
-       (same lazy pattern as SCH-D4 _loadAttendance; per-month cache like parent's _monthCache).
-       connected:false (dark-ship until Velo #153 lights the slice) keeps the coming-soon
-       placeholder — no data path runs. The old hardcoded July-2026 reference grid is GONE. */
-    _secCalendar(s) {
-      const c = sliceVis(s, "calendar");
-      const sc = s && s.school || {};
-      const head = this._mast("calendar", "School \xB7 timetable", `Lesson calendar<span id="calMonthTitle"></span>`, `School-scoped lessons \xB7 times in <span class="pr2-mono">${esc(effTz(sc))}</span>`);
-      if (!c.connected) return head + placeholder("The lesson calendar is being connected \u2014 your school's lessons will appear here, week by week.") + `</section>`;
-      return head + tzNote(sc) + `<div id="calPupilSlot"></div><div id="calBody"><section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section></div></section>`;
+    _secFeedback(s) {
+      const f = sliceVis(s, "feedback");
+      const head = this._mast("feedback", "Reports \xB7 lessons", "Lesson reports", `Per-lesson teacher reports and post-lesson pupil feedback`);
+      if (!f.connected) return head + placeholder("Lesson reports are being connected \u2014 per-lesson teacher notes and post-lesson pupil feedback will appear here.") + `</section>`;
+      const q = f.summary || {};
+      const summary = fbPublishable(q) ? `<div class="fbk pr2-stagger" style="margin-top:16px">
+        <div class="c"><div class="q">Did pupils enjoy the lesson?</div><div class="p">${esc(q.enjoyed)}<small>% yes</small></div></div>
+        <div class="c"><div class="q">Lessons without technical problems?</div><div class="p">${esc(q.noTechIssues)}<small>% yes</small></div></div>
+        <div class="c"><div class="q">Were learning needs met?</div><div class="p">${esc(q.needsMet)}<small>% yes</small></div></div>
+      </div>
+      <div class="spec-note">Post-lesson pupil feedback \xB7 based on <b>${esc(q.total)}</b> responses.</div>` : "";
+      const lrf = this.S.lrFilter || {};
+      const pupilOpts = (sliceVis(s, "pupils").items || []).map(adaptPupil).filter((x) => x.studentId != null && String(x.studentId).trim() !== "").map((x) => ({ id: String(x.studentId).trim(), name: x.name || String(x.studentId) }));
+      const lrBar = `<div class="pupbar" id="lrbar" style="margin-top:14px"><select class="pr2-input" id="lrPupil" aria-label="Filter by pupil"${pupilOpts.length ? "" : " disabled"}><option value="all">All pupils</option>` + pupilOpts.map((o) => `<option value="${esc(o.id)}"${lrf.studentId === o.id ? " selected" : ""}>${esc(o.name)}</option>`).join("") + `</select><select class="pr2-input" id="lrSubject" aria-label="Filter by subject" disabled><option value="all">All subjects</option></select><input class="pr2-input" type="date" id="lrFrom" aria-label="Reports from date" value="${esc(lrf.fromDate || "")}"><input class="pr2-input" type="date" id="lrTo" aria-label="Reports to date" value="${esc(lrf.toDate || "")}"><select class="pr2-input" id="lrStatus" aria-label="Filter by status" disabled><option value="all">All statuses</option></select><span class="lr-print-grp"><span class="pr2-mono" id="lrPrintHint" hidden></span><button type="button" class="pr2-btn lr-print-all" id="lrPrintAll" disabled><svg class="pr2-icon" aria-hidden="true"><use href="#i-print"/></svg><span data-lbl>Print all</span></button></span></div><div class="spec-note" id="lrRangeErr" hidden></div>`;
+      const lrBanner = `<div class="spec-note" id="lrPreset" hidden style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1" id="lrPresetMsg"></span><button type="button" class="pr2-btn quiet" id="lrClearPupil">${ic("i-x", 13)}Clear this filter</button></div>`;
+      return head + summary + lrBanner + lrBar + `<div id="lsnListBody"><section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section></div></section>`;
     }
-    /* fetch one month (null = server default, the current month) with a per-month cache; a stale
-       response never overwrites a newer navigation (gen guard via _calLoading key). */
-    /* SCH-CAL-PERF · 一次加载打【一行】。渲染完成后到下一帧 rAF 那一刻 = 可交互:
-       日历格子的点击是【委托】在 shadow root 上的、不逐格绑事件 ⇒ 不必等任何绑定,
-       DOM 就位 + 浏览器完成一次布局就是「能看能点」。 */
   });
 
-  // src/school-home/lib/cal-adapt.js
+  // src/school-home/common/tz.js
+  var TZ_MSG = Object.assign(/* @__PURE__ */ Object.create(null), { school_calendar_tz_unavailable: "We could not read your school\u2019s timezone record", school_calendar_tz_unmapped: "Your school\u2019s timezone is not one we recognise", school_calendar_tz_row_ambiguous: "More than one school matches your name, so we cannot tell which timezone is yours", school_calendar_tz_row_unresolved: "We could not match your school to a timezone record" });
+  var TZ_DEFAULT = "Europe/London";
+  var tzOf = (sc) => sc && typeof sc.timezone === "string" && sc.timezone.trim() ? sc.timezone.trim() : "";
+  var effTz = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc) || TZ_DEFAULT;
+  var effTzOrBlank = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc);
+  var tzNote = (sc) => {
+    const c = sc && sc.degraded === true && typeof sc.degradedReason === "string" ? sc.degradedReason.trim() : "";
+    return c ? degradedState("Times may be wrong", `${typeof TZ_MSG[c] === "string" ? TZ_MSG[c] : `Timezone unavailable \u2014 ${c.replace(/^school_calendar_/, "")}`}. Times below are shown in ${effTz(sc)} until this is fixed.`) : "";
+  };
+
+  // src/school-home/common/cal-adapt.js
   var calNamesOf = (x) => (Array.isArray(x && x.studentNames) ? x.studentNames : []).filter((n) => typeof n === "string" && n.trim() !== "").map((n) => n.trim());
   var calAdaptSessions = (data, pupil) => {
     const src = data && Array.isArray(data.sessions) ? data.sessions : [];
@@ -1802,9 +1790,20 @@ Subject: ${cut(x.subject, 300)}
     }
   }
 
-  // src/school-home/render/sections-04.js
+  // src/school-home/sections/calendar/calendar-sec.js
   var calPupilNode = (names, cur) => ((s) => (s.setAttribute("aria-label", "Filter by pupil"), s.append(new Option("All pupils", ""), ...names.map((n) => new Option(n, n, false, n === cur))), s))(Object.assign(document.createElement("select"), { className: "pr2-input", id: "calPupilFilter", disabled: !names.length }));
-  var M_render_sections_04 = methodsOf(class {
+  var M_calendar_sec = methodsOf(class {
+    /* 单2 · calendar wiring: the section body is a lazy pr-call getSchoolCalendar({monthStart?})
+       (same lazy pattern as SCH-D4 _loadAttendance; per-month cache like parent's _monthCache).
+       connected:false (dark-ship until Velo #153 lights the slice) keeps the coming-soon
+       placeholder — no data path runs. The old hardcoded July-2026 reference grid is GONE. */
+    _secCalendar(s) {
+      const c = sliceVis(s, "calendar");
+      const sc = s && s.school || {};
+      const head = this._mast("calendar", "School \xB7 timetable", `Lesson calendar<span id="calMonthTitle"></span>`, `School-scoped lessons \xB7 times in <span class="pr2-mono">${esc(effTz(sc))}</span>`);
+      if (!c.connected) return head + placeholder("The lesson calendar is being connected \u2014 your school's lessons will appear here, week by week.") + `</section>`;
+      return head + tzNote(sc) + `<div id="calPupilSlot"></div><div id="calBody"><section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section></div></section>`;
+    }
     /* ── TRU-CAL · 日历渲染已上收共享件 `assets/pr-calendar.v1.js`(CT-033 v1.0 §四 + v1.0.1 勘误四)──
            本方法从此**只做三件事**:适配载荷 → 调 mount 形渲染器 → 把回调接回页内既有行为。
            月网格 / 日列表 / 筛选条 / 时区说明**一行都不再在本页构建**。
@@ -1883,6 +1882,15 @@ Subject: ${cut(x.subject, 300)}
       if (pf) cbar ? cbar.insertBefore(pf, cbar.querySelector("#ygFilter")) : ps && ps.appendChild(pf), pfFocus && pf.focus();
       calBarShort(this.sr);
     }
+    /* fetch one month (null = server default, the current month) with a per-month cache; a stale
+       response never overwrites a newer navigation (gen guard via _calLoading key). */
+    /* SCH-CAL-PERF · 一次加载打【一行】。渲染完成后到下一帧 rAF 那一刻 = 可交互:
+       日历格子的点击是【委托】在 shadow root 上的、不逐格绑事件 ⇒ 不必等任何绑定,
+       DOM 就位 + 浏览器完成一次布局就是「能看能点」。 */
+  });
+
+  // src/school-home/sections/attendance/attendance-sec.js
+  var M_attendance_sec = methodsOf(class {
     _secAttendance(s) {
       const a = sliceVis(s, "attendance");
       const nav = `<span class="pr2-rowacts" id="attWeekNav" style="margin-left:auto"><button class="pr2-btn quiet" data-attweek="-1" aria-label="Previous week">${ic("i-chev-l", 14)}Previous week</button><button class="pr2-btn quiet" data-attweek="1" aria-label="Next week">Next week${ic("i-chev-r", 14)}</button></span>`;
@@ -1893,51 +1901,10 @@ Subject: ${cut(x.subject, 300)}
       if (!a.connected) return head + placeholder("The weekly AM/PM register is being connected \u2014 attendance and welfare notes for every pupil will appear here.") + `</section>`;
       return head + `<div id="attNote" role="status"></div><div id="attStale" role="status"></div><section class="pr2-card" data-att="signal" style="margin-top:16px" aria-label="AM/PM register"><div class="pr2-card-h"><h2>Weekly register</h2><span class="meta">left AM &middot; right PM</span>${nav}</div><div id="attBody"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></div></section><div id="attSuggest"></div></section>`;
     }
-    /* SCH-D4 · fetch the weekly register once per school (pr-call getSchoolAttendance) then render.
-       Fields nullable → graceful degrade. connected:false is gated before we ever get here. */
-    /* ── SCH-P5-b · Pupils 的 END / ATTEND 两列(契约 MSG-0106)──
-       `getSchoolPupilLessonStats({ studentIds })`,**每批 ≤ 25**(后端硬限,超了直接
-       VALIDATION_FAILED、不静默 clamp)。分批**串行**发,不是一次并发几十个请求 ——
-       这是懒加载的全部意义:别为没人看的行抽干后端。 */
-    _renderPupilStatsNote(degraded) {
-      const foot = this.$("pupilFoot");
-      if (foot) foot.innerHTML = this._pupFoot(degraded);
-    }
-    _pupFoot(degraded) {
-      const bits = [], pu = (this.S.snap || {}).pupils || {}, c = pu.degraded === true && typeof pu.degradedReason === "string" ? pu.degradedReason.trim() : "", ST = ["attendance_store_miss", "attendance_store_unavailable"];
-      if (c && c !== ST[0]) bits.push("Attendance couldn&rsquo;t be loaded this time \u2014 it shows as &ldquo;\u2014&rdquo;. Please try again shortly." + (c !== ST[1] && /^\w+$/.test(c) ? ` <span class="pr2-ref">Ref: ${esc(c)}</span>` : ""));
-      if (this.S.pstatTruncated) bits.push("Last lesson couldn&rsquo;t be loaded for some pupils this time \u2014 please try again shortly.");
-      const rs = degraded && Array.isArray(degraded.reasons) ? degraded.reasons : [], kept = rs.filter((x) => !ST.includes(x)), cut2 = kept.length < rs.length;
-      if (degraded && degraded.on && !(cut2 && !kept.length)) {
-        const n = !cut2 && degraded.count > 0 ? `<b>${esc(degraded.count)}</b> pupil${degraded.count === 1 ? "" : "s"}` : "Some pupils";
-        bits.push(`${n} had incomplete lesson records \u2014 shown as &ldquo;\u2014&rdquo;. ` + (/^\w+(,\s*\w+)*$/.test(kept.join(", ")) ? `<span class="pr2-ref">Ref: ${esc(kept.join(", "))}</span>` : ""));
-      }
-      return bits.join(" &middot; ");
-    }
-    /* ── SCH-PUP-RPTADV · Advice 面板(纯文字,零动作)────────────────────────
-       数据来源 = `this.S.pstatById` 里**已经躺着**的那条 stats 记录(懒加载链存的是整条
-       记录,不是只存 END/ATTEND 两格)⇒ 打开面板不发任何请求、不改取数范围。 */
   });
 
-  // src/school-home/render/sections-05.js
-  var M_render_sections_05 = methodsOf(class {
-    _secFeedback(s) {
-      const f = sliceVis(s, "feedback");
-      const head = this._mast("feedback", "Reports \xB7 lessons", "Lesson reports", `Per-lesson teacher reports and post-lesson pupil feedback`);
-      if (!f.connected) return head + placeholder("Lesson reports are being connected \u2014 per-lesson teacher notes and post-lesson pupil feedback will appear here.") + `</section>`;
-      const q = f.summary || {};
-      const summary = fbPublishable(q) ? `<div class="fbk pr2-stagger" style="margin-top:16px">
-        <div class="c"><div class="q">Did pupils enjoy the lesson?</div><div class="p">${esc(q.enjoyed)}<small>% yes</small></div></div>
-        <div class="c"><div class="q">Lessons without technical problems?</div><div class="p">${esc(q.noTechIssues)}<small>% yes</small></div></div>
-        <div class="c"><div class="q">Were learning needs met?</div><div class="p">${esc(q.needsMet)}<small>% yes</small></div></div>
-      </div>
-      <div class="spec-note">Post-lesson pupil feedback \xB7 based on <b>${esc(q.total)}</b> responses.</div>` : "";
-      const lrf = this.S.lrFilter || {};
-      const pupilOpts = (sliceVis(s, "pupils").items || []).map(adaptPupil).filter((x) => x.studentId != null && String(x.studentId).trim() !== "").map((x) => ({ id: String(x.studentId).trim(), name: x.name || String(x.studentId) }));
-      const lrBar = `<div class="pupbar" id="lrbar" style="margin-top:14px"><select class="pr2-input" id="lrPupil" aria-label="Filter by pupil"${pupilOpts.length ? "" : " disabled"}><option value="all">All pupils</option>` + pupilOpts.map((o) => `<option value="${esc(o.id)}"${lrf.studentId === o.id ? " selected" : ""}>${esc(o.name)}</option>`).join("") + `</select><select class="pr2-input" id="lrSubject" aria-label="Filter by subject" disabled><option value="all">All subjects</option></select><input class="pr2-input" type="date" id="lrFrom" aria-label="Reports from date" value="${esc(lrf.fromDate || "")}"><input class="pr2-input" type="date" id="lrTo" aria-label="Reports to date" value="${esc(lrf.toDate || "")}"><select class="pr2-input" id="lrStatus" aria-label="Filter by status" disabled><option value="all">All statuses</option></select><span class="lr-print-grp"><span class="pr2-mono" id="lrPrintHint" hidden></span><button type="button" class="pr2-btn lr-print-all" id="lrPrintAll" disabled><svg class="pr2-icon" aria-hidden="true"><use href="#i-print"/></svg><span data-lbl>Print all</span></button></span></div><div class="spec-note" id="lrRangeErr" hidden></div>`;
-      const lrBanner = `<div class="spec-note" id="lrPreset" hidden style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1" id="lrPresetMsg"></span><button type="button" class="pr2-btn quiet" id="lrClearPupil">${ic("i-x", 13)}Clear this filter</button></div>`;
-      return head + summary + lrBanner + lrBar + `<div id="lsnListBody"><section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section></div></section>`;
-    }
+  // src/school-home/sections/safeguarding/safeguarding-sec.js
+  var M_safeguarding_sec = methodsOf(class {
     _secSafeguarding(s) {
       const g = sliceVis(s, "safeguarding");
       const head = this._mast(
@@ -2003,7 +1970,7 @@ Subject: ${cut(x.subject, 300)}
     return true;
   };
 
-  // src/school-home/lib/grmcan.js
+  // src/school-home/common/grmcan.js
   var grmCan = (it, canWrite) => {
     if (canWrite !== true) return false;
     if (!it || typeof it !== "object") return false;
@@ -2011,7 +1978,7 @@ Subject: ${cut(x.subject, 300)}
     return true;
   };
 
-  // src/school-home/lib/groups.js
+  // src/school-home/common/groups.js
   var ADVICE_SAY = Object.assign(/* @__PURE__ */ Object.create(null), {
     evolve: "Consider <b>Evolve</b> for this pupil.",
     welfare_call: "Add a <b>Weekly Welfare &amp; Attendance Call</b>.",
@@ -2094,27 +2061,8 @@ Subject: ${cut(x.subject, 300)}
   var grpRmvFromMenu = (it, canWrite, i) => grmCan(it, canWrite) ? grpRowBtn("groupRemoveFrom", "Remove from this group", true, i, it) : "";
   var grpExtendBtn = (it, canWrite, i) => canWrite === true && typeof it.groupId === "string" && it.groupId && it.extendState !== "extended" ? grpRowBtn("groupNowExtend", "Extend", true, i, it) : "";
 
-  // src/shared/credit-usage.js
-  var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-  function usageBlock(d, title) {
-    if (!Object.prototype.hasOwnProperty.call(d, "usage")) return "";
-    const u = d.usage, obj = u !== null && typeof u === "object" && !Array.isArray(u), t = String(title).replace(/[&<>"]/g, (c) => ESC[c]);
-    const ok = obj && u.state === "ok" && Number.isFinite(u.credits) && u.credits >= 0;
-    const pend = obj && u.state === "pending_data", ms = pend && u.pendingReason === "month_start";
-    const v = ok ? `<div style="font:600 20px var(--pr2-sans);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900)">${u.credits.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:400;color:var(--pr2-ink-500)">credits</span></div>` : `<p style="margin:0;font-size:13px;color:var(--pr2-ink-500)">${ms ? "This month&rsquo;s usage will be available after 05:30 UTC" : pend ? "We update credit usage once a day. Check back tomorrow." : "Billing data is being connected"}</p>`;
-    return `<section class="pr2-card" aria-label="${t}" style="margin-top:16px"><div class="pr2-card-h"><h2>${t}</h2></div><div style="padding:8px var(--pr2-pad) 16px">${v}</div></section>`;
-  }
-
-  // src/school-home/lib/billing-key.js
-  function hasBillingPage(slice2) {
-    const data = slice2 && typeof slice2 === "object" ? slice2 : null;
-    return !!data && typeof data === "object" && Object.prototype.hasOwnProperty.call(data, "billingPage");
-  }
-  var SBP_FAIL_SAY = "We couldn&rsquo;t load your billing data just now. Please try again shortly &mdash; if it keeps happening, contact the Purple Ruler support team.";
-
-  // src/school-home/render/sections-06.js
-  var SKU_UN = { a: "English, Maths &amp; Science \xB7 15 lessons", b: "group of up to 6", c: "per subject, 1:1", d: "group of up to 6", e: "per learner, add-on", g: "per pupil, group course" };
-  var M_render_sections_06 = methodsOf(class {
+  // src/school-home/sections/groups/groups-sec.js
+  var M_groups_sec = methodsOf(class {
     /** 汇总本次快照的 `joined` 留痕,命中的挂、没命中的**逐个精确**摘(别人的 token 不动)。
         只有「已连通且 items 是非空数组」才算有行;其余一律视为零行 ⇒ 四个全摘。 */
     _grpJoinedTrace(g) {
@@ -2150,6 +2098,11 @@ Subject: ${cut(x.subject, 300)}
           <div class="pr2-tfoot"><span class="pr2-tnote">${RMV_FOOT}</span></div>
         </section>${this._ogBody(g)}</section>`;
     }
+  });
+
+  // src/school-home/sections/enrol/enrol-sec.js
+  var SKU_UN = { a: "English, Maths &amp; Science \xB7 15 lessons", b: "group of up to 6", c: "per subject, 1:1", d: "group of up to 6", e: "per learner, add-on", g: "per pupil, group course" };
+  var M_enrol_sec = methodsOf(class {
     /** 组卡(小屏)。与表格行同源、同字段、同 fail-closed —— 只改载体不改判断。 */
     _secEnrol() {
       const u = this._usUnit(), keys = cardKeysOf(u), sku = (cat, un) => {
@@ -2167,6 +2120,49 @@ Subject: ${cut(x.subject, 300)}
         </section>` : `<p class="pr2-sub" style="margin-top:16px">${ENR_NO_UNIT}</p>`) + `
 </section>`;
     }
+    /* ---------- programme guide (prodDlg) · live read-only · static catalogue ---------- */
+    _renderProd(k) {
+      const u = this._usUnit(), p = this._product(k, u);
+      if (!p) return;
+      this.sr.querySelectorAll("#pdSeg button").forEach((b) => (b.setAttribute("aria-pressed", String(b.getAttribute("data-prod") === k)), b.hidden = !cardKeysOf(u).includes(b.getAttribute("data-prod"))));
+      this.$("pdName").textContent = p.name;
+      this.$("pdCtx").innerHTML = "Cat " + k.toUpperCase() + " \xB7 " + p.tag;
+      const cat = this.$("pdCat");
+      cat.className = "pr2-cat lg " + k;
+      cat.textContent = k.toUpperCase();
+      this.$("pdPrice").innerHTML = k === "g" ? (this.sr.querySelector('#sec-enrol .pr2-sku:has(.pd-open[data-prod="g"]) .pr') || { innerHTML: "" }).innerHTML : u === "gbp" ? p.price + "<small> " + p.unit + "</small>" : this._usPrice(k, u);
+      this.$("pdBadges").innerHTML = p.badges.map((b) => `<span class="pr2-pill ghost">${b}</span>`).join("");
+      this.$("pdDesc").innerHTML = p.desc;
+      this.$("pdBest").innerHTML = p.best.map((t) => this._pdLi("", "i-users", t)).join("");
+      this.$("pdInc").innerHTML = p.inc.map((t) => this._pdLi("ok", "i-check", t)).join("");
+      this.$("pdStd").innerHTML = p.std.map((t) => this._pdLi("warn", "i-warn", t)).join("");
+      this.$("pdAlt").innerHTML = p.alt.map((t) => this._pdLi("no", "i-x", t)).join("");
+      this.$("pdAddonSec").style.display = p.addonRows.length ? "" : "none";
+      this.$("pdAddons").innerHTML = p.addonRows.map((a) => `<li class="pd-addon"><span>${a[0]}${a[2] === "welfareWeek" ? wfCallDescHtml("span", "", WF_ADDON_DESC) : ""}</span><span class="pr2-mono">${a[1]}</span></li>`).join("");
+      this.$("pdSales").style.display = this.S.strategyContract === true ? "none" : "";
+    }
+  });
+
+  // src/shared/credit-usage.js
+  var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+  function usageBlock(d, title) {
+    if (!Object.prototype.hasOwnProperty.call(d, "usage")) return "";
+    const u = d.usage, obj = u !== null && typeof u === "object" && !Array.isArray(u), t = String(title).replace(/[&<>"]/g, (c) => ESC[c]);
+    const ok = obj && u.state === "ok" && Number.isFinite(u.credits) && u.credits >= 0;
+    const pend = obj && u.state === "pending_data", ms = pend && u.pendingReason === "month_start";
+    const v = ok ? `<div style="font:600 20px var(--pr2-sans);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900)">${u.credits.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:400;color:var(--pr2-ink-500)">credits</span></div>` : `<p style="margin:0;font-size:13px;color:var(--pr2-ink-500)">${ms ? "This month&rsquo;s usage will be available after 05:30 UTC" : pend ? "We update credit usage once a day. Check back tomorrow." : "Billing data is being connected"}</p>`;
+    return `<section class="pr2-card" aria-label="${t}" style="margin-top:16px"><div class="pr2-card-h"><h2>${t}</h2></div><div style="padding:8px var(--pr2-pad) 16px">${v}</div></section>`;
+  }
+
+  // src/school-home/common/billing-key.js
+  function hasBillingPage(slice2) {
+    const data = slice2 && typeof slice2 === "object" ? slice2 : null;
+    return !!data && typeof data === "object" && Object.prototype.hasOwnProperty.call(data, "billingPage");
+  }
+  var SBP_FAIL_SAY = "We couldn&rsquo;t load your billing data just now. Please try again shortly &mdash; if it keeps happening, contact the Purple Ruler support team.";
+
+  // src/school-home/sections/credit/credit-sec.js
+  var M_credit_sec = methodsOf(class {
     /* FIN-1 · state='ok' 时的数字卡(契约 MSG-0107 的 8 个字段)。
        🔴 **所有金额/天数 `null ≠ 0`**:没数据留空(gbp/dashCell 给 —),**绝不渲染成 £0 / 0 天**
        —— 那是**把「不知道」谎报成一个确定的数**(同 P5-b 的 ratePct 判据)。
@@ -2199,6 +2195,10 @@ Subject: ${cut(x.subject, 300)}
       this[markBad ? "_markDegraded" : "_dropDegraded"](markBad ? "billing:unit-bad" : ["billing:unit-bad"]);
       return head + body + usageBlock(d, "Credits used this month") + `<div id="acctCard" hidden></div><div id="poBlock"></div></section>`;
     }
+  });
+
+  // src/school-home/sections/tickets/tickets-sec.js
+  var M_tickets_sec = methodsOf(class {
     _secTickets(s) {
       const t = sliceVis(s, "tickets");
       const head = this._mast(
@@ -2231,6 +2231,10 @@ Subject: ${cut(x.subject, 300)}
         <div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Ref</th><th>Subject</th><th>Category</th><th>Raised by</th><th>Status</th><th>Age (since raised)</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
         <div class="pr2-pcards">${items.map((it, i) => this._ticketCard(it, i)).join("")}</div></section></section>`;
     }
+  });
+
+  // src/school-home/sections/team/team-sec.js
+  var M_team_sec = methodsOf(class {
     /* ── SCH-RESP-TABLES(2026-08-08,MJ 拍 A·卡片版)────────────────────────────
        病:`pr-design-v2.css:1109` 在 ≤1024px 写了 `.pr2-twrap.collapsible{display:none}`,
        表格要由页面自己补 `.pr2-pcards` 卡片版 —— 而全仓 7 张 collapsible 表里
@@ -2262,26 +2266,54 @@ Subject: ${cut(x.subject, 300)}
           <div class="pr2-card-f"><span class="pr2-mono" style="color:var(--pr2-ink-400)">Approvals: waiting \u2192 approved \u2192 invited \u2192 active. Email only, no SMS.</span></div>
         </section></section>`;
     }
-    /* ---------- programme guide (prodDlg) · live read-only · static catalogue ---------- */
-    _renderProd(k) {
-      const u = this._usUnit(), p = this._product(k, u);
-      if (!p) return;
-      this.sr.querySelectorAll("#pdSeg button").forEach((b) => (b.setAttribute("aria-pressed", String(b.getAttribute("data-prod") === k)), b.hidden = !cardKeysOf(u).includes(b.getAttribute("data-prod"))));
-      this.$("pdName").textContent = p.name;
-      this.$("pdCtx").innerHTML = "Cat " + k.toUpperCase() + " \xB7 " + p.tag;
-      const cat = this.$("pdCat");
-      cat.className = "pr2-cat lg " + k;
-      cat.textContent = k.toUpperCase();
-      this.$("pdPrice").innerHTML = k === "g" ? (this.sr.querySelector('#sec-enrol .pr2-sku:has(.pd-open[data-prod="g"]) .pr') || { innerHTML: "" }).innerHTML : u === "gbp" ? p.price + "<small> " + p.unit + "</small>" : this._usPrice(k, u);
-      this.$("pdBadges").innerHTML = p.badges.map((b) => `<span class="pr2-pill ghost">${b}</span>`).join("");
-      this.$("pdDesc").innerHTML = p.desc;
-      this.$("pdBest").innerHTML = p.best.map((t) => this._pdLi("", "i-users", t)).join("");
-      this.$("pdInc").innerHTML = p.inc.map((t) => this._pdLi("ok", "i-check", t)).join("");
-      this.$("pdStd").innerHTML = p.std.map((t) => this._pdLi("warn", "i-warn", t)).join("");
-      this.$("pdAlt").innerHTML = p.alt.map((t) => this._pdLi("no", "i-x", t)).join("");
-      this.$("pdAddonSec").style.display = p.addonRows.length ? "" : "none";
-      this.$("pdAddons").innerHTML = p.addonRows.map((a) => `<li class="pd-addon"><span>${a[0]}${a[2] === "welfareWeek" ? wfCallDescHtml("span", "", WF_ADDON_DESC) : ""}</span><span class="pr2-mono">${a[1]}</span></li>`).join("");
-      this.$("pdSales").style.display = this.S.strategyContract === true ? "none" : "";
+  });
+
+  // src/school-home/sections/pupils/pupil-body.js
+  var M_render_pupil_body = methodsOf(class {
+    _pupilBodyHtml() {
+      const all = this.S.pupAll || [];
+      const f = this.S.pupF || { p: "all", sub: "all", st: "all", q: "" };
+      const can = this.S.pupCan || { canReset: false, canCancel: false };
+      const hitSubj = (v) => f.sub === "all" || String(v || "").split(",").map((t) => t.trim()).includes(f.sub);
+      const hitSt = (v) => f.st === "all" || String(v || "") === f.st;
+      const q = String(f.q || "");
+      const hitName = (v) => !q || typeof v === "string" && v.toLowerCase().replace(/\s+/g, " ").trim().indexOf(q) !== -1;
+      const shown = all.filter((o) => (f.p === "all" || progWords(o.x.programme).some((w) => w.toLowerCase() === String(f.p).toLowerCase())) && hitSubj(o.x.subjects) && hitSt(o.x.statusKey) && hitName(o.x.name));
+      const total = shown.length, pages = Math.max(1, Math.ceil(total / PUP_PAGE_SIZE));
+      const page = Math.min(Math.max(1, this.S.pupPage || 1), pages);
+      this.S.pupPage = page;
+      const sliceP = shown.slice((page - 1) * PUP_PAGE_SIZE, page * PUP_PAGE_SIZE);
+      const rows = sliceP.map((o) => this._pupilRow(o.x, o.gi, can.canReset, can.canCancel, can.canAddGrp)).join("");
+      const cards = sliceP.map((o) => this._pupilCard(o.x, o.gi, can.canReset, can.canCancel, can.canAddGrp)).join("");
+      const count = pages > 1 ? `Showing ${(page - 1) * PUP_PAGE_SIZE + 1}\u2013${(page - 1) * PUP_PAGE_SIZE + sliceP.length} of ${total} pupils` : `Showing ${total} of ${total} pupils`;
+      const pager = pages > 1 ? `<button class="pr2-btn quiet" data-puppage="${page - 1}"${page <= 1 ? " disabled" : ""}>${ic("i-arrow", 13)}Prev</button><span class="pr2-mono" style="align-self:center">Page ${page} of ${pages}</span><button class="pr2-btn quiet" data-puppage="${page + 1}"${page >= pages ? " disabled" : ""}>Next${ic("i-arrow", 13)}</button>` : "";
+      const sco = scopeOf(this.S.snap), empty = sco && sco.count === 0 && all.length === 0 ? emptyState(SCOPE_COPY.emptyT, SCOPE_COPY.emptyB) : total === 0 && all.length > 0 ? q ? emptyState(
+        "No pupils match your search",
+        "Try a shorter part of the name, or clear the search to see everyone."
+      ) : emptyState(
+        "No pupils match these filters",
+        "Set the dropdowns above back to All to see everyone."
+      ) : "";
+      return { rows, cards, count, pager, empty, hasQ: !!q };
+    }
+    _renderPupilBody() {
+      const b = this._pupilBodyHtml();
+      const rowsEl = this.$("pupilRows");
+      if (rowsEl) rowsEl.innerHTML = b.rows;
+      const cardsEl = this.$("pupilCards");
+      if (cardsEl) cardsEl.innerHTML = b.cards;
+      const cnt = this.$("pupilCount");
+      if (cnt) cnt.textContent = b.count;
+      const pg = this.$("pupPager");
+      if (pg) pg.innerHTML = b.pager;
+      const em = this.$("pupilEmpty");
+      if (em) em.innerHTML = b.empty;
+      const tw = this.$("pupilTwrap");
+      if (tw) tw.classList.toggle("pup-off", !!b.empty);
+      if (cardsEl) cardsEl.classList.toggle("pup-off", !!b.empty);
+      const sx = this.$("pupilSearchClear");
+      if (sx) sx.classList.toggle("on", b.hasQ);
+      this._paintPupilStats([...(this.S.pstatById || /* @__PURE__ */ new Map()).keys()]), this._pxrSentMark();
     }
   });
 
@@ -2313,7 +2345,7 @@ Subject: ${cut(x.subject, 300)}
     read().then((r) => cur() && markLeaving(box, r), () => 0);
   };
 
-  // src/school-home/wire/grpmenu.js
+  // src/school-home/sections/groups/grpmenu.js
   var M_wire_grpmenu = methodsOf(class {
     /**
      * 组下拉的**锁定**(CT-017 ②):行内入口带下标 ⇒ 只出那一个组并 selected、
@@ -2417,7 +2449,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/stickynote.js
+  // src/school-home/shell/stickynote.js
   var STICKY_ANCHOR = Object.assign(/* @__PURE__ */ Object.create(null), {
     att: "attNote",
     // Attendance:发登记表邮件(state/helpers-03.js ×2)
@@ -2503,7 +2535,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/state/degraded.js
+  // src/school-home/shell/degraded.js
   var M_state_degraded = methodsOf(class {
     /** 追加一条痕(已在就不重复)。 */
     _markDegraded(reason) {
@@ -2527,810 +2559,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/state/helpers-01.js
-  var M_state_helpers_01 = methodsOf(class {
-    // PR-SHELL-FALLBACK-BEGIN
-    /* viewport-fit inline fallback (承重墙). host min-height = max(window.innerHeight − top, 0): inline
-       beats the Wix Editor-frame stylesheet rule (#67), so short content fills to the window bottom (no
-       grey band) and tall content grows past the floor (never clips). NO vh (#29). The full 3-signal +
-       settle machinery lives in the shared pr-shell.v1 (installFitHost), consumed via M1 import() above.
-       This one-shot copy stays INLINE for two load-bearing reasons: (a) it paints a correct first frame
-       before the async shared module resolves; (b) it is the degrade target if that import() rejects
-       (offline / cross-origin CORS in the Wix embed) — so we never regress to a white band. It also keeps
-       this deep-shell CE carrying an inline `this.style.minHeight =` assignment, which the frame-band
-       static guard (scripts/check-ce-embed-height.sh) requires. Deliberately NOT named _fitHost /
-       _settleFit: once a page consumes the shared shell, the ce-shell-guard forbids those local names. */
-    _fitFallback() {
-      const top = this.getBoundingClientRect().top + (Number.isFinite(window.scrollY) ? window.scrollY : 0);
-      this.style.minHeight = Math.max(window.innerHeight - top, 0) + "px";
-    }
-    /* Minimal inline fallback wiring — installed ONLY when the shared pr-shell import() rejects. Mirrors
-       just enough of installFitHost (window resize + visualViewport + a post-mount settle burst) to keep
-       the host glued to the window bottom without the shared module; drops the 30s fit self-heal tick to
-       stay "minimal" (the CE's own _renderAll tick still keeps content fresh). Sets this._shellCleanup so
-       disconnectedCallback tears it down exactly as it would the shared cleanup. */
-    _installInlineFallback() {
-      const fit = () => this._fitFallback();
-      let raf = 0;
-      const onResize = () => {
-        if (raf) return;
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          fit();
-        });
-      };
-      window.addEventListener("resize", onResize);
-      const vv = window.visualViewport || null;
-      if (vv) vv.addEventListener("resize", onResize);
-      const timers = [150, 500, 1200, 2500].map((ms) => setTimeout(fit, ms));
-      fit();
-      this._shellCleanup = () => {
-        window.removeEventListener("resize", onResize);
-        if (vv) vv.removeEventListener("resize", onResize);
-        if (raf) cancelAnimationFrame(raf);
-        timers.forEach((t) => clearTimeout(t));
-      };
-    }
-    // PR-SHELL-FALLBACK-END
-    _hasSnapshot() {
-      const s = this.S && this.S.snap;
-      return !!(s && s.school);
-    }
-    _clearLoadTimer() {
-      if (this._loadTimer) {
-        clearTimeout(this._loadTimer);
-        this._loadTimer = null;
-      }
-    }
-    $(id) {
-      return this.sr.getElementById(id);
-    }
-    /* pricing (contract §7.5) — resolved from getSchoolPricingBootstrap; "—" until it lands, no hardcoded fallback */
-    _priceOf(key) {
-      const p = this.S && this.S.prices || {};
-      return money(p[key]);
-    }
-    _usUnit() {
-      const snap = this.S && this.S.snap, b = this.S.usBootUnit;
-      const s = unitOf(snap ? snap.usClient : void 0);
-      const ok = b === void 0 ? true : b === s;
-      const u = s !== null && ok ? s : null;
-      this[u === null ? "_markDegraded" : "_dropDegraded"](u === null ? s === null ? "uscredit:unit-unknown" : "uscredit:unit-mismatch" : ["uscredit:unit-unknown", "uscredit:unit-mismatch"]);
-      return u;
-    }
-    _usPrice(k, u) {
-      var _a;
-      const r = (_a = this.S.creditRates) != null ? _a : {}, ev = k === "e";
-      return priceTextOf(u, null, ev ? r.therapyLessonCcr : r.hourCcr, ev ? "lesson" : "hour");
-    }
-    _product(k, u) {
-      const c = PRODUCT_COPY[k];
-      if (!c) return null;
-      return Object.assign({}, c, u === "credit" ? usCopyOf(k) : null, {
-        /* unitFrom 在场 ⇒ 单位由 CMS 决定(读不到就是空串);否则沿用该产品的静态文案。
-           两条路都**保证返回字符串** —— 渲染处对 unit 直接 .replace,undefined 会当场抛。 */
-        unit: c.unitFrom ? unitTextOf(this.S && this.S.priceUnits, c.unitFrom) : c.unit || "",
-        price: this._priceOf(c.priceKey),
-        addonRows: u === "credit" ? usAddonRows(c.addons, this.S.creditRates) : (c.addons || []).map((a) => [a[0], this._priceOf(a[1]) + "/week", a[1]])
-      });
-    }
-    /* SCH-PRC1 (QE 定谳 · 台账 id 不入公开产物,按本 ID 去 QE-Bug 表检索). Every pricing request was missing in production —
-       zero HTTP — while the calendar worked over the SAME bridge, because the calendar is
-       click-triggered, long after the Wix event-forwarding pipeline is up. Pricing fired
-       SYNCHRONOUSLY inside the snapshot setAttribute stack: the pr-call event was dispatched before
-       the pipeline existed and was dropped on the floor. Two properties make that permanent:
-         · a dropped event never rejects — it just hangs until the 30s bridge timeout, so a
-           .catch()-based retry would be both far too slow and (below) unreachable;
-         · the old `_pricingFor === sid` early-return let that first LOST call claim the slot, so
-           nothing could ever re-send.
-       CE-side fix (the page side can't fix it), all three of the sanctioned options:
-         ① dispatch one tick later — out of the setAttribute stack;
-         ② bounded, backed-off RE-SENDS driven by a timer (not by .catch), cancelled by success —
-            re-sending a read-only bootstrap is idempotent;
-         ③ pr-config arrival re-arms it (another safe moment when the host is demonstrably alive).
-       The slot now latches on SUCCESS only. Prices still never fall back to a hardcoded number. */
-    _clearPricingTimer() {
-      if (this._pricingTimer) {
-        clearTimeout(this._pricingTimer);
-        this._pricingTimer = null;
-      }
-    }
-    /* 两个维度(programme / subject)**取交集**,不是互相覆盖。
-       ⚠️ 各自独立地 toggle `is-hidden` 会互相打架:先按科目筛完、再点 programme,
-       第二次的 toggle 会把第一次隐藏的行又放出来。所以**每次都从两个维度重算**。 */
-    /* SCH-PUPILS-FILTER(2026-08-06)· 三个筛选从 pr2-seg 按钮条改成 select ⇒
-           选中态从 aria-pressed 搬到 select.value,原来的 pressed() 读法一并退役。
-    
-           🔴 **这里刻意【不】改成「渲染期过滤」** —— 和日历那单(971-B)的结论相反,
-              而这不是疏漏,是前提不同:
-              · 日历必须渲染期过滤,因为月格有「+n more」cap 截断,**cap 之外的课不在 DOM**,
-                切 class 救不回来一节排在折叠里的 Year 9;
-              · Pupils 表把 ordered 里**全部** items 都渲染进 #pupilRows(无 cap、**无分页器**)
-                ⇒ 所有行都在 DOM ⇒ class 式隐藏是**完备**的。
-              判据(LR-QUIZ 那次入库):**「逻辑一样」指的是呈现,不是那段代码。**
-              照抄会把一次 O(n) 的类切换换成整段重渲染,零收益。
-    
-           ⚠️ **护栏:哪天给 Pupils 加了分页器,这个方法当场变成日历那个错。**
-              DESIGN-PRINCIPLES §2 对 50–500 行明写「客户端分页 25 行/页,**搜索筛选作用于全集**」,
-              而一旦只有当前页在 DOM,下面这三行 querySelectorAll 就只筛得到当前页
-              ⇒ 「第 2 页有 5 个 English,但筛完显示 0 个」。
-              ⇒ 加分页器的那一单**必须同时**把这里改成「先过滤全集、再分页」,不是「先分页、再筛当页」。 */
-    _filterPupils() {
-      const val = (sel) => {
-        const el = this.sr.querySelector(sel);
-        return el && el.value || "all";
-      };
-      let q = "";
-      try {
-        const box = this.sr.querySelector("#pupilSearch");
-        q = String(box && box.value || "").toLowerCase().replace(/\s+/g, " ").trim();
-      } catch (e) {
-        q = "";
-      }
-      this.S.pupF = { p: val("#pupilFilter"), sub: val("#pupilSubjFilter"), st: val("#pupilStatusFilter"), q };
-      this.S.pupPage = 1;
-      this._renderPupilBody();
-    }
-    /* SCH-PUPILS-PAGER(2026-08-06)· 筛选 + 分页的**唯一**真源。
-           初次渲染(_secPupils)与后续每次筛选/翻页都调它,**一条路径** ——
-           两条路径会长出两套渲染,其中一套没人测。
-    
-           🔴 顺序 **排序 → 筛选 → 分页**,三步不能换位(spec §2-1),三种错法各有不同坏法
-              而且**单看一页全都正常**:
-              · 先分页再筛 ⇒「第 2 页有 5 个 English,筛完显示 0 个」,与「真的没有」长得一样;
-              · 先筛再排序 ⇒ 沉底失效,Deactivated 混在中间(只有跨页对比才露馅);
-              · 排序只在当前页做 ⇒ 每页各自沉底,全局顺序是错的(单看一页完全正常)。
-              排序已在 _secPupils 里对**全集**做完并存进 this.S.pupAll,这里只筛 + 切。
-    
-           🔴 这就是 #486 里那条护栏注释预言的改法:class 式 `is-hidden` 过滤**整条退役** ——
-              一旦只有当前页在 DOM,按 DOM 筛就只筛得到当前页(而 DESIGN-PRINCIPLES §2 明写
-              「搜索筛选作用于**全集**」)。留着它就是第二个真源,两处必漂。 */
-    _viewerName(s) {
-      const v = s && s.viewer || {};
-      const n = v.name || v.displayName || "";
-      return String(n).trim();
-    }
-    _canWrite(method) {
-      const w = this.S.cfg && this.S.cfg.writes;
-      return Array.isArray(w) && w.includes(method);
-    }
-    /* SCH-GROUP-ADD 两态(#1318 线上回归:后端加人开关关着时 writes 不含新写口 ⇒ 所有 Add pupil 整块灰、零入口)。
-       页桥在同一道 enrolment 写权闸下按开关二选一自述:开 ⇒ submitGroupPupilAdd;关 ⇒ 旧口 submitGroupStudentAddition。
-       ⇒ 任一在 = 有加人权限 ⇒ Add pupil 可点;开/关由 _grpAddGate 在点下去时判(关 ⇒ 明示暂不可用、零调用)。
-       两个都不在(finance / 只读 / writes 缺失·畸形·空)⇒ 无权限,维持原灰态(fail-closed)。 */
-    /* SCH-GROUP-ADD-MULTI §3-E:有没有任何一个组能加人(有 groupId 且 canAdd === true)。全满 ⇒ 无组上下文的入口也灰(先于两态判)。 */
-    _grpAddAny() {
-      const it = sliceVis(this.S.snap, "groups").items;
-      return Array.isArray(it) && it.some((x) => x && x.groupId != null && x.canAdd === true);
-    }
-    // items 非数组 ⇒ false(毒值不许打断渲染)
-    _grpAddWhy() {
-      const it = sliceVis(this.S.snap, "groups").items;
-      return this._grpAddAny() ? "" : !Array.isArray(it) ? "We can\u2019t show your groups here right now \u2014 contact the Purple Ruler team to add a pupil to a group" : "None of your groups can take a new pupil \u2014 open Groups to see the reason on each one";
-    }
-    _grpAddVis() {
-      return this._canWrite("submitGroupPupilAdd") || this._canWrite("submitGroupStudentAddition");
-    }
-    _drillState() {
-      const s = this.S.snap, a = s && s.actingFor, ks = ["entityType", "trustKey", "placeholderName", "viewerRole"];
-      if (!s || !Object.prototype.hasOwnProperty.call(s, "actingFor")) return "off";
-      return a && typeof a === "object" && !Array.isArray(a) && Object.keys(a).length === ks.length && ks.every((k) => typeof a[k] === "string" && a[k].trim()) ? "ok" : "bad";
-    }
-    _drillBlank(sec) {
-      const s = this.sr.querySelector("#sec-" + sec);
-      if (s && !s.querySelector("[data-drill-off]")) {
-        s.querySelectorAll(".pr2-skel").forEach((k) => (k.closest(".pr2-twrap,.pr2-pcards") || k).remove()), s.querySelectorAll(".pr2-card,.pr2-pc").forEach((c) => {
-          if (!(c.textContent || "").trim()) c.remove();
-        }), s.querySelectorAll("[data-att-ov][data-att-none]").forEach((n) => {
-          n.textContent = DRILL_OFF_TITLE;
-        });
-        s.insertAdjacentHTML("beforeend", `<div data-drill-off>${degradedState(DRILL_OFF_TITLE, DRILL_OFF_SAY)}</div>`);
-      }
-    }
-    _show(sec) {
-      const hid3 = /^(?:are|aireports|behaviour)$/.test(sec) && !this.sr.querySelector('.pr2-nav[data-sec="' + sec + '"]');
-      if (hid3 || !this.sr.querySelector("#sec-" + sec) || !this._sectionVisible(this.S.snap, sec)) sec = "overview";
-      this.S.sec = (this.__ogPrev = this.S.sec, sec);
-      this.sr.querySelectorAll(".app-sec").forEach((el) => el.classList.toggle("on", el.id === "sec-" + sec)), this.__ogPrev === sec && this._shPaint && this.sr.querySelectorAll(".app-sec.on .pr2-stagger > *").forEach((el) => el.getAnimations && el.getAnimations().forEach((x) => x.animationName === "pr2-rise" && x.finish()));
-      this.sr.querySelectorAll(".pr2-nav[data-sec]").forEach((n) => {
-        if (n.getAttribute("data-sec") === sec) n.setAttribute("aria-current", "page");
-        else n.removeAttribute("aria-current");
-      });
-      this.$("app").classList.remove("nav-open");
-      if (sec === "overview") this._lvKick();
-      if (this._drillState() !== "off" && !(DRILL_SECS.has(sec) && drillSid(this.S.snap))) {
-        this._drillBlank(sec);
-        return;
-      }
-      if (sec === "team" && sliceVis(this.S.snap, "team").connected === true) {
-        this._loadTeam();
-        this._loadAdmins();
-      }
-      if (sec === "calendar" && this.$("calBody")) this._loadCalendar(this._calMonth || null);
-      if (sec === "attendance") this._attCall("_loadAttendance");
-      if (sec === "teacherscr") this._scrKick();
-      if (sec === "credit") this._renderPo();
-      if (sec === "credit") this._acctPaint();
-      if (sec === "credit") this._sbpKick();
-      if (sec === "groups" || sec === "enrol") this._ogKick(this.__ogPrev);
-      if (sec === "pupils") this._loadPupilStats();
-      if (sec === "overview") this._loadAttOverview();
-      if (sec === "overview") this._renderPoPrompt();
-      if (sec === "overview") this._loadEnrProg();
-      if (sec === "overview") this._pxrPaint();
-      this._pxrSentMark();
-      if (sec === "overview") this._famttPaint();
-      if (sec !== "feedback") this._lrxDrop();
-      if (sec === "feedback") this._lrCall("_loadLessonReports", 1);
-      if (sec === "tickets") this._loadTickets();
-      if (sec === "behaviour") this._loadBehaviour();
-      if (sec === "behaviour") {
-        this._wireBehavFu();
-        this._loadBehavFu();
-      }
-    }
-    _toast(msg, isErr) {
-      const host = this.$("toastHost");
-      const t = document.createElement("div");
-      t.className = "pr2-toast " + (isErr ? "err" : "ok");
-      t.innerHTML = ic(isErr ? "i-x" : "i-check") + esc(msg);
-      host.appendChild(t);
-      setTimeout(() => t.remove(), 4e3);
-    }
-    _adminCells(a) {
-      const tags = roleLabels(a.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
-      const st = String(a.status || "").toLowerCase() === "activated" ? `<span class="pr2-status on"><i></i>Active</span>` : `<span class="pr2-pill" data-st="new">${dashCell(a.status)}</span>`;
-      const you = (a.isSelf ? `<span class="pr2-mono" style="color:var(--pr2-ink-400)"> \xB7 you</span>` : "") + (a.syncState === "pending" ? ' <span class="pr2-pill ghost" data-sync="pending">Syncing</span>' : a.syncState === "failed" ? ' <span class="pr2-pill red" data-sync="failed">Sync failed \u2013 save again</span>' : "");
-      return { tags, st, you };
-    }
-    _adminRow(a) {
-      const { tags, st, you } = this._adminCells(a);
-      return `<tr><td><span class="pr2-pname"><span class="nm">${dashCell(a.name)}</span>${you}</span></td><td><span class="subj">${dashCell(a.email)}</span></td><td><span class="roletags">${tags}</span></td><td>${st}</td></tr>`;
-    }
-    _adminCard(a) {
-      const { tags, st, you } = this._adminCells(a);
-      return `<div class="pr2-pc"><div class="r1"><span class="nm">${dashCell(a.name)}</span>${you}${st}</div><div class="r2">${dashCell(a.email)}</div>${tags ? `<div class="r2"><span class="roletags">${tags}</span></div>` : ""}</div>`;
-    }
-    _teamCell(m) {
-      let status;
-      const k = m.status || m.statusKey;
-      if (k === "active" || k === "activated" || k === "\u5DF2\u6FC0\u6D3B") status = `<span class="pr2-status on"><i></i>Active</span>`;
-      else if (k === "rejected" || k === "\u5DF2\u9A73\u56DE") status = `<span class="pr2-status off"><i></i>Rejected</span>`;
-      else if (k === "invited" || k === "\u5DF2\u9080\u8BF7") status = `<span class="pr2-pill" data-st="new">Invite sent</span>`;
-      else status = `<span class="pr2-pill" data-st="ticket-in-progress">${k === "approved" ? "Approved" : "Pending approval"}</span>`;
-      const own2 = (o, k2) => Object.prototype.hasOwnProperty.call(o || {}, k2);
-      const sTxt = own2(m, "status") && typeof m.status === "string" ? m.status : "";
-      const rid = own2(m, "requestId") && typeof m.requestId === "string" ? m.requestId.trim() : "";
-      let act;
-      if (m.self) act = `<span class="pr2-mono" style="color:var(--pr2-ink-400)">you</span>`;
-      else if (k === "rejected" || k === "\u5DF2\u9A73\u56DE") act = `<span class="subj" style="color:var(--pr2-ink-500)">${esc(m.rejectReason || m.reason || "Rejected")}</span>`;
-      else if (rid && (sTxt === "invited" || sTxt === "\u5DF2\u9080\u8BF7")) act = `<button data-write class="pr2-btn quiet" data-call="resendInvite" data-arg-request-id="${esc(rid)}" data-ok="Invite re-sent">Resend invite</button>`;
-      else if (rid && sTxt === "approved") act = `<button data-write class="pr2-btn quiet" data-call="resendInvite" data-arg-request-id="${esc(rid)}" data-ok="Invitation sent">Send invite</button>`;
-      else if (k === "active" || k === "activated" || k === "\u5DF2\u6FC0\u6D3B") act = `<span class="pr2-mono" style="color:var(--pr2-ink-400)">\u2014</span>`;
-      else act = `<span class="pr2-mono" style="color:var(--pr2-ink-400)">with Purple Ruler</span>`;
-      return { status, act };
-    }
-    _teamRow(m) {
-      const tags = roleLabels(m.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
-      const { status, act } = this._teamCell(m);
-      return `<tr><td><span class="pr2-pname"><span class="nm">${esc(m.memberName || m.name || "")}</span></span></td><td><span class="subj">${esc(m.email || "")}</span></td><td><span class="roletags">${tags}</span></td><td>${status}</td><td><span class="pr2-rowacts">${act}</span></td></tr>`;
-    }
-    _mast(sec, eyebrow, title, sub, actions) {
-      return `<section class="app-sec" id="sec-${sec}" data-sec="${sec}" aria-label="${esc(title)}">
-        <div class="pr2-masthead"><div><div class="eyebrow">${esc(eyebrow)}</div>
-          <h1>${title}<span class="viewonly-tag pr2-badge" style="vertical-align:middle;margin-left:8px">View only</span></h1>
-          <div class="sub">${sub}</div></div>${actions ? `<div class="pr2-actions">${actions}</div>` : ""}</div>
-        <div class="pr2-ticks pr2-headrule" aria-hidden="true"></div>`;
-    }
-  });
-
-  // src/school-home/state/helpers-grp.js
-  var M_state_helpers_grp = methodsOf(class {
-    /* SCH-GRP-SEM · 组下拉的选项。只列【有真 groupId】的组 —— 与 gidOK 同一条判据
-       (拿行号当 courseId 发出去 = 一次注定 FORBIDDEN 的调用,见 data-gid 那条注释)。
-       🔴 恰好一个组时才预选:那时「没注意到有这个下拉」与「认真选了」结果相同。两个以上
-       一律停在 Select… —— **预选第一个就是本单在修的那个 bug**(详情见 data-open 处)。 */
-    /**
-     * @param lockIt CT-017:行内入口点进来时**锁定**的那个组(items 里的原对象)。
-     * 🔴 锁定时只出**它一个** option 并 selected —— 不是「预选但仍可换」:
-     *    用户从「Y8 English」那一行点进来,弹窗里却能换成另一个组,那是**换掉了他表达过的意图**,
-     *    而屏幕上没有任何一处会提示他换过。给不给换是产品语义,不是交互细节。
-     * ⚠️ SCH-GROUP-ADD-MULTI(MJ 2026-09-26「都开放」)改口径:锁定 ⇒ **默认勾它、其余组照列可加勾**;
-     *    意图由「默认勾选 + 整张列表可见」承接,不会悄悄换组。
-     * ⚠️ 上面「恰好一个组时才预选」随多选推翻(spec §3-A,gate #1340 r1 ①):无组上下文的入口(Overview / 分诊 / Pupils 行)
-     *    一律零预勾,只有行内入口勾本行组;页头 Enrol pupils 的默认勾选在 _prepGrpAddDlg。
-     */
-    _grpGroupOptions(lockIt) {
-      const items = (sliceVis(this.S.snap, "groups").items || []).filter((x) => x.groupId != null && !(x.canAdd !== true && x.addReason === "full"));
-      const can = (it) => it && it.canAdd === true;
-      const pre = lockIt && lockIt.groupId != null ? String(lockIt.groupId) : "";
-      return items.map((it) => `<label style="display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap)"><input type="checkbox" name="grp" value="${esc(it.groupId)}"${can(it) && String(it.groupId) === pre ? " checked" : ""}${can(it) ? "" : " disabled"}><span style="min-width:0;overflow-wrap:anywhere">${grpLabel(it, 1)}${can(it) ? "" : ` \u2014 ${esc(addWhyOf(it))}`}</span></label>`).join("");
-    }
-    /* 当前选中的组 = **下拉的当前值**,这是唯一权威。刻意不缓存一份 `_dlgGroup` 再各处读
-       —— 同一个量两处结论正是 08-12 判据 23 那个形状(msShape 问 msNum、渲染用 msDate,
-       屏幕上出现「既是 — 又没有任何说明」的格子,比修之前更难诊断)。
-       ⚠️ 返回的 key 是 items 里那个**原值**,不是下拉的字符串:groupId 今天在 CMS 是 TEXT,
-       把类型转换留给一次 String() 就等于给「哪天它变成数字」埋一个静默不匹配。
-       认不出来 ⇒ null ⇒ 提交被 _grpAddRequest 挡住,绝不把下拉里那个字符串当 courseId 发出去。 */
-    /* SCH-GROUP-ADD-MULTI:返回**勾选且可用**(未 disabled:不可加 / 本弹窗已加成)的组,按列表 DOM 顺序;
-       值认不出的一项丢弃(坏输入表第一行)。一个都没有 ⇒ [](不再是 null)。 */
-    _grpSelected(kind) {
-      const items = sliceVis(this.S.snap, "groups").items || [];
-      return [...this.sr.querySelectorAll('#groupAddGrps input[name="grp"]:checked:not(:disabled)')].map((b) => {
-        const it = items.find((x) => x.groupId != null && String(x.groupId) === b.value);
-        return it ? { key: it.groupId, name: it.name || "Group" } : null;
-      }).filter(Boolean);
-    }
-  });
-
-  // src/school-home/state/helpers-02.js
-  var M_state_helpers_02 = methodsOf(class {
-    _pupilRow(p, i, canReset, canCancel, canAdd) {
-      const pend = p.onboard === "pending";
-      const prog = p.programme || p.cat ? `<span class="pr2-prog">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}<span class="pn">${dashCell(p.programme)}</span></span>` : `<span class="date na">\u2014</span>`;
-      const sid = p.studentId != null ? String(p.studentId) : "";
-      const wsid = typeof p.studentId === "string" ? p.studentId : "";
-      const att = p.attPending ? attCell(p) : !pupilActive(p) ? `<span class="date na">\u2014</span>` : attCell(p);
-      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`, end = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || (this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? '<span class="date na" data-pend="end">\u2026</span>' : '<span class="date na">\u2014</span>') : this._pxrEnd(sid, endB) || endB;
-      const login = canReset ? `<button class="pr2-btn quiet" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn quiet" disabled title="View only">Login</button>`;
-      const cancel = canCancel ? `<button class="pr2-btn quiet danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn quiet danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
-      const acts = pend ? `<span class="pr2-rowacts">${addPupilBtn(p, "pr2-btn quiet", canAdd)}</span>` : `<span class="pr2-rowacts">` + (pupilActive(p) ? login : "") + (sid ? `<button class="pr2-btn quiet" data-lrpupil="${esc(sid)}" data-lrname="${esc(p.name || "")}" title="See this pupil\u2019s lesson reports">Report</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t open their reports">Report</button>`) + (!pupilActive(p) ? "" : sid ? `<button class="pr2-btn quiet" data-advice="${esc(sid)}" data-advname="${esc(p.name || "")}" title="See the suggested next step for this pupil">Advice</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t look up their advice">Advice</button>`) + (pupilActive(p) ? cancel : "") + `</span>`;
-      return `<tr data-prog="${esc(p.programme || "")}" data-subj="${esc(p.subjects || "")}" data-st="${p.statusKey === "on" || p.statusKey === "off" ? p.statusKey : ""}"><td class="pr2-c-id" title="${esc(p.name)}"><span class="pr2-pname"><span class="nm">${esc(p.name)}</span><span class="yr">${dashCell(p.yearGroup)}</span>${p.ehcp ? '<span class="pr2-badge">EHCP</span>' : ""}${dupBadge(p)}</span></td>
-        <td class="pr2-c-desc" title="${esc(p.programme)}">${prog}</td>
-        <td class="pr2-c-grow" title="${esc(p.subjects)}"><span class="subj">${dashCell(p.subjects)}</span></td><td class="pr2-c-date">${startCell(p)}</td><td class="pr2-c-date">${end}</td>
-        <td class="pr2-c-num">${att}</td>
-        ${this._pupOneSt ? "" : `<td class="pr2-c-act">${pend ? ONBOARDING_PILL : pupStatus(p)}</td>`}<td class="pr2-c-act">${acts}</td></tr>`;
-    }
-    _pupilCard(p, i, canReset, canCancel, canAdd) {
-      const pend = p.onboard === "pending";
-      const sid = p.studentId != null ? String(p.studentId) : "";
-      const wsid = typeof p.studentId === "string" ? p.studentId : "";
-      const login = canReset ? `<button class="pr2-btn ghost" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn ghost" disabled title="View only">Login</button>`;
-      const cancel = canCancel ? `<button class="pr2-btn ghost danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn ghost danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
-      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : '<span style="color:var(--pr2-ink-300)">\u2014</span>', endV = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || (this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? '<span style="color:var(--pr2-ink-300)" data-pend="end">\u2026</span>' : '<span style="color:var(--pr2-ink-300)">\u2014</span>') : this._pxrEnd(sid, endB) || endB;
-      const attV = p.attPending ? attCell(p) : !pupilActive(p) ? '<span style="color:var(--pr2-ink-300)">\u2014</span>' : attCell(p);
-      return `<div class="pr2-pc" data-prog="${esc(p.programme || "")}" data-subj="${esc(p.subjects || "")}" data-st="${p.statusKey === "on" || p.statusKey === "off" ? p.statusKey : ""}"><div class="r1"><span class="nm">${esc(p.name)}</span><span class="yr">${dashCell(p.yearGroup)}</span>${p.ehcp ? '<span class="pr2-badge">EHCP</span>' : ""}${dupBadge(p)}${pend ? ONBOARDING_PILL : pupStatus(p)}</div>
-        <div class="r2">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}${dashCell(p.programme)}<span class="sep">\xB7</span>${dashCell(p.subjects)}</div>
-        <div class="stats"><div class="st"><div class="l">Attendance</div><div class="v">${attV}</div></div><div class="st"><div class="l">Start</div><div class="v">${startCell(p)}</div></div><div class="st"><div class="l">Last lesson</div><div class="v">${endV}</div></div></div>
-        <div class="acts">${pend ? addPupilBtn(p, "pr2-btn ghost", canAdd) : `${pupilActive(p) ? login : ""}${sid ? `<button class="pr2-btn ghost" data-lrpupil="${esc(sid)}" data-lrname="${esc(p.name || "")}" title="See this pupil\u2019s lesson reports">Report</button>` : `<button class="pr2-btn ghost" disabled title="No pupil record id \u2014 we can\u2019t open their reports">Report</button>`}${!pupilActive(p) ? "" : sid ? `<button class="pr2-btn ghost" data-advice="${esc(sid)}" data-advname="${esc(p.name || "")}" title="See the suggested next step for this pupil">Advice</button>` : `<button class="pr2-btn ghost" disabled title="No pupil record id \u2014 we can\u2019t look up their advice">Advice</button>`}${pupilActive(p) ? cancel : ""}`}</div></div>`;
-    }
-    _aiReportCard(it) {
-      const ready = it.statusKey === "ready";
-      return `<div class="pr2-pc">
-        <div class="r1"><span class="nm">${esc(it.name)}</span><span class="yr">${esc(it.yearGroup)}</span>${ready ? `<span class="pr2-pill ghost">Ready</span>` : `<span class="pr2-pill ghost">Generating \xB7 ${esc(it.dueLabel || "due Fri")}</span>`}</div>
-        <div class="r2"><span class="date">${esc(it.halfTermLabel)}</span></div>
-        <div class="acts">${ready && String(it.reportId == null ? "" : it.reportId).trim() ? `<button type="button" data-write class="pr2-btn quiet" data-rptview="${esc(String(it.reportId).trim())}" aria-label="View half-term report for ${esc(it.name)}">View</button><button type="button" data-write class="pr2-btn quiet" data-rptmail="${esc(String(it.reportId).trim())}" aria-label="Email me this half-term report">Email</button>` : `<span style="color:var(--pr2-ink-300)">\u2014</span>`}</div></div>`;
-    }
-    _perfDone(mode, fetchMs, renderT0, n) {
-      const renderMs = Math.round(nowMs() - renderT0);
-      const emit = () => perfLog({
-        mode,
-        at: this._perfAt,
-        fetchMs,
-        renderMs,
-        interactiveMs: Math.round(nowMs() - renderT0),
-        n
-      });
-      if (typeof requestAnimationFrame === "function") requestAnimationFrame(emit);
-      else emit();
-    }
-    /* 整格点击 → 当日全量弹层。内容【按需渲染】:一天 50 节也只在点开的那一刻建 DOM,
-       月视图本身的规模不受影响。只显示「时间 + 科目」—— 与既有列表视图一致,
-       **不显示学生姓名**(MJ 明确批:PII 不上屏)。 */
-    _sgClear() {
-      const b = this.$("sgBody");
-      if (b) b.textContent = "";
-      const t = this.$("sgTitle");
-      if (t) t.textContent = "";
-      const c = this.$("sgCtx");
-      if (c) c.textContent = "";
-    }
-    /** 只用 textContent 建行 —— 这个函数里出现 innerHTML 就是 bug。 */
-    _sgRow(label, value) {
-      const wrap = document.createElement("div");
-      wrap.className = "lsn-r";
-      const k = document.createElement("span");
-      k.className = "k";
-      k.textContent = label;
-      const v = document.createElement("div");
-      const has = value != null && String(value).trim() !== "";
-      v.className = "v" + (has ? " q" : " dim");
-      v.textContent = has ? String(value) : "\u2014";
-      if (!has) v.setAttribute("data-empty", "absent");
-      wrap.appendChild(k);
-      wrap.appendChild(v);
-      return wrap;
-    }
-    /* ── 详情弹窗的三个建块函数(2026-08-08 MJ 人验单)──────────────────────
-       和 _sgRow 一样的红线:**这三个函数里出现 innerHTML 就是 bug**。
-       分层全靠 class(样式见文件头 #sgBody 那节),不靠标记语言。 */
-    /** 元数据压成一行:Pupil · Concern type · Submitted 三个 k/v 并排。 */
-    _sgMeta(pairs) {
-      const wrap = document.createElement("div");
-      wrap.className = "sg-meta";
-      pairs.forEach((p) => {
-        const cell = document.createElement("div");
-        cell.className = "sg-m";
-        const k = document.createElement("span");
-        k.className = "k";
-        k.textContent = p[0];
-        const v = document.createElement("span");
-        const has = p[1] != null && String(p[1]).trim() !== "";
-        v.className = "v" + (has ? "" : " dim");
-        v.textContent = has ? String(p[1]) : "\u2014";
-        if (!has) v.setAttribute("data-empty", "absent");
-        cell.appendChild(k);
-        cell.appendChild(v);
-        wrap.appendChild(cell);
-      });
-      return wrap;
-    }
-    /** 主角块:披露正文。空值走 em-dash 并降级字号,绝不编内容。 */
-    _sgHero(label, value) {
-      const wrap = document.createElement("div");
-      wrap.className = "sg-hero";
-      const k = document.createElement("span");
-      k.className = "k";
-      k.textContent = label;
-      const v = document.createElement("div");
-      const has = value != null && String(value).trim() !== "";
-      v.className = "v" + (has ? "" : " dim");
-      v.textContent = has ? String(value) : "\u2014";
-      if (!has) v.setAttribute("data-empty", "absent");
-      wrap.appendChild(k);
-      wrap.appendChild(v);
-      return wrap;
-    }
-    /** 「可否联系」升成动作标记 —— 关键是**说清是谁可以联系谁**,而不是印一个 Yes/No。
-        文案的语义真源是提交人当时看到的那句原话(学生端 Report a concern 表单):
-          「It's okay for a safeguarding adult to contact me about this」
-        ⇒ 主体 = safeguarding adult,对象 = **提交这份报告的学生本人**(不是家长、不是校方)。
-        这不是我从字段名推的,是照着提交界面的原文写的 —— 猜错的代价是校方按错的对象去联系人。
-        ⚠️ 未知态保留可见兜底(07-27 强制项):后端现在把缺失值折叠成 false
-           (row.okToContact === true),所以 unknown 这一支在今天的生产里**走不到**。
-           留着不是为了覆盖率,是因为「没记录」和「学生拒绝」在儿保数据上不是一回事,
-           哪天后端不再折叠,这里必须已经能说出区别,而不是继续替它断言学生拒绝过。 */
-    _sgContact(okToContact) {
-      const known = typeof okToContact === "boolean";
-      const ok = okToContact === true;
-      const wrap = document.createElement("div");
-      wrap.className = "sg-contact " + (known ? ok ? "yes" : "no" : "unknown");
-      wrap.setAttribute("data-contact", known ? ok ? "yes" : "no" : "unknown");
-      const mk = document.createElement("span");
-      mk.className = "mk";
-      mk.setAttribute("aria-hidden", "true");
-      mk.textContent = known ? ok ? "\u2713" : "\u2715" : "?";
-      const tx = document.createElement("span");
-      tx.className = "tx";
-      tx.textContent = known ? ok ? "The pupil agreed that a safeguarding adult may contact them about this." : "The pupil did not agree to be contacted about this." : "Whether the pupil agreed to be contacted was not recorded.";
-      wrap.appendChild(mk);
-      wrap.appendChild(tx);
-      return wrap;
-    }
-    /* ══ SCH-HALF1 · CE 二道门 ═══════════════════════════════════════════════
-           编排者 2026-08-21 裁 Q1(决策台单号见 spec 头):批「innerHTML + CE 二道门」。
-           为什么后端已经 sanitize 了 CE 还要再来一道 —— 这句要留着,别当冗余删掉:
-           后端那份 sanitizeReportHtml 是 allowlist 制、考虑过标签/属性/URL/style/实体五个面,
-           单独看足够;**但它在另一个仓、另一条 lane 手里**。本页「一切 esc()」的红线之所以
-           成立,正是因为不去依赖别人是否记得清洗。两处名单要同步的代价我认:
-           不同步的后果是「少显示一个标签」,不设门的后果是「对方改了清洗我这边不会知道」。
-    
-           出处(裁决要求带 file:line):purple-ruler origin/main
-             src/backend/lib/schoolPortal/halfTermReport.js:155  ALLOWED_TAGS(41 个)
-             src/backend/lib/schoolPortal/halfTermReport.js:163  ALLOWED_ATTRS
-           本表是它的【严格子集】(38 ⊂ 41,gate r1 指出 r1 写的 36/39 是【手数】数错了 ——
-           判据:数常量个数要用机器数)。另去掉 div / span / img 三个标签与 style 属性:
-             · img       = 外链加载面 + onerror 面,报告正文不需要图;
-             · div/span  = 纯容器,排版用不到,却最常被拿来当注入宿主;
-             · style     = 后端要用 DANGEROUS_STYLE 正则判它,CE 不重复实现第二套判据,直接不放行。
-           🔴 这里【只许缩不许扩】:想加标签先回去核后端名单里有没有,扩了就不是子集。 */
-    _rptGate(html) {
-      const out = document.createDocumentFragment();
-      if (typeof html !== "string" || !html) return out;
-      let doc = null;
-      try {
-        doc = new DOMParser().parseFromString(String(html), "text/html");
-      } catch (e) {
-        doc = null;
-      }
-      if (!doc || !doc.body) return out;
-      const walk = (src, dst, depth) => {
-        if (depth > RPT_MAX_DEPTH) throw new Error("rpt-depth");
-        for (const n of Array.from(src.childNodes)) {
-          if (n.nodeType === 3) {
-            dst.appendChild(document.createTextNode(n.nodeValue));
-            continue;
-          }
-          if (n.nodeType !== 1) continue;
-          const tag = String(n.tagName || "").toLowerCase();
-          if (tag === "span" || tag === "div") {
-            rptUnwrap(n, dst, depth, walk);
-            continue;
-          }
-          if (!RPT_TAGS.has(tag)) continue;
-          const el = document.createElement(tag);
-          for (const a of Array.from(n.attributes || [])) {
-            const name = String(a.name || "").toLowerCase();
-            if (name.startsWith("on")) continue;
-            const allowed = RPT_ATTRS[tag];
-            if (!(RPT_ATTRS["*"].has(name) || allowed && allowed.has(name))) continue;
-            if (RPT_URL_ATTRS.has(name)) {
-              const v = String(a.value == null ? "" : a.value).trim().toLowerCase();
-              if (!(v.startsWith("http://") || v.startsWith("https://"))) continue;
-            }
-            try {
-              el.setAttribute(name, String(a.value == null ? "" : a.value));
-            } catch (e) {
-            }
-          }
-          dst.appendChild(el);
-          walk(n, el, depth + 1);
-        }
-      };
-      try {
-        walk(doc.body, out, 0);
-      } catch (e) {
-        return document.createDocumentFragment();
-      }
-      return out;
-    }
-    /** #rptBody 正文的【唯一】写入路径 —— 任何绕过它的渲染都是 bug(spec §6 U2)。 */
-    _rptRenderBody(host, html) {
-      host.textContent = "";
-      const frag = this._rptGate(html);
-      host.appendChild(frag);
-      return rptHasText(host);
-    }
-    /* SCH-HALF1 · View。契约 7 键(spec §1.1);**没有** quote/subjects/lookingAhead/bodyText/degraded
-       —— 上一版 spec 依赖的那组字段是【家长端】shaper 的,不是这条链的(spec §0 记着这次返工)。 */
-    _emailHalfTermReport(reportId, btn) {
-      const rid = String(reportId == null ? "" : reportId).trim();
-      if (!rid) return;
-      if (btn && btn.getAttribute("data-busy") === "1") return;
-      const restore = this._rptArm(btn, "Sending\u2026");
-      this._bridgeCall("emailSchoolHalfTermReport", { reportId: rid }).then((r) => {
-        restore();
-        const sent = r && r.sent === true;
-        const reason = typeof (r == null ? void 0 : r.reason) === "string" ? r.reason.trim().toLowerCase() : "";
-        const secs = Number.isFinite(r == null ? void 0 : r.retryAfterSec) && r.retryAfterSec > 0 ? Math.ceil(r.retryAfterSec / 60) : null;
-        if (sent) {
-          const to = typeof (r == null ? void 0 : r.email) === "string" && r.email.trim() ? r.email.trim() : "";
-          this._toast(to ? "Sent to " + to + "." : "Sent to your email address.");
-          return;
-        }
-        if (reason === "rate_limited") {
-          this._toast(secs ? "You just requested this \u2014 you can try again in about " + secs + " min." : "You just requested this \u2014 please try again shortly.");
-          return;
-        }
-        if (reason === "send_failed") {
-          this._toast("We could not send it \u2014 please try again.", true);
-          return;
-        }
-        this._unsure("rpt", reason ? "We could not confirm delivery (" + reason + "). Do not resend yet \u2014 if it does not arrive in a few minutes, try again." : "We could not confirm delivery. Do not resend yet \u2014 if it does not arrive in a few minutes, try again.");
-      }).catch(() => {
-        restore();
-        this._unsure("rpt", "We could not confirm delivery. Do not resend yet \u2014 if it does not arrive in a few minutes, try again.");
-      });
-    }
-    /** 双击闸的行内实现:禁用【这一个】按钮并换文案,返回还原函数。全局 flag 会锁住别的行。 */
-    _rptArm(btn, label) {
-      if (!btn) return () => {
-      };
-      const old = btn.textContent;
-      btn.setAttribute("data-busy", "1");
-      btn.disabled = true;
-      btn.textContent = label;
-      return () => {
-        btn.removeAttribute("data-busy");
-        btn.disabled = false;
-        btn.textContent = old;
-      };
-    }
-    _fillPupilStats(batch, stats, truncated) {
-      const byId = new Map((stats || []).map((r) => [String(r && r.studentId), r]));
-      if (!this.S.pstatById) this.S.pstatById = /* @__PURE__ */ new Map();
-      batch.forEach((id) => this.S.pstatById.set(String(id), byId.get(String(id)) || null));
-      if (truncated) this.S.pstatTruncated = true;
-      this._paintPupilStats(batch.map(String));
-      this._refreshAdviceIfOpen(batch.map(String));
-    }
-    /* 把缓存里的结果画到**当前**在 DOM 里的占位符上。批次到达时画一次,
-       此后每次重渲染(翻页/筛选)重放一次 —— 两条路径共用这一段,不复制渲染逻辑。 */
-    /* gate r1 ① · 弹窗开着且讲的正是这一批里的某个人 ⇒ 用最新缓存重画。
-       ⚠️ 只在【它开着】时动它:关掉的弹窗不该被后台数据重新填内容。
-       ⚠️ 重画走的是与首次打开**同一个** _openAdvice —— 两条路径会长出两套渲染,
-          而其中一套(后台重画那套)永远没人手动点得到。 */
-    /* 已经开着的 <dialog> 再调 showModal() 会抛 InvalidStateError ——
-       而重画路径正是「开着的时候再走一遍 _openAdvice」,所以这里必须判一下。
-       (不判的话第一次后台重画就把整个回调链炸掉,而症状是「弹窗不再更新」,
-        与本来要修的那个 bug 长得一模一样。) */
-    _showAdv(d) {
-      if (!d.open) d.showModal();
-    }
-    /* gate r1 ②(2026-08-19)· 新 snapshot 进来时把 **pupil stats / advice 那一族状态整族清掉**。
-       病:日历早就有这一步(_calCache 那行,注释写着 no cross-school month bleed),
-       而 stats/advice 这一族**一个都没清**:
-         · pstatFor —— 「同一所校只取一次」的闸,不清 ⇒ 新名册永远不重新取;
-         · pstatById —— 上一份名册的结果,不清 ⇒ 旧身份的数继续被读;
-         · _pstatGen —— 代际,不清 ⇒ 旧批次的回包还会被当成有效;
-         · advDlg + advOpenFor —— 弹窗还开着讲着**上一份名册里的那个人**。
-       ⇒ 这正是 Ano 报的 wrong-pupil 的另一半病根(第一半是 modal 遮挡导致换不了人)。
-       ★ 判据:**清理要按「族」清,不按「我这次改到的那一个键」清。**
-         日历那行证明这个模式在本文件早就有了 —— 新增同类缓存时没跟上它,
-         就是又一个「同族缺陷只修了看得见的那一半」。
-       ⚠️ 关弹窗用 close():它是用户可见的状态,静默留着比关掉更坏 ——
-          屏幕上会有一个讲着已经不存在的名册的窗口。 */
-    _resetPupilStatsState() {
-      this.S.pstatFor = null;
-      this.S.pstatById = /* @__PURE__ */ new Map();
-      this.S.pstatTruncated = false;
-      this._pstatGen = (this._pstatGen || 0) + 1;
-      this.S.advOpenFor = null;
-      this.S.advOpenName = "";
-      const d = this.$("advDlg");
-      if (d && d.open) d.close("cancel");
-    }
-    _refreshAdviceIfOpen(ids) {
-      const d = this.$("advDlg");
-      const key = this.S.advOpenFor;
-      if (!d || !d.open || !key) return;
-      if (!(ids || []).map(String).includes(String(key))) return;
-      this._openAdvice(key, this.S.advOpenName || "");
-    }
-  });
-
-  // src/school-home/state/helpers-03.js
-  var M_state_helpers_03 = methodsOf(class {
-    _paintPupilStats(ids) {
-      const host = this.$("sec-pupils") || this.$("pupilRows");
-      if (!host) return;
-      const cache = this.S.pstatById || /* @__PURE__ */ new Map();
-      (ids || []).forEach((id) => {
-        if (!cache.has(String(id))) return;
-        const r = cache.get(String(id));
-        host.querySelectorAll(`[data-pstat="end"][data-sid="${id.replace(/"/g, '\\"')}"]`).forEach((el) => {
-          el.outerHTML = endCell(endPick(r, (this.S.snap || {}).provisions, String(id)));
-        });
-      });
-    }
-    /* 降级/截断留痕:未知 reason code **也要显示出来**(别 switch 里 default 静默丢掉)——
-       对端加新码的速度快过我更新查表,静默丢弃 = 每个新码默认隐形。 */
-    _advNote(msg) {
-      return `<p class="pd-desc" style="margin-top:0">${esc(msg)}</p>`;
-    }
-    _wfShowAll(c = this.$("ovWelfare")) {
-      var _a;
-      this.S.wfAll = true;
-      if (c) c.outerHTML = wfRecentFor(this.S.snap, slice(this.S.snap, "attendance"), false);
-      (_a = this.sr.querySelectorAll("#ovWelfare [data-wfrow]")[5]) == null ? void 0 : _a.focus();
-    }
-  });
-
-  // src/school-home/state/helpers-04.js
-  var M_state_helpers_04 = methodsOf(class {
-    /* Safeguarding —— 最高敏感度段。后端【早就做完了】(schoolPortal.web.js 真查
-           SafeguardingSubmissions),而这里长期只 return placeholder:函数连参数都没接,
-           调用处传的 s 被忽略。所以线上显示的 "will be connected ... in a later release"
-           是一句【错误陈述】——不是没数据,是 CE 结构上没接。
-    
-           ⚠️ 本段的规矩比别处严:
-           ① 只渲染后端白名单已经吐出的 4 个字段。details(披露正文)/ okToContact /
-              syncStatus / 裸 studentId 【后端故意不放进白名单】,这里也【绝不】去读 ——
-              即使哪天 payload 里出现了也不读(下面的哨兵用例守这条)。
-           ② connected:false 才说 Coming soon;connected:true 而 items 为空 → 真空态。
-              把"已接通但没记录"说成"功能还没上线"属于本文件 507-512 行注释里那句
-              「把 degraded 说成 Coming soon 是最恶劣的一种」。线上这所校【现在就是】
-              visible:true / connected:true / items:0,所以这不是假设,是正在发生的错误陈述。
-           ③ 零 PII 进 console(本 CE 全局法律)。 */
-    _groupCard(it, i, canRemove, canAdd) {
-      const gidAttr = it.groupId != null ? ` data-gid="${esc(it.groupId)}"` : "";
-      const own2 = !grpIsShared(it);
-      const added = this._grpAddedOf(it.groupId);
-      return `<div class="pr2-pc"${gidAttr}>
-        <div class="r1">${grpDetail(it) ? `<span class="nm" data-grp-detail>${esc(grpDetail(it))}</span><span class="yr pr2-mono" data-grp-code>${grpLabel(it)}</span>` : `<span class="nm pr2-mono" data-grp-code-only>${grpLabel(it)}</span>`}${grpSharedTag(it)}</div>
-        ${grpRegLine(it, added)}
-        <div class="stats"><div class="st"><div class="l">Next lesson</div><div class="v">${grpStarts(it)}</div></div><div class="st"><div class="l">Enrolled</div><div class="v">${grpHeadcount(it, added, this._drillState() === "off", grpJoined(it).n)}</div></div><div class="st"><div class="l">Ends</div><div class="v">${grpEnds(it)}</div></div></div>
-        <div class="acts">${grpAddBtn(it, canAdd, i)}${own2 ? grpExtendBtn(it, this._canWrite("submitProvisionExtension"), i) : ""}${grpMoreMenu(own2 ? "" + grpRmvFromMenu(it, this._canWrite("removeGroupStudent"), i) + grpRowBtn("groupRemove", "Remove group", canRemove, i, it) : grpShareRmvMenu(it, this._canWrite("submitPupilRemoval"), i))}</div></div>`;
-    }
-    _creditFigures(d, fin) {
-      const cr = d.displayUnit === "credit", credits = (n) => (n < 0 ? "\u2212" : "") + Math.abs(n).toLocaleString("en-GB", { maximumFractionDigits: 2 });
-      const fig = (v, label, red, f = gbp) => `<div><div style="font:500 28px var(--pr2-sans);color:${red ? "var(--pr2-red)" : "var(--pr2-ink-900)"}">${f(v)}</div><div style="font-size:11.5px;color:var(--pr2-ink-500)">${label}</div></div>`;
-      const overdueRed = typeof d.outstanding === "number" && d.outstanding > 0;
-      const days = typeof d.maxOverdueDays === "number" ? `<div><div style="font:500 28px var(--pr2-sans);color:${d.maxOverdueDays > 0 ? "var(--pr2-red)" : "var(--pr2-ink-900)"}">${esc(d.maxOverdueDays)}</div><div style="font-size:11.5px;color:var(--pr2-ink-500)">days overdue (longest)</div></div>` : `<div><div style="font:500 28px var(--pr2-sans);color:var(--pr2-ink-300)">\u2014</div><div style="font-size:11.5px;color:var(--pr2-ink-500)">days overdue (longest)</div></div>`;
-      const asOfWhen = msDate(d.dataAsOfMs);
-      const asOf = asOfWhen ? `Figures as at ${esc(asOfWhen)}` : "";
-      const stale = fin.degraded ? `<div class="pr2-msg">These figures may not be up to date. Check back later &mdash; if they still look wrong, contact the Purple Ruler support team.${fin.degradedReason === String(fin.degradedReason) && /^\w+(,\s*\w+)*$/.test(fin.degradedReason) ? `<span class="pr2-ref">Ref: ${esc(fin.degradedReason)}</span>` : ""}</div>` : "";
-      const foot = asOf ? `<div class="pr2-card-f"><span class="pr2-mono" style="color:var(--pr2-ink-400)">${asOf}</span></div>` : "";
-      return `<div style="margin-top:16px">
-          <div style="display:grid;gap:16px">
-            <section class="pr2-card" aria-label="${cr ? "Credit balance" : "Account balance"}"><div class="pr2-card-h"><h2>${cr ? "Credit balance" : "Account balance"}</h2></div>
-              <div style="display:flex;gap:28px;flex-wrap:wrap;padding:8px var(--pr2-pad) 16px">
-                ${cr ? fig(d.creditCount, "Credit balance", false, credits) : `${fig(d.creditBalance, "Account balance (\xA3)")}
-                ${fig(d.outstanding, overdueRed ? "Outstanding (\xA3) \xB7 overdue" : "Outstanding (\xA3)", overdueRed)}
-                ${fig(d.accrued, "Accrued this term (\xA3)")}
-                ${days}`}
-              </div>${foot}
-            </section>
-            ${stale}
-          </div>
-        </div>`;
-    }
-    _ticketCard(it, i) {
-      return `<div class="pr2-pc" data-st="${esc(it.statusKey)}">
-        <div class="r1"><span class="nm">${esc(it.subject)}</span><span class="yr">${esc(it.ref)}</span><span class="pr2-pill" data-st="${esc(it.statusKey)}">${it.statusDot}${esc(it.statusLabel)}</span></div>
-        <div class="r2"><span class="pr2-pill tkcat" style="--tkh:${catHue(it.category)}">${esc(catLabel(it.category))}</span><span class="sep">\xB7</span>${dashCell(it.raisedBy)}</div>
-        <div class="stats"><div class="st"><div class="l">Age (since raised)</div><div class="v"${it.raisedAtAbs ? ` title="Raised ${esc(it.raisedAtAbs)}"` : ""}>${dashCell(it.ageLabel)}</div></div></div>
-        <div class="acts"><button type="button" class="pr2-btn ghost" data-ticket="${i}" aria-label="View ticket ${esc(it.ref)}" style="grid-column:1/-1">View</button></div></div>`;
-    }
-    /** Team 卡片。act 那一块可能是按钮也可能是纯文本(you / 驳回理由),原样搬过来。 */
-    _teamCard(m) {
-      const tags = roleLabels(m.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
-      const { status, act } = this._teamCell(m);
-      return `<div class="pr2-pc">
-        <div class="r1"><span class="nm">${esc(m.memberName || m.name || "")}</span>${status}</div>
-        <div class="r2">${dashCell(m.email || "")}</div>
-        ${tags ? `<div class="r2"><span class="roletags">${tags}</span></div>` : ""}
-        <div class="acts"><span style="grid-column:1/-1">${act}</span></div></div>`;
-    }
-    _tktWire(sel, fn) {
-      this.sr.querySelectorAll(sel).forEach((b) => b.addEventListener("click", fn));
-    }
-    /* SCH-TKT-SUMMARY · 重开出口。**三种「没有按钮」的原因必须三句不同** —— 它们指向三个
-       完全不同的下一步:不能重开(这单还没关)/ 已经申请过(等回音)/ 判不出(这批没读全)。
-       混同任意两句,用户就会做错事:以为没申请过而重复申请,或以为功能坏了而去发邮件。
-       ⚠️ 与本页 mailto 出口**并存,不替换** —— 那条今天是已关闭工单唯一的出口,而本段有
-          fail-closed 分支(canReopen 非真时不给按钮)。升级出口可以,移除出口不行。 */
-    _tktReopenSlot(it) {
-      if (!tktCanReopen(it)) return "";
-      const st = tktReopenState(it);
-      const note = (s) => `<span class="pr2-mono" style="font-size:11px;color:var(--pr2-ink-400);align-self:center">${s}</span>`;
-      if (st === "requested") return note("You&rsquo;ve already asked us to reopen this &mdash; the team is picking it up.");
-      if (st === "unknown") return note("We couldn&rsquo;t read this week&rsquo;s tickets in full, so we can&rsquo;t tell whether a reopen has already been asked for.");
-      const armed = this._canWrite("requestTicketReopen") && sliceVis(this.S.snap, "tickets").writable !== false;
-      if (!armed) return note("Reopening isn&rsquo;t switched on for your school yet.");
-      return `<button type="button" data-write class="pr2-btn primary" data-tkt-reopen="${esc(it.ticketId || "")}">Ask us to reopen</button>`;
-    }
-    _tktRespRow(it) {
-      const dec = tktDecision(it);
-      if (dec === "confirm" || dec === "reject") return `<div class="lsn-r"><span class="k">Your response</span><div class="v q">Responded &middot; ${dec === "confirm" ? "closure confirmed" : "sent back for more work"}.` + (dec !== "confirm" ? `</div></div>` : ticketClosed(it) ? ` This ticket is now closed.</div></div>` : ` The Purple Ruler team still moves this ticket to closed &mdash; its status above won&rsquo;t change straight away.</div></div>`);
-      if (dec === "unknown") return `<div class="lsn-r"><span class="k">Your response</span><div class="v dim" data-empty="resp-unknown">We can&rsquo;t tell whether this ticket has already been responded to. To respond, email ${SUPPORT_EMAIL} with the reference above.</div></div>`;
-      return "";
-    }
-    /* 表态第二步。🔴 confirm **刻意不给理由框**:契约写明 confirm 带 reason 后端直接丢弃,给框等于骗
-       用户「我写的会被看到」。⚠️ textarea **不设 maxlength**(硬截断会把用户写的话悄悄改短,与桥上
-       「reason 不在这里截断」同因);超长在前端禁提交并明说(MJ 08-09 Q5)。 */
-    _tktRespStep(kind, id, i) {
-      const box = this.$("tktRespStep");
-      if (!box) return;
-      this._tktRespKind = kind;
-      this._tktRespId = id;
-      this._tktRespI = i;
-      const aslot = this.$("tktActSlot");
-      if (aslot) aslot.innerHTML = "";
-      box.innerHTML = kind === "confirm" ? `<div class="spec-note"><b>Confirm this ticket can be closed.</b> We&rsquo;ll pass your confirmation to the team.</div><div class="pr2-sheet-f" style="padding:0;margin-top:10px"><button type="button" class="pr2-btn quiet" data-tkt-cancel>Back</button><button type="button" class="pr2-btn primary" data-tkt-send>Confirm closure</button></div>` : `<div class="lsn-r"><span class="k">Why are you sending it back? (required)</span><textarea class="pr2-input" id="tktReason" rows="4" style="width:100%"></textarea><div class="pr2-mono" id="tktCount" style="font-size:11px;color:var(--pr2-ink-400);margin-top:6px"></div></div><div class="pr2-sheet-f" style="padding:0;margin-top:10px"><button type="button" class="pr2-btn quiet" data-tkt-cancel>Back</button><button type="button" class="pr2-btn primary" data-tkt-send disabled>Send back</button></div>`;
-      this._tktWire("[data-tkt-cancel]", () => this._openTicket(this._tktRespI));
-      this._tktWire("[data-tkt-send]", () => this._submitTktResponse());
-      if (kind === "reject") {
-        const ta = this.$("tktReason");
-        if (ta) ta.addEventListener("input", () => this._tktReasonTick());
-        this._tktReasonTick();
-      }
-    }
-    /* 字数闸。空 ⇒ 禁提交(必填);>500 ⇒ 禁提交并说超了多少,**不截断**。 */
-    _tktReasonTick() {
-      const ta = this.$("tktReason"), cnt = this.$("tktCount");
-      if (!ta || !cnt) return;
-      const n = ta.value.trim().length, over = n - TKT_REASON_MAX;
-      cnt.textContent = over > 0 ? `${over} character${over > 1 ? "s" : ""} too long \u2014 please shorten it (max ${TKT_REASON_MAX}).` : `${n} / ${TKT_REASON_MAX}`;
-      const send = this.sr && this.sr.querySelector("[data-tkt-send]");
-      if (send) send.disabled = n === 0 || over > 0;
-    }
-    _pdLi(cls, icon, t) {
-      return `<li class="${cls}">${ic(icon)}<span>${t}</span></li>`;
-    }
-  });
-
-  // src/school-home/icons.js
+  // src/school-home/common/icons.js
   var SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
 <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.2"/><path d="M4 19c.6-3 2.8-4.6 5.5-4.6S14.4 16 15 19"/><path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.6M17.4 14.7c1.7.7 2.8 2.1 3.2 4.3"/></symbol>
@@ -3362,11 +2591,11 @@ Subject: ${cut(x.subject, 300)}
 <symbol id="i-logout" viewBox="0 0 24 24"><path d="M13.5 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h7"/><path d="M10 12h10m-3-3 3 3-3 3"/></symbol>
 </defs></svg>`;
 
-  // src/school-home/state/lifecycle-01.js
+  // src/school-home/shell/lifecycle.js
   var BRIDGE_RESEND = /* @__PURE__ */ new Set(["getSchoolEnrolmentProgress", "getSchoolPricingBootstrap", "getSchoolAttendanceOverview", "getSchoolCalendar", "getSchoolAttendance", "getSchoolTickets", "getSchoolHomeModule", "listPendingLessonLeaves"]);
   var INST = { n: 0 };
   var BRIDGE_RESEND_MS = [1500, 3e3, 4500, 8e3, 2e4];
-  var M_state_lifecycle_01 = methodsOf(class {
+  var M_shell_lifecycle = methodsOf(class {
     connectedCallback() {
       if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? (this._loadAttOverview(), this._lvKick()) : 0, this.S.sec === "tickets" ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0, this.S.sec === "team" && sliceVis(this.S.snap, "team").connected === true ? (this._loadTeam(), this._loadAdmins()) : 0);
       this._wired = true;
@@ -3660,11 +2889,1457 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/lib/scr-say.js
+  // src/shared/review-meeting.js
+  var PR_REVIEW_MEETING_URL = pagesUrl("assets/pr-review-meeting.v1.js");
+  function armReviewMeeting(host, slot) {
+    if (!slot) return;
+    const cfg = host.S ? host.S.cfg : null;
+    if (host._rmMod) {
+      host._rmMod.mountReviewMeeting(host, slot, cfg);
+      return;
+    }
+    if (host._rmAsked) return;
+    if (cfg === null || typeof cfg !== "object" || !Object.prototype.hasOwnProperty.call(cfg, "reviewMeetingUrl")) return;
+    host._rmAsked = true;
+    importWithRetry(
+      host,
+      [PR_REVIEW_MEETING_URL],
+      () => !!host._rmMod,
+      ([m]) => {
+        if (!m || typeof m.mountReviewMeeting !== "function") throw new Error("bad review-meeting module");
+        host._rmMod = m;
+        const el = host.$ ? host.$("rmSlot") : slot;
+        if (el) m.mountReviewMeeting(host, el, host.S ? host.S.cfg : null);
+      },
+      () => {
+      }
+    );
+  }
+
+  // src/school-home/shell/boot.js
+  var M_shell_boot = methodsOf(class {
+    // PR-SHELL-FALLBACK-BEGIN
+    /* viewport-fit inline fallback (承重墙). host min-height = max(window.innerHeight − top, 0): inline
+       beats the Wix Editor-frame stylesheet rule (#67), so short content fills to the window bottom (no
+       grey band) and tall content grows past the floor (never clips). NO vh (#29). The full 3-signal +
+       settle machinery lives in the shared pr-shell.v1 (installFitHost), consumed via M1 import() above.
+       This one-shot copy stays INLINE for two load-bearing reasons: (a) it paints a correct first frame
+       before the async shared module resolves; (b) it is the degrade target if that import() rejects
+       (offline / cross-origin CORS in the Wix embed) — so we never regress to a white band. It also keeps
+       this deep-shell CE carrying an inline `this.style.minHeight =` assignment, which the frame-band
+       static guard (scripts/check-ce-embed-height.sh) requires. Deliberately NOT named _fitHost /
+       _settleFit: once a page consumes the shared shell, the ce-shell-guard forbids those local names. */
+    _fitFallback() {
+      const top = this.getBoundingClientRect().top + (Number.isFinite(window.scrollY) ? window.scrollY : 0);
+      this.style.minHeight = Math.max(window.innerHeight - top, 0) + "px";
+    }
+    /* Minimal inline fallback wiring — installed ONLY when the shared pr-shell import() rejects. Mirrors
+       just enough of installFitHost (window resize + visualViewport + a post-mount settle burst) to keep
+       the host glued to the window bottom without the shared module; drops the 30s fit self-heal tick to
+       stay "minimal" (the CE's own _renderAll tick still keeps content fresh). Sets this._shellCleanup so
+       disconnectedCallback tears it down exactly as it would the shared cleanup. */
+    _installInlineFallback() {
+      const fit = () => this._fitFallback();
+      let raf = 0;
+      const onResize = () => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          fit();
+        });
+      };
+      window.addEventListener("resize", onResize);
+      const vv = window.visualViewport || null;
+      if (vv) vv.addEventListener("resize", onResize);
+      const timers = [150, 500, 1200, 2500].map((ms) => setTimeout(fit, ms));
+      fit();
+      this._shellCleanup = () => {
+        window.removeEventListener("resize", onResize);
+        if (vv) vv.removeEventListener("resize", onResize);
+        if (raf) cancelAnimationFrame(raf);
+        timers.forEach((t) => clearTimeout(t));
+      };
+    }
+    // PR-SHELL-FALLBACK-END
+    _hasSnapshot() {
+      const s = this.S && this.S.snap;
+      return !!(s && s.school);
+    }
+    _clearLoadTimer() {
+      if (this._loadTimer) {
+        clearTimeout(this._loadTimer);
+        this._loadTimer = null;
+      }
+    }
+    _perfDone(mode, fetchMs, renderT0, n) {
+      const renderMs = Math.round(nowMs() - renderT0);
+      const emit = () => perfLog({
+        mode,
+        at: this._perfAt,
+        fetchMs,
+        renderMs,
+        interactiveMs: Math.round(nowMs() - renderT0),
+        n
+      });
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(emit);
+      else emit();
+    }
+    /* ARCH-025 §2.2:loader 实现只住 src/shared/loader.js —— 页内副本 = 分叉源。
+       两条实测坑注释(同 URL 重试是 no-op / 换 URL 后是另一个模块实例 ⇒ 需幂等闸)
+       随实现住在共享件里,别在这里再抄一份。 */
+    _loadSharedShell(attempt) {
+      installSharedShellLoader(this, PR_SHELL_URL, attempt);
+    }
+    /* ── TRUST-DRILL(spec v1.1 §三.2/A2/A11)· 代他人查看的常驻横幅 ─────────────────
+       🔴 消费 `window.PRShell` 全局,**不自己动态加载那个壳 URL** —— `pr-shell-loader-guard`
+          按【形状】拦第二条加载路径(它防双 install),而且它**不剥注释**:这段话里连那个调用的
+          字面串都不能写出来,否则守卫自指命中(判据与压行理由全文见 spec §三.2)。
+       🔴 挂 `.sh-root` 不挂 `#app`:A5/A11 会 `app.hidden = true`,而那两态最需要横幅还在。
+       🔴 `_drillBanner` 一格三用:undefined/'pending'/'failed'(走 A11 gate)/function=cleanup 句柄。
+       ⚠️ 重试 20×300ms=6s > loader 自己的退避总和(400+1200+2500),不会把「最终装上了」提前判死。 */
+    /* 🔴 gate #998 r1 ②:snapshot 换了先拆旧横幅,否则 ok→off 仍显横幅、校 A→B 仍显 A 的名字。
+       身份 sig = 三态 + 校名 + 占位名;变了才清场(不变就不动,避免每次 render 重装闪一下)。 */
+    _installDrillBanner() {
+      const sp = this.S.snap, af = sp && sp.actingFor || {}, stt = this._drillState();
+      const box = this.$("sideActingFor"), top = this.$("topAfBack");
+      if (!box) return;
+      if (stt === "off") {
+        box.hidden = true;
+        if (top) top.hidden = true;
+        this._drillBanner = null;
+        return;
+      }
+      const sn = (((sp || {}).school || {}).name || "").trim();
+      const who = this.$("sideAfWho"), lab = this.$("sideAfLab");
+      if (who) who.textContent = stt === "ok" ? `${sn || "this school"} as ${af.placeholderName} \xB7 read-only` : DRILL_GATE_SAY;
+      if (lab) lab.textContent = stt === "ok" ? "Viewing" : "";
+      box.hidden = false;
+      if (top) top.hidden = false;
+      this._drillBanner = true;
+    }
+    _armLoadTimer() {
+      this._clearLoadTimer();
+      if (this.S.denied || this._hasSnapshot()) return;
+      this._loadTimer = setTimeout(() => {
+        this._loadTimer = null;
+        if (this.S.denied || this._hasSnapshot()) return;
+        this.S.timedOut = true;
+        this._render();
+      }, this._loadTimeoutMs);
+    }
+    _applyCfg() {
+      armReviewMeeting(this, this.$("rmSlot"));
+      const u = this.$("userBtn");
+      if (!u) return;
+      u.classList.add("armed");
+      u.setAttribute("role", "button");
+      u.setAttribute("tabindex", "0");
+      u.setAttribute("aria-haspopup", "dialog");
+      u.setAttribute("aria-label", "Account menu");
+      u.querySelector(".caret").removeAttribute("hidden");
+      this.$("acctHome").setAttribute("href", this.S.cfg.homeUrl || "/");
+      const acctUrl = this.S.cfg.accountUrl;
+      this.$("acctAccount").hidden = !acctUrl;
+      if (acctUrl) this.$("acctAccount").setAttribute("href", acctUrl);
+    }
+    /* Section visibility is fully server-driven: every module maps to a snapshot
+       slice (SEC_SLICE) and shows iff slice.visible===true. Only `overview` is
+       CE-composed (always visible). No client role policy remains. */
+    _syncFeeNote(n = this.$("tkFeeNote"), u = this._usUnit()) {
+      if (n) n.textContent = u === "gbp" ? TKT_FEE_NOTE : u === "credit" ? usFeeNote(feeAmountOf(u)) : "";
+    }
+    _applyVisibility(s) {
+      this._syncEnrolNav(), this._syncFeeNote();
+      this.sr.querySelectorAll(".pr2-nav[data-sec]").forEach((n) => {
+        n.classList.toggle("is-hidden", !this._sectionVisible(s, n.getAttribute("data-sec")));
+      });
+      this.sr.querySelectorAll(".app-sec").forEach((sec) => {
+        sec.classList.toggle("is-hidden", !this._sectionVisible(s, sec.getAttribute("data-sec")));
+        const key = SEC_SLICE[sec.getAttribute("data-sec")];
+        sec.classList.toggle("readonly", !!(key && slice(s, key).writable === false));
+      });
+      this.$("sideHelp").hidden = slice(s, "tickets").visible !== true;
+      this.sr.querySelectorAll(".pr2-side .pr2-ngroup").forEach((g) => {
+        let any = false, el = g.nextElementSibling;
+        while (el && !el.classList.contains("pr2-ngroup")) {
+          if (el.classList.contains("pr2-nav") && !el.classList.contains("is-hidden")) any = true;
+          el = el.nextElementSibling;
+        }
+        g.classList.toggle("is-hidden", !any);
+      });
+    }
+  });
+
+  // src/school-home/shell/ui.js
+  var NOTICE_SAY = (min, d) => `Earliest date is ${dNice(min)} \u2014 provision winds down with ${d} days' notice.`;
+  var SAME_DAY_SAY = (min) => `Earliest date is today (${dNice(min)}).`;
+  var M_shell_ui = methodsOf(class {
+    $(id) {
+      return this.sr.getElementById(id);
+    }
+    /* SCH-PUPILS-PAGER(2026-08-06)· 筛选 + 分页的**唯一**真源。
+           初次渲染(_secPupils)与后续每次筛选/翻页都调它,**一条路径** ——
+           两条路径会长出两套渲染,其中一套没人测。
+    
+           🔴 顺序 **排序 → 筛选 → 分页**,三步不能换位(spec §2-1),三种错法各有不同坏法
+              而且**单看一页全都正常**:
+              · 先分页再筛 ⇒「第 2 页有 5 个 English,筛完显示 0 个」,与「真的没有」长得一样;
+              · 先筛再排序 ⇒ 沉底失效,Deactivated 混在中间(只有跨页对比才露馅);
+              · 排序只在当前页做 ⇒ 每页各自沉底,全局顺序是错的(单看一页完全正常)。
+              排序已在 _secPupils 里对**全集**做完并存进 this.S.pupAll,这里只筛 + 切。
+    
+           🔴 这就是 #486 里那条护栏注释预言的改法:class 式 `is-hidden` 过滤**整条退役** ——
+              一旦只有当前页在 DOM,按 DOM 筛就只筛得到当前页(而 DESIGN-PRINCIPLES §2 明写
+              「搜索筛选作用于**全集**」)。留着它就是第二个真源,两处必漂。 */
+    _viewerName(s) {
+      const v = s && s.viewer || {};
+      const n = v.name || v.displayName || "";
+      return String(n).trim();
+    }
+    _canWrite(method) {
+      const w = this.S.cfg && this.S.cfg.writes;
+      return Array.isArray(w) && w.includes(method);
+    }
+    _drillState() {
+      const s = this.S.snap, a = s && s.actingFor, ks = ["entityType", "trustKey", "placeholderName", "viewerRole"];
+      if (!s || !Object.prototype.hasOwnProperty.call(s, "actingFor")) return "off";
+      return a && typeof a === "object" && !Array.isArray(a) && Object.keys(a).length === ks.length && ks.every((k) => typeof a[k] === "string" && a[k].trim()) ? "ok" : "bad";
+    }
+    _drillBlank(sec) {
+      const s = this.sr.querySelector("#sec-" + sec);
+      if (s && !s.querySelector("[data-drill-off]")) {
+        s.querySelectorAll(".pr2-skel").forEach((k) => (k.closest(".pr2-twrap,.pr2-pcards") || k).remove()), s.querySelectorAll(".pr2-card,.pr2-pc").forEach((c) => {
+          if (!(c.textContent || "").trim()) c.remove();
+        }), s.querySelectorAll("[data-att-ov][data-att-none]").forEach((n) => {
+          n.textContent = DRILL_OFF_TITLE;
+        });
+        s.insertAdjacentHTML("beforeend", `<div data-drill-off>${degradedState(DRILL_OFF_TITLE, DRILL_OFF_SAY)}</div>`);
+      }
+    }
+    _show(sec) {
+      const hid3 = /^(?:are|aireports|behaviour)$/.test(sec) && !this.sr.querySelector('.pr2-nav[data-sec="' + sec + '"]');
+      if (hid3 || !this.sr.querySelector("#sec-" + sec) || !this._sectionVisible(this.S.snap, sec)) sec = "overview";
+      this.S.sec = (this.__ogPrev = this.S.sec, sec);
+      this.sr.querySelectorAll(".app-sec").forEach((el) => el.classList.toggle("on", el.id === "sec-" + sec)), this.__ogPrev === sec && this._shPaint && this.sr.querySelectorAll(".app-sec.on .pr2-stagger > *").forEach((el) => el.getAnimations && el.getAnimations().forEach((x) => x.animationName === "pr2-rise" && x.finish()));
+      this.sr.querySelectorAll(".pr2-nav[data-sec]").forEach((n) => {
+        if (n.getAttribute("data-sec") === sec) n.setAttribute("aria-current", "page");
+        else n.removeAttribute("aria-current");
+      });
+      this.$("app").classList.remove("nav-open");
+      if (sec === "overview") this._lvKick();
+      if (this._drillState() !== "off" && !(DRILL_SECS.has(sec) && drillSid(this.S.snap))) {
+        this._drillBlank(sec);
+        return;
+      }
+      if (sec === "team" && sliceVis(this.S.snap, "team").connected === true) {
+        this._loadTeam();
+        this._loadAdmins();
+      }
+      if (sec === "calendar" && this.$("calBody")) this._loadCalendar(this._calMonth || null);
+      if (sec === "attendance") this._attCall("_loadAttendance");
+      if (sec === "teacherscr") this._scrKick();
+      if (sec === "credit") this._renderPo();
+      if (sec === "credit") this._acctPaint();
+      if (sec === "credit") this._sbpKick();
+      if (sec === "groups" || sec === "enrol") this._ogKick(this.__ogPrev);
+      if (sec === "pupils") this._loadPupilStats();
+      if (sec === "overview") this._loadAttOverview();
+      if (sec === "overview") this._renderPoPrompt();
+      if (sec === "overview") this._loadEnrProg();
+      if (sec === "overview") this._pxrPaint();
+      this._pxrSentMark();
+      if (sec === "overview") this._famttPaint();
+      if (sec !== "feedback") this._lrxDrop();
+      if (sec === "feedback") this._lrCall("_loadLessonReports", 1);
+      if (sec === "tickets") this._loadTickets();
+      if (sec === "behaviour") this._loadBehaviour();
+      if (sec === "behaviour") {
+        this._wireBehavFu();
+        this._loadBehavFu();
+      }
+    }
+    _toast(msg, isErr) {
+      const host = this.$("toastHost");
+      const t = document.createElement("div");
+      t.className = "pr2-toast " + (isErr ? "err" : "ok");
+      t.innerHTML = ic(isErr ? "i-x" : "i-check") + esc(msg);
+      host.appendChild(t);
+      setTimeout(() => t.remove(), 4e3);
+    }
+    _mast(sec, eyebrow, title, sub, actions) {
+      return `<section class="app-sec" id="sec-${sec}" data-sec="${sec}" aria-label="${esc(title)}">
+        <div class="pr2-masthead"><div><div class="eyebrow">${esc(eyebrow)}</div>
+          <h1>${title}<span class="viewonly-tag pr2-badge" style="vertical-align:middle;margin-left:8px">View only</span></h1>
+          <div class="sub">${sub}</div></div>${actions ? `<div class="pr2-actions">${actions}</div>` : ""}</div>
+        <div class="pr2-ticks pr2-headrule" aria-hidden="true"></div>`;
+    }
+    /** 双击闸的行内实现:禁用【这一个】按钮并换文案,返回还原函数。全局 flag 会锁住别的行。 */
+    _rptArm(btn, label) {
+      if (!btn) return () => {
+      };
+      const old = btn.textContent;
+      btn.setAttribute("data-busy", "1");
+      btn.disabled = true;
+      btn.textContent = label;
+      return () => {
+        btn.removeAttribute("data-busy");
+        btn.disabled = false;
+        btn.textContent = old;
+      };
+    }
+    _prepDateField(inputId, noteId, minDays, keep) {
+      const i = this.$(inputId), n = this.$(noteId);
+      const min = dayPlus(minDays);
+      const clamp = () => i.value && i.value < min && (i.value = min, n.textContent = (minDays ? NOTICE_SAY : SAME_DAY_SAY)(min, minDays));
+      i.min = min;
+      n.textContent = "";
+      if (!keep || !i.value) i.value = min;
+      if (keep) clamp();
+      i.onchange = clamp;
+    }
+  });
+
+  // src/school-home/shell/pricing.js
+  var M_shell_pricing = methodsOf(class {
+    /* pricing (contract §7.5) — resolved from getSchoolPricingBootstrap; "—" until it lands, no hardcoded fallback */
+    _priceOf(key) {
+      const p = this.S && this.S.prices || {};
+      return money(p[key]);
+    }
+    _usUnit() {
+      const snap = this.S && this.S.snap, b = this.S.usBootUnit;
+      const s = unitOf(snap ? snap.usClient : void 0);
+      const ok = b === void 0 ? true : b === s;
+      const u = s !== null && ok ? s : null;
+      this[u === null ? "_markDegraded" : "_dropDegraded"](u === null ? s === null ? "uscredit:unit-unknown" : "uscredit:unit-mismatch" : ["uscredit:unit-unknown", "uscredit:unit-mismatch"]);
+      return u;
+    }
+    /* SCH-PRC1 (QE 定谳 · 台账 id 不入公开产物,按本 ID 去 QE-Bug 表检索). Every pricing request was missing in production —
+       zero HTTP — while the calendar worked over the SAME bridge, because the calendar is
+       click-triggered, long after the Wix event-forwarding pipeline is up. Pricing fired
+       SYNCHRONOUSLY inside the snapshot setAttribute stack: the pr-call event was dispatched before
+       the pipeline existed and was dropped on the floor. Two properties make that permanent:
+         · a dropped event never rejects — it just hangs until the 30s bridge timeout, so a
+           .catch()-based retry would be both far too slow and (below) unreachable;
+         · the old `_pricingFor === sid` early-return let that first LOST call claim the slot, so
+           nothing could ever re-send.
+       CE-side fix (the page side can't fix it), all three of the sanctioned options:
+         ① dispatch one tick later — out of the setAttribute stack;
+         ② bounded, backed-off RE-SENDS driven by a timer (not by .catch), cancelled by success —
+            re-sending a read-only bootstrap is idempotent;
+         ③ pr-config arrival re-arms it (another safe moment when the host is demonstrably alive).
+       The slot now latches on SUCCESS only. Prices still never fall back to a hardcoded number. */
+    _clearPricingTimer() {
+      if (this._pricingTimer) {
+        clearTimeout(this._pricingTimer);
+        this._pricingTimer = null;
+      }
+    }
+    _loadPricing() {
+      const sid = (this.S.snap && this.S.snap.school || {}).schoolId || "";
+      if (this._pricingFor !== sid) {
+        this._pricingFor = sid;
+        this.S.prices = {};
+        this.S.priceUnits = {};
+        this.S.strategyContract = false;
+        this.S.usBootUnit = void 0, this.S.creditRates = null;
+        this._pricingNewRound();
+      }
+      if (this._pricingDone) return;
+      if (this._pricingTimer) return;
+      if ((this._pricingTries || 0) >= PRICING_MAX_TRIES) return;
+      this._sendPricing(0);
+    }
+    _sendPricing(delay) {
+      const gen = this._pricingGen;
+      this._pricingTimer = setTimeout(() => {
+        this._pricingTimer = null;
+        if (gen !== this._pricingGen || this._pricingDone || !this.isConnected) return;
+        const myTry = this._pricingTries = (this._pricingTries || 0) + 1;
+        this._pricingOut = (this._pricingOut || 0) + 1;
+        const settle = () => {
+          this._pricingOut = Math.max(0, (this._pricingOut || 1) - 1);
+        };
+        this._bridgeCall("getSchoolPricingBootstrap", {}).then((d) => {
+          if (gen !== this._pricingGen) return;
+          settle();
+          if (d && d.prices) {
+            this.S.prices = d.prices;
+            this.S.creditRates = d.creditRates, this.S.usBootUnit = unitOf(d.usClient);
+            if (d.priceUnits) this.S.priceUnits = d.priceUnits;
+            if (typeof d.strategyContract === "boolean") this.S.strategyContract = d.strategyContract;
+            this._pricingDone = true;
+            this._clearPricingTimer();
+            this._dropSticky("enr");
+            if (this.sr) this._render();
+            return;
+          }
+          this._pricingGaveUp();
+        }).catch(() => {
+          if (gen !== this._pricingGen) return;
+          settle();
+          this._pricingGaveUp();
+        });
+        const next = PRICING_BACKOFF_MS[myTry - 1];
+        if (next != null) this._sendPricing(next);
+      }, delay);
+    }
+    /* ── SCH-SILENT S5 · 价格取失败要有解释和出路(编排者 2026-08-27 批 spec)────────
+       🔴 判据落在**取数状态**上,不落在屏幕上有没有「—」。两个理由,少一个这单就会撒谎:
+         ① 「—」是**两件事共用的符号**:`_priceOf` = `money(p[key])` ⇒ 「取失败」与
+            「取到了但这个产品没这个键」在屏幕上**一模一样**。照「见 — 就报错」做,
+            取数成功时会当着用户的面说我们没读到。
+         ② **「还在取」也是「—」**:退避表 [800,2400,6000] + MAX_TRIES=4 ⇒ 窗口约 9.2 秒。
+            这期间弹「读不到价格」是把**载入中说成故障** —— 本页在候选三态、Team 三态
+            上反复裁过的同一族错误。
+       ⇒ 只有**最后一发落地且仍没拿到**才出痕(下面那个 >= 判断是排除式,不是等值)。
+       数据面**一行不改**:绝不编一个兜底价 —— 编价比显「—」坏得多。本单只补用户面。 */
+    /* 🔴 r1 ①:四发按定时器**全部派出**(不等上一发落地),回调若读**全局** `_pricingTries`
+       就认不出自己是第几发 ⇒ 第 1 发迟到被拒时全局已是 4 就宣判,而第 4 发还在飞、可能成功
+       (codex 复现 finalRequestStillPending)。**只捕序号也不够**:反过来第 4 发先落地会在 #4
+       宣判(#1 仍在飞),#1 落地又因 1<4 永不宣判 —— 换向的同一个病。
+       ⇒ 判据 = **预算花完 ∧ 无在飞 ∧ 无排队**,与落地顺序无关;序号只在派发处用来算退避。
+       ⚠️ 前提已核:`_bridgeCall` 30s 超时会 reject ⇒ 每发必 settle,在飞数不会永久泄漏 ——
+       否则这道门退化成永不出痕的静默,比原病更坏。 */
+    _pricingGaveUp() {
+      if (this._pricingDone || (this._pricingTries || 0) < PRICING_MAX_TRIES) return;
+      if ((this._pricingOut || 0) > 0 || this._pricingTimer) return;
+      this._stickyNote("enr", "We can\u2019t load prices right now \u2014 this doesn\u2019t mean they aren\u2019t set. Please try again.", true);
+    }
+    /* 痕上那颗「Try again」。重置预算再发**一轮**(仍受同一张退避表约束)——
+       用户点一次 = 一轮有界重试,不是把闸拆了。
+       🔴 **这里不摘痕**:摘不摘由结果决定 —— 成功那支会 `_dropSticky`,失败那支重新出痕。
+          点一下就摘 = 把证据洗掉,而用户还以为自己修好了。 */
+    /* 开新一轮:推进轮次 + 四个计数归零。**只此一处**,切学校与用户重试都走它。
+       🔴 r2 ① 判死的正是「两处各写一份」:重试那处清了 `_pricingOut`、切学校那处漏了 ——
+       旧轮回包因 gen 不符提前 return、连减都不减(那是对的)⇒ 在飞数**永久污染**新一轮
+       ⇒ 新学校四发全挂时 `out > 0` 恒真 ⇒ **永不出痕**(正是我自己警告过的静默方向)。
+       ★ **同一组状态必须在同一处归零** —— 散成两份迟早只改一份,而漏的那份不报错,
+       只会安静地把一道门焊死。不推轮次则旧轮回包(最长 30s)会落进新轮:失败的判死重试,
+       成功的拿旧数据冒充新结果。 */
+    _pricingNewRound() {
+      this._pricingGen = (this._pricingGen || 0) + 1;
+      this._pricingDone = false;
+      this._pricingTries = 0;
+      this._pricingOut = 0;
+      this._clearPricingTimer(), this._pending.forEach((p) => p.m === "getSchoolPricingBootstrap" && (p.rs.forEach(clearTimeout), p.rs = []));
+    }
+    _retryPricing() {
+      this._pricingNewRound();
+      this._sendPricing(0);
+    }
+    /* ---------- shell ---------- */
+  });
+
+  // src/school-home/sections/overview/overview-state.js
+  var M_overview_state = methodsOf(class {
+    _wfShowAll(c = this.$("ovWelfare")) {
+      var _a;
+      this.S.wfAll = true;
+      if (c) c.outerHTML = wfRecentFor(this.S.snap, slice(this.S.snap, "attendance"), false);
+      (_a = this.sr.querySelectorAll("#ovWelfare [data-wfrow]")[5]) == null ? void 0 : _a.focus();
+    }
+  });
+
+  // src/school-home/common/failmsg.js
+  function failMsg(e, unknownMsg) {
+    const code = e && e.code || String(e && e.message || "");
+    const detail = e && typeof e.detail === "string" ? e.detail.trim() : "";
+    return { code, detail, msg: code === "UNKNOWN_METHOD" ? unknownMsg : code === "VALIDATION_FAILED" && detail && detail.length <= 160 && detail.indexOf("@") < 0 && !/\d{5,}/.test(detail) ? detail : "Could not complete \u2014 please try again" };
+  }
+  function resendFailMsg(e) {
+    const code = e && e.code || "";
+    const base = code === "FORBIDDEN" ? "You can\u2019t send invitations for this school. If you think that\u2019s wrong, reply by email." : code === "VALIDATION_FAILED" ? "We couldn\u2019t identify that colleague\u2019s request \u2014 please refresh the page and try again." : code === "EMAIL_SEND_FAILED" ? "We couldn\u2019t send the email just now \u2014 try again in a few minutes." : code === "INTERNAL" ? "Something went wrong on our side \u2014 please try again." : code === "UNKNOWN_METHOD" ? "Invitations aren\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team." : "Could not send the invitation \u2014 please try again, and tell us if it keeps failing.";
+    const raw = e && e.data && typeof e.data.lastSentAt === "string" ? e.data.lastSentAt.trim() : "";
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? /* @__PURE__ */ new Date(`${raw}T00:00:00Z`) : null;
+    const last = d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === raw ? raw : "";
+    return `${base} ${last ? `Last sent ${last}.` : "Never sent."}`;
+  }
+
+  // src/school-home/common/rmvnotice.js
+  function removalNoticeDays(row) {
+    if (!row) return 14;
+    const v = row.removalNoticeDays;
+    return [0, 7, 14].includes(v) ? v : 14;
+  }
+  var LAST_PUPIL_SAY = "{student} is the last pupil in {group}. The group will stay open with no pupils. To close the group, cancel it separately \u2014 this needs 14 days' notice.";
+  function lastInGroupsOf(row) {
+    if (!row || !Object.prototype.hasOwnProperty.call(row, "lastInGroups")) return [];
+    const v = row.lastInGroups;
+    if (!Array.isArray(v) || !v.every((g) => g && typeof g === "object" && !Array.isArray(g) && typeof g.groupId === "string" && g.groupId !== "")) return null;
+    const seen = /* @__PURE__ */ new Set();
+    return v.filter((g) => !seen.has(g.groupId) && seen.add(g.groupId)).map((g) => typeof g.groupName === "string" && g.groupName !== "" ? g.groupName : g.groupId);
+  }
+
+  // src/school-home/sections/pupils/pupils-state.js
+  var M_pupils_state = methodsOf(class {
+    /* 两个维度(programme / subject)**取交集**,不是互相覆盖。
+       ⚠️ 各自独立地 toggle `is-hidden` 会互相打架:先按科目筛完、再点 programme,
+       第二次的 toggle 会把第一次隐藏的行又放出来。所以**每次都从两个维度重算**。 */
+    /* SCH-PUPILS-FILTER(2026-08-06)· 三个筛选从 pr2-seg 按钮条改成 select ⇒
+           选中态从 aria-pressed 搬到 select.value,原来的 pressed() 读法一并退役。
+    
+           🔴 **这里刻意【不】改成「渲染期过滤」** —— 和日历那单(971-B)的结论相反,
+              而这不是疏漏,是前提不同:
+              · 日历必须渲染期过滤,因为月格有「+n more」cap 截断,**cap 之外的课不在 DOM**,
+                切 class 救不回来一节排在折叠里的 Year 9;
+              · Pupils 表把 ordered 里**全部** items 都渲染进 #pupilRows(无 cap、**无分页器**)
+                ⇒ 所有行都在 DOM ⇒ class 式隐藏是**完备**的。
+              判据(LR-QUIZ 那次入库):**「逻辑一样」指的是呈现,不是那段代码。**
+              照抄会把一次 O(n) 的类切换换成整段重渲染,零收益。
+    
+           ⚠️ **护栏:哪天给 Pupils 加了分页器,这个方法当场变成日历那个错。**
+              DESIGN-PRINCIPLES §2 对 50–500 行明写「客户端分页 25 行/页,**搜索筛选作用于全集**」,
+              而一旦只有当前页在 DOM,下面这三行 querySelectorAll 就只筛得到当前页
+              ⇒ 「第 2 页有 5 个 English,但筛完显示 0 个」。
+              ⇒ 加分页器的那一单**必须同时**把这里改成「先过滤全集、再分页」,不是「先分页、再筛当页」。 */
+    _filterPupils() {
+      const val = (sel) => {
+        const el = this.sr.querySelector(sel);
+        return el && el.value || "all";
+      };
+      let q = "";
+      try {
+        const box = this.sr.querySelector("#pupilSearch");
+        q = String(box && box.value || "").toLowerCase().replace(/\s+/g, " ").trim();
+      } catch (e) {
+        q = "";
+      }
+      this.S.pupF = { p: val("#pupilFilter"), sub: val("#pupilSubjFilter"), st: val("#pupilStatusFilter"), q };
+      this.S.pupPage = 1;
+      this._renderPupilBody();
+    }
+    _pupilRow(p, i, canReset, canCancel, canAdd) {
+      const pend = p.onboard === "pending";
+      const prog = p.programme || p.cat ? `<span class="pr2-prog">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}<span class="pn">${dashCell(p.programme)}</span></span>` : `<span class="date na">\u2014</span>`;
+      const sid = p.studentId != null ? String(p.studentId) : "";
+      const wsid = typeof p.studentId === "string" ? p.studentId : "";
+      const att = p.attPending ? attCell(p) : !pupilActive(p) ? `<span class="date na">\u2014</span>` : attCell(p);
+      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`, end = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || (this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? '<span class="date na" data-pend="end">\u2026</span>' : '<span class="date na">\u2014</span>') : this._pxrEnd(sid, endB) || endB;
+      const login = canReset ? `<button class="pr2-btn quiet" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn quiet" disabled title="View only">Login</button>`;
+      const cancel = canCancel ? `<button class="pr2-btn quiet danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn quiet danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
+      const acts = pend ? `<span class="pr2-rowacts">${addPupilBtn(p, "pr2-btn quiet", canAdd)}</span>` : `<span class="pr2-rowacts">` + (pupilActive(p) ? login : "") + (sid ? `<button class="pr2-btn quiet" data-lrpupil="${esc(sid)}" data-lrname="${esc(p.name || "")}" title="See this pupil\u2019s lesson reports">Report</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t open their reports">Report</button>`) + (!pupilActive(p) ? "" : sid ? `<button class="pr2-btn quiet" data-advice="${esc(sid)}" data-advname="${esc(p.name || "")}" title="See the suggested next step for this pupil">Advice</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t look up their advice">Advice</button>`) + (pupilActive(p) ? cancel : "") + `</span>`;
+      return `<tr data-prog="${esc(p.programme || "")}" data-subj="${esc(p.subjects || "")}" data-st="${p.statusKey === "on" || p.statusKey === "off" ? p.statusKey : ""}"><td class="pr2-c-id" title="${esc(p.name)}"><span class="pr2-pname"><span class="nm">${esc(p.name)}</span><span class="yr">${dashCell(p.yearGroup)}</span>${p.ehcp ? '<span class="pr2-badge">EHCP</span>' : ""}${dupBadge(p)}</span></td>
+        <td class="pr2-c-desc" title="${esc(p.programme)}">${prog}</td>
+        <td class="pr2-c-grow" title="${esc(p.subjects)}"><span class="subj">${dashCell(p.subjects)}</span></td><td class="pr2-c-date">${startCell(p)}</td><td class="pr2-c-date">${end}</td>
+        <td class="pr2-c-num">${att}</td>
+        ${this._pupOneSt ? "" : `<td class="pr2-c-act">${pend ? ONBOARDING_PILL : pupStatus(p)}</td>`}<td class="pr2-c-act">${acts}</td></tr>`;
+    }
+    _pupilCard(p, i, canReset, canCancel, canAdd) {
+      const pend = p.onboard === "pending";
+      const sid = p.studentId != null ? String(p.studentId) : "";
+      const wsid = typeof p.studentId === "string" ? p.studentId : "";
+      const login = canReset ? `<button class="pr2-btn ghost" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn ghost" disabled title="View only">Login</button>`;
+      const cancel = canCancel ? `<button class="pr2-btn ghost danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn ghost danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
+      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : '<span style="color:var(--pr2-ink-300)">\u2014</span>', endV = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || (this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? '<span style="color:var(--pr2-ink-300)" data-pend="end">\u2026</span>' : '<span style="color:var(--pr2-ink-300)">\u2014</span>') : this._pxrEnd(sid, endB) || endB;
+      const attV = p.attPending ? attCell(p) : !pupilActive(p) ? '<span style="color:var(--pr2-ink-300)">\u2014</span>' : attCell(p);
+      return `<div class="pr2-pc" data-prog="${esc(p.programme || "")}" data-subj="${esc(p.subjects || "")}" data-st="${p.statusKey === "on" || p.statusKey === "off" ? p.statusKey : ""}"><div class="r1"><span class="nm">${esc(p.name)}</span><span class="yr">${dashCell(p.yearGroup)}</span>${p.ehcp ? '<span class="pr2-badge">EHCP</span>' : ""}${dupBadge(p)}${pend ? ONBOARDING_PILL : pupStatus(p)}</div>
+        <div class="r2">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}${dashCell(p.programme)}<span class="sep">\xB7</span>${dashCell(p.subjects)}</div>
+        <div class="stats"><div class="st"><div class="l">Attendance</div><div class="v">${attV}</div></div><div class="st"><div class="l">Start</div><div class="v">${startCell(p)}</div></div><div class="st"><div class="l">Last lesson</div><div class="v">${endV}</div></div></div>
+        <div class="acts">${pend ? addPupilBtn(p, "pr2-btn ghost", canAdd) : `${pupilActive(p) ? login : ""}${sid ? `<button class="pr2-btn ghost" data-lrpupil="${esc(sid)}" data-lrname="${esc(p.name || "")}" title="See this pupil\u2019s lesson reports">Report</button>` : `<button class="pr2-btn ghost" disabled title="No pupil record id \u2014 we can\u2019t open their reports">Report</button>`}${!pupilActive(p) ? "" : sid ? `<button class="pr2-btn ghost" data-advice="${esc(sid)}" data-advname="${esc(p.name || "")}" title="See the suggested next step for this pupil">Advice</button>` : `<button class="pr2-btn ghost" disabled title="No pupil record id \u2014 we can\u2019t look up their advice">Advice</button>`}${pupilActive(p) ? cancel : ""}`}</div></div>`;
+    }
+    _fillPupilStats(batch, stats, truncated) {
+      const byId = new Map((stats || []).map((r) => [String(r && r.studentId), r]));
+      if (!this.S.pstatById) this.S.pstatById = /* @__PURE__ */ new Map();
+      batch.forEach((id) => this.S.pstatById.set(String(id), byId.get(String(id)) || null));
+      if (truncated) this.S.pstatTruncated = true;
+      this._paintPupilStats(batch.map(String));
+      this._refreshAdviceIfOpen(batch.map(String));
+    }
+    /* 把缓存里的结果画到**当前**在 DOM 里的占位符上。批次到达时画一次,
+       此后每次重渲染(翻页/筛选)重放一次 —— 两条路径共用这一段,不复制渲染逻辑。 */
+    /* gate r1 ① · 弹窗开着且讲的正是这一批里的某个人 ⇒ 用最新缓存重画。
+       ⚠️ 只在【它开着】时动它:关掉的弹窗不该被后台数据重新填内容。
+       ⚠️ 重画走的是与首次打开**同一个** _openAdvice —— 两条路径会长出两套渲染,
+          而其中一套(后台重画那套)永远没人手动点得到。 */
+    /* 已经开着的 <dialog> 再调 showModal() 会抛 InvalidStateError ——
+       而重画路径正是「开着的时候再走一遍 _openAdvice」,所以这里必须判一下。
+       (不判的话第一次后台重画就把整个回调链炸掉,而症状是「弹窗不再更新」,
+        与本来要修的那个 bug 长得一模一样。) */
+    _showAdv(d) {
+      if (!d.open) d.showModal();
+    }
+    /* gate r1 ②(2026-08-19)· 新 snapshot 进来时把 **pupil stats / advice 那一族状态整族清掉**。
+       病:日历早就有这一步(_calCache 那行,注释写着 no cross-school month bleed),
+       而 stats/advice 这一族**一个都没清**:
+         · pstatFor —— 「同一所校只取一次」的闸,不清 ⇒ 新名册永远不重新取;
+         · pstatById —— 上一份名册的结果,不清 ⇒ 旧身份的数继续被读;
+         · _pstatGen —— 代际,不清 ⇒ 旧批次的回包还会被当成有效;
+         · advDlg + advOpenFor —— 弹窗还开着讲着**上一份名册里的那个人**。
+       ⇒ 这正是 Ano 报的 wrong-pupil 的另一半病根(第一半是 modal 遮挡导致换不了人)。
+       ★ 判据:**清理要按「族」清,不按「我这次改到的那一个键」清。**
+         日历那行证明这个模式在本文件早就有了 —— 新增同类缓存时没跟上它,
+         就是又一个「同族缺陷只修了看得见的那一半」。
+       ⚠️ 关弹窗用 close():它是用户可见的状态,静默留着比关掉更坏 ——
+          屏幕上会有一个讲着已经不存在的名册的窗口。 */
+    _resetPupilStatsState() {
+      this.S.pstatFor = null;
+      this.S.pstatById = /* @__PURE__ */ new Map();
+      this.S.pstatTruncated = false;
+      this._pstatGen = (this._pstatGen || 0) + 1;
+      this.S.advOpenFor = null;
+      this.S.advOpenName = "";
+      const d = this.$("advDlg");
+      if (d && d.open) d.close("cancel");
+    }
+    _refreshAdviceIfOpen(ids) {
+      const d = this.$("advDlg");
+      const key = this.S.advOpenFor;
+      if (!d || !d.open || !key) return;
+      if (!(ids || []).map(String).includes(String(key))) return;
+      this._openAdvice(key, this.S.advOpenName || "");
+    }
+    _paintPupilStats(ids) {
+      const host = this.$("sec-pupils") || this.$("pupilRows");
+      if (!host) return;
+      const cache = this.S.pstatById || /* @__PURE__ */ new Map();
+      (ids || []).forEach((id) => {
+        if (!cache.has(String(id))) return;
+        const r = cache.get(String(id));
+        host.querySelectorAll(`[data-pstat="end"][data-sid="${id.replace(/"/g, '\\"')}"]`).forEach((el) => {
+          el.outerHTML = endCell(endPick(r, (this.S.snap || {}).provisions, String(id)));
+        });
+      });
+    }
+    /* 降级/截断留痕:未知 reason code **也要显示出来**(别 switch 里 default 静默丢掉)——
+       对端加新码的速度快过我更新查表,静默丢弃 = 每个新码默认隐形。 */
+    _advNote(msg) {
+      return `<p class="pd-desc" style="margin-top:0">${esc(msg)}</p>`;
+    }
+    _rmvNoticeDays(sid) {
+      return removalNoticeDays(typeof sid === "string" && sid ? (sliceVis(this.S.snap, "pupils").items || []).find((p) => p && p.studentId === sid) : void 0);
+    }
+    _rmvLastSay(sid, who) {
+      const box = this.$("cancelLast"), row = typeof sid === "string" && sid ? (sliceVis(this.S.snap, "pupils").items || []).find((p) => p && p.studentId === sid) : void 0, gs = lastInGroupsOf(row);
+      gs === null ? this._markDegraded("rmv:last-groups-bad") : this._dropDegraded(["rmv:last-groups-bad"]);
+      box.textContent = "", (gs || []).forEach((g) => box.appendChild(document.createElement("p")).textContent = LAST_PUPIL_SAY.replace(/\{student\}|\{group\}/g, (k) => k === "{group}" ? g : who || "This pupil")), box.hidden = !box.childElementCount;
+    }
+    _prepExtendDlg(it, tgt) {
+      this._extPreset = "6w";
+      this.sr.querySelectorAll("#extPreset button").forEach((b) => (b.disabled = false, b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === "6w"))));
+      this.$("extCustomWrap").hidden = true;
+      const d = this.$("extCustomDate");
+      d.value = this._extD = "";
+      d.min = dayPlus(1);
+      this.$("extDesc").value = "";
+      this.$("extNote").textContent = "";
+      this.$("extNote").removeAttribute("data-ext-refused");
+      return this._pxrArm(tgt || it.extendTarget, it), this._pxrQuote();
+    }
+    /* 🔴 RMV-UI ②(gate #985 r1 ②):它现在吐出 `{ok,code,detail}`、仍不 rethrow;判据在 wire/grpmenu.js 头注。 */
+    _submitProvision(method, args, okLabel, alt, refused, quiet) {
+      return this._bridgeCall(method, args).then((d) => {
+        okLabel === null || quiet || this._toast(alt && alt(d) || okLabel + (d && d.receiptId ? " \u2014 " + d.receiptId : ""));
+        return { ok: true, d };
+      }).catch((e) => {
+        const f = failMsg(e, "This isn't switched on for your school yet \u2014 email " + SUPPORT_EMAIL);
+        const k = e && typeof e.code === "string" ? e.code : e && e.message, why = refused && refused(k) || "";
+        quiet || this._toast(why || f.msg, !why || k !== "EXTEND_ORDER_HANDED_OVER");
+        return { ok: false, code: f.code, detail: f.detail, why, k, msg: f.msg };
+      });
+    }
+    _loadPupilStats() {
+      const pu = sliceVis(this.S.snap, "pupils");
+      if (pu.connected !== true) return;
+      const host = this.$("pupilRows");
+      if (!host) return;
+      const ids = [...new Set((this.S.pupAll || []).map((o) => o.x).filter((x) => x && x.studentId != null && String(x.studentId) !== "" && pupilActive(x)).map((x) => String(x.studentId)))];
+      if (!ids.length) return;
+      const sid = (this.S.snap && this.S.snap.school || {}).schoolId || "";
+      if (this.S.pstatFor === sid) return void this._paintPupilStats([...(this.S.pstatById || /* @__PURE__ */ new Map()).keys()]);
+      this.S.pstatFor = sid;
+      const gen = this._pstatGen = (this._pstatGen || 0) + 1;
+      const batches = [];
+      for (let k = 0; k < ids.length; k += 25) batches.push(ids.slice(k, k + 25));
+      const degraded = { on: false, reasons: [], count: 0 };
+      const chain = batches.reduce((prev, batch) => prev.then(() => {
+        if (gen !== this._pstatGen) return null;
+        return this._bridgeCall("getSchoolPupilLessonStats", { studentIds: batch }).then((d) => {
+          if (gen !== this._pstatGen) return;
+          const data = d && d.data || d || {};
+          if (data.truncated === true) return this._fillPupilStats(batch, null, true);
+          this._fillPupilStats(batch, Array.isArray(data.stats) ? data.stats : [], false);
+          const env = d || {};
+          if (env.degraded === true) {
+            degraded.on = true;
+            String(env.degradedReason || "").split(",").map((x) => x.trim()).filter(Boolean).forEach((c) => {
+              if (!degraded.reasons.includes(c)) degraded.reasons.push(c);
+            });
+            if (typeof env.degradedCount === "number") degraded.count += env.degradedCount;
+          }
+        }).catch(() => gen === this._pstatGen && this._fillPupilStats(batch, null, false));
+      }), Promise.resolve());
+      chain.then(() => gen === this._pstatGen && this._renderPupilStatsNote(degraded));
+    }
+    /* 回填一批。stats=null 表示这一批没拿到(桥失败或 truncated)⇒ 两格都给 —。
+       ⚠️ **缺席的 id 不是错误**:不属本校 / 身份歧义的学生后端【直接不放进 stats】,
+       不是错误码。所以「传了 25 个、回来 23 个」是正常的,那 2 个走 dashCell 显 —,
+       不重试、不报错(契约 MSG-0106 第 1 条)。 */
+    /* 🔴 SCH-PUPILS-PAGER(2026-08-06)· 拆成「**先存缓存,再画**」。
+       为什么必须拆:分页把行节点变成会被**反复重建**的东西(翻页 / 筛选都会重渲染),
+       而原实现只在拿到响应的那一刻往 DOM 里画一次。重渲染之后:
+         · 新行是带「…」占位符的全新节点;
+         · 而 `this.S.pstatFor === sid` 那道「同一所校只取一次」的闸**阻止重新取数**;
+       ⇒ 结果是**翻到第 2 页,END/ATTEND 永远停在省略号**。
+       而本文件自己写过:「还在取」与「取到了但没有」必须长得不一样 ——
+       永远省略号等于把「取到了」谎报成「还在取」。
+       ⇒ 缓存一份 studentId → 结果,`_renderPupilBody()` 每次重渲染后重放(_paintPupilStats)。 */
+    /* SCH-N135 N5 · 取某一周的登记表。`weekOffset` 相对本周(0=本周,-1=上周,+1=下周),
+       后端 SCH-ATT2 负责把它翻成 Europe/London 的周窗口(lib/schoolPortal/attendanceQuery.js)。
+       ⚠️ 缓存键必须**带上周次**:原来只按 schoolId 缓存,换周会命中上一周那份直接返回,
+          屏幕纹丝不动而用户以为点坏了。 */
+  });
+
+  // src/school-home/sections/feedback/feedback-state.js
+  var M_feedback_state = methodsOf(class {
+    _aiReportCard(it) {
+      const ready = it.statusKey === "ready";
+      return `<div class="pr2-pc">
+        <div class="r1"><span class="nm">${esc(it.name)}</span><span class="yr">${esc(it.yearGroup)}</span>${ready ? `<span class="pr2-pill ghost">Ready</span>` : `<span class="pr2-pill ghost">Generating \xB7 ${esc(it.dueLabel || "due Fri")}</span>`}</div>
+        <div class="r2"><span class="date">${esc(it.halfTermLabel)}</span></div>
+        <div class="acts">${ready && String(it.reportId == null ? "" : it.reportId).trim() ? `<button type="button" data-write class="pr2-btn quiet" data-rptview="${esc(String(it.reportId).trim())}" aria-label="View half-term report for ${esc(it.name)}">View</button><button type="button" data-write class="pr2-btn quiet" data-rptmail="${esc(String(it.reportId).trim())}" aria-label="Email me this half-term report">Email</button>` : `<span style="color:var(--pr2-ink-300)">\u2014</span>`}</div></div>`;
+    }
+    /* ══ SCH-HALF1 · CE 二道门 ═══════════════════════════════════════════════
+           编排者 2026-08-21 裁 Q1(决策台单号见 spec 头):批「innerHTML + CE 二道门」。
+           为什么后端已经 sanitize 了 CE 还要再来一道 —— 这句要留着,别当冗余删掉:
+           后端那份 sanitizeReportHtml 是 allowlist 制、考虑过标签/属性/URL/style/实体五个面,
+           单独看足够;**但它在另一个仓、另一条 lane 手里**。本页「一切 esc()」的红线之所以
+           成立,正是因为不去依赖别人是否记得清洗。两处名单要同步的代价我认:
+           不同步的后果是「少显示一个标签」,不设门的后果是「对方改了清洗我这边不会知道」。
+    
+           出处(裁决要求带 file:line):purple-ruler origin/main
+             src/backend/lib/schoolPortal/halfTermReport.js:155  ALLOWED_TAGS(41 个)
+             src/backend/lib/schoolPortal/halfTermReport.js:163  ALLOWED_ATTRS
+           本表是它的【严格子集】(38 ⊂ 41,gate r1 指出 r1 写的 36/39 是【手数】数错了 ——
+           判据:数常量个数要用机器数)。另去掉 div / span / img 三个标签与 style 属性:
+             · img       = 外链加载面 + onerror 面,报告正文不需要图;
+             · div/span  = 纯容器,排版用不到,却最常被拿来当注入宿主;
+             · style     = 后端要用 DANGEROUS_STYLE 正则判它,CE 不重复实现第二套判据,直接不放行。
+           🔴 这里【只许缩不许扩】:想加标签先回去核后端名单里有没有,扩了就不是子集。 */
+    _rptGate(html) {
+      const out = document.createDocumentFragment();
+      if (typeof html !== "string" || !html) return out;
+      let doc = null;
+      try {
+        doc = new DOMParser().parseFromString(String(html), "text/html");
+      } catch (e) {
+        doc = null;
+      }
+      if (!doc || !doc.body) return out;
+      const walk = (src, dst, depth) => {
+        if (depth > RPT_MAX_DEPTH) throw new Error("rpt-depth");
+        for (const n of Array.from(src.childNodes)) {
+          if (n.nodeType === 3) {
+            dst.appendChild(document.createTextNode(n.nodeValue));
+            continue;
+          }
+          if (n.nodeType !== 1) continue;
+          const tag = String(n.tagName || "").toLowerCase();
+          if (tag === "span" || tag === "div") {
+            rptUnwrap(n, dst, depth, walk);
+            continue;
+          }
+          if (!RPT_TAGS.has(tag)) continue;
+          const el = document.createElement(tag);
+          for (const a of Array.from(n.attributes || [])) {
+            const name = String(a.name || "").toLowerCase();
+            if (name.startsWith("on")) continue;
+            const allowed = RPT_ATTRS[tag];
+            if (!(RPT_ATTRS["*"].has(name) || allowed && allowed.has(name))) continue;
+            if (RPT_URL_ATTRS.has(name)) {
+              const v = String(a.value == null ? "" : a.value).trim().toLowerCase();
+              if (!(v.startsWith("http://") || v.startsWith("https://"))) continue;
+            }
+            try {
+              el.setAttribute(name, String(a.value == null ? "" : a.value));
+            } catch (e) {
+            }
+          }
+          dst.appendChild(el);
+          walk(n, el, depth + 1);
+        }
+      };
+      try {
+        walk(doc.body, out, 0);
+      } catch (e) {
+        return document.createDocumentFragment();
+      }
+      return out;
+    }
+    /** #rptBody 正文的【唯一】写入路径 —— 任何绕过它的渲染都是 bug(spec §6 U2)。 */
+    _rptRenderBody(host, html) {
+      host.textContent = "";
+      const frag = this._rptGate(html);
+      host.appendChild(frag);
+      return rptHasText(host);
+    }
+    /* SCH-HALF1 · View。契约 7 键(spec §1.1);**没有** quote/subjects/lookingAhead/bodyText/degraded
+       —— 上一版 spec 依赖的那组字段是【家长端】shaper 的,不是这条链的(spec §0 记着这次返工)。 */
+    _emailHalfTermReport(reportId, btn) {
+      const rid = String(reportId == null ? "" : reportId).trim();
+      if (!rid) return;
+      if (btn && btn.getAttribute("data-busy") === "1") return;
+      const restore = this._rptArm(btn, "Sending\u2026");
+      this._bridgeCall("emailSchoolHalfTermReport", { reportId: rid }).then((r) => {
+        restore();
+        const sent = r && r.sent === true;
+        const reason = typeof (r == null ? void 0 : r.reason) === "string" ? r.reason.trim().toLowerCase() : "";
+        const secs = Number.isFinite(r == null ? void 0 : r.retryAfterSec) && r.retryAfterSec > 0 ? Math.ceil(r.retryAfterSec / 60) : null;
+        if (sent) {
+          const to = typeof (r == null ? void 0 : r.email) === "string" && r.email.trim() ? r.email.trim() : "";
+          this._toast(to ? "Sent to " + to + "." : "Sent to your email address.");
+          return;
+        }
+        if (reason === "rate_limited") {
+          this._toast(secs ? "You just requested this \u2014 you can try again in about " + secs + " min." : "You just requested this \u2014 please try again shortly.");
+          return;
+        }
+        if (reason === "send_failed") {
+          this._toast("We could not send it \u2014 please try again.", true);
+          return;
+        }
+        this._unsure("rpt", reason ? "We could not confirm delivery (" + reason + "). Do not resend yet \u2014 if it does not arrive in a few minutes, try again." : "We could not confirm delivery. Do not resend yet \u2014 if it does not arrive in a few minutes, try again.");
+      }).catch(() => {
+        restore();
+        this._unsure("rpt", "We could not confirm delivery. Do not resend yet \u2014 if it does not arrive in a few minutes, try again.");
+      });
+    }
+    _lsnSections(it) {
+      const missed = isMissedLesson(it.status);
+      const row = (label, val) => {
+        const t = realVal(val);
+        const why = t ? "" : String(val == null ? "" : val).trim() ? ' data-empty="placeholder-literal"' : ' data-empty="absent"';
+        return `<div class="lsn-r"><span class="k">${esc(label)}</span><div class="v${t ? " q" : " dim"}"${why}>${t ? esc(t) : "\u2014"}</div></div>`;
+      };
+      const teacherReportRow = (x) => {
+        const tf = realVal(x.tutorFeedback);
+        if (tf) return `<div class="lsn-r"><span class="k">Teacher's report</span><div class="v q">${esc(tf)}</div></div>`;
+        return `<div class="lsn-r"><span class="k">Teacher's report</span><div class="v dim" data-empty="no-comment">No comment written for this lesson.</div></div>`;
+      };
+      const showTeacherReport = !missed || !!realVal(it.tutorFeedback);
+      return `<div class="pr2-sec-grid" style="display:grid;gap:10px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            ${lessonStatusPill(it.status)}
+          </div>
+          ${showTeacherReport ? teacherReportRow(it) : ""}
+          ${missed ? "" : row("Academic performance", it.academicPerformanceText)}
+          ${row("Lesson content", it.lessonContent)}</div>`;
+    }
+  });
+
+  // src/school-home/sections/calendar/calendar-state.js
+  var CAL_READ = "getSchoolCalendar";
+  var M_calendar_state = methodsOf(class {
+    _loadCalendar(monthKey) {
+      const body = this.$("calBody");
+      if (!body) return;
+      const key = monthKey || "current";
+      const gen = this._calGen, live = () => Number.isFinite(gen) && gen === this._calGen && this._calLoading === key;
+      this._calWant = monthKey || null;
+      this._perfAt = (/* @__PURE__ */ new Date()).toISOString();
+      if (this._calCache && this._calCache[key]) {
+        const d0 = this._calCache[key];
+        const t = nowMs();
+        this._renderCalendar(d0);
+        this._perfDone("warm", 0, t, Array.isArray(d0.sessions) ? d0.sessions.length : -1);
+        return;
+      }
+      if (this._calLoading === key) return;
+      this._calLoading = key;
+      const tSend = nowMs();
+      this._calBodyNoData(`<section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>`);
+      this._bridgeCall("getSchoolCalendar", monthKey ? { monthStart: monthKey } : {}).then((d) => {
+        if (!live()) return;
+        this._calLoading = this._calFailed = null;
+        if (!calShapeOk(d)) return void (this._calFailed = true, this._calBodyNoData(calFailHtml(null)));
+        const data = d || {};
+        this._calCache = this._calCache || {};
+        this._calCache[key] = data;
+        if (data.month) this._calCache[String(data.month)] = data;
+        const fetchMs = Math.round(nowMs() - tSend);
+        const tRender = nowMs();
+        this._renderCalendar(data);
+        this._perfDone("cold", fetchMs, tRender, Array.isArray(data.sessions) ? data.sessions.length : -1);
+      }).catch((e) => {
+        if (!live()) return;
+        this._calLoading = null, this._calFailed = true;
+        perfLog({ mode: "cold", at: this._perfAt, fetchMs: Math.round(nowMs() - tSend), outcome: "fail" });
+        this._calBodyNoData(calFailHtml(e));
+      });
+    }
+    /* SCH-CALENDAR-PER-PUPIL(gate #1403 r1):学生下拉只跟着【画出来的那个月】走。#calBody 换成骨架屏 / 失败态时
+       下拉同步清掉 —— 否则上个月的下拉仍可改选,onchange 拿旧 `_calData` 重画,把失败态盖回上个月(规格 CP2
+       「读失败 ⇒ 不画下拉」)。下拉只由 `_renderCalendar` 画,所以「有数据才有下拉」在这一处收口。 */
+    _calInvalidate() {
+      this._calGen = (Number.isFinite(this._calGen) ? this._calGen : 0) + 1;
+      this._pending.forEach((p) => p.m === CAL_READ && (p.rs.forEach(clearTimeout), p.rs = []));
+    }
+    _retryCal() {
+      const k = this._calWant;
+      this._loadCalendar(/^\d{4}-\d{2}$/.test(String(k)) ? k : null);
+    }
+    _calBodyNoData(html) {
+      const b = this.$("calBody");
+      if (b) b.innerHTML = html;
+      const ps = this.$("calPupilSlot");
+      if (ps) ps.innerHTML = "";
+    }
+    /* TRU-CAL(2026-09-06)· 这里**原来**是 `_calPerCell()` 的说明书(每格几条 + 「≤820px 不渲网格」)。
+       那个函数与那个断点都已随本单退役:cap 与视图档现由共享件的 `GRID_CAP` / `viewOf` 接管
+       (量**容器**宽,>1024 → 网格;cap 收成单值 3,为什么不再分两档写在共享件头注)。 */
+  });
+
+  // src/school-home/sections/safeguarding/safeguarding-state.js
+  var M_safeguarding_state = methodsOf(class {
+    /* 整格点击 → 当日全量弹层。内容【按需渲染】:一天 50 节也只在点开的那一刻建 DOM,
+       月视图本身的规模不受影响。只显示「时间 + 科目」—— 与既有列表视图一致,
+       **不显示学生姓名**(MJ 明确批:PII 不上屏)。 */
+    _sgClear() {
+      const b = this.$("sgBody");
+      if (b) b.textContent = "";
+      const t = this.$("sgTitle");
+      if (t) t.textContent = "";
+      const c = this.$("sgCtx");
+      if (c) c.textContent = "";
+    }
+    /** 只用 textContent 建行 —— 这个函数里出现 innerHTML 就是 bug。 */
+    _sgRow(label, value) {
+      const wrap = document.createElement("div");
+      wrap.className = "lsn-r";
+      const k = document.createElement("span");
+      k.className = "k";
+      k.textContent = label;
+      const v = document.createElement("div");
+      const has = value != null && String(value).trim() !== "";
+      v.className = "v" + (has ? " q" : " dim");
+      v.textContent = has ? String(value) : "\u2014";
+      if (!has) v.setAttribute("data-empty", "absent");
+      wrap.appendChild(k);
+      wrap.appendChild(v);
+      return wrap;
+    }
+    /* ── 详情弹窗的三个建块函数(2026-08-08 MJ 人验单)──────────────────────
+       和 _sgRow 一样的红线:**这三个函数里出现 innerHTML 就是 bug**。
+       分层全靠 class(样式见文件头 #sgBody 那节),不靠标记语言。 */
+    /** 元数据压成一行:Pupil · Concern type · Submitted 三个 k/v 并排。 */
+    _sgMeta(pairs) {
+      const wrap = document.createElement("div");
+      wrap.className = "sg-meta";
+      pairs.forEach((p) => {
+        const cell = document.createElement("div");
+        cell.className = "sg-m";
+        const k = document.createElement("span");
+        k.className = "k";
+        k.textContent = p[0];
+        const v = document.createElement("span");
+        const has = p[1] != null && String(p[1]).trim() !== "";
+        v.className = "v" + (has ? "" : " dim");
+        v.textContent = has ? String(p[1]) : "\u2014";
+        if (!has) v.setAttribute("data-empty", "absent");
+        cell.appendChild(k);
+        cell.appendChild(v);
+        wrap.appendChild(cell);
+      });
+      return wrap;
+    }
+    /** 主角块:披露正文。空值走 em-dash 并降级字号,绝不编内容。 */
+    _sgHero(label, value) {
+      const wrap = document.createElement("div");
+      wrap.className = "sg-hero";
+      const k = document.createElement("span");
+      k.className = "k";
+      k.textContent = label;
+      const v = document.createElement("div");
+      const has = value != null && String(value).trim() !== "";
+      v.className = "v" + (has ? "" : " dim");
+      v.textContent = has ? String(value) : "\u2014";
+      if (!has) v.setAttribute("data-empty", "absent");
+      wrap.appendChild(k);
+      wrap.appendChild(v);
+      return wrap;
+    }
+    /** 「可否联系」升成动作标记 —— 关键是**说清是谁可以联系谁**,而不是印一个 Yes/No。
+        文案的语义真源是提交人当时看到的那句原话(学生端 Report a concern 表单):
+          「It's okay for a safeguarding adult to contact me about this」
+        ⇒ 主体 = safeguarding adult,对象 = **提交这份报告的学生本人**(不是家长、不是校方)。
+        这不是我从字段名推的,是照着提交界面的原文写的 —— 猜错的代价是校方按错的对象去联系人。
+        ⚠️ 未知态保留可见兜底(07-27 强制项):后端现在把缺失值折叠成 false
+           (row.okToContact === true),所以 unknown 这一支在今天的生产里**走不到**。
+           留着不是为了覆盖率,是因为「没记录」和「学生拒绝」在儿保数据上不是一回事,
+           哪天后端不再折叠,这里必须已经能说出区别,而不是继续替它断言学生拒绝过。 */
+    _sgContact(okToContact) {
+      const known = typeof okToContact === "boolean";
+      const ok = okToContact === true;
+      const wrap = document.createElement("div");
+      wrap.className = "sg-contact " + (known ? ok ? "yes" : "no" : "unknown");
+      wrap.setAttribute("data-contact", known ? ok ? "yes" : "no" : "unknown");
+      const mk = document.createElement("span");
+      mk.className = "mk";
+      mk.setAttribute("aria-hidden", "true");
+      mk.textContent = known ? ok ? "\u2713" : "\u2715" : "?";
+      const tx = document.createElement("span");
+      tx.className = "tx";
+      tx.textContent = known ? ok ? "The pupil agreed that a safeguarding adult may contact them about this." : "The pupil did not agree to be contacted about this." : "Whether the pupil agreed to be contacted was not recorded.";
+      wrap.appendChild(mk);
+      wrap.appendChild(tx);
+      return wrap;
+    }
+  });
+
+  // src/school-home/sections/groups/groups-state.js
+  var M_groups_state = methodsOf(class {
+    /* SCH-GROUP-ADD 两态(#1318 线上回归:后端加人开关关着时 writes 不含新写口 ⇒ 所有 Add pupil 整块灰、零入口)。
+       页桥在同一道 enrolment 写权闸下按开关二选一自述:开 ⇒ submitGroupPupilAdd;关 ⇒ 旧口 submitGroupStudentAddition。
+       ⇒ 任一在 = 有加人权限 ⇒ Add pupil 可点;开/关由 _grpAddGate 在点下去时判(关 ⇒ 明示暂不可用、零调用)。
+       两个都不在(finance / 只读 / writes 缺失·畸形·空)⇒ 无权限,维持原灰态(fail-closed)。 */
+    /* SCH-GROUP-ADD-MULTI §3-E:有没有任何一个组能加人(有 groupId 且 canAdd === true)。全满 ⇒ 无组上下文的入口也灰(先于两态判)。 */
+    _grpAddAny() {
+      const it = sliceVis(this.S.snap, "groups").items;
+      return Array.isArray(it) && it.some((x) => x && x.groupId != null && x.canAdd === true);
+    }
+    // items 非数组 ⇒ false(毒值不许打断渲染)
+    _grpAddWhy() {
+      const it = sliceVis(this.S.snap, "groups").items;
+      return this._grpAddAny() ? "" : !Array.isArray(it) ? "We can\u2019t show your groups here right now \u2014 contact the Purple Ruler team to add a pupil to a group" : "None of your groups can take a new pupil \u2014 open Groups to see the reason on each one";
+    }
+    _grpAddVis() {
+      return this._canWrite("submitGroupPupilAdd") || this._canWrite("submitGroupStudentAddition");
+    }
+    /* Safeguarding —— 最高敏感度段。后端【早就做完了】(schoolPortal.web.js 真查
+           SafeguardingSubmissions),而这里长期只 return placeholder:函数连参数都没接,
+           调用处传的 s 被忽略。所以线上显示的 "will be connected ... in a later release"
+           是一句【错误陈述】——不是没数据,是 CE 结构上没接。
+    
+           ⚠️ 本段的规矩比别处严:
+           ① 只渲染后端白名单已经吐出的 4 个字段。details(披露正文)/ okToContact /
+              syncStatus / 裸 studentId 【后端故意不放进白名单】,这里也【绝不】去读 ——
+              即使哪天 payload 里出现了也不读(下面的哨兵用例守这条)。
+           ② connected:false 才说 Coming soon;connected:true 而 items 为空 → 真空态。
+              把"已接通但没记录"说成"功能还没上线"属于本文件 507-512 行注释里那句
+              「把 degraded 说成 Coming soon 是最恶劣的一种」。线上这所校【现在就是】
+              visible:true / connected:true / items:0,所以这不是假设,是正在发生的错误陈述。
+           ③ 零 PII 进 console(本 CE 全局法律)。 */
+    _groupCard(it, i, canRemove, canAdd) {
+      const gidAttr = it.groupId != null ? ` data-gid="${esc(it.groupId)}"` : "";
+      const own2 = !grpIsShared(it);
+      const added = this._grpAddedOf(it.groupId);
+      return `<div class="pr2-pc"${gidAttr}>
+        <div class="r1">${grpDetail(it) ? `<span class="nm" data-grp-detail>${esc(grpDetail(it))}</span><span class="yr pr2-mono" data-grp-code>${grpLabel(it)}</span>` : `<span class="nm pr2-mono" data-grp-code-only>${grpLabel(it)}</span>`}${grpSharedTag(it)}</div>
+        ${grpRegLine(it, added)}
+        <div class="stats"><div class="st"><div class="l">Next lesson</div><div class="v">${grpStarts(it)}</div></div><div class="st"><div class="l">Enrolled</div><div class="v">${grpHeadcount(it, added, this._drillState() === "off", grpJoined(it).n)}</div></div><div class="st"><div class="l">Ends</div><div class="v">${grpEnds(it)}</div></div></div>
+        <div class="acts">${grpAddBtn(it, canAdd, i)}${own2 ? grpExtendBtn(it, this._canWrite("submitProvisionExtension"), i) : ""}${grpMoreMenu(own2 ? "" + grpRmvFromMenu(it, this._canWrite("removeGroupStudent"), i) + grpRowBtn("groupRemove", "Remove group", canRemove, i, it) : grpShareRmvMenu(it, this._canWrite("submitPupilRemoval"), i))}</div></div>`;
+    }
+    _grpRmvPrepDate(sid, keep) {
+      this._prepDateField("grpRmvDate", "grpRmvDateNote", this._rmvNoticeDays(sid), keep);
+    }
+    /* ══════ SCH-GRP-1 增员两口 ══════
+       Programme 是【裸字母 A–E】—— 与后端 PROGRAMMES 同一份枚举。**不显示名称、不硬编码名称**
+       (Q1 MJ 拍板;要名称另立单从 CMS 取)。硬编码 AP/Tutoring 那类映射在 MJ retire 它们那天
+       会静默变空 —— 本页锚点里记着这条。 */
+    /** @param lockIdx CT-017:行内 Add pupil 携带的 items 下标;无行上下文的入口(分诊)为 null。 */
+    _prepGrpAddDlg(kind, lockIdx, newPupil) {
+      this._prepGrpAddNew();
+      this._grpApplyLock(kind, true, lockIdx);
+      this._grpNewFirst = !!newPupil;
+      if (newPupil) {
+        const o = this.sr.querySelector('#groupAddGrps input[name="grp"]:not(:disabled)');
+        if (o) o.checked = true;
+      }
+      this._loadGrpCands(kind);
+    }
+  });
+
+  // src/school-home/sections/enrol/enrol-state.js
+  var M_enrol_state = methodsOf(class {
+    _usPrice(k, u) {
+      var _a;
+      const r = (_a = this.S.creditRates) != null ? _a : {}, ev = k === "e";
+      return priceTextOf(u, null, ev ? r.therapyLessonCcr : r.hourCcr, ev ? "lesson" : "hour");
+    }
+    _product(k, u) {
+      const c = PRODUCT_COPY[k];
+      if (!c) return null;
+      return Object.assign({}, c, u === "credit" ? usCopyOf(k) : null, {
+        /* unitFrom 在场 ⇒ 单位由 CMS 决定(读不到就是空串);否则沿用该产品的静态文案。
+           两条路都**保证返回字符串** —— 渲染处对 unit 直接 .replace,undefined 会当场抛。 */
+        unit: c.unitFrom ? unitTextOf(this.S && this.S.priceUnits, c.unitFrom) : c.unit || "",
+        price: this._priceOf(c.priceKey),
+        addonRows: u === "credit" ? usAddonRows(c.addons, this.S.creditRates) : (c.addons || []).map((a) => [a[0], this._priceOf(a[1]) + "/week", a[1]])
+      });
+    }
+    _pdLi(cls, icon, t) {
+      return `<li class="${cls}">${ic(icon)}<span>${t}</span></li>`;
+    }
+    _openProd(k) {
+      this._renderProd(k);
+      const d = this.$("prodDlg");
+      if (d) d.showModal();
+    }
+  });
+
+  // src/school-home/sections/credit/credit-state.js
+  var M_credit_state = methodsOf(class {
+    _creditFigures(d, fin) {
+      const cr = d.displayUnit === "credit", credits = (n) => (n < 0 ? "\u2212" : "") + Math.abs(n).toLocaleString("en-GB", { maximumFractionDigits: 2 });
+      const fig = (v, label, red, f = gbp) => `<div><div style="font:500 28px var(--pr2-sans);color:${red ? "var(--pr2-red)" : "var(--pr2-ink-900)"}">${f(v)}</div><div style="font-size:11.5px;color:var(--pr2-ink-500)">${label}</div></div>`;
+      const overdueRed = typeof d.outstanding === "number" && d.outstanding > 0;
+      const days = typeof d.maxOverdueDays === "number" ? `<div><div style="font:500 28px var(--pr2-sans);color:${d.maxOverdueDays > 0 ? "var(--pr2-red)" : "var(--pr2-ink-900)"}">${esc(d.maxOverdueDays)}</div><div style="font-size:11.5px;color:var(--pr2-ink-500)">days overdue (longest)</div></div>` : `<div><div style="font:500 28px var(--pr2-sans);color:var(--pr2-ink-300)">\u2014</div><div style="font-size:11.5px;color:var(--pr2-ink-500)">days overdue (longest)</div></div>`;
+      const asOfWhen = msDate(d.dataAsOfMs);
+      const asOf = asOfWhen ? `Figures as at ${esc(asOfWhen)}` : "";
+      const stale = fin.degraded ? `<div class="pr2-msg">These figures may not be up to date. Check back later &mdash; if they still look wrong, contact the Purple Ruler support team.${fin.degradedReason === String(fin.degradedReason) && /^\w+(,\s*\w+)*$/.test(fin.degradedReason) ? `<span class="pr2-ref">Ref: ${esc(fin.degradedReason)}</span>` : ""}</div>` : "";
+      const foot = asOf ? `<div class="pr2-card-f"><span class="pr2-mono" style="color:var(--pr2-ink-400)">${asOf}</span></div>` : "";
+      return `<div style="margin-top:16px">
+          <div style="display:grid;gap:16px">
+            <section class="pr2-card" aria-label="${cr ? "Credit balance" : "Account balance"}"><div class="pr2-card-h"><h2>${cr ? "Credit balance" : "Account balance"}</h2></div>
+              <div style="display:flex;gap:28px;flex-wrap:wrap;padding:8px var(--pr2-pad) 16px">
+                ${cr ? fig(d.creditCount, "Credit balance", false, credits) : `${fig(d.creditBalance, "Account balance (\xA3)")}
+                ${fig(d.outstanding, overdueRed ? "Outstanding (\xA3) \xB7 overdue" : "Outstanding (\xA3)", overdueRed)}
+                ${fig(d.accrued, "Accrued this term (\xA3)")}
+                ${days}`}
+              </div>${foot}
+            </section>
+            ${stale}
+          </div>
+        </div>`;
+    }
+  });
+
+  // src/school-home/common/own-key.js
+  function ownKey(o, k) {
+    return !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
+  }
+
+  // src/school-home/common/listshape.js
+  function listShapeBad(d) {
+    return !d || typeof d !== "object" || !Array.isArray(d.items);
+  }
+  function listShapeFail(what) {
+    return degradedState(`We couldn\u2019t read your ${what}`, "Please try again in a moment.");
+  }
+  var TEAM_DEG = Object.freeze({
+    reqShape: "team-shape:requests",
+    reqRead: "team-read:requests",
+    admShape: "team-shape:admins",
+    admRead: "team-read:admins"
+  });
+
+  // src/school-home/sections/tickets/tickets-state.js
+  var M_tickets_state = methodsOf(class {
+    _ticketCard(it, i) {
+      return `<div class="pr2-pc" data-st="${esc(it.statusKey)}">
+        <div class="r1"><span class="nm">${esc(it.subject)}</span><span class="yr">${esc(it.ref)}</span><span class="pr2-pill" data-st="${esc(it.statusKey)}">${it.statusDot}${esc(it.statusLabel)}</span></div>
+        <div class="r2"><span class="pr2-pill tkcat" style="--tkh:${catHue(it.category)}">${esc(catLabel(it.category))}</span><span class="sep">\xB7</span>${dashCell(it.raisedBy)}</div>
+        <div class="stats"><div class="st"><div class="l">Age (since raised)</div><div class="v"${it.raisedAtAbs ? ` title="Raised ${esc(it.raisedAtAbs)}"` : ""}>${dashCell(it.ageLabel)}</div></div></div>
+        <div class="acts"><button type="button" class="pr2-btn ghost" data-ticket="${i}" aria-label="View ticket ${esc(it.ref)}" style="grid-column:1/-1">View</button></div></div>`;
+    }
+    _tktWire(sel, fn) {
+      this.sr.querySelectorAll(sel).forEach((b) => b.addEventListener("click", fn));
+    }
+    /* SCH-TKT-SUMMARY · 重开出口。**三种「没有按钮」的原因必须三句不同** —— 它们指向三个
+       完全不同的下一步:不能重开(这单还没关)/ 已经申请过(等回音)/ 判不出(这批没读全)。
+       混同任意两句,用户就会做错事:以为没申请过而重复申请,或以为功能坏了而去发邮件。
+       ⚠️ 与本页 mailto 出口**并存,不替换** —— 那条今天是已关闭工单唯一的出口,而本段有
+          fail-closed 分支(canReopen 非真时不给按钮)。升级出口可以,移除出口不行。 */
+    _tktReopenSlot(it) {
+      if (!tktCanReopen(it)) return "";
+      const st = tktReopenState(it);
+      const note = (s) => `<span class="pr2-mono" style="font-size:11px;color:var(--pr2-ink-400);align-self:center">${s}</span>`;
+      if (st === "requested") return note("You&rsquo;ve already asked us to reopen this &mdash; the team is picking it up.");
+      if (st === "unknown") return note("We couldn&rsquo;t read this week&rsquo;s tickets in full, so we can&rsquo;t tell whether a reopen has already been asked for.");
+      const armed = this._canWrite("requestTicketReopen") && sliceVis(this.S.snap, "tickets").writable !== false;
+      if (!armed) return note("Reopening isn&rsquo;t switched on for your school yet.");
+      return `<button type="button" data-write class="pr2-btn primary" data-tkt-reopen="${esc(it.ticketId || "")}">Ask us to reopen</button>`;
+    }
+    _tktRespRow(it) {
+      const dec = tktDecision(it);
+      if (dec === "confirm" || dec === "reject") return `<div class="lsn-r"><span class="k">Your response</span><div class="v q">Responded &middot; ${dec === "confirm" ? "closure confirmed" : "sent back for more work"}.` + (dec !== "confirm" ? `</div></div>` : ticketClosed(it) ? ` This ticket is now closed.</div></div>` : ` The Purple Ruler team still moves this ticket to closed &mdash; its status above won&rsquo;t change straight away.</div></div>`);
+      if (dec === "unknown") return `<div class="lsn-r"><span class="k">Your response</span><div class="v dim" data-empty="resp-unknown">We can&rsquo;t tell whether this ticket has already been responded to. To respond, email ${SUPPORT_EMAIL} with the reference above.</div></div>`;
+      return "";
+    }
+    /* 表态第二步。🔴 confirm **刻意不给理由框**:契约写明 confirm 带 reason 后端直接丢弃,给框等于骗
+       用户「我写的会被看到」。⚠️ textarea **不设 maxlength**(硬截断会把用户写的话悄悄改短,与桥上
+       「reason 不在这里截断」同因);超长在前端禁提交并明说(MJ 08-09 Q5)。 */
+    _tktRespStep(kind, id, i) {
+      const box = this.$("tktRespStep");
+      if (!box) return;
+      this._tktRespKind = kind;
+      this._tktRespId = id;
+      this._tktRespI = i;
+      const aslot = this.$("tktActSlot");
+      if (aslot) aslot.innerHTML = "";
+      box.innerHTML = kind === "confirm" ? `<div class="spec-note"><b>Confirm this ticket can be closed.</b> We&rsquo;ll pass your confirmation to the team.</div><div class="pr2-sheet-f" style="padding:0;margin-top:10px"><button type="button" class="pr2-btn quiet" data-tkt-cancel>Back</button><button type="button" class="pr2-btn primary" data-tkt-send>Confirm closure</button></div>` : `<div class="lsn-r"><span class="k">Why are you sending it back? (required)</span><textarea class="pr2-input" id="tktReason" rows="4" style="width:100%"></textarea><div class="pr2-mono" id="tktCount" style="font-size:11px;color:var(--pr2-ink-400);margin-top:6px"></div></div><div class="pr2-sheet-f" style="padding:0;margin-top:10px"><button type="button" class="pr2-btn quiet" data-tkt-cancel>Back</button><button type="button" class="pr2-btn primary" data-tkt-send disabled>Send back</button></div>`;
+      this._tktWire("[data-tkt-cancel]", () => this._openTicket(this._tktRespI));
+      this._tktWire("[data-tkt-send]", () => this._submitTktResponse());
+      if (kind === "reject") {
+        const ta = this.$("tktReason");
+        if (ta) ta.addEventListener("input", () => this._tktReasonTick());
+        this._tktReasonTick();
+      }
+    }
+    /* 字数闸。空 ⇒ 禁提交(必填);>500 ⇒ 禁提交并说超了多少,**不截断**。 */
+    _tktReasonTick() {
+      const ta = this.$("tktReason"), cnt = this.$("tktCount");
+      if (!ta || !cnt) return;
+      const n = ta.value.trim().length, over = n - TKT_REASON_MAX;
+      cnt.textContent = over > 0 ? `${over} character${over > 1 ? "s" : ""} too long \u2014 please shorten it (max ${TKT_REASON_MAX}).` : `${n} / ${TKT_REASON_MAX}`;
+      const send = this.sr && this.sr.querySelector("[data-tkt-send]");
+      if (send) send.disabled = n === 0 || over > 0;
+    }
+    _openTicket(idx) {
+      const it = (this._ticketItems || [])[idx];
+      if (!it) {
+        this._toast("Could not open that ticket \u2014 please refresh the page and try again.", true);
+        return;
+      }
+      this._tkOpenId = it.ticketId;
+      const t = this.$("tkTitle");
+      const c = this.$("tkCtx");
+      if (t) t.textContent = it.subject || "Ticket";
+      if (c) c.textContent = `${it.ref || ""}${it.raisedAtAbs ? " \xB7 raised " + it.raisedAtAbs : ""}`;
+      const row = (label, val) => {
+        const v = realVal(val);
+        const why = v ? "" : String(val == null ? "" : val).trim() ? ' data-empty="placeholder-literal"' : ' data-empty="absent"';
+        return `<div class="lsn-r"><span class="k">${esc(label)}</span><div class="v${v ? "" : " dim"}"${why}>${v ? esc(v) : "\u2014"}</div></div>`;
+      };
+      const replyRow = (x) => x.hasReply === true ? `<div class="lsn-r"><span class="k">Team reply</span><div class="v q">${esc(x.response)}</div></div>` : `<div class="lsn-r"><span class="k">Team reply</span><div class="v dim" data-empty="no-reply">The team hasn&rsquo;t replied yet.</div></div>`;
+      const b = this.$("tkBody");
+      if (b) {
+        b.innerHTML = `<div style="display:grid;gap:10px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="pr2-pill" data-st="${esc(it.statusKey)}">${it.statusDot}${esc(it.statusLabel)}</span>
+            <span class="pr2-pill tkcat" style="--tkh:${catHue(it.category)}">${esc(catLabel(it.category))}</span>
+          </div>
+          <div class="lsn-r"><span class="k">Subject</span><div class="v q">${esc(it.subject || "\u2014")}</div></div>
+          <div class="lsn-r"><span class="k">Details</span>${ownKey(it, "description") && typeof it.description === "string" && it.description.trim() ? `<div class="v q" data-tk-detail>${esc(it.description)}</div>` : '<div class="v dim" data-tk-detail data-empty="absent">Not provided</div>'}</div>
+          ${row("Raised by", it.raisedBy)}
+          ${row("Raised", it.raisedAtAbs)}
+          <div class="lsn-r"><span class="k">Open for</span><div class="v">${esc(it.ageLabel)}</div></div>
+          ${replyRow(it)}${this._tktRespRow(it)}<div id="tktRespStep"></div></div>`;
+      }
+      const slot = this.$("tkReplySlot");
+      if (slot) {
+        slot.innerHTML = ticketClosed(it) ? `<a class="pr2-btn primary" id="tkReply" href="${esc(ticketReplyHref(it))}">${ic("i-mail", 14)}Reply by email</a>` : "";
+      }
+      const aslot = this.$("tktActSlot");
+      if (aslot) {
+        const armed = this._canWrite("respondToPendingCloseTicket") && sliceVis(this.S.snap, "tickets").writable !== false;
+        aslot.innerHTML = tktCanRespond(it) && armed ? `<button type="button" data-write class="pr2-btn quiet" data-tkt-resp="reject" data-tkt-id="${esc(it.ticketId || "")}" data-tkt-i="${idx}">Send back</button><button type="button" data-write class="pr2-btn primary" data-tkt-resp="confirm" data-tkt-id="${esc(it.ticketId || "")}" data-tkt-i="${idx}">Confirm closure</button>` : tktCanRespond(it) ? `<span class="pr2-mono" style="font-size:11px;color:var(--pr2-ink-400);align-self:center">Responding isn&rsquo;t switched on for your school yet.</span>` : this._tktReopenSlot(it);
+        this._tktWire("[data-tkt-resp]", (ev) => {
+          const b2 = ev.currentTarget;
+          this._tktRespStep(b2.getAttribute("data-tkt-resp"), b2.getAttribute("data-tkt-id"), +b2.getAttribute("data-tkt-i"));
+        });
+        this._tktWire("[data-tkt-reopen]", (ev) => this._openReopenDlg(ev.currentTarget.getAttribute("data-tkt-reopen")));
+      }
+      const d = this.$("tkViewDlg");
+      if (d && !d.open) d.showModal();
+    }
+    // dialog 内按钮的挂法:渲染与挂载一一对应,下次 innerHTML 把旧节点连监听器一起丢掉。
+    _openReopenDlg(ticketId) {
+      const it = (this._ticketItems || []).find((x) => x && x.ticketId === ticketId);
+      if (!it) return;
+      this._reopenId = ticketId;
+      const c = this.$("tkReopenCtx");
+      if (c) c.textContent = `${it.ref || ""}${it.subject ? " \xB7 " + it.subject : ""}`;
+      const r = this.$("tkReopenReason");
+      if (r) r.value = "";
+      const n = this.$("tkReopenNote");
+      if (n) n.textContent = "";
+      const d = this.$("tkReopenDlg");
+      if (d) d.showModal();
+    }
+    _submitTktResponse() {
+      const kind = this._tktRespKind, id = this._tktRespId;
+      const it = (this._ticketItems || []).find((x) => x && x.ticketId === id);
+      if (!it || !kind || !id) return;
+      if (!tktCanRespond(it) || !this._canWrite("respondToPendingCloseTicket") || sliceVis(this.S.snap, "tickets").writable === false) {
+        this._toast("This ticket can no longer take a response \u2014 please reopen it.", true);
+        const d0 = this.$("tkViewDlg");
+        if (d0 && d0.open) d0.close();
+        return;
+      }
+      const ta = this.$("tktReason"), reason = kind === "reject" ? String(ta && ta.value || "").trim() : "";
+      if (kind === "reject" && (!reason || reason.length > TKT_REASON_MAX)) return;
+      const send = this.sr && this.sr.querySelector("[data-tkt-send]");
+      if (send) {
+        send.disabled = true;
+        send.textContent = "Sending\u2026";
+      }
+      this._tktInFlight = this._tktInFlight || {};
+      if (this._tktInFlight[id]) return;
+      const gen = this._tktGen = (this._tktGen || 0) + 1;
+      this._tktInFlight[id] = gen;
+      const mine = () => this._tktInFlight[id] === gen;
+      const done = () => {
+        if (this._tktInFlight) delete this._tktInFlight[id];
+      };
+      const src = (this.S.tk && Array.isArray(this.S.tk.items) && this.S.tk.items || []).find((x) => x && x.ticketId === it.ticketId);
+      const rsrc = (this.S.snap && this.S.snap.tickets && Array.isArray(this.S.snap.tickets.recent) && this.S.snap.tickets.recent || []).find((x) => !!x && typeof x === "object" && x.ticketId === it.ticketId);
+      const unclose = () => kind === "confirm" && src && (src.statusKey = src.statusLabel = null, rsrc && (rsrc.statusKey = rsrc.statusLabel = null), this._render());
+      if (kind === "confirm" && src) src.statusKey = TKT_PENDING_CLOSE, src.statusLabel = "Closing\u2026", rsrc && (rsrc.statusKey = TKT_PENDING_CLOSE, rsrc.statusLabel = "Closing\u2026"), this._render();
+      this._bridgeCall("respondToPendingCloseTicket", { ticketId: it.ticketId, decision: kind, reason }).then((d) => {
+        if (!mine()) return;
+        done();
+        const dup = !!(d && d.duplicate);
+        const okShape = !!(d && typeof d.ticketId === "string" && d.ticketId && d.originalTicketId === it.ticketId && d.decision === kind && (kind !== "confirm" || typeof d.status === "string" && ticketStatusKey(d.status) !== TICKET_STATUS_UNKNOWN));
+        if (!okShape) {
+          unclose(), this._unsure("tkt", "We couldn\u2019t confirm your response went through \u2014 please reopen the ticket and check.");
+          if (send) {
+            send.disabled = false;
+            send.textContent = kind === "confirm" ? "Confirm closure" : "Send back";
+          }
+          return;
+        }
+        const landed = dup ? "unknown" : kind;
+        it.respondedDecision = landed;
+        if (src) src.respondedDecision = landed, kind === "confirm" && (src.status = d.status, src.statusKey = src.statusLabel = null);
+        if (rsrc) rsrc.respondedDecision = landed, kind === "confirm" && (rsrc.status = d.status, rsrc.statusKey = rsrc.statusLabel = null);
+        this._toast(dup ? "This ticket had already been responded to \u2014 nothing was sent twice." : kind === "confirm" ? "Closure confirmed" : "Sent back to the team");
+        const dlg = this.$("tkViewDlg");
+        if (dlg && dlg.open && this._tkOpenId === it.ticketId) dlg.close();
+        this._render();
+      }).catch((e) => {
+        if (!mine()) return;
+        done(), unclose();
+        const code = e && e.code || String(e && e.message || "");
+        const msg = code === "DUPLICATE_PENDING_REQUEST" ? "That response is already being processed \u2014 please wait a moment." : code === "UNKNOWN_METHOD" ? "This isn't switched on for your school yet \u2014 email " + SUPPORT_EMAIL : code === "FORBIDDEN" ? "This ticket can no longer take a response. Refresh the page, or email " + SUPPORT_EMAIL + "." : code === "VALIDATION_FAILED" ? "That reason couldn\u2019t be accepted \u2014 please shorten it and try again." : "Could not send your response \u2014 please try again.";
+        this._toast(msg, true);
+        const terminal = code === "UNKNOWN_METHOD" || code === "FORBIDDEN";
+        if (send && !terminal) {
+          send.disabled = false;
+          send.textContent = kind === "confirm" ? "Confirm closure" : "Send back";
+        }
+      });
+    }
+  });
+
+  // src/school-home/sections/team/team-state.js
+  var M_team_state = methodsOf(class {
+    _adminCells(a) {
+      const tags = roleLabels(a.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
+      const st = String(a.status || "").toLowerCase() === "activated" ? `<span class="pr2-status on"><i></i>Active</span>` : `<span class="pr2-pill" data-st="new">${dashCell(a.status)}</span>`;
+      const you = (a.isSelf ? `<span class="pr2-mono" style="color:var(--pr2-ink-400)"> \xB7 you</span>` : "") + (a.syncState === "pending" ? ' <span class="pr2-pill ghost" data-sync="pending">Syncing</span>' : a.syncState === "failed" ? ' <span class="pr2-pill red" data-sync="failed">Sync failed \u2013 save again</span>' : "");
+      return { tags, st, you };
+    }
+    _adminRow(a) {
+      const { tags, st, you } = this._adminCells(a);
+      return `<tr><td><span class="pr2-pname"><span class="nm">${dashCell(a.name)}</span>${you}</span></td><td><span class="subj">${dashCell(a.email)}</span></td><td><span class="roletags">${tags}</span></td><td>${st}</td></tr>`;
+    }
+    _adminCard(a) {
+      const { tags, st, you } = this._adminCells(a);
+      return `<div class="pr2-pc"><div class="r1"><span class="nm">${dashCell(a.name)}</span>${you}${st}</div><div class="r2">${dashCell(a.email)}</div>${tags ? `<div class="r2"><span class="roletags">${tags}</span></div>` : ""}</div>`;
+    }
+    _teamCell(m) {
+      let status;
+      const k = m.status || m.statusKey;
+      if (k === "active" || k === "activated" || k === "\u5DF2\u6FC0\u6D3B") status = `<span class="pr2-status on"><i></i>Active</span>`;
+      else if (k === "rejected" || k === "\u5DF2\u9A73\u56DE") status = `<span class="pr2-status off"><i></i>Rejected</span>`;
+      else if (k === "invited" || k === "\u5DF2\u9080\u8BF7") status = `<span class="pr2-pill" data-st="new">Invite sent</span>`;
+      else status = `<span class="pr2-pill" data-st="ticket-in-progress">${k === "approved" ? "Approved" : "Pending approval"}</span>`;
+      const own2 = (o, k2) => Object.prototype.hasOwnProperty.call(o || {}, k2);
+      const sTxt = own2(m, "status") && typeof m.status === "string" ? m.status : "";
+      const rid = own2(m, "requestId") && typeof m.requestId === "string" ? m.requestId.trim() : "";
+      let act;
+      if (m.self) act = `<span class="pr2-mono" style="color:var(--pr2-ink-400)">you</span>`;
+      else if (k === "rejected" || k === "\u5DF2\u9A73\u56DE") act = `<span class="subj" style="color:var(--pr2-ink-500)">${esc(m.rejectReason || m.reason || "Rejected")}</span>`;
+      else if (rid && (sTxt === "invited" || sTxt === "\u5DF2\u9080\u8BF7")) act = `<button data-write class="pr2-btn quiet" data-call="resendInvite" data-arg-request-id="${esc(rid)}" data-ok="Invite re-sent">Resend invite</button>`;
+      else if (rid && sTxt === "approved") act = `<button data-write class="pr2-btn quiet" data-call="resendInvite" data-arg-request-id="${esc(rid)}" data-ok="Invitation sent">Send invite</button>`;
+      else if (k === "active" || k === "activated" || k === "\u5DF2\u6FC0\u6D3B") act = `<span class="pr2-mono" style="color:var(--pr2-ink-400)">\u2014</span>`;
+      else act = `<span class="pr2-mono" style="color:var(--pr2-ink-400)">with Purple Ruler</span>`;
+      return { status, act };
+    }
+    _teamRow(m) {
+      const tags = roleLabels(m.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
+      const { status, act } = this._teamCell(m);
+      return `<tr><td><span class="pr2-pname"><span class="nm">${esc(m.memberName || m.name || "")}</span></span></td><td><span class="subj">${esc(m.email || "")}</span></td><td><span class="roletags">${tags}</span></td><td>${status}</td><td><span class="pr2-rowacts">${act}</span></td></tr>`;
+    }
+    /** Team 卡片。act 那一块可能是按钮也可能是纯文本(you / 驳回理由),原样搬过来。 */
+    _teamCard(m) {
+      const tags = roleLabels(m.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
+      const { status, act } = this._teamCell(m);
+      return `<div class="pr2-pc">
+        <div class="r1"><span class="nm">${esc(m.memberName || m.name || "")}</span>${status}</div>
+        <div class="r2">${dashCell(m.email || "")}</div>
+        ${tags ? `<div class="r2"><span class="roletags">${tags}</span></div>` : ""}
+        <div class="acts"><span style="grid-column:1/-1">${act}</span></div></div>`;
+    }
+    _loadTeam() {
+      const sig = JSON.stringify((this.S.snap.school || {}).schoolId || "") + (this.S.sec === "team");
+      if (this.S.teamLoadedFor === sig && this.S.teamData) {
+        this._paintTeam(this.S.teamData);
+        return;
+      }
+      if (this.S.teamLoadedFor === sig && this._listBusy("teamData")) return;
+      this.S.teamLoadedFor = sig;
+      if (!this.$("teamRows")) return;
+      const live = this._listTurn("teamData");
+      this._bridgeCall("listAccountRequests", {}).then((data) => {
+        if (!live()) return;
+        if (listShapeBad(data)) {
+          const bad = listShapeFail("colleague list");
+          this._listPut("team", `<tr><td colspan="5">${bad}</td></tr>`, bad);
+          this._markDegraded(TEAM_DEG.reqShape);
+          this.S.teamLoadedFor = null;
+          return;
+        }
+        this._dropDegraded([TEAM_DEG.reqShape, TEAM_DEG.reqRead]);
+        this.S.teamData = data.items;
+        this._paintTeam(data.items);
+      }).catch((e) => {
+        if (!live()) return;
+        const code = e && typeof e.code === "string" ? e.code : "";
+        const say = TEAM_ERR[code];
+        const html = say ? denyState(say[0], say[1]) : loadFail("your team");
+        this._listPut("team", `<tr><td colspan="5">${html}</td></tr>`, html);
+        this._markDegraded(TEAM_DEG.reqRead);
+        this.S.teamLoadedFor = null;
+      });
+    }
+  });
+
+  // src/school-home/sections/groups/helpers-grp.js
+  var M_state_helpers_grp = methodsOf(class {
+    /* SCH-GRP-SEM · 组下拉的选项。只列【有真 groupId】的组 —— 与 gidOK 同一条判据
+       (拿行号当 courseId 发出去 = 一次注定 FORBIDDEN 的调用,见 data-gid 那条注释)。
+       🔴 恰好一个组时才预选:那时「没注意到有这个下拉」与「认真选了」结果相同。两个以上
+       一律停在 Select… —— **预选第一个就是本单在修的那个 bug**(详情见 data-open 处)。 */
+    /**
+     * @param lockIt CT-017:行内入口点进来时**锁定**的那个组(items 里的原对象)。
+     * 🔴 锁定时只出**它一个** option 并 selected —— 不是「预选但仍可换」:
+     *    用户从「Y8 English」那一行点进来,弹窗里却能换成另一个组,那是**换掉了他表达过的意图**,
+     *    而屏幕上没有任何一处会提示他换过。给不给换是产品语义,不是交互细节。
+     * ⚠️ SCH-GROUP-ADD-MULTI(MJ 2026-09-26「都开放」)改口径:锁定 ⇒ **默认勾它、其余组照列可加勾**;
+     *    意图由「默认勾选 + 整张列表可见」承接,不会悄悄换组。
+     * ⚠️ 上面「恰好一个组时才预选」随多选推翻(spec §3-A,gate #1340 r1 ①):无组上下文的入口(Overview / 分诊 / Pupils 行)
+     *    一律零预勾,只有行内入口勾本行组;页头 Enrol pupils 的默认勾选在 _prepGrpAddDlg。
+     */
+    _grpGroupOptions(lockIt) {
+      const items = (sliceVis(this.S.snap, "groups").items || []).filter((x) => x.groupId != null && !(x.canAdd !== true && x.addReason === "full"));
+      const can = (it) => it && it.canAdd === true;
+      const pre = lockIt && lockIt.groupId != null ? String(lockIt.groupId) : "";
+      return items.map((it) => `<label style="display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap)"><input type="checkbox" name="grp" value="${esc(it.groupId)}"${can(it) && String(it.groupId) === pre ? " checked" : ""}${can(it) ? "" : " disabled"}><span style="min-width:0;overflow-wrap:anywhere">${grpLabel(it, 1)}${can(it) ? "" : ` \u2014 ${esc(addWhyOf(it))}`}</span></label>`).join("");
+    }
+    /* 当前选中的组 = **下拉的当前值**,这是唯一权威。刻意不缓存一份 `_dlgGroup` 再各处读
+       —— 同一个量两处结论正是 08-12 判据 23 那个形状(msShape 问 msNum、渲染用 msDate,
+       屏幕上出现「既是 — 又没有任何说明」的格子,比修之前更难诊断)。
+       ⚠️ 返回的 key 是 items 里那个**原值**,不是下拉的字符串:groupId 今天在 CMS 是 TEXT,
+       把类型转换留给一次 String() 就等于给「哪天它变成数字」埋一个静默不匹配。
+       认不出来 ⇒ null ⇒ 提交被 _grpAddRequest 挡住,绝不把下拉里那个字符串当 courseId 发出去。 */
+    /* SCH-GROUP-ADD-MULTI:返回**勾选且可用**(未 disabled:不可加 / 本弹窗已加成)的组,按列表 DOM 顺序;
+       值认不出的一项丢弃(坏输入表第一行)。一个都没有 ⇒ [](不再是 null)。 */
+    _grpSelected(kind) {
+      const items = sliceVis(this.S.snap, "groups").items || [];
+      return [...this.sr.querySelectorAll('#groupAddGrps input[name="grp"]:checked:not(:disabled)')].map((b) => {
+        const it = items.find((x) => x.groupId != null && String(x.groupId) === b.value);
+        return it ? { key: it.groupId, name: it.name || "Group" } : null;
+      }).filter(Boolean);
+    }
+  });
+
+  // src/school-home/common/scr-say.js
   var SCR_READ_FAIL_T = "We couldn\u2019t read the teacher records";
   var SCR_READ_FAIL_SAY = "Please try again in a moment. This is a problem on our side, not a statement about any teacher\u2019s checks.";
 
-  // src/school-home/wire/lazyparts.js
+  // src/school-home/shell/lazyparts.js
   var PR_SCRCARDS_URL = pagesUrl("assets/pr-scrcards.v1.js");
   var LAZY_TIMEOUT_MS = 8e3;
   var LAZY_FAIL_SAY = "This form couldn\u2019t load. Please check your connection and try again.";
@@ -3914,7 +4589,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/ushide.js
+  // src/school-home/shell/ushide.js
   var M_wire_ushide = methodsOf(class {
     /* ══ US-HIDE(编排者 2026-08-24 16:53 派单 · MJ 拍「纯隐藏 UI,不做提示卡」)══
            能力位 `enrolment.newCourseAllowed`:**只有严格 `=== false` 才隐藏**。
@@ -3961,7 +4636,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/logout.js
+  // src/school-home/shell/logout.js
   var LOGOUT_STUCK_MS = 6e3;
   var MSG = {
     notLoggedIn: "You\u2019re already signed out on this device \u2014 your session had already ended. Sign in again if you need to keep working.",
@@ -4044,7 +4719,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/enrprog.js
+  // src/school-home/sections/overview/enrprog.js
   var PR_ENRPROG_URL = pagesUrl("assets/pr-enrolprogress.v1.js");
   var EPP_FAIL = "Enrolment progress is temporarily unavailable";
   var EPP_QUIET = /* @__PURE__ */ new Set(["FORBIDDEN", "ENROL_PROGRESS_NO_SCHOOL"]);
@@ -4122,7 +4797,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/leavegate.js
+  // src/school-home/sections/overview/leavegate.js
   var card = (h) => `<div class="pr2-card-h"><h2>Leave requests</h2></div><div style="padding:12px var(--pr2-pad);font-size:13px;color:var(--pr2-ink-500)">${h}</div>`;
   var M_wire_leavegate = methodsOf(class {
     _lvKick() {
@@ -4144,7 +4819,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/acctcard.js
+  // src/school-home/shell/acctcard.js
   var PR_ACCT_URL = SELF ? new URL("../assets/pr-account-card.v1.js", SELF).href : pagesUrl("assets/pr-account-card.v1.js");
   var ACCT_OPTS = {};
   var ACCT_MARKS = { bad: "account:bad", unavailable: "account:unavailable" };
@@ -4206,7 +4881,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/famtt.js
+  // src/school-home/sections/overview/famtt.js
   var SH_FACE = Object.freeze({ awaiting_family: "waiting", family_submitted: "ready", pr_arranging: "arranging" });
   function listFace(ft) {
     if (ft === null) return "absent";
@@ -4256,7 +4931,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/lib/recently-ended.js
+  // src/school-home/common/recently-ended.js
   function recentRowsOf(slice2) {
     if (slice2 === null || typeof slice2 !== "object") return null;
     if (slice2.visible !== true) return null;
@@ -4268,7 +4943,7 @@ Subject: ${cut(x.subject, 300)}
     return { rows };
   }
 
-  // src/school-home/wire/provisions.js
+  // src/school-home/shell/provisions.js
   var PR_PXR_URL = pagesUrl("assets/pr-provision-extend.v1.js");
   var PXR_FAIL = "End dates are temporarily unavailable";
   var methodOf = (t) => t && t.kind === "student" ? "submitProvisionExtension" : t && t.kind === "order" ? "submitOrderExtension" : "";
@@ -4356,7 +5031,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/lrx.js
+  // src/school-home/sections/feedback/lrx.js
   var LRX_URL = pagesUrl("assets/pr-lsnprint.v2.js");
   var LRX_MAX = 1e3;
   var LRX_FAIL = "We couldn\u2019t prepare the printout. Please try again.";
@@ -4404,7 +5079,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/legs.js
+  // src/school-home/shell/legs.js
   var SEC_MOD = { pupils: ["roster", "pupilsPreview", "Pupils"], groups: ["provisions", "groups", "Groups"], attendance: ["attendance", "attendance", "Attendance"], feedback: ["feedback", "feedback", "Lesson reports"], tickets: ["tickets", "tickets", "Tickets"], credit: ["finance", "finance", "Billing"], safeguarding: ["safeguarding", "safeguarding", "Safeguarding"] };
   var SEC_FN = { pupils: "_secPupils", groups: "_secGroups", attendance: "_secAttendance", feedback: "_secFeedback", tickets: "_secTickets", credit: "_secCredit", safeguarding: "_secSafeguarding" };
   function installLegs(proto) {
@@ -4529,7 +5204,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/render/teacherscr.js
+  // src/school-home/sections/teacherscr/teacherscr-render.js
   var M_render_teacherscr = methodsOf(class {
     _secTeacherScr(s) {
       const t = sliceVis(s, "teacherScr");
@@ -4572,421 +5247,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/actions-01.js
-  var M_wire_actions_01 = methodsOf(class {
-    /* ARCH-025 §2.2:loader 实现只住 src/shared/loader.js —— 页内副本 = 分叉源。
-       两条实测坑注释(同 URL 重试是 no-op / 换 URL 后是另一个模块实例 ⇒ 需幂等闸)
-       随实现住在共享件里,别在这里再抄一份。 */
-    _loadSharedShell(attempt) {
-      installSharedShellLoader(this, PR_SHELL_URL, attempt);
-    }
-    /* ── TRUST-DRILL(spec v1.1 §三.2/A2/A11)· 代他人查看的常驻横幅 ─────────────────
-       🔴 消费 `window.PRShell` 全局,**不自己动态加载那个壳 URL** —— `pr-shell-loader-guard`
-          按【形状】拦第二条加载路径(它防双 install),而且它**不剥注释**:这段话里连那个调用的
-          字面串都不能写出来,否则守卫自指命中(判据与压行理由全文见 spec §三.2)。
-       🔴 挂 `.sh-root` 不挂 `#app`:A5/A11 会 `app.hidden = true`,而那两态最需要横幅还在。
-       🔴 `_drillBanner` 一格三用:undefined/'pending'/'failed'(走 A11 gate)/function=cleanup 句柄。
-       ⚠️ 重试 20×300ms=6s > loader 自己的退避总和(400+1200+2500),不会把「最终装上了」提前判死。 */
-    /* 🔴 gate #998 r1 ②:snapshot 换了先拆旧横幅,否则 ok→off 仍显横幅、校 A→B 仍显 A 的名字。
-       身份 sig = 三态 + 校名 + 占位名;变了才清场(不变就不动,避免每次 render 重装闪一下)。 */
-    _installDrillBanner() {
-      const sp = this.S.snap, af = sp && sp.actingFor || {}, stt = this._drillState();
-      const box = this.$("sideActingFor"), top = this.$("topAfBack");
-      if (!box) return;
-      if (stt === "off") {
-        box.hidden = true;
-        if (top) top.hidden = true;
-        this._drillBanner = null;
-        return;
-      }
-      const sn = (((sp || {}).school || {}).name || "").trim();
-      const who = this.$("sideAfWho"), lab = this.$("sideAfLab");
-      if (who) who.textContent = stt === "ok" ? `${sn || "this school"} as ${af.placeholderName} \xB7 read-only` : DRILL_GATE_SAY;
-      if (lab) lab.textContent = stt === "ok" ? "Viewing" : "";
-      box.hidden = false;
-      if (top) top.hidden = false;
-      this._drillBanner = true;
-    }
-    _armLoadTimer() {
-      this._clearLoadTimer();
-      if (this.S.denied || this._hasSnapshot()) return;
-      this._loadTimer = setTimeout(() => {
-        this._loadTimer = null;
-        if (this.S.denied || this._hasSnapshot()) return;
-        this.S.timedOut = true;
-        this._render();
-      }, this._loadTimeoutMs);
-    }
-    _loadPricing() {
-      const sid = (this.S.snap && this.S.snap.school || {}).schoolId || "";
-      if (this._pricingFor !== sid) {
-        this._pricingFor = sid;
-        this.S.prices = {};
-        this.S.priceUnits = {};
-        this.S.strategyContract = false;
-        this.S.usBootUnit = void 0, this.S.creditRates = null;
-        this._pricingNewRound();
-      }
-      if (this._pricingDone) return;
-      if (this._pricingTimer) return;
-      if ((this._pricingTries || 0) >= PRICING_MAX_TRIES) return;
-      this._sendPricing(0);
-    }
-    _sendPricing(delay) {
-      const gen = this._pricingGen;
-      this._pricingTimer = setTimeout(() => {
-        this._pricingTimer = null;
-        if (gen !== this._pricingGen || this._pricingDone || !this.isConnected) return;
-        const myTry = this._pricingTries = (this._pricingTries || 0) + 1;
-        this._pricingOut = (this._pricingOut || 0) + 1;
-        const settle = () => {
-          this._pricingOut = Math.max(0, (this._pricingOut || 1) - 1);
-        };
-        this._bridgeCall("getSchoolPricingBootstrap", {}).then((d) => {
-          if (gen !== this._pricingGen) return;
-          settle();
-          if (d && d.prices) {
-            this.S.prices = d.prices;
-            this.S.creditRates = d.creditRates, this.S.usBootUnit = unitOf(d.usClient);
-            if (d.priceUnits) this.S.priceUnits = d.priceUnits;
-            if (typeof d.strategyContract === "boolean") this.S.strategyContract = d.strategyContract;
-            this._pricingDone = true;
-            this._clearPricingTimer();
-            this._dropSticky("enr");
-            if (this.sr) this._render();
-            return;
-          }
-          this._pricingGaveUp();
-        }).catch(() => {
-          if (gen !== this._pricingGen) return;
-          settle();
-          this._pricingGaveUp();
-        });
-        const next = PRICING_BACKOFF_MS[myTry - 1];
-        if (next != null) this._sendPricing(next);
-      }, delay);
-    }
-    /* ── SCH-SILENT S5 · 价格取失败要有解释和出路(编排者 2026-08-27 批 spec)────────
-       🔴 判据落在**取数状态**上,不落在屏幕上有没有「—」。两个理由,少一个这单就会撒谎:
-         ① 「—」是**两件事共用的符号**:`_priceOf` = `money(p[key])` ⇒ 「取失败」与
-            「取到了但这个产品没这个键」在屏幕上**一模一样**。照「见 — 就报错」做,
-            取数成功时会当着用户的面说我们没读到。
-         ② **「还在取」也是「—」**:退避表 [800,2400,6000] + MAX_TRIES=4 ⇒ 窗口约 9.2 秒。
-            这期间弹「读不到价格」是把**载入中说成故障** —— 本页在候选三态、Team 三态
-            上反复裁过的同一族错误。
-       ⇒ 只有**最后一发落地且仍没拿到**才出痕(下面那个 >= 判断是排除式,不是等值)。
-       数据面**一行不改**:绝不编一个兜底价 —— 编价比显「—」坏得多。本单只补用户面。 */
-    /* 🔴 r1 ①:四发按定时器**全部派出**(不等上一发落地),回调若读**全局** `_pricingTries`
-       就认不出自己是第几发 ⇒ 第 1 发迟到被拒时全局已是 4 就宣判,而第 4 发还在飞、可能成功
-       (codex 复现 finalRequestStillPending)。**只捕序号也不够**:反过来第 4 发先落地会在 #4
-       宣判(#1 仍在飞),#1 落地又因 1<4 永不宣判 —— 换向的同一个病。
-       ⇒ 判据 = **预算花完 ∧ 无在飞 ∧ 无排队**,与落地顺序无关;序号只在派发处用来算退避。
-       ⚠️ 前提已核:`_bridgeCall` 30s 超时会 reject ⇒ 每发必 settle,在飞数不会永久泄漏 ——
-       否则这道门退化成永不出痕的静默,比原病更坏。 */
-    _pricingGaveUp() {
-      if (this._pricingDone || (this._pricingTries || 0) < PRICING_MAX_TRIES) return;
-      if ((this._pricingOut || 0) > 0 || this._pricingTimer) return;
-      this._stickyNote("enr", "We can\u2019t load prices right now \u2014 this doesn\u2019t mean they aren\u2019t set. Please try again.", true);
-    }
-    /* 痕上那颗「Try again」。重置预算再发**一轮**(仍受同一张退避表约束)——
-       用户点一次 = 一轮有界重试,不是把闸拆了。
-       🔴 **这里不摘痕**:摘不摘由结果决定 —— 成功那支会 `_dropSticky`,失败那支重新出痕。
-          点一下就摘 = 把证据洗掉,而用户还以为自己修好了。 */
-    /* 开新一轮:推进轮次 + 四个计数归零。**只此一处**,切学校与用户重试都走它。
-       🔴 r2 ① 判死的正是「两处各写一份」:重试那处清了 `_pricingOut`、切学校那处漏了 ——
-       旧轮回包因 gen 不符提前 return、连减都不减(那是对的)⇒ 在飞数**永久污染**新一轮
-       ⇒ 新学校四发全挂时 `out > 0` 恒真 ⇒ **永不出痕**(正是我自己警告过的静默方向)。
-       ★ **同一组状态必须在同一处归零** —— 散成两份迟早只改一份,而漏的那份不报错,
-       只会安静地把一道门焊死。不推轮次则旧轮回包(最长 30s)会落进新轮:失败的判死重试,
-       成功的拿旧数据冒充新结果。 */
-    _pricingNewRound() {
-      this._pricingGen = (this._pricingGen || 0) + 1;
-      this._pricingDone = false;
-      this._pricingTries = 0;
-      this._pricingOut = 0;
-      this._clearPricingTimer(), this._pending.forEach((p) => p.m === "getSchoolPricingBootstrap" && (p.rs.forEach(clearTimeout), p.rs = []));
-    }
-    _retryPricing() {
-      this._pricingNewRound();
-      this._sendPricing(0);
-    }
-    /* ---------- shell ---------- */
-  });
-
-  // src/school-home/lib/own-key.js
-  function ownKey(o, k) {
-    return !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
-  }
-
-  // src/school-home/lib/listshape.js
-  function listShapeBad(d) {
-    return !d || typeof d !== "object" || !Array.isArray(d.items);
-  }
-  function listShapeFail(what) {
-    return degradedState(`We couldn\u2019t read your ${what}`, "Please try again in a moment.");
-  }
-  var TEAM_DEG = Object.freeze({
-    reqShape: "team-shape:requests",
-    reqRead: "team-read:requests",
-    admShape: "team-shape:admins",
-    admRead: "team-read:admins"
-  });
-
-  // src/shared/review-meeting.js
-  var PR_REVIEW_MEETING_URL = pagesUrl("assets/pr-review-meeting.v1.js");
-  function armReviewMeeting(host, slot) {
-    if (!slot) return;
-    const cfg = host.S ? host.S.cfg : null;
-    if (host._rmMod) {
-      host._rmMod.mountReviewMeeting(host, slot, cfg);
-      return;
-    }
-    if (host._rmAsked) return;
-    if (cfg === null || typeof cfg !== "object" || !Object.prototype.hasOwnProperty.call(cfg, "reviewMeetingUrl")) return;
-    host._rmAsked = true;
-    importWithRetry(
-      host,
-      [PR_REVIEW_MEETING_URL],
-      () => !!host._rmMod,
-      ([m]) => {
-        if (!m || typeof m.mountReviewMeeting !== "function") throw new Error("bad review-meeting module");
-        host._rmMod = m;
-        const el = host.$ ? host.$("rmSlot") : slot;
-        if (el) m.mountReviewMeeting(host, el, host.S ? host.S.cfg : null);
-      },
-      () => {
-      }
-    );
-  }
-
-  // src/school-home/lib/failmsg.js
-  function failMsg(e, unknownMsg) {
-    const code = e && e.code || String(e && e.message || "");
-    const detail = e && typeof e.detail === "string" ? e.detail.trim() : "";
-    return { code, detail, msg: code === "UNKNOWN_METHOD" ? unknownMsg : code === "VALIDATION_FAILED" && detail && detail.length <= 160 && detail.indexOf("@") < 0 && !/\d{5,}/.test(detail) ? detail : "Could not complete \u2014 please try again" };
-  }
-  function resendFailMsg(e) {
-    const code = e && e.code || "";
-    const base = code === "FORBIDDEN" ? "You can\u2019t send invitations for this school. If you think that\u2019s wrong, reply by email." : code === "VALIDATION_FAILED" ? "We couldn\u2019t identify that colleague\u2019s request \u2014 please refresh the page and try again." : code === "EMAIL_SEND_FAILED" ? "We couldn\u2019t send the email just now \u2014 try again in a few minutes." : code === "INTERNAL" ? "Something went wrong on our side \u2014 please try again." : code === "UNKNOWN_METHOD" ? "Invitations aren\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team." : "Could not send the invitation \u2014 please try again, and tell us if it keeps failing.";
-    const raw = e && e.data && typeof e.data.lastSentAt === "string" ? e.data.lastSentAt.trim() : "";
-    const d = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? /* @__PURE__ */ new Date(`${raw}T00:00:00Z`) : null;
-    const last = d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === raw ? raw : "";
-    return `${base} ${last ? `Last sent ${last}.` : "Never sent."}`;
-  }
-
-  // src/school-home/lib/rmvnotice.js
-  function removalNoticeDays(row) {
-    if (!row) return 14;
-    const v = row.removalNoticeDays;
-    return [0, 7, 14].includes(v) ? v : 14;
-  }
-  var LAST_PUPIL_SAY = "{student} is the last pupil in {group}. The group will stay open with no pupils. To close the group, cancel it separately \u2014 this needs 14 days' notice.";
-  function lastInGroupsOf(row) {
-    if (!row || !Object.prototype.hasOwnProperty.call(row, "lastInGroups")) return [];
-    const v = row.lastInGroups;
-    if (!Array.isArray(v) || !v.every((g) => g && typeof g === "object" && !Array.isArray(g) && typeof g.groupId === "string" && g.groupId !== "")) return null;
-    const seen = /* @__PURE__ */ new Set();
-    return v.filter((g) => !seen.has(g.groupId) && seen.add(g.groupId)).map((g) => typeof g.groupName === "string" && g.groupName !== "" ? g.groupName : g.groupId);
-  }
-
-  // src/school-home/wire/actions-03.js
-  var CAL_READ = "getSchoolCalendar";
-  var NOTICE_SAY = (min, d) => `Earliest date is ${dNice(min)} \u2014 provision winds down with ${d} days' notice.`;
-  var SAME_DAY_SAY = (min) => `Earliest date is today (${dNice(min)}).`;
-  var M_wire_actions_03 = methodsOf(class {
-    _prepDateField(inputId, noteId, minDays, keep) {
-      const i = this.$(inputId), n = this.$(noteId);
-      const min = dayPlus(minDays);
-      const clamp = () => i.value && i.value < min && (i.value = min, n.textContent = (minDays ? NOTICE_SAY : SAME_DAY_SAY)(min, minDays));
-      i.min = min;
-      n.textContent = "";
-      if (!keep || !i.value) i.value = min;
-      if (keep) clamp();
-      i.onchange = clamp;
-    }
-    _rmvNoticeDays(sid) {
-      return removalNoticeDays(typeof sid === "string" && sid ? (sliceVis(this.S.snap, "pupils").items || []).find((p) => p && p.studentId === sid) : void 0);
-    }
-    _rmvLastSay(sid, who) {
-      const box = this.$("cancelLast"), row = typeof sid === "string" && sid ? (sliceVis(this.S.snap, "pupils").items || []).find((p) => p && p.studentId === sid) : void 0, gs = lastInGroupsOf(row);
-      gs === null ? this._markDegraded("rmv:last-groups-bad") : this._dropDegraded(["rmv:last-groups-bad"]);
-      box.textContent = "", (gs || []).forEach((g) => box.appendChild(document.createElement("p")).textContent = LAST_PUPIL_SAY.replace(/\{student\}|\{group\}/g, (k) => k === "{group}" ? g : who || "This pupil")), box.hidden = !box.childElementCount;
-    }
-    _grpRmvPrepDate(sid, keep) {
-      this._prepDateField("grpRmvDate", "grpRmvDateNote", this._rmvNoticeDays(sid), keep);
-    }
-    _prepExtendDlg(it, tgt) {
-      this._extPreset = "6w";
-      this.sr.querySelectorAll("#extPreset button").forEach((b) => (b.disabled = false, b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === "6w"))));
-      this.$("extCustomWrap").hidden = true;
-      const d = this.$("extCustomDate");
-      d.value = this._extD = "";
-      d.min = dayPlus(1);
-      this.$("extDesc").value = "";
-      this.$("extNote").textContent = "";
-      this.$("extNote").removeAttribute("data-ext-refused");
-      return this._pxrArm(tgt || it.extendTarget, it), this._pxrQuote();
-    }
-    /* ══════ SCH-GRP-1 增员两口 ══════
-       Programme 是【裸字母 A–E】—— 与后端 PROGRAMMES 同一份枚举。**不显示名称、不硬编码名称**
-       (Q1 MJ 拍板;要名称另立单从 CMS 取)。硬编码 AP/Tutoring 那类映射在 MJ retire 它们那天
-       会静默变空 —— 本页锚点里记着这条。 */
-    /** @param lockIdx CT-017:行内 Add pupil 携带的 items 下标;无行上下文的入口(分诊)为 null。 */
-    _prepGrpAddDlg(kind, lockIdx, newPupil) {
-      this._prepGrpAddNew();
-      this._grpApplyLock(kind, true, lockIdx);
-      this._grpNewFirst = !!newPupil;
-      if (newPupil) {
-        const o = this.sr.querySelector('#groupAddGrps input[name="grp"]:not(:disabled)');
-        if (o) o.checked = true;
-      }
-      this._loadGrpCands(kind);
-    }
-    /* 🔴 RMV-UI ②(gate #985 r1 ②):它现在吐出 `{ok,code,detail}`、仍不 rethrow;判据在 wire/grpmenu.js 头注。 */
-    _submitProvision(method, args, okLabel, alt, refused, quiet) {
-      return this._bridgeCall(method, args).then((d) => {
-        okLabel === null || quiet || this._toast(alt && alt(d) || okLabel + (d && d.receiptId ? " \u2014 " + d.receiptId : ""));
-        return { ok: true, d };
-      }).catch((e) => {
-        const f = failMsg(e, "This isn't switched on for your school yet \u2014 email " + SUPPORT_EMAIL);
-        const k = e && typeof e.code === "string" ? e.code : e && e.message, why = refused && refused(k) || "";
-        quiet || this._toast(why || f.msg, !why || k !== "EXTEND_ORDER_HANDED_OVER");
-        return { ok: false, code: f.code, detail: f.detail, why, k, msg: f.msg };
-      });
-    }
-    _applyCfg() {
-      armReviewMeeting(this, this.$("rmSlot"));
-      const u = this.$("userBtn");
-      if (!u) return;
-      u.classList.add("armed");
-      u.setAttribute("role", "button");
-      u.setAttribute("tabindex", "0");
-      u.setAttribute("aria-haspopup", "dialog");
-      u.setAttribute("aria-label", "Account menu");
-      u.querySelector(".caret").removeAttribute("hidden");
-      this.$("acctHome").setAttribute("href", this.S.cfg.homeUrl || "/");
-      const acctUrl = this.S.cfg.accountUrl;
-      this.$("acctAccount").hidden = !acctUrl;
-      if (acctUrl) this.$("acctAccount").setAttribute("href", acctUrl);
-    }
-    /* Section visibility is fully server-driven: every module maps to a snapshot
-       slice (SEC_SLICE) and shows iff slice.visible===true. Only `overview` is
-       CE-composed (always visible). No client role policy remains. */
-    _syncFeeNote(n = this.$("tkFeeNote"), u = this._usUnit()) {
-      if (n) n.textContent = u === "gbp" ? TKT_FEE_NOTE : u === "credit" ? usFeeNote(feeAmountOf(u)) : "";
-    }
-    _applyVisibility(s) {
-      this._syncEnrolNav(), this._syncFeeNote();
-      this.sr.querySelectorAll(".pr2-nav[data-sec]").forEach((n) => {
-        n.classList.toggle("is-hidden", !this._sectionVisible(s, n.getAttribute("data-sec")));
-      });
-      this.sr.querySelectorAll(".app-sec").forEach((sec) => {
-        sec.classList.toggle("is-hidden", !this._sectionVisible(s, sec.getAttribute("data-sec")));
-        const key = SEC_SLICE[sec.getAttribute("data-sec")];
-        sec.classList.toggle("readonly", !!(key && slice(s, key).writable === false));
-      });
-      this.$("sideHelp").hidden = slice(s, "tickets").visible !== true;
-      this.sr.querySelectorAll(".pr2-side .pr2-ngroup").forEach((g) => {
-        let any = false, el = g.nextElementSibling;
-        while (el && !el.classList.contains("pr2-ngroup")) {
-          if (el.classList.contains("pr2-nav") && !el.classList.contains("is-hidden")) any = true;
-          el = el.nextElementSibling;
-        }
-        g.classList.toggle("is-hidden", !any);
-      });
-    }
-    _loadTeam() {
-      const sig = JSON.stringify((this.S.snap.school || {}).schoolId || "") + (this.S.sec === "team");
-      if (this.S.teamLoadedFor === sig && this.S.teamData) {
-        this._paintTeam(this.S.teamData);
-        return;
-      }
-      if (this.S.teamLoadedFor === sig && this._listBusy("teamData")) return;
-      this.S.teamLoadedFor = sig;
-      if (!this.$("teamRows")) return;
-      const live = this._listTurn("teamData");
-      this._bridgeCall("listAccountRequests", {}).then((data) => {
-        if (!live()) return;
-        if (listShapeBad(data)) {
-          const bad = listShapeFail("colleague list");
-          this._listPut("team", `<tr><td colspan="5">${bad}</td></tr>`, bad);
-          this._markDegraded(TEAM_DEG.reqShape);
-          this.S.teamLoadedFor = null;
-          return;
-        }
-        this._dropDegraded([TEAM_DEG.reqShape, TEAM_DEG.reqRead]);
-        this.S.teamData = data.items;
-        this._paintTeam(data.items);
-      }).catch((e) => {
-        if (!live()) return;
-        const code = e && typeof e.code === "string" ? e.code : "";
-        const say = TEAM_ERR[code];
-        const html = say ? denyState(say[0], say[1]) : loadFail("your team");
-        this._listPut("team", `<tr><td colspan="5">${html}</td></tr>`, html);
-        this._markDegraded(TEAM_DEG.reqRead);
-        this.S.teamLoadedFor = null;
-      });
-    }
-    _loadCalendar(monthKey) {
-      const body = this.$("calBody");
-      if (!body) return;
-      const key = monthKey || "current";
-      const gen = this._calGen, live = () => Number.isFinite(gen) && gen === this._calGen && this._calLoading === key;
-      this._calWant = monthKey || null;
-      this._perfAt = (/* @__PURE__ */ new Date()).toISOString();
-      if (this._calCache && this._calCache[key]) {
-        const d0 = this._calCache[key];
-        const t = nowMs();
-        this._renderCalendar(d0);
-        this._perfDone("warm", 0, t, Array.isArray(d0.sessions) ? d0.sessions.length : -1);
-        return;
-      }
-      if (this._calLoading === key) return;
-      this._calLoading = key;
-      const tSend = nowMs();
-      this._calBodyNoData(`<section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>`);
-      this._bridgeCall("getSchoolCalendar", monthKey ? { monthStart: monthKey } : {}).then((d) => {
-        if (!live()) return;
-        this._calLoading = this._calFailed = null;
-        if (!calShapeOk(d)) return void (this._calFailed = true, this._calBodyNoData(calFailHtml(null)));
-        const data = d || {};
-        this._calCache = this._calCache || {};
-        this._calCache[key] = data;
-        if (data.month) this._calCache[String(data.month)] = data;
-        const fetchMs = Math.round(nowMs() - tSend);
-        const tRender = nowMs();
-        this._renderCalendar(data);
-        this._perfDone("cold", fetchMs, tRender, Array.isArray(data.sessions) ? data.sessions.length : -1);
-      }).catch((e) => {
-        if (!live()) return;
-        this._calLoading = null, this._calFailed = true;
-        perfLog({ mode: "cold", at: this._perfAt, fetchMs: Math.round(nowMs() - tSend), outcome: "fail" });
-        this._calBodyNoData(calFailHtml(e));
-      });
-    }
-    /* SCH-CALENDAR-PER-PUPIL(gate #1403 r1):学生下拉只跟着【画出来的那个月】走。#calBody 换成骨架屏 / 失败态时
-       下拉同步清掉 —— 否则上个月的下拉仍可改选,onchange 拿旧 `_calData` 重画,把失败态盖回上个月(规格 CP2
-       「读失败 ⇒ 不画下拉」)。下拉只由 `_renderCalendar` 画,所以「有数据才有下拉」在这一处收口。 */
-    _calInvalidate() {
-      this._calGen = (Number.isFinite(this._calGen) ? this._calGen : 0) + 1;
-      this._pending.forEach((p) => p.m === CAL_READ && (p.rs.forEach(clearTimeout), p.rs = []));
-    }
-    _retryCal() {
-      const k = this._calWant;
-      this._loadCalendar(/^\d{4}-\d{2}$/.test(String(k)) ? k : null);
-    }
-    _calBodyNoData(html) {
-      const b = this.$("calBody");
-      if (b) b.innerHTML = html;
-      const ps = this.$("calPupilSlot");
-      if (ps) ps.innerHTML = "";
-    }
-    /* TRU-CAL(2026-09-06)· 这里**原来**是 `_calPerCell()` 的说明书(每格几条 + 「≤820px 不渲网格」)。
-       那个函数与那个断点都已随本单退役:cap 与视图档现由共享件的 `GRID_CAP` / `viewOf` 接管
-       (量**容器**宽,>1024 → 网格;cap 收成单值 3,为什么不再分两档写在共享件头注)。 */
-  });
-
-  // src/school-home/wire/admins.js
+  // src/school-home/sections/team/admins.js
   var M_wire_admins = methodsOf(class {
     /* ══ 重绘快路(编排者 2026-09-03 裁 · #1036 七① 选 (a))════════════════════
        病:`_loadTeam` / `_loadAdmins` 原来的 `if (LoadedFor === sig) return;` 是
@@ -5094,82 +5355,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/actions-04.js
-  var M_wire_actions_04 = methodsOf(class {
-    _lsnSections(it) {
-      const missed = isMissedLesson(it.status);
-      const row = (label, val) => {
-        const t = realVal(val);
-        const why = t ? "" : String(val == null ? "" : val).trim() ? ' data-empty="placeholder-literal"' : ' data-empty="absent"';
-        return `<div class="lsn-r"><span class="k">${esc(label)}</span><div class="v${t ? " q" : " dim"}"${why}>${t ? esc(t) : "\u2014"}</div></div>`;
-      };
-      const teacherReportRow = (x) => {
-        const tf = realVal(x.tutorFeedback);
-        if (tf) return `<div class="lsn-r"><span class="k">Teacher's report</span><div class="v q">${esc(tf)}</div></div>`;
-        return `<div class="lsn-r"><span class="k">Teacher's report</span><div class="v dim" data-empty="no-comment">No comment written for this lesson.</div></div>`;
-      };
-      const showTeacherReport = !missed || !!realVal(it.tutorFeedback);
-      return `<div class="pr2-sec-grid" style="display:grid;gap:10px">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            ${lessonStatusPill(it.status)}
-          </div>
-          ${showTeacherReport ? teacherReportRow(it) : ""}
-          ${missed ? "" : row("Academic performance", it.academicPerformanceText)}
-          ${row("Lesson content", it.lessonContent)}</div>`;
-    }
-    _loadPupilStats() {
-      const pu = sliceVis(this.S.snap, "pupils");
-      if (pu.connected !== true) return;
-      const host = this.$("pupilRows");
-      if (!host) return;
-      const ids = [...new Set((this.S.pupAll || []).map((o) => o.x).filter((x) => x && x.studentId != null && String(x.studentId) !== "" && pupilActive(x)).map((x) => String(x.studentId)))];
-      if (!ids.length) return;
-      const sid = (this.S.snap && this.S.snap.school || {}).schoolId || "";
-      if (this.S.pstatFor === sid) return void this._paintPupilStats([...(this.S.pstatById || /* @__PURE__ */ new Map()).keys()]);
-      this.S.pstatFor = sid;
-      const gen = this._pstatGen = (this._pstatGen || 0) + 1;
-      const batches = [];
-      for (let k = 0; k < ids.length; k += 25) batches.push(ids.slice(k, k + 25));
-      const degraded = { on: false, reasons: [], count: 0 };
-      const chain = batches.reduce((prev, batch) => prev.then(() => {
-        if (gen !== this._pstatGen) return null;
-        return this._bridgeCall("getSchoolPupilLessonStats", { studentIds: batch }).then((d) => {
-          if (gen !== this._pstatGen) return;
-          const data = d && d.data || d || {};
-          if (data.truncated === true) return this._fillPupilStats(batch, null, true);
-          this._fillPupilStats(batch, Array.isArray(data.stats) ? data.stats : [], false);
-          const env = d || {};
-          if (env.degraded === true) {
-            degraded.on = true;
-            String(env.degradedReason || "").split(",").map((x) => x.trim()).filter(Boolean).forEach((c) => {
-              if (!degraded.reasons.includes(c)) degraded.reasons.push(c);
-            });
-            if (typeof env.degradedCount === "number") degraded.count += env.degradedCount;
-          }
-        }).catch(() => gen === this._pstatGen && this._fillPupilStats(batch, null, false));
-      }), Promise.resolve());
-      chain.then(() => gen === this._pstatGen && this._renderPupilStatsNote(degraded));
-    }
-    /* 回填一批。stats=null 表示这一批没拿到(桥失败或 truncated)⇒ 两格都给 —。
-       ⚠️ **缺席的 id 不是错误**:不属本校 / 身份歧义的学生后端【直接不放进 stats】,
-       不是错误码。所以「传了 25 个、回来 23 个」是正常的,那 2 个走 dashCell 显 —,
-       不重试、不报错(契约 MSG-0106 第 1 条)。 */
-    /* 🔴 SCH-PUPILS-PAGER(2026-08-06)· 拆成「**先存缓存,再画**」。
-       为什么必须拆:分页把行节点变成会被**反复重建**的东西(翻页 / 筛选都会重渲染),
-       而原实现只在拿到响应的那一刻往 DOM 里画一次。重渲染之后:
-         · 新行是带「…」占位符的全新节点;
-         · 而 `this.S.pstatFor === sid` 那道「同一所校只取一次」的闸**阻止重新取数**;
-       ⇒ 结果是**翻到第 2 页,END/ATTEND 永远停在省略号**。
-       而本文件自己写过:「还在取」与「取到了但没有」必须长得不一样 ——
-       永远省略号等于把「取到了」谎报成「还在取」。
-       ⇒ 缓存一份 studentId → 结果,`_renderPupilBody()` 每次重渲染后重放(_paintPupilStats)。 */
-    /* SCH-N135 N5 · 取某一周的登记表。`weekOffset` 相对本周(0=本周,-1=上周,+1=下周),
-       后端 SCH-ATT2 负责把它翻成 Europe/London 的周窗口(lib/schoolPortal/attendanceQuery.js)。
-       ⚠️ 缓存键必须**带上周次**:原来只按 schoolId 缓存,换周会命中上一周那份直接返回,
-          屏幕纹丝不动而用户以为点坏了。 */
-  });
-
-  // src/school-home/wire/attoverview.js
+  // src/school-home/sections/overview/attoverview.js
   var ATT_BACKOFF_MS = [];
   var M_wire_attoverview = methodsOf(class {
     /* 换代:代次递增、发数与在飞计数同代归零、清排队定时器。换校分支与卸载(SCH-DETACH-INFLIGHT D2)共用 —— 同一组状态只在一处归零(顶注「跨代泄漏」那条)。 */
@@ -5229,7 +5415,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/tkload.js
+  // src/school-home/sections/tickets/tkload.js
   var M_wire_tkload = methodsOf(class {
     _resetTickets() {
       this.S.tk = null;
@@ -5258,141 +5444,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/actions-05.js
-  var M_wire_actions_05 = methodsOf(class {
-    _openTicket(idx) {
-      const it = (this._ticketItems || [])[idx];
-      if (!it) {
-        this._toast("Could not open that ticket \u2014 please refresh the page and try again.", true);
-        return;
-      }
-      this._tkOpenId = it.ticketId;
-      const t = this.$("tkTitle");
-      const c = this.$("tkCtx");
-      if (t) t.textContent = it.subject || "Ticket";
-      if (c) c.textContent = `${it.ref || ""}${it.raisedAtAbs ? " \xB7 raised " + it.raisedAtAbs : ""}`;
-      const row = (label, val) => {
-        const v = realVal(val);
-        const why = v ? "" : String(val == null ? "" : val).trim() ? ' data-empty="placeholder-literal"' : ' data-empty="absent"';
-        return `<div class="lsn-r"><span class="k">${esc(label)}</span><div class="v${v ? "" : " dim"}"${why}>${v ? esc(v) : "\u2014"}</div></div>`;
-      };
-      const replyRow = (x) => x.hasReply === true ? `<div class="lsn-r"><span class="k">Team reply</span><div class="v q">${esc(x.response)}</div></div>` : `<div class="lsn-r"><span class="k">Team reply</span><div class="v dim" data-empty="no-reply">The team hasn&rsquo;t replied yet.</div></div>`;
-      const b = this.$("tkBody");
-      if (b) {
-        b.innerHTML = `<div style="display:grid;gap:10px">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span class="pr2-pill" data-st="${esc(it.statusKey)}">${it.statusDot}${esc(it.statusLabel)}</span>
-            <span class="pr2-pill tkcat" style="--tkh:${catHue(it.category)}">${esc(catLabel(it.category))}</span>
-          </div>
-          <div class="lsn-r"><span class="k">Subject</span><div class="v q">${esc(it.subject || "\u2014")}</div></div>
-          <div class="lsn-r"><span class="k">Details</span>${ownKey(it, "description") && typeof it.description === "string" && it.description.trim() ? `<div class="v q" data-tk-detail>${esc(it.description)}</div>` : '<div class="v dim" data-tk-detail data-empty="absent">Not provided</div>'}</div>
-          ${row("Raised by", it.raisedBy)}
-          ${row("Raised", it.raisedAtAbs)}
-          <div class="lsn-r"><span class="k">Open for</span><div class="v">${esc(it.ageLabel)}</div></div>
-          ${replyRow(it)}${this._tktRespRow(it)}<div id="tktRespStep"></div></div>`;
-      }
-      const slot = this.$("tkReplySlot");
-      if (slot) {
-        slot.innerHTML = ticketClosed(it) ? `<a class="pr2-btn primary" id="tkReply" href="${esc(ticketReplyHref(it))}">${ic("i-mail", 14)}Reply by email</a>` : "";
-      }
-      const aslot = this.$("tktActSlot");
-      if (aslot) {
-        const armed = this._canWrite("respondToPendingCloseTicket") && sliceVis(this.S.snap, "tickets").writable !== false;
-        aslot.innerHTML = tktCanRespond(it) && armed ? `<button type="button" data-write class="pr2-btn quiet" data-tkt-resp="reject" data-tkt-id="${esc(it.ticketId || "")}" data-tkt-i="${idx}">Send back</button><button type="button" data-write class="pr2-btn primary" data-tkt-resp="confirm" data-tkt-id="${esc(it.ticketId || "")}" data-tkt-i="${idx}">Confirm closure</button>` : tktCanRespond(it) ? `<span class="pr2-mono" style="font-size:11px;color:var(--pr2-ink-400);align-self:center">Responding isn&rsquo;t switched on for your school yet.</span>` : this._tktReopenSlot(it);
-        this._tktWire("[data-tkt-resp]", (ev) => {
-          const b2 = ev.currentTarget;
-          this._tktRespStep(b2.getAttribute("data-tkt-resp"), b2.getAttribute("data-tkt-id"), +b2.getAttribute("data-tkt-i"));
-        });
-        this._tktWire("[data-tkt-reopen]", (ev) => this._openReopenDlg(ev.currentTarget.getAttribute("data-tkt-reopen")));
-      }
-      const d = this.$("tkViewDlg");
-      if (d && !d.open) d.showModal();
-    }
-    // dialog 内按钮的挂法:渲染与挂载一一对应,下次 innerHTML 把旧节点连监听器一起丢掉。
-    _openReopenDlg(ticketId) {
-      const it = (this._ticketItems || []).find((x) => x && x.ticketId === ticketId);
-      if (!it) return;
-      this._reopenId = ticketId;
-      const c = this.$("tkReopenCtx");
-      if (c) c.textContent = `${it.ref || ""}${it.subject ? " \xB7 " + it.subject : ""}`;
-      const r = this.$("tkReopenReason");
-      if (r) r.value = "";
-      const n = this.$("tkReopenNote");
-      if (n) n.textContent = "";
-      const d = this.$("tkReopenDlg");
-      if (d) d.showModal();
-    }
-    _submitTktResponse() {
-      const kind = this._tktRespKind, id = this._tktRespId;
-      const it = (this._ticketItems || []).find((x) => x && x.ticketId === id);
-      if (!it || !kind || !id) return;
-      if (!tktCanRespond(it) || !this._canWrite("respondToPendingCloseTicket") || sliceVis(this.S.snap, "tickets").writable === false) {
-        this._toast("This ticket can no longer take a response \u2014 please reopen it.", true);
-        const d0 = this.$("tkViewDlg");
-        if (d0 && d0.open) d0.close();
-        return;
-      }
-      const ta = this.$("tktReason"), reason = kind === "reject" ? String(ta && ta.value || "").trim() : "";
-      if (kind === "reject" && (!reason || reason.length > TKT_REASON_MAX)) return;
-      const send = this.sr && this.sr.querySelector("[data-tkt-send]");
-      if (send) {
-        send.disabled = true;
-        send.textContent = "Sending\u2026";
-      }
-      this._tktInFlight = this._tktInFlight || {};
-      if (this._tktInFlight[id]) return;
-      const gen = this._tktGen = (this._tktGen || 0) + 1;
-      this._tktInFlight[id] = gen;
-      const mine = () => this._tktInFlight[id] === gen;
-      const done = () => {
-        if (this._tktInFlight) delete this._tktInFlight[id];
-      };
-      const src = (this.S.tk && Array.isArray(this.S.tk.items) && this.S.tk.items || []).find((x) => x && x.ticketId === it.ticketId);
-      const rsrc = (this.S.snap && this.S.snap.tickets && Array.isArray(this.S.snap.tickets.recent) && this.S.snap.tickets.recent || []).find((x) => !!x && typeof x === "object" && x.ticketId === it.ticketId);
-      const unclose = () => kind === "confirm" && src && (src.statusKey = src.statusLabel = null, rsrc && (rsrc.statusKey = rsrc.statusLabel = null), this._render());
-      if (kind === "confirm" && src) src.statusKey = TKT_PENDING_CLOSE, src.statusLabel = "Closing\u2026", rsrc && (rsrc.statusKey = TKT_PENDING_CLOSE, rsrc.statusLabel = "Closing\u2026"), this._render();
-      this._bridgeCall("respondToPendingCloseTicket", { ticketId: it.ticketId, decision: kind, reason }).then((d) => {
-        if (!mine()) return;
-        done();
-        const dup = !!(d && d.duplicate);
-        const okShape = !!(d && typeof d.ticketId === "string" && d.ticketId && d.originalTicketId === it.ticketId && d.decision === kind && (kind !== "confirm" || typeof d.status === "string" && ticketStatusKey(d.status) !== TICKET_STATUS_UNKNOWN));
-        if (!okShape) {
-          unclose(), this._unsure("tkt", "We couldn\u2019t confirm your response went through \u2014 please reopen the ticket and check.");
-          if (send) {
-            send.disabled = false;
-            send.textContent = kind === "confirm" ? "Confirm closure" : "Send back";
-          }
-          return;
-        }
-        const landed = dup ? "unknown" : kind;
-        it.respondedDecision = landed;
-        if (src) src.respondedDecision = landed, kind === "confirm" && (src.status = d.status, src.statusKey = src.statusLabel = null);
-        if (rsrc) rsrc.respondedDecision = landed, kind === "confirm" && (rsrc.status = d.status, rsrc.statusKey = rsrc.statusLabel = null);
-        this._toast(dup ? "This ticket had already been responded to \u2014 nothing was sent twice." : kind === "confirm" ? "Closure confirmed" : "Sent back to the team");
-        const dlg = this.$("tkViewDlg");
-        if (dlg && dlg.open && this._tkOpenId === it.ticketId) dlg.close();
-        this._render();
-      }).catch((e) => {
-        if (!mine()) return;
-        done(), unclose();
-        const code = e && e.code || String(e && e.message || "");
-        const msg = code === "DUPLICATE_PENDING_REQUEST" ? "That response is already being processed \u2014 please wait a moment." : code === "UNKNOWN_METHOD" ? "This isn't switched on for your school yet \u2014 email " + SUPPORT_EMAIL : code === "FORBIDDEN" ? "This ticket can no longer take a response. Refresh the page, or email " + SUPPORT_EMAIL + "." : code === "VALIDATION_FAILED" ? "That reason couldn\u2019t be accepted \u2014 please shorten it and try again." : "Could not send your response \u2014 please try again.";
-        this._toast(msg, true);
-        const terminal = code === "UNKNOWN_METHOD" || code === "FORBIDDEN";
-        if (send && !terminal) {
-          send.disabled = false;
-          send.textContent = kind === "confirm" ? "Confirm closure" : "Send back";
-        }
-      });
-    }
-    _openProd(k) {
-      this._renderProd(k);
-      const d = this.$("prodDlg");
-      if (d) d.showModal();
-    }
-  });
-
-  // src/school-home/wire/actions-_wireStatic.js
+  // src/school-home/shell/wire-static.js
   var M_wire_actions__wireStatic = methodsOf(class {
     _wireStatic() {
       const app = this.$("app");
@@ -5557,7 +5609,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/actions-_wireClick.js
+  // src/school-home/shell/wire-click.js
   var M_wire_actions__wireClick = methodsOf(class {
     _wireContentClick() {
       this.$("content").addEventListener("click", (e) => {
@@ -5793,7 +5845,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/po.js
+  // src/school-home/sections/credit/po.js
   var PO_PENDING_UNAVAILABLE = "po_pending_unavailable";
   var poEnvelope = (d) => !d || typeof d !== "object" || Array.isArray(d) ? d : Object.assign({}, d, { ok: !("error" in d) && (!("ok" in d) || d.ok === true) });
   var PO_FAIL_HTML = '<section class="pr2-card"><div class="pr2-empty"><h3>We couldn&rsquo;t load the PO section just now</h3><p>Please refresh the page. If it keeps happening, contact the Purple Ruler support team.</p></div></section>';
@@ -5893,7 +5945,7 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/wire/grpadd-core.js
+  // src/school-home/sections/groups/grpadd-core.js
   var HOLD_SAY = "Still adding \u2014 you can close this once it finishes.";
   var GRP_ADD_OFF_SAY = "Adding pupils to groups is temporarily unavailable. Please try again later.";
   var M_wire_grpadd_core = methodsOf(class {
@@ -5927,7 +5979,7 @@ Subject: ${cut(x.subject, 300)}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open", "pr-ce-ping"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_state_lifecycle_01, M_state_degraded, M_state_helpers_01, M_state_helpers_grp, M_state_helpers_02, M_state_helpers_03, M_state_helpers_04, M_render_sections_01, M_render_sections_02, M_render_pupil_body, M_render_sections_03, M_render_sections_04, M_render_sections_05, M_render_sections_06, M_wire_actions_01, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_actions_03, M_wire_admins, M_wire_actions_04, M_wire_attoverview, M_wire_tkload, M_wire_actions_05, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_pupils_state, M_feedback_state, M_calendar_state, M_safeguarding_state, M_groups_state, M_enrol_state, M_credit_state, M_tickets_state, M_team_state, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_render_pupil_body, M_pupils_sec, M_are_sec, M_feedback_sec, M_calendar_sec, M_attendance_sec, M_safeguarding_sec, M_groups_sec, M_enrol_sec, M_credit_sec, M_tickets_sec, M_team_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_admins, M_wire_attoverview, M_wire_tkload, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
   installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {
     customElements.define("school-home", SchoolHome);
