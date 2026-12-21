@@ -1762,6 +1762,17 @@
     }
   });
 
+  // src/course-enrolment/shell/registry.js
+  var REGISTRY = [
+    { id: "growth", product: "catg", notStep: 1, render: "_grwShow", alone: true, lazy: null },
+    { id: "product", first: true, step: 1, render: "renderProduct", lazy: null },
+    { id: "pupils", step: 2, enter: "_loadCalendar", byMode: true, render: { group: "renderGroupStep", student: "renderStudents" }, lazy: null },
+    { id: "needs", step: 3, render: "renderNeeds", lazy: null },
+    { id: "payment", step: 4, render: "renderPayment", lazy: null },
+    { id: "review", step: 5, render: "renderReview", lazy: null },
+    { id: "done", steps: ["done", "error", "confirming"], render: { done: "renderDone", error: "renderError", confirming: "renderConfirming" }, lazy: null }
+  ];
+
   // src/course-enrolment/common/assignee.js
   var ASSIGNEE_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
   var ASSIGNEE_MAX = 254;
@@ -1831,6 +1842,7 @@
   });
 
   // src/course-enrolment/shell/quote.js
+  var rowOf = (state, st = state.step) => REGISTRY.find((r) => r.product ? state.product === r.product && st !== r.notStep : r.steps ? r.steps.includes(st) : r.step === st);
   var LFH_WHY = "Choose where each student learns to continue.";
   var M_render_quote = methodsOf(class {
     renderAll() {
@@ -1855,13 +1867,13 @@
       const sp0 = this.$("stepper");
       if (sp0) sp0.hidden = false;
       this.renderStepper();
-      if (this.state.product === "catg" && this.state.step !== 1) return void this._grwShow();
-      let fn;
-      if (this.state.step === 2) {
-        this._loadCalendar();
-        fn = this._mode() === "group" ? "renderGroupStep" : "renderStudents";
-      } else fn = { 1: "renderProduct", 3: "renderNeeds", 4: "renderPayment", 5: "renderReview", done: "renderDone", error: "renderError", confirming: "renderConfirming" }[this.state.step];
-      if (fn) this[fn]();
+      const st = this.state.step, row = rowOf(this.state);
+      if (row && row.alone) return void this[row.render]();
+      if (row) {
+        if (row.enter) this[row.enter]();
+        const fn = typeof row.render === "string" ? row.render : row.render[row.byMode ? this._mode() === "group" ? "group" : "student" : st];
+        if (fn) this[fn]();
+      }
       this.renderFoot();
       this.renderTotal();
       this.renderQuoteSheet();
@@ -3342,7 +3354,7 @@
         const t = tag(e);
         if (t && e.target.tagName === "SELECT") this._touch(t);
       }, true);
-      ["input", "change"].forEach((k) => this.shadowRoot.addEventListener(k, (e) => (this._cshPaint(), (k === "input" || /^(checkbox|radio|file|select)/.test(e.target.type || "")) && !this._isGuest() && !(this.state.product === "catg" && this.state.step !== 1) && this.renderFoot())));
+      ["input", "change"].forEach((k) => this.shadowRoot.addEventListener(k, (e) => (this._cshPaint(), (k === "input" || /^(checkbox|radio|file|select)/.test(e.target.type || "")) && !this._isGuest() && !(rowOf(this.state) || {}).alone && this.renderFoot())));
     }
   });
 
