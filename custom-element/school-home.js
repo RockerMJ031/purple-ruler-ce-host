@@ -426,6 +426,7 @@
     UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
   });
   var CAL_RETRY_BTN = '<div style="margin-top:12px"><button type="button" class="pr2-btn quiet" data-cal-retry>Try again</button></div>';
+  var partRetryBtn = (k) => CAL_RETRY_BTN.replace("data-cal-retry", `data-part-retry="${k}"`);
   var calFailHtml = (e) => {
     const say = CAL_ERR[e && typeof e.code === "string" ? e.code : ""];
     return say ? denyState(say[0], say[1]) : loadFail("the calendar", CAL_RETRY_BTN);
@@ -519,7 +520,8 @@
   var PR_SHELL_URL = /* @__PURE__ */ pagesUrl("assets/pr-shell.v2.js");
   var PR_CALENDAR_URL = /* @__PURE__ */ pagesUrl("assets/pr-calendar.v1.js");
   var _calModP = null;
-  var loadCalMod = () => {
+  var loadCalMod = (n) => {
+    if (n) return new Promise((ok, no) => importWithRetry({ isConnected: true }, [PR_CALENDAR_URL], () => false, ([m]) => ok(m), () => no(new Error("PART_LOAD")), n));
     if (!_calModP) {
       _calModP = importShared(PR_CALENDAR_URL).catch((e) => {
         _calModP = null;
@@ -1567,6 +1569,7 @@ Subject: ${cut(x.subject, 300)}
               <div style="padding:6px var(--pr2-pad) 8px">${lessons.map((it) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(it.pupilDisplayName || "")} \u2014 ${esc(it.subject || "")}</div><div class="t2">${esc(it.lessonTime || "")}</div></div>${lessonStatusPill(it.status)}</div>`).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No lesson reports in the last 7 days</div></div></div>`}</div><div class="pr2-card-f"><a data-goto="feedback">All lesson reports \u2192</a></div></section>` : "";
 
   // src/school-home/common/add-support-face.js
+  var ADDSUP_GENERIC = "Support can\u2019t be added right now.";
   var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
   function wfRecentFor(snap, att, folded) {
     return ukSchool(snap) ? wfRecentCard(wfRecentOf(att), folded) : "";
@@ -2371,6 +2374,7 @@ Subject: ${cut(x.subject, 300)}
   };
 
   // src/school-home/sections/groups/grpmenu.js
+  var GRM_FAIL_SAY = "Couldn\u2019t load. Close and reopen to try again.";
   var M_wire_grpmenu = methodsOf(class {
     /**
      * 组下拉的**锁定**(CT-017 ②):行内入口带下标 ⇒ 只出那一个组并 selected、
@@ -2422,7 +2426,11 @@ Subject: ${cut(x.subject, 300)}
     _grmPop(d, gid, r) {
       d.querySelectorAll(".grp-more-p > span").forEach((s) => this._grmGone && this._grmGone.has(gid + "#" + (s.firstChild ? s.firstChild.textContent.trim() : "")) && (s.hidden = true));
       const it = r && (sliceVis(this.S.snap, "groups").items || []).find((x) => x && String(x.groupId) === gid);
-      grmCan(it, this._canWrite("removeGroupStudent")) && this._lazyPart("grprm").then((ok) => ok && this._grmPaint(d, it, r));
+      grmCan(it, this._canWrite("removeGroupStudent")) && this._lazyPart("grprm").then((ok) => {
+        const p = d.querySelector(".grp-more-p"), f = p && p.querySelector("[data-grm-fail]");
+        if (ok) return void (f && f.remove(), this._grmPaint(d, it, r));
+        if (p && !f) p.insertAdjacentHTML("beforeend", `<p data-grm-fail role="status" class="pxr-note" style="margin:8px 0 0">${GRM_FAIL_SAY}</p>`);
+      });
     }
     _wireGrpMenu(root) {
       if (this._grpMenuWired || !root) return;
@@ -3802,6 +3810,7 @@ Subject: ${cut(x.subject, 300)}
     }
     _retryCal() {
       const k = this._calWant;
+      if (!this._calMod) this._calModReady = loadCalMod(this._calModN = (this._calModN || 3) + 1).then((m) => this._calMod = m).catch(() => null);
       this._loadCalendar(/^\d{4}-\d{2}$/.test(String(k)) ? k : null);
     }
     _calBodyNoData(html) {
@@ -4443,7 +4452,7 @@ Subject: ${cut(x.subject, 300)}
           if (!settled) {
             settled = true;
             clearTimeout(timer);
-            got[key] = ok || n + 1;
+            got[key] = ok ? (this._dropDegraded([key + ":load-failed"]), true) : n + 1;
             resolve(ok);
           }
         };
@@ -4471,7 +4480,21 @@ Subject: ${cut(x.subject, 300)}
     /* ADD-SUPPORT-CE AD3:建议卡画出来就取件逐行预估;取件失败 ⇒ 按钮保持不可点、留痕。 */
     _addsupKick() {
       const rows = this._addsupRows || [];
-      if (rows.length) this._lazyPart("addsup").then((ok) => ok ? this._addsupRun(rows) : this._markDegraded("addsup:load-failed"));
+      if (rows.length) this._lazyPart("addsup").then((ok) => ok ? this._addsupRun(rows) : (this._markDegraded("addsup:load-failed"), this.sr.querySelectorAll("[data-addsup]").forEach((b) => {
+        const w = b.closest(".r") && b.closest(".r").querySelector(".addsup-why");
+        b.disabled = false;
+        if (w) w.textContent = ADDSUP_GENERIC;
+      })));
+    }
+    // 2026-12-21 NO.9850:失败态 Try again(data-part-retry)⇒ 清不掉失败位,带一个没用过的 attempt 号单发换 URL 重取;到了由各自取件口清失败位再画。
+    _partRetry(k, b) {
+      const m = { acct: "_acctLoadMod", epp: "_eppLoadMod", pxr: "_pxrLoad", po: "_loadPoMod" }[k];
+      if (!m || typeof this[m] !== "function") return;
+      if (k === "po" && this._poMod) return void this._renderPo();
+      if (b) b.disabled = true;
+      this._partRetryN = (this._partRetryN || 3) + 1;
+      if (k === "pxr") this._pxrLoad(null, this._partRetryN);
+      else this[m](this._partRetryN);
     }
     /* SLIM4（规格 docs/SPEC-SCHOOL-HOME-SLIM4-r0.md · S1–S6）· 账单段新版三块：进段才取件。
        🔴 取件只在 `_sbpKick` 里发，`_sbpBody` 纯画不发请求 —— 因为段 HTML 只在
@@ -4521,10 +4544,18 @@ Subject: ${cut(x.subject, 300)}
     }
     _scrLoadMod() {
       if (this._scrMod) return Promise.resolve(this._scrMod);
-      return importShared(PR_SCRCARDS_URL).then((m) => {
+      const n = this._scrModN || 0, got = (m) => {
         this._scrMod = m;
         return m;
+      };
+      if (!n) return importShared(PR_SCRCARDS_URL).then(got, (e) => {
+        this._scrModN = 4;
+        throw e;
       });
+      return new Promise((ok, no) => importWithRetry({ isConnected: true }, [PR_SCRCARDS_URL], () => false, ([m]) => ok(got(m)), () => {
+        this._scrModN = n + 1;
+        no(new Error("PART_LOAD"));
+      }, n));
     }
     _openDetail(fn, ...a) {
       this._openLazy("detail", () => this[fn](...a));
@@ -4790,7 +4821,7 @@ Subject: ${cut(x.subject, 300)}
         return;
       }
       if (this._eppModFailed) {
-        body.textContent = EPP_FAIL;
+        body.innerHTML = `<p class="epc-say" style="margin:0">${EPP_FAIL}</p>${partRetryBtn("epp")}`;
         box.hidden = false;
         return;
       }
@@ -4805,20 +4836,21 @@ Subject: ${cut(x.subject, 300)}
       box.hidden = want === "cards" && !(r && r.cards > 0);
     }
     /* 导入失败(404 / 网络)⇒ 按 loader 退避重试;导出缺 renderEnrolProgress ⇒ 形状是确定性错误,不 throw(throw 会被退避接走),直接判失败不重试。 */
-    _eppLoadMod() {
+    _eppLoadMod(a) {
       importWithRetry(
         this,
         [PR_ENRPROG_URL],
-        () => !!this._eppMod || !!this._eppModFailed,
+        () => !!this._eppMod || !a && !!this._eppModFailed,
         ([m]) => {
-          if (m && typeof m.renderEnrolProgress === "function") this._eppMod = m;
+          if (m && typeof m.renderEnrolProgress === "function") this._eppMod = m, this._eppModFailed = false;
           else this._eppModFailed = true;
           this._eppPaint();
         },
         () => {
           this._eppModFailed = true;
           this._eppPaint();
-        }
+        },
+        a
       );
     }
   });
@@ -4848,6 +4880,7 @@ Subject: ${cut(x.subject, 300)}
   // src/school-home/shell/acctcard.js
   var PR_ACCT_URL = SELF ? new URL("../assets/pr-account-card.v1.js", SELF).href : pagesUrl("assets/pr-account-card.v1.js");
   var ACCT_OPTS = {};
+  var ACCT_FAIL_HTML = `<section class="pr2-card" aria-label="Account summary" data-acct="load-failed" style="margin-top:16px"><div class="pr2-card-h"><h2>Account summary</h2></div><div style="padding:8px var(--pr2-pad) 16px"><p data-acct-msg style="margin:0;font-size:13px;color:var(--pr2-ink-500)">Account details couldn\u2019t be loaded right now. Please try again later.</p>${partRetryBtn("acct")}</div></section>`;
   var ACCT_MARKS = { bad: "account:bad", unavailable: "account:unavailable" };
   var M_wire_acctcard = methodsOf(class {
     _acctPaint() {
@@ -4861,7 +4894,8 @@ Subject: ${cut(x.subject, 300)}
         return;
       }
       if (this._acctModFailed) {
-        box.hidden = true;
+        box.innerHTML = ACCT_FAIL_HTML;
+        box.hidden = false;
         return;
       }
       if (!this._acctMod) {
@@ -4884,14 +4918,14 @@ Subject: ${cut(x.subject, 300)}
       box.hidden = false;
     }
     /* 导入失败(404 / 网络)⇒ loader 退避重试;导出缺 renderAccountCard 或 accountState ⇒ 确定性错误,不 throw(throw 会被退避接走),直接判失败。 */
-    _acctLoadMod() {
+    _acctLoadMod(a) {
       importWithRetry(
         this,
         [PR_ACCT_URL],
-        () => !!this._acctMod || !!this._acctModFailed,
+        () => !!this._acctMod || !a && !!this._acctModFailed,
         ([m]) => {
           const loaded = typeof m.renderAccountCard === "function" && typeof m.accountState === "function";
-          if (loaded) this._acctMod = m;
+          if (loaded) this._acctMod = m, this._acctModFailed = false, this._dropDegraded(["accountcard:load-failed"]);
           else {
             this._acctModFailed = true;
             this._markDegraded("accountcard:load-failed");
@@ -4902,7 +4936,8 @@ Subject: ${cut(x.subject, 300)}
           this._acctModFailed = true;
           this._markDegraded("accountcard:load-failed");
           this._acctPaint();
-        }
+        },
+        a
       );
     }
   });
@@ -4982,13 +5017,13 @@ Subject: ${cut(x.subject, 300)}
       if (!host || slice2.visible !== true) return;
       if (!this._pxrMod && !this._pxrModFailed) return void this._pxrLoad();
       host.hidden = false;
-      if (slice2.connected !== true || this._pxrModFailed) return this._neutral(host);
+      if (slice2.connected !== true || this._pxrModFailed) return this._neutral(host, this._pxrModFailed);
       if (!Array.isArray(slice2.items)) return this._neutral(host);
       this._pxrMod.renderEnding(host, { emphasis: true, items: this._pxrMod.withoutGroup(slice2.items), acts: (it) => this._pxrActs(it), onViewAll: () => this._show("pupils"), orders: this._pxrMod.orderView(slice2), canOrder: () => this._canWrite("submitOrderExtension"), ordersNow: () => this._pxrMod.orderView((this.S.snap || {}).provisions), onOrder: (r, b) => openDlg(this._pxrMod, this.$("groupExtendDlg"), () => (this._dlgGroup = null, this.$("groupExtendCtx").textContent = r.orderRequestId, this._prepExtendDlg(r, { kind: "order", orderRequestId: r.orderRequestId })), b), groups: () => ((g) => g && g.visible === true && g.connected === true && this._canWrite("submitProvisionExtension") ? g.items : null)((this.S.snap || {}).groups), onGroup: (gi, b) => this._pxrOpenGroup(gi, b), enrolHref: ENROL_URL, pointer: Array.isArray(slice2.recentlyEnded) && slice2.items.concat((recentRowsOf(slice2) || { rows: [] }).rows).some((it) => it && it.band === "ended" && it.extendTarget && it.extendTarget.kind === "student" && this._pxrActs(it).length > 0), onPointer: () => this._show("pupils") });
       this._pxrSentMark();
     }
-    _neutral(host) {
-      host.setAttribute("data-state", "neutral"), host.innerHTML = `<div class="pr2-card-h"><h2>Ending soon</h2></div><p class="pxr-note">${PXR_FAIL}</p>`;
+    _neutral(host, retry) {
+      host.setAttribute("data-state", "neutral"), host.innerHTML = `<div class="pr2-card-h"><h2>Ending soon</h2></div><p class="pxr-note">${PXR_FAIL}</p>${retry ? partRetryBtn("pxr") : ""}`;
     }
     /* EXT-RESULT-BOX(决策台 NO.8204,MJ 2026-11-20;编排者 17:3x 裁 Q1–Q3 全甲):续课提交回包后。成功或 EXTEND_ORDER_HANDED_OVER ⇒ 关续课窗、
        本地把那一行标 Extension requested 并去掉 Extend 钮(学校页列表只来自 snapshot,下次推来按真数据)、结果框;其余 ⇒ 续课窗留着、提示行照旧、叠结果框。 */
@@ -5037,8 +5072,8 @@ Subject: ${cut(x.subject, 300)}
       return "";
     }
     // NO.9274 甲:顶部「Stopped or ended provisions」段不再画列表,停掉的项目并进表里 LAST LESSON(_pxrEnd);方法留着,渐进加载层(wire/legs.js)照在原位置挂在途 / 失败 / 提示句
-    _pxrLoad(f) {
-      return f ? ["assets/pr-provision-extend-fill.v1.js", "assets/pr-provision-extend-addsup.v1.js"].includes("assets/" + f) ? importPart(PR_PXR_URL.replace("assets/pr-provision-extend.v1.js", "assets/" + f)) : Promise.reject(new Error("PART_UNKNOWN")) : importWithRetry(this, [PR_PXR_URL], () => !!this._pxrMod || !!this._pxrModFailed, ([m]) => (m && typeof m.renderEnding === "function" && typeof m.makeQuoter === "function" ? this._pxrMod = m : this._pxrModFailed = true, this.sr && this._render()), () => (this._pxrModFailed = true, this.sr && this._render()));
+    _pxrLoad(f, a) {
+      return f ? ["assets/pr-provision-extend-fill.v1.js", "assets/pr-provision-extend-addsup.v1.js"].includes("assets/" + f) ? importPart(PR_PXR_URL.replace("assets/pr-provision-extend.v1.js", "assets/" + f)) : Promise.reject(new Error("PART_UNKNOWN")) : importWithRetry(this, [PR_PXR_URL], () => !!this._pxrMod || !a && !!this._pxrModFailed, ([m]) => (m && typeof m.renderEnding === "function" && typeof m.makeQuoter === "function" ? (this._pxrMod = m, this._pxrModFailed = false) : this._pxrModFailed = true, this.sr && this._render()), () => (this._pxrModFailed = true, this.sr && this._render()), a);
     }
     _pxrOpenKey(pk, trigger, before) {
       const sl = (this.S.snap || {}).provisions, it = [].concat(sl && Array.isArray(sl.items) ? sl.items : [], sl && Array.isArray(sl.recentlyEnded) ? sl.recentlyEnded : []).find((x) => x && x.provisionKey === pk);
@@ -5723,6 +5758,12 @@ Subject: ${cut(x.subject, 300)}
           this._retryCal();
           return;
         }
+        const prt = e.target.closest("[data-part-retry]");
+        if (prt && !prt.disabled) {
+          e.preventDefault();
+          this._partRetry(prt.getAttribute("data-part-retry"), prt);
+          return;
+        }
         if (e.target.closest("[data-tk-retry]")) {
           e.preventDefault();
           this._retryTickets();
@@ -5874,7 +5915,7 @@ Subject: ${cut(x.subject, 300)}
   // src/school-home/sections/credit/po.js
   var PO_PENDING_UNAVAILABLE = "po_pending_unavailable";
   var poEnvelope = (d) => !d || typeof d !== "object" || Array.isArray(d) ? d : Object.assign({}, d, { ok: !("error" in d) && (!("ok" in d) || d.ok === true) });
-  var PO_FAIL_HTML = '<section class="pr2-card"><div class="pr2-empty"><h3>We couldn&rsquo;t load the PO section just now</h3><p>Please refresh the page. If it keeps happening, contact the Purple Ruler support team.</p></div></section>';
+  var PO_FAIL_HTML = '<section class="pr2-card"><div class="pr2-empty"><h3>We couldn&rsquo;t load the PO section just now</h3><p>Please refresh the page. If it keeps happening, contact the Purple Ruler support team.</p><div style="margin-top:12px"><button type="button" class="pr2-btn quiet" data-part-retry="po">Try again</button></div></div></section>';
   var PR_PO_BASE = SELF ? new URL("../assets/", SELF).href : pagesUrl("assets/");
   var M_wire_po = methodsOf(class {
     /* 能力闸只认严格 `true`(缺键 / `[true]` / `"true"` 都不算)—— 后端把标量发成单元素数组是本仓老毛病。 */
@@ -5885,17 +5926,18 @@ Subject: ${cut(x.subject, 300)}
     /* 壳+信封一起加载,任一缺失即整体作废:壳没信封就判不出附件面可不可用,而那时画的「未上传」可能其实是「状态不可用」,含义相反。
        退避编排走共享 importWithRetry(刀 B);★「同 URL 重试是 no-op / 换 URL 得到另一实例故须幂等闸」两条坑住 src/shared/loader.js
        头注,本处不复制 —— 复制一份就是重新打开那两个坑的入口。 */
-    _loadPoMod() {
-      if (this._poMod || this._poModFailed || !this._poOn()) return;
+    _loadPoMod(a) {
+      if (this._poMod || !a && this._poModFailed || !this._poOn()) return;
       importWithRetry(
         this,
         [`${PR_PO_BASE}pr-po-collect.v1.js`, `${PR_PO_BASE}pr-po-envelope.v1.js`],
         /* isDone 与入口闸同判据:能力位中途关掉 / 已判失败,在途重试也必须停手。 */
-        () => !!this._poMod || this._poModFailed || !this._poOn(),
+        () => !!this._poMod || !a && this._poModFailed || !this._poOn(),
         ([m, e]) => {
           if (!m || typeof m.mountPoForm !== "function" || typeof m.mountPoPrompt !== "function" || typeof m.makePoUploader !== "function" || typeof m.makePoSubmit !== "function" || typeof e.poAttachmentFaceUnavailable !== "function") throw new Error("bad po module");
           this._poMod = m;
           this._poEnv = e;
+          this._poModFailed = false;
           this._renderPo();
           this._renderPoPrompt();
         },
@@ -5903,7 +5945,8 @@ Subject: ${cut(x.subject, 300)}
           this._poModFailed = true;
           this._renderPo();
           this._renderPoPrompt();
-        }
+        },
+        a
       );
     }
     /* opts 全来自 `finance.poPending` 这一个信封;形状不对交给壳画 malformed,CE 不自判不拼文案(CT-038 硬边界)。 */
