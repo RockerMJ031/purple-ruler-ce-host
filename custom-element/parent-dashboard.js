@@ -607,35 +607,6 @@
 </dialog>
 `;
 
-  // src/parent-dashboard/sections/progress/markup.js
-  var PROGRESS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 PROGRESS vs EXPECTATIONS (ARE \xB7 FT-039) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
-      <section class="app-sec" id="sec-progress" aria-label="Progress vs expectations">
-        <div class="pr2-masthead">
-          <div>
-            <div class="eyebrow" id="prEyebrow">Your child</div>
-            <h1>Progress vs expectations</h1>
-            <div class="sub" id="prSub">Where <span class="kidname">your child</span> is against what&rsquo;s expected for their year group &mdash; in plain English</div>
-          </div>
-        </div>
-        <div class="pr2-ticks pr2-headrule" aria-hidden="true"></div>
-
-        <div class="pr2-stagger">
-          <div class="pr2-card" style="margin-top:16px">
-            <div class="pr2-card-h"><h2>Progress vs age-related expectations</h2><span class="meta" id="areMeta"></span></div>
-            <div class="are-intro">
-              <b>&ldquo;Age-related expectations&rdquo; (ARE)</b> is what a pupil is expected to know and do for their year group.
-              Short, low-stress checks in lessons and self-study keep this up to date &mdash; nothing feels like an exam.
-            </div>
-            <div id="areRows"></div>
-            <div class="qa-note"><svg class="pr2-icon"><use href="#i-shield"/></svg>
-              Assessed from every lesson and checked by the Purple Ruler team before it appears here. If a subject
-              hasn&rsquo;t been assessed yet, we say <b style="font-weight:500;color:var(--pr2-ink-500)">not yet tested</b> &mdash; we never guess.</div>
-            <div class="pr2-card-f"><a href="#reports" data-goto="reports">Read the half-termly report &rarr;</a></div>
-          </div>
-        </div>
-      </section>
-`;
-
   // src/parent-dashboard/sections/reports/markup.js
   var REPORTS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 REPORTS (half-termly \xB7 FT-040) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-reports" aria-label="Reports">
@@ -709,47 +680,6 @@
     <div class="pr2-sheet-f"><button class="pr2-btn ghost" data-pcu-close="1">Close</button></div>
   </div>
 </dialog>
-`;
-
-  // src/parent-dashboard/sections/messages/markup.js
-  var MESSAGES_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 TEXTS & CONTACT (FT-041) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
-      <section class="app-sec" id="sec-messages" aria-label="Texts and contact">
-        <div class="pr2-masthead">
-          <div>
-            <div class="eyebrow" id="msgEyebrow">You &amp; the school</div>
-            <h1>Texts &amp; contact</h1>
-            <div class="sub">The texts we send you, and the number we send them to</div>
-          </div>
-        </div>
-        <div class="pr2-ticks pr2-headrule" aria-hidden="true"></div>
-
-        <div class="duo pr2-stagger">
-          <div>
-            <div class="pr2-card">
-              <div class="pr2-card-h"><h2>Texts to you</h2>
-                <span class="meta">low attendance &middot; Important Information</span></div>
-              <div class="mrows" id="msgRows"></div>
-              <div class="qa-note" style="border-top:1px solid var(--pr2-line-soft)"><svg class="pr2-icon"><use href="#i-info"/></svg>
-                Every text is sent automatically &mdash; low-attendance nudges, and important information you need
-                to know.</div>
-            </div>
-          </div>
-
-          <div class="rail">
-            <div class="pr2-card">
-              <div class="pr2-card-h"><h2>Your contact details</h2></div>
-              <div style="padding:12px var(--pr2-pad) 18px">
-                <p class="contact-line" id="contactLine"></p>
-                <!-- online number change hidden until Twilio/OTP is wired (OTP_DELIVERY_ENABLED=false).
-                     Read-only until then \u2014 a working button would deceive. Restore the OTP flow from git. -->
-                <div class="qa-note" style="padding:14px 0 0;border-top:0"><svg class="pr2-icon"><use href="#i-info"/></svg>
-                  This is the number we text about your child. To update it, contact the Purple Ruler team
-                  and we&rsquo;ll change it for you.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 `;
 
   // src/parent-dashboard/sections/advice/markup.js
@@ -972,13 +902,15 @@ ${ICONS}
     TIMETABLE_MARKUP,
     `
 `,
-    PROGRESS_MARKUP,
+    '      <section class="app-sec" id="sec-progress" data-lz="progress"></section>\n',
+    // 家长-3:本段模板在按需件里,进段时换上
     `
 `,
     REPORTS_MARKUP,
     `
 `,
-    MESSAGES_MARKUP,
+    '      <section class="app-sec" id="sec-messages" data-lz="messages"></section>\n',
+    // 家长-3:同上
     `
 `,
     ADVICE_MARKUP,
@@ -1620,54 +1552,6 @@ ${ICONS}
 
 `;
 
-  // src/parent-dashboard/sections/progress/styles.js
-  var PROGRESS_STYLE = `/* \u2014\u2014\u2014 progress (ARE) \u2014\u2014\u2014 */
-.are-intro{padding:14px var(--pr2-pad) 16px;font-size:12.5px;line-height:1.65;color:var(--pr2-ink-700)}
-.are-intro b{font-weight:600;color:var(--pr2-ink-900)}
-.subjrow{display:flex;align-items:flex-start;gap:14px;padding:14px 0;flex-wrap:wrap}
-.subjrow+.subjrow{border-top:1px solid var(--pr2-line-soft)}
-.subjrow .sb{flex:1;min-width:220px}
-.subjrow .s1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.subjrow .s1 .nm{font:500 18px/1.1 var(--pr2-serif);color:var(--pr2-ink-900)}
-.subjrow .s1 .tr{font-size:11.5px;color:var(--pr2-ink-500)}
-.subjrow p{margin:7px 0 0;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-700)}
-.subjrow .helps{margin-top:9px;font-size:12px;color:var(--pr2-ink-500)}
-.subjrow .helps b{font-weight:500;color:var(--pr2-ink-700)}
-.subjrows{padding:2px var(--pr2-pad) 12px}
-.qa-note{display:flex;align-items:flex-start;gap:8px;padding:12px var(--pr2-pad) 14px;border-top:1px solid var(--pr2-line-soft);
-  font-size:11.5px;line-height:1.55;color:var(--pr2-ink-400)}
-.qa-note .pr2-icon{width:13px;height:13px;margin-top:1px;flex:none;color:var(--pr2-ink-400)}
-
-`;
-
-  // src/parent-dashboard/sections/messages/styles.js
-  var MESSAGES_STYLE = `/* \u2014\u2014\u2014 messages \u2014\u2014\u2014 */
-.mrow{display:flex;align-items:flex-start;gap:12px;padding:13px 0;flex-wrap:wrap}
-.mrow+.mrow{border-top:1px solid var(--pr2-line-soft)}
-.mrow .pr2-icon{color:var(--pr2-ink-400);margin-top:2px}
-.mrow .mb{flex:1;min-width:200px}
-.mrow .m1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
-.mrow .m2{font-size:12px;color:var(--pr2-ink-500);margin-top:3px;line-height:1.55}
-.mrow .m2 .cred{font:400 11.5px var(--pr2-mono);color:var(--pr2-ink-500)}
-.mrow .when{font:400 11px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-400);flex:none;margin-top:3px;text-align:right}
-.mrows{padding:4px var(--pr2-pad) 10px}
-.contact-line{font-size:13px;line-height:1.65;color:var(--pr2-ink-700);margin:0}
-.contact-line b{font-weight:600;color:var(--pr2-ink-900)}
-.contact-line .pr2-mono{font-size:12.5px}
-.pendtag{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:11.5px;color:var(--pr2-amber)}
-.pendtag i{width:6px;height:6px;border-radius:50%;background:var(--pr2-amber);flex:none}
-
-`;
-  var MESSAGES_STYLE_OTP = `/* \u2014\u2014\u2014 OTP boxes \u2014\u2014\u2014 */
-.otp{display:flex;gap:8px}
-.otp input{width:40px;height:44px;text-align:center;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);
-  background:var(--pr2-card);font:500 16px var(--pr2-mono);color:var(--pr2-ink-900)}
-.otp input:focus{border-color:var(--pr2-p400);outline:none}
-.step{display:none}
-.step.on{display:grid;gap:14px}
-
-`;
-
   // src/parent-dashboard/sections/advice/styles.js
   var ADVICE_STYLE = `/* \u2014\u2014\u2014 advice: ticket hint + "Your updates" list with team-reply blocks (Updates portal reply) \u2014\u2014\u2014 */
 .adv-hint{display:flex;align-items:flex-start;gap:7px;margin:12px var(--pr2-pad) 0;padding:10px 12px;background:var(--pr2-inset);border:1px solid var(--pr2-line);border-radius:10px;font-size:12px;line-height:1.5;color:var(--pr2-ink-700)}
@@ -1752,6 +1636,24 @@ ${ICONS}
 .pr2-pill[data-st="tkloop-closed"]{background:var(--pr2-green-bg);color:var(--pr2-green)}
 
 `;
+
+  // src/parent-dashboard/shell/style-slots.js
+  var MARK = /\/\*@lz-slot:([a-z][a-z-]*)\*\//g;
+  var lzSlot = (name) => `/*@lz-slot:${name}*/`;
+  function splitStyle(css) {
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    let at = 0;
+    for (const m of css.matchAll(MARK)) {
+      if (seen.has(m[1])) throw new Error("LZ_SLOT_DUP " + m[1]);
+      seen.add(m[1]);
+      out.push({ css: css.slice(at, m.index) });
+      out.push({ slot: m[1] });
+      at = m.index + m[0].length;
+    }
+    out.push({ css: css.slice(at) });
+    return out;
+  }
 
   // src/parent-dashboard/shell/styles.js
   var STYLE = [
@@ -1849,8 +1751,8 @@ ${ICONS}
 `,
     TIMETABLE_STYLE_GRID,
     REPORTS_STYLE_ROWS,
-    PROGRESS_STYLE,
-    MESSAGES_STYLE,
+    lzSlot("progress"),
+    lzSlot("messages"),
     `/* \u2014\u2014\u2014 forms & confirmations \u2014\u2014\u2014 */
 .formbody{padding:14px var(--pr2-pad) 18px;display:grid;gap:16px}
 .formbody .note{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;color:var(--pr2-ink-400);line-height:1.55}
@@ -1873,7 +1775,7 @@ ${ICONS}
    \u4E94\u6761\u89C4\u5219\u5DF2\u5220\u3002RPTGATE-DEADCODE-GONE \u90A3\u4E00\u683C\u628A\u5B83\u7684\u96F6\u547D\u4E2D\u9489\u4F4F\u3002 */
 `,
     TICKETS_STYLE,
-    MESSAGES_STYLE_OTP,
+    lzSlot("messages-otp"),
     `/* \u2014\u2014\u2014 top bar: crowded embed topbar must not squeeze the 44px touch target \u2014\u2014\u2014 */
 .pr2-menu-btn{flex:none}
 .sh-badge{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
@@ -2043,8 +1945,15 @@ ${ICONS}
         cssLink.rel = "stylesheet";
         cssLink.href = PR_CSS;
       }
-      const styleEl = document.createElement("style");
-      styleEl.textContent = STYLE;
+      this._lzSlots = {};
+      const styleEls = splitStyle(STYLE).map((p) => {
+        const el = document.createElement("style");
+        if (p.slot) {
+          el.setAttribute("data-lz-slot", p.slot);
+          this._lzSlots[p.slot] = el;
+        } else el.textContent = p.css;
+        return el;
+      });
       const markupWrap = document.createElement("div");
       markupWrap.style.display = "contents";
       markupWrap.innerHTML = MARKUP;
@@ -2063,7 +1972,7 @@ ${ICONS}
         cssLink.addEventListener("error", this._revealCss);
         this._cssTimer = setTimeout(this._revealCss, CSS_REVEAL_TIMEOUT_MS);
       }
-      this.sr.append(cssLink, styleEl, markupWrap);
+      this.sr.append(cssLink, ...styleEls, markupWrap);
       if (inlineCss || cssLink.sheet) this._revealCss();
       this._fitFallback();
       this._pending = /* @__PURE__ */ new Map();
@@ -2329,15 +2238,6 @@ ${ICONS}
     }
   };
 
-  // src/parent-dashboard/sections/progress/row.js
-  var PROGRESS_ROW = {
-    visible: () => true,
-    render(el) {
-      el._renderProgress();
-    },
-    click: (el, t) => reloadClick(t, ["areReload"])
-  };
-
   // src/parent-dashboard/sections/reports/row.js
   var REPORTS_ROW = {
     visible: () => true,
@@ -2375,15 +2275,6 @@ ${ICONS}
       if (reportClick(el, t)) return true;
       return reloadClick(t, ["repReload", "lrReload"]);
     }
-  };
-
-  // src/parent-dashboard/sections/messages/row.js
-  var MESSAGES_ROW = {
-    visible: () => true,
-    render(el) {
-      el._renderMessages();
-    },
-    click: (el, t) => reloadClick(t, ["msgReload"])
   };
 
   // src/parent-dashboard/sections/advice/row.js
@@ -2433,13 +2324,82 @@ ${ICONS}
   var REGISTRY = [
     { id: "overview", first: true, visible: OVERVIEW_ROW.visible, render: OVERVIEW_ROW.render, click: OVERVIEW_ROW.click },
     { id: "timetable", visible: TIMETABLE_ROW.visible, render: TIMETABLE_ROW.render, enter: TIMETABLE_ROW.enter, click: TIMETABLE_ROW.click },
-    { id: "progress", visible: PROGRESS_ROW.visible, render: PROGRESS_ROW.render, click: PROGRESS_ROW.click },
+    { id: "progress", lazy: { url: pagesUrl("assets/pr-parent-dashboard-progress.v1.js"), export: "PROGRESS_LZ", need: ["_renderProgress"], slots: ["progress"] }, fail: "We couldn\u2019t load this part of the page just now. Open it again in a moment to retry." },
     { id: "reports", visible: REPORTS_ROW.visible, render: REPORTS_ROW.render, click: REPORTS_ROW.click },
-    { id: "messages", visible: MESSAGES_ROW.visible, render: MESSAGES_ROW.render, click: MESSAGES_ROW.click },
+    { id: "messages", lazy: { url: pagesUrl("assets/pr-parent-dashboard-messages.v1.js"), export: "MESSAGES_LZ", need: ["_renderMessages"], slots: ["messages", "messages-otp"] }, fail: "We couldn\u2019t load this part of the page just now. Open it again in a moment to retry." },
     { id: "advice", visible: ADVICE_ROW.visible, render: ADVICE_ROW.render, enter: ADVICE_ROW.enter, click: ADVICE_ROW.click },
     { id: "tickets", visible: TICKETS_ROW.visible, render: TICKETS_ROW.render, click: TICKETS_ROW.click }
   ];
   var secRow = (id) => REGISTRY.find((r) => r.id === id) || null;
+
+  // src/parent-dashboard/shell/lazy.js
+  var SELF2 = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
+  var LZ_TIMEOUT_MS = 15e3;
+  var sameOrigin = (url) => SELF2 ? new URL("../assets/" + String(url).split("/").pop(), SELF2).href : url;
+  function hooksOf(el, row) {
+    if (!row.lazy) return row;
+    const s = el._lz && el._lz[row.id];
+    return s && s.state === "on" ? s.part.row : null;
+  }
+  var M_shell_lazy = methodsOf(class {
+    _lzLoad(row) {
+      const all = this._lz || (this._lz = {});
+      const cur = all[row.id];
+      if (cur && (cur.state === "on" || cur.state === "loading")) return;
+      const n = (cur ? cur.tries : 0) + 1;
+      const s = { state: "loading", tries: n, part: null };
+      all[row.id] = s;
+      const url = sameOrigin(row.lazy.url);
+      const timer = setTimeout(() => this._lzFail(row, s), LZ_TIMEOUT_MS);
+      importWithRetry(
+        this,
+        [n === 1 ? url : url + "?r=" + n],
+        () => s.state !== "loading",
+        ([m]) => {
+          clearTimeout(timer);
+          this._lzMount(row, s, m);
+        },
+        () => {
+          clearTimeout(timer);
+          this._lzFail(row, s);
+        }
+      );
+    }
+    _lzMount(row, s, m) {
+      if (!this._lz || this._lz[row.id] !== s || s.state !== "loading") return;
+      const P = m && m[row.lazy.export];
+      const slots = this._lzSlots || {};
+      const css = P && P.style && typeof P.style === "object" && !Array.isArray(P.style) ? Object.entries(P.style) : [];
+      const want = Array.isArray(row.lazy.slots) ? row.lazy.slots : [];
+      const exact = want.length > 0 && css.length === want.length && want.every((k) => Object.prototype.hasOwnProperty.call(P.style, k));
+      const ok = P && P.M && typeof P.markup === "string" && P.row && typeof P.row.render === "function" && row.lazy.need.every((k) => typeof P.M[k] === "function") && exact && css.every(([k, v]) => typeof v === "string" && slots[k] && !slots[k].textContent);
+      const slot = this.sr && this.sr.getElementById("sec-" + row.id);
+      const tpl = document.createElement("template");
+      if (ok) tpl.innerHTML = P.markup;
+      const sec = ok ? tpl.content.querySelector("#sec-" + row.id) : null;
+      if (!ok || !slot || !sec) return void this._lzFail(row, s);
+      Object.assign(this, P.M);
+      for (const [k, v] of css) slots[k].textContent = v;
+      if (slot.classList.contains("on")) sec.classList.add("on");
+      slot.replaceWith(sec);
+      s.state = "on";
+      s.part = P;
+      this._renderChrome();
+      if (!(this._gated() || this._error() || this._loading() || this._unbound())) P.row.render(this);
+      if (this.S.sec === row.id && P.row.enter) P.row.enter(this);
+    }
+    _lzFail(row, s) {
+      if (!this._lz || this._lz[row.id] !== s || s.state !== "loading") return;
+      s.state = "failed";
+      const slot = this.sr && this.sr.getElementById("sec-" + row.id);
+      if (!slot) return;
+      const p = document.createElement("p");
+      p.className = "pr2-msg";
+      p.setAttribute("data-lz-fail", row.id);
+      p.textContent = row.fail;
+      slot.replaceChildren(p);
+    }
+  });
 
   // src/parent-dashboard/shell/consume.js
   var M_state_consume = methodsOf(class {
@@ -2574,7 +2534,7 @@ ${ICONS}
     show(sec, opts) {
       const o = opts || {};
       const row = secRow(sec);
-      if (!row || !row.visible(this)) return;
+      if (!row || row.visible && !row.visible(this)) return;
       this.S.sec = sec;
       this.sr.querySelectorAll(".app-sec").forEach((s) => s.classList.toggle("on", s.id === "sec-" + sec));
       this.sr.querySelectorAll(".pr2-nav[data-sec]").forEach((n) => {
@@ -2589,7 +2549,9 @@ ${ICONS}
         }
       }
       if (o.scroll) this.scrollIntoView({ block: "start" });
-      if (row.enter) row.enter(this);
+      const hk = hooksOf(this, row);
+      if (row.lazy && !hk) this._lzLoad(row);
+      else if (hk && hk.enter) hk.enter(this);
     }
     /* team-reply unread tracking — the ONLY localStorage in this CE. Stores opaque keys
        `<receiptId>::<repliedAt>` (no PII, no names/messages); a NEW reply (changed repliedAt) re-alerts. */
@@ -2695,7 +2657,10 @@ ${ICONS}
       this._renderClockNote();
       this._renderKids();
       if (this._gated() || this._error() || this._loading() || this._unbound()) return;
-      for (const row of REGISTRY) row.render(this);
+      for (const row of REGISTRY) {
+        const hk = hooksOf(this, row);
+        if (hk) hk.render(this);
+      }
     }
   });
 
@@ -2704,9 +2669,9 @@ ${ICONS}
   var FAMTT_FAIL = "We couldn't load this timetable just now. Please try again in a moment.";
   var FAMTT_TRACE = "famtt:read-failed";
   var FAMTT_BASE = "pr-family-timetable.v1.js";
-  var SELF2 = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
+  var SELF3 = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
   var LEAVE_BASE = "pr-parent-dashboard-leave.v1.js";
-  var PR_LEAVE_URL = SELF2 ? new URL("../assets/pr-parent-dashboard-leave.v1.js", SELF2).href : pagesUrl("assets/pr-parent-dashboard-leave.v1.js");
+  var PR_LEAVE_URL = SELF3 ? new URL("../assets/pr-parent-dashboard-leave.v1.js", SELF3).href : pagesUrl("assets/pr-parent-dashboard-leave.v1.js");
 
   // src/parent-dashboard/sections/timetable/famtt.js
   var M_wire_famtt = methodsOf(class {
@@ -2904,10 +2869,12 @@ ${ICONS}
       const eyebrow = !blank && kid && kid.school ? ` &middot; ${esc(kid.school)}` : "";
       this.$("ovEyebrow").innerHTML = "Parent home" + eyebrow;
       ["ttEyebrow", "prEyebrow", "repEyebrow"].forEach((id) => {
-        this.$(id).innerHTML = "Your child" + eyebrow;
+        const n = this.$(id);
+        if (n) n.innerHTML = "Your child" + eyebrow;
       });
       ["msgEyebrow", "advEyebrow", "tkEyebrow"].forEach((id) => {
-        this.$(id).innerHTML = "You &amp; the school" + eyebrow;
+        const n = this.$(id);
+        if (n) n.innerHTML = "You &amp; the school" + eyebrow;
       });
       if (kid) {
         this.sr.querySelectorAll(".kidname").forEach((el) => {
@@ -3253,40 +3220,6 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/sections/progress/progress.js
-  var M_render_progress = methodsOf(class {
-    _renderProgress() {
-      const are = this.S.snap.child.are;
-      const host = this.$("areRows");
-      const assessed = are.subjects.map((s) => s.lastAssessedDateStr).filter(Boolean);
-      this.$("areMeta").textContent = assessed.length ? `last assessed ${assessed[0]}` : "";
-      if (are.status === "unavailable") {
-        host.setAttribute("data-degraded", "are:" + (are.unavailableReason || "unknown"));
-        host.innerHTML = errCard(
-          "We couldn&rsquo;t load your child&rsquo;s progress just now.",
-          "This is a problem on our side &mdash; it does not mean your child hasn&rsquo;t been assessed. Try again in a moment.",
-          "areReload"
-        );
-        return;
-      }
-      host.removeAttribute("data-degraded");
-      if (are.status !== "available" || !are.subjects.length) {
-        host.innerHTML = `<div class="subjrows"><div class="subjrow"><div class="sb">
-          <div class="s1"><span class="nm">Not yet tested</span><span class="pr2-pill ghost">Coming soon</span></div><!-- neutral ghost: "data not ready", not the amber coming-soon feature flag (\xA712) -->
-          <p>We haven&rsquo;t assessed enough lessons yet to show where your child is against age-related
-             expectations &mdash; we never guess. This fills in after a few weeks of lessons.</p></div></div></div>`;
-        return;
-      }
-      host.innerHTML = `<div class="subjrows">${are.subjects.map((s) => `
-        <div class="subjrow"><div class="sb">
-          <div class="s1"><span class="nm">${esc(s.subject)}</span>${bandPill(s.band)}
-            ${s.trend ? `<span class="tr">&#9650; ${esc(s.trend)}</span>` : ""}</div>
-          ${s.summary ? `<p>${esc(s.summary)}</p>` : ""}
-          ${s.whatHelpsNext ? `<div class="helps"><b>What helps next:</b> ${esc(s.whatHelpsNext)}</div>` : ""}
-        </div></div>`).join("")}</div>`;
-    }
-  });
-
   // src/parent-dashboard/sections/reports/catchup.js
   var recFail = (rf) => rfHit(rf, "RECORDINGS_READ_FAILED");
   var recView = (rec, rf) => {
@@ -3444,32 +3377,6 @@ ${ICONS}
             <td>${bandPill(r.overallBand)}</td>
             <td><div class="pr2-rowacts"><button class="pr2-btn quiet" data-report="${esc(r.reportId)}"><svg class="pr2-icon" style="width:13px;height:13px"><use href="#i-eye"/></svg>View</button></div></td>
           </tr>`).join("")}</tbody></table></div>`;
-    }
-  });
-
-  // src/parent-dashboard/sections/messages/messages.js
-  var MSG_ICON = Object.assign(/* @__PURE__ */ Object.create(null), { recap: "i-msg", credentials: "i-lock", guide: "i-file", attendance: "i-info", other: "i-msg" });
-  var M_render_messages = methodsOf(class {
-    _renderMessages() {
-      const s = this.S.snap;
-      const host = this.$("msgRows");
-      const p = s.parent;
-      this.$("contactLine").innerHTML = `Texts go to <b class="pr2-mono">${esc(p.phoneMasked || "\u2014")}</b><br>
-        <b>${esc(p.displayName || "")}</b>${p.email ? ` &middot; <span class="pr2-mono">${esc(p.email)}</span>` : ""}`;
-      const mg = s.messages;
-      if (!mg) {
-        host.innerHTML = errCard("We couldn&rsquo;t load your texts just now.", "This is a problem on our side &mdash; it does not mean we have never texted you. Try again in a moment.", "msgReload");
-        return;
-      }
-      host.innerHTML = mg.length ? mg.map((m) => `
-        <div class="mrow">
-          <svg class="pr2-icon"><use href="#${esc(MSG_ICON[m.kind] || "i-msg")}"/></svg>
-          <div class="mb">
-            <div class="m1">${esc(m.title || "Message")}${m.statusLabel ? ` <span class="pr2-pill${m.statusKey ? "" : " ghost"}"${m.statusKey ? ` data-st="${esc(m.statusKey)}"` : ""}>${esc(m.statusLabel)}</span>` : ""}</div>
-            <div class="m2">${esc(m.body)}</div>
-          </div>
-          <span class="when">${esc(m.ageLabel)}</span>
-        </div>`).join("") : mg.truncated || !mg.sourceEmpty ? errCard("We couldn&rsquo;t show your texts just now.", `There ${mg.totalCount == null ? "are texts on record" : `are <span class="pr2-mono">${mg.totalCount}</span> on record`}, but none could be loaded. Try again in a moment.`, "msgReload") : emptyCard("msg", "No texts to show yet", "The texts we send you &mdash; low-attendance nudges and important information &mdash; will appear here.", { pad: "24px 8px" });
     }
   });
 
@@ -4177,7 +4084,8 @@ ${ICONS}
         }
         const host = t.closest('.app-sec[id^="sec-"], dialog[data-sec-owner]');
         const row = host ? secRow(host.hasAttribute("data-sec-owner") ? host.getAttribute("data-sec-owner") : host.id.slice(4)) : null;
-        if (row && row.click && row.click(this, t, e)) return;
+        const hk = row ? hooksOf(this, row) : null;
+        if (hk && hk.click && hk.click(this, t, e)) return;
       });
       this.sr.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
@@ -4687,7 +4595,7 @@ ${ICONS}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error"];
     }
   };
-  Object.assign(ParentDashboard.prototype, M_state_lifecycle, M_state_consume, M_state_kid, M_wire_famtt, M_render_chrome, M_render_overview, M_render_timetable, M_render_progress, M_render_catchup, M_render_reports, M_render_messages, M_render_advice, M_render_tickets, M_wire_tickets, M_wire_updates, M_render_lesson_report, M_render_report_body, M_render_report_modal, M_wire_index, M_wire_attach, M_wire_upload, M_wire_forms, M_render_leave, M_wire_leave, M_wire_leavegate);
+  Object.assign(ParentDashboard.prototype, M_state_lifecycle, M_state_consume, M_state_kid, M_wire_famtt, M_render_chrome, M_render_overview, M_render_timetable, M_render_catchup, M_render_reports, M_render_advice, M_render_tickets, M_wire_tickets, M_wire_updates, M_render_lesson_report, M_render_report_body, M_render_report_modal, M_wire_index, M_wire_attach, M_wire_upload, M_wire_forms, M_render_leave, M_wire_leave, M_wire_leavegate, M_shell_lazy);
   if (!customElements.get("parent-dashboard")) {
     customElements.define("parent-dashboard", ParentDashboard);
   }
