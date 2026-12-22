@@ -771,9 +771,6 @@ function growthPart({ esc, REQ_TIMEOUT, HPW }) {
       this.$("btnBack").onclick = () => lock || go(this, st - 1);
       nx.onclick = () => nx.disabled || busy || (st === 5 ? this._grwSubmit() : go(this, st + 1));
     }
-    _grwReset() {
-      this._g = void 0;
-    }
   }), pupilsPart(k), blocksPart(k), quotePart(k), submitPart(k));
 }
 export {

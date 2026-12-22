@@ -21,7 +21,6 @@ var CSV_COLS_V3 = CSV_COLS_V4.filter(([id]) => id !== "learningFromHome");
 var CSV_COLS_V2 = CSV_COLS_V3.filter(([id]) => !["placementReason", "primarySend"].includes(id));
 var CSV_COLS_V1 = CSV_COLS_V3.filter(([id]) => !["primaryNeed", "placementReason", "primarySend", "levelFrom", "levelTo"].includes(id));
 var CSV_TEMPLATES = [CSV_COLS_V4, CSV_COLS_V3, CSV_COLS_V2, CSV_COLS_V1];
-var CSV_HEADERS = CSV_COLS_V4.map(([, label]) => label);
 var CSV_MAX_ROWS = 500;
 var CSV_MAX_BYTES = 2 * 1024 * 1024;
 function parseCsv(text) {
