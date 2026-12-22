@@ -1708,6 +1708,44 @@ ${ICONS}
   // src/student-dashboard/shell/styles.js
   var STYLE = SHELL_CSS_A + RESOURCES_CSS_A + SHELL_CSS_B + HOME_CSS_A + SHELL_CSS_C + SUPPORT_CSS_A + HOME_CSS_B + COMMON_CSS_A + HOME_CSS_C + LESSONS_CSS_A + REPORTS_CSS_A + SHELL_CSS_D + RESOURCES_CSS_B + REPORTS_CSS_B + COMMON_CSS_B + REPORTS_CSS_C + COMMON_CSS_C + REPORTS_CSS_D + SHELL_CSS_E + COMMON_CSS_D + WELLBEING_CSS_A + COMMON_CSS_E + SHELL_CSS_F + COMMON_CSS_F + RESOURCES_CSS_C + SAFEGUARDING_CSS_A + SUPPORT_CSS_B + COMMON_CSS_G;
 
+  // src/student-dashboard/shell/registry.js
+  var REGISTRY = [
+    { id: "home", first: true, roots: ["sec-home"], visible: () => true, enter: null, anchor: null, render: "_renderHome", click: "_clkHome", change: null, keydown: null, piece: null },
+    { id: "lessons", roots: ["sec-lessons"], visible: () => true, enter: null, anchor: null, render: "_renderLessons", click: "_clkLessons", change: null, keydown: null, piece: null },
+    { id: "resources", roots: ["sec-resources"], visible: () => true, enter: null, anchor: null, render: "_renderResources", click: "_clkResources", change: "_chgResources", keydown: null, piece: null },
+    { id: "reports", roots: ["sec-reports"], visible: () => true, enter: null, anchor: null, render: "_renderReports", click: "_clkReports", change: "_chgReports", keydown: "_keyReports", piece: null },
+    { id: "wellbeing", roots: ["sec-wellbeing"], visible: () => true, enter: "_careKick", anchor: null, render: null, click: null, change: null, keydown: null, piece: null },
+    { id: "safeguarding", roots: ["sec-safeguarding"], visible: () => true, enter: "_careKick", anchor: null, render: null, click: null, change: null, keydown: null, piece: null },
+    { id: "support", roots: ["sec-support"], visible: () => true, enter: "_careKick", anchor: "_supportAnchor", render: "_renderTickets", click: "_clkSupport", change: null, keydown: null, piece: null }
+  ];
+  var FIRST = REGISTRY.find((r) => r.first === true).id;
+  function rowOf(id) {
+    return REGISTRY.find((r) => r.id === id) || null;
+  }
+  function sectionAt(el, target) {
+    for (const r of REGISTRY) for (const id of r.roots) {
+      const c = el.$(id);
+      if (c && c.contains(target)) return r.visible(el) ? r : null;
+    }
+    return null;
+  }
+  var GLOBAL_CLICKS = [
+    ["account-open", "pre", "_gAcctOpen"],
+    ["account-close", "pre", "_gAcctClose"],
+    ["account-exit", "pre", "_gAcctExit"],
+    ["logout", "pre", "_gLogout"],
+    ["account-backdrop", "pre", "_gAcctBackdrop"],
+    ["note-dismiss", "pre", "_gNoteDismiss"],
+    ["enrolment-check", "pre", "_gEnrolCheck"],
+    ["retry-sync", "pre", "_gRetrySync"],
+    ["reload", "pre", "_gReload"],
+    ["goto", "post", "_gGoto"],
+    ["nav", "post", "_gNav"],
+    ["menu", "post", "_gMenu"],
+    ["scrim", "post", "_gScrim"],
+    ["bell", "post", "_gBell"]
+  ];
+
   // src/student-dashboard/shell/lifecycle.js
   var M_state_lifecycle = methodsOf(class {
     connectedCallback() {
@@ -1720,9 +1758,10 @@ ${ICONS}
         data: normalize(this._mockMod ? this._mockMod.buildMock() : {}),
         fed: false,
         cfg: { authed: false, bound: true },
-        sec: "home",
+        sec: FIRST,
         repPage: 1,
         denied: null,
+        // 开机在首屏段(登记表 first)
         errRetry: null,
         // STU-SYNC-RETRY:可重试失败的结构化留痕({code,message,retryable});非 null = 走第三张卡
         timedOut: false,
@@ -2383,10 +2422,6 @@ ${ICONS}
     return e;
   };
 
-  // src/student-dashboard/common/sections.js
-  var SECTIONS = ["home", "lessons", "resources", "reports", "wellbeing", "safeguarding", "support"];
-  var PAGE_SIZE = 25;
-
   // src/student-dashboard/shell/consume.js
   var M_state_consume = methodsOf(class {
     _consume(name, val, resync) {
@@ -2499,11 +2534,11 @@ ${ICONS}
           this._recQueued = false;
           this._hostSilent = false;
           this._recGen = this._recGen + 1;
-          if (this.sr) this._renderResources();
+          if (this.sr) this._secDraw("resources");
         }
         if (this.sr) {
           this._renderAll();
-          if (c.section && SECTIONS.includes(String(c.section))) this.show(String(c.section), null, { scroll: false });
+          if (c.section && rowOf(String(c.section))) this.show(String(c.section), null, { scroll: false });
         }
         return;
       }
@@ -3057,7 +3092,7 @@ ${ICONS}
           if (this._recQueued !== true) return;
           this._hostSilent = true;
           if (this.sr) {
-            this._renderResources();
+            this._secDraw("resources");
           }
           return;
         }
@@ -3110,20 +3145,21 @@ ${ICONS}
       const h = (location.hash || "").replace(/^#/, "");
       if (!h) return;
       const [sec, anchor] = h.split("/");
-      if (SECTIONS.includes(sec)) this.show(sec, anchor || null, { scroll: userDriven, push: false });
+      if (rowOf(sec)) this.show(sec, anchor || null, { scroll: userDriven, push: false });
     }
     show(sec, anchor, opts) {
       const o = opts || {};
-      if (!SECTIONS.includes(sec)) return;
+      const row = rowOf(sec);
+      if (!row || !row.visible(this)) return false;
       this.S.sec = sec;
-      if (sec === "wellbeing" || sec === "safeguarding" || sec === "support") this._careKick();
+      if (row.enter) this[row.enter]();
       this.sr.querySelectorAll(".app-sec").forEach((s) => s.classList.toggle("on", s.id === "sec-" + sec));
       this.sr.querySelectorAll(".pr2-nav[data-sec]").forEach((n) => {
         if (n.getAttribute("data-sec") === sec) n.setAttribute("aria-current", "page");
         else n.removeAttribute("aria-current");
       });
       if (this._unbound()) {
-        const onHome = sec === "home";
+        const onHome = row.first === true;
         this.$("gate").hidden = !onHome;
         this.$("secWrap").hidden = onHome;
       }
@@ -3134,30 +3170,19 @@ ${ICONS}
         } catch {
         }
       }
-      if (sec === "support" && anchor) {
-        const sel = this.$("tkCat");
-        if (sel && [...sel.options].some((o2) => o2.value === anchor)) {
-          sel.value = anchor;
-          sel.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-      }
+      if (row.anchor && anchor) this[row.anchor](anchor);
       if (anchor) {
         const t = this.sr.getElementById("res-" + anchor) || this.sr.getElementById(anchor);
         if (t) {
           setTimeout(() => t.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-          return;
+          return true;
         }
       }
       if (o.scroll) this.scrollIntoView({ block: "start" });
+      return true;
     }
     /* ── event wiring (delegated) ──────────────────────────────── */
   });
-
-  // src/student-dashboard/common/reports-error-pure.js
-  var classifyReportsError = (e) => {
-    const c = e && (e.code || e.message) || "";
-    return c === "BINDING_UNRESOLVED" || c === "NOT_LOGGED_IN" ? "binding" : true;
-  };
 
   // src/student-dashboard/shell/events.js
   var M_wire_index = methodsOf(class {
@@ -3165,291 +3190,16 @@ ${ICONS}
       this.sr.addEventListener("click", (e) => {
         const t = e.target instanceof Element ? e.target : null;
         if (!t) return;
-        const D = this.S.data;
-        if (t.closest("#userBtn")) {
-          const d = this.$("acctDlg");
-          if (d && !d.open) d.showModal();
-          return;
-        }
-        if (t.closest("#acctClose")) {
-          const d = this.$("acctDlg");
-          if (d && d.open) d.close();
-          return;
-        }
-        const acctExit = t.closest("#acctHome, #acctAccount");
-        if (acctExit) {
-          e.preventDefault();
-          const url = acctExit.getAttribute("href");
-          let w = null;
-          if (url) {
-            try {
-              w = window.open(url, "_top");
-            } catch (_) {
-              w = null;
-            }
-          }
-          let abs = "";
-          try {
-            abs = new URL(url, location.href).href;
-          } catch (_) {
-            abs = "";
-          }
-          if (url && !w) {
-            this._recNote("Your browser blocked that page. Use the link below.", { label: "Open", href: abs });
-            return;
-          }
-          const d = this.$("acctDlg");
-          if (d && d.open) d.close();
-          return;
-        }
-        if (t.closest("#logoutBtn")) {
-          const btn = this.$("logoutBtn"), err = this.$("acctErr");
-          if (!btn || btn.disabled) return;
-          if (err) err.hidden = true;
-          const lbl = btn.textContent;
-          btn.disabled = true;
-          btn.setAttribute("aria-busy", "true");
-          const done = () => {
-            btn.disabled = false;
-            btn.removeAttribute("aria-busy");
-            btn.textContent = lbl;
-          };
-          this._bridgeCall("logout", {}).then(() => {
-            done();
-            const d = this.$("acctDlg");
-            if (d && d.open) d.close();
-          }).catch(() => {
-            done();
-            if (!err) return;
-            const m = err.querySelector(".msg");
-            if (m) m.textContent = "Sign-out didn\u2019t complete \u2014 you may still be signed in. Please try again, or close all your browser tabs.";
-            err.hidden = false;
-          });
-          return;
-        }
-        if (t.id === "acctDlg") {
-          t.close();
-          return;
-        }
-        const rx = t.closest("[data-rx]");
-        if (rx) {
-          const box = this.$("recToast");
-          rx.closest(".rtrow").remove();
-          if (box && !box.querySelector(".rtrow")) this._recHide();
-          return;
-        }
-        if (t.closest("#unboundAsk") || t.closest("#weekEmptyAsk") || t.closest("#repAskCheck")) {
-          if (this._openEnrolmentCheck) this._openEnrolmentCheck();
-          return;
-        }
-        if (t.closest("#retrySync")) {
-          this._retrySync();
-          return;
-        }
-        if (t.closest("#unboundRefresh") || t.closest("#errRefresh")) {
-          try {
-            location.reload();
-          } catch {
-          }
-          return;
-        }
-        const ro = t.closest("[data-reopen]");
-        if (ro) {
-          this._reopenTicket(ro.getAttribute("data-reopen"), ro.getAttribute("data-subj") || "");
-          return;
-        }
-        const tk = t.closest(".tkrow.hasreply");
-        if (tk) {
-          const opening = !tk.classList.contains("open");
-          tk.classList.toggle("open");
-          if (opening) {
-            this._tkMarkRead(tk.getAttribute("data-tid"), tk.getAttribute("data-upd"));
-            const d = tk.querySelector(".tkdot");
-            if (d) d.remove();
-            this._tkSyncNavDot();
-          }
-          return;
-        }
-        const pg = t.closest("[data-page]");
-        if (pg) {
-          this.S.repPage = Math.max(1, parseInt(pg.getAttribute("data-page"), 10) || 1);
-          this._renderReports();
-          return;
-        }
-        if (t.closest("[data-loadmore]")) {
-          if (this._repLoading) return;
-          this._repLoading = true;
-          this._renderReports();
-          const offset = this.S.data.reports.items.length;
-          this._api.getStudentLessonReports({ offset, limit: 20 }).then((res2) => {
-            this._repLoading = false;
-            this._repErr = false;
-            if (res2 && res2.bound === false) {
-              this._repErr = "binding";
-              this._renderReports();
-              return;
-            }
-            const more = res2 && Array.isArray(res2.items) ? res2.items : null;
-            if (more === null) {
-              this._repErr = true;
-              this._renderReports();
-              return;
-            }
-            this.S.data.reports.items = this.S.data.reports.items.concat(more);
-            this.S.data.reports.hasMore = !!(res2 && res2.hasMore) && more.length > 0;
-            this._renderReports();
-          }).catch((e2) => {
-            this._repLoading = false;
-            this._repErr = classifyReportsError(e2);
-            this._renderReports();
-          });
-          return;
-        }
-        const wk = t.closest("[data-wk]");
-        if (wk) {
-          const dir = wk.getAttribute("data-wk");
-          const snap = D.schedule.weekStart;
-          const cur = this.S.weekStart || snap;
-          if (dir === "this" || !cur) this._loadWeek(snap);
-          else this._loadWeek(addDays(cur, dir === "next" ? 7 : -7));
-          return;
-        }
-        if (t.closest("#rfClear")) {
-          this.S.repFilter = { subject: "", from: "", to: "", status: "" };
-          this.S.repPage = 1;
-          this._renderReports();
-          return;
-        }
-        if (t.closest("#repFiltBtn")) {
-          this.S.repFilterOpen = !this.S.repFilterOpen;
-          this._renderReports();
-          return;
-        }
-        const rsubj = t.closest("[data-repsubj]");
-        if (rsubj) {
-          this.S.repFilter = { subject: rsubj.getAttribute("data-repsubj") || "", from: "", to: "", status: "" };
-          this.S.repFilterOpen = true;
-          this.S.repPage = 1;
-          this._renderReports();
-          return;
-        }
-        if (t.closest("[data-jh-open]")) {
-          this._openJoinHelp();
-          return;
-        }
-        const join = t.closest("[data-join]");
-        if (join) {
-          const l = D.schedule.lessons.find((x) => String(x.lessonId) === join.getAttribute("data-join"));
-          if (l && l.canJoin === true) this._joinLesson(l, join);
-          return;
-        }
-        if (t.closest("[data-recclear]")) {
-          this._recFilter = { subject: "", days: "" };
-          this._renderResources();
-          return;
-        }
-        if (t.closest("[data-recretry]")) {
-          this._hostSilent = false;
-          this._recState = "idle";
-          this._ensureRecordings();
-          this._renderResources();
-          return;
-        }
-        const rec = t.closest("[data-rec]");
-        if (rec) {
-          this._openRecording(rec.getAttribute("data-rec"), rec);
-          return;
-        }
-        const hw = t.closest("[data-hw]");
-        if (hw) {
-          const l = this._fbLessonById(hw.getAttribute("data-hw"));
-          if (l) this._openFeedback(l.lessonId != null ? String(l.lessonId) : null);
-          return;
-        }
-        const res = t.closest("[data-res]");
-        if (res) {
-          const id = res.getAttribute("data-res"), mode = res.getAttribute("data-mode") || "open";
-          for (const g of D.resources) {
-            const it = (g.items || []).find((x) => String(x.resourceId) === id);
-            if (it) {
-              const url = resUrlOf(it, mode);
-              if (!url) {
-                this._recNote("We don\u2019t have a working link for \u201C" + (it.title || "this resource") + "\u201D yet \u2014 please ask us and we\u2019ll send it.");
-                break;
-              }
-              if (!this._openExternal(url)) {
-                this._recNote("Your browser blocked that window. Use the link below to open it.", { label: "Open " + (it.title || "resource"), href: url });
-                break;
-              }
-              this._call("openResource", { resourceId: it.resourceId, subject: g.subject, title: it.title, mode });
-              break;
-            }
-          }
-          return;
-        }
-        const rep = t.closest("[data-report]");
-        if (rep) {
-          this._openReport(rep.getAttribute("data-report"));
-          return;
-        }
-        const nf = t.closest("[data-notif]");
-        if (nf) {
-          this._notifClick(nf.getAttribute("data-notif"));
-          return;
-        }
-        const go = t.closest("[data-goto]");
-        if (go) {
-          e.preventDefault();
-          this.show(go.getAttribute("data-goto"), go.getAttribute("data-anchor"), { scroll: true });
-          return;
-        }
-        const nav = t.closest("[data-sec]");
-        if (nav) {
-          e.preventDefault();
-          this.show(nav.getAttribute("data-sec"), null, { scroll: true });
-          return;
-        }
-        if (t.closest("#menuBtn")) {
-          this.$("app").classList.toggle("nav-open");
-          return;
-        }
-        if (t.closest("#scrim")) {
-          this.$("app").classList.remove("nav-open");
-          return;
-        }
-        if (t.closest("#bellBtn")) {
-          this.show("home", null, { scroll: false });
-          const c = this.$("nfyWrap");
-          if (c) c.scrollIntoView({ behavior: "smooth", block: "center" });
-          const unread = this.S.data.notifications.filter((n) => n.unread).map((n) => n.notifId);
-          if (unread.length) {
-            this._call("notifSeen", { notifIds: unread });
-            this.S.data.notifications.forEach((n) => {
-              n.unread = false;
-            });
-            this._renderChrome();
-            this._renderHome();
-          }
-        }
+        for (const [, at, m] of GLOBAL_CLICKS) if (at === "pre" && this[m](e, t)) return;
+        const s = sectionAt(this, t);
+        if (s && s.click ? this[s.click](e, t) : this._clkShared(e, t)) return;
+        for (const [, at, m] of GLOBAL_CLICKS) if (at === "post" && this[m](e, t)) return;
       });
       this.sr.addEventListener("change", (e) => {
         const t = e.target instanceof Element ? e.target : null;
         if (!t || !t.id) return;
-        if (t.id === "recSubj" || t.id === "recDays") {
-          const rf = this._recFilter || (this._recFilter = { subject: "", days: "" });
-          if (t.id === "recSubj") rf.subject = t.value;
-          else rf.days = t.value;
-          this._renderResources();
-          return;
-        }
-        const f = this.S.repFilter;
-        if (t.id === "rfSubject") f.subject = t.value;
-        else if (t.id === "rfStatus") f.status = t.value;
-        else if (t.id === "rfFrom") f.from = t.value;
-        else if (t.id === "rfTo") f.to = t.value;
-        else return;
-        this.S.repPage = 1;
-        this._renderReports();
+        const s = sectionAt(this, t);
+        if (s && s.change) this[s.change](t);
       });
       this.sr.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
@@ -3460,11 +3210,8 @@ ${ICONS}
           if (d && !d.open) d.showModal();
           return;
         }
-        const t = e.target instanceof Element ? e.target.closest(".reprow[data-report]") : null;
-        if (t) {
-          e.preventDefault();
-          this._openReport(t.getAttribute("data-report"));
-        }
+        const s = e.target instanceof Element ? sectionAt(this, e.target) : null;
+        if (s && s.keydown) this[s.keydown](e);
       });
       this.sr.addEventListener("keydown", (e) => {
         if (e.key === "Escape") this.$("app").classList.remove("nav-open");
@@ -3489,6 +3236,171 @@ ${ICONS}
         if (c) c.addEventListener("click", shut);
       }
     }
+    /* ── 全局动作(登记在 GLOBAL_CLICKS;命中返回 true)──────────────── */
+    _gAcctOpen(e, t) {
+      if (t.closest("#userBtn")) {
+        const d = this.$("acctDlg");
+        if (d && !d.open) d.showModal();
+        return true;
+      }
+      return false;
+    }
+    _gAcctClose(e, t) {
+      if (t.closest("#acctClose")) {
+        const d = this.$("acctDlg");
+        if (d && d.open) d.close();
+        return true;
+      }
+      return false;
+    }
+    _gAcctExit(e, t) {
+      const acctExit = t.closest("#acctHome, #acctAccount");
+      if (acctExit) {
+        e.preventDefault();
+        const url = acctExit.getAttribute("href");
+        let w = null;
+        if (url) {
+          try {
+            w = window.open(url, "_top");
+          } catch (_) {
+            w = null;
+          }
+        }
+        let abs = "";
+        try {
+          abs = new URL(url, location.href).href;
+        } catch (_) {
+          abs = "";
+        }
+        if (url && !w) {
+          this._recNote("Your browser blocked that page. Use the link below.", { label: "Open", href: abs });
+          return true;
+        }
+        const d = this.$("acctDlg");
+        if (d && d.open) d.close();
+        return true;
+      }
+      return false;
+    }
+    _gLogout(e, t) {
+      if (t.closest("#logoutBtn")) {
+        const btn = this.$("logoutBtn"), err = this.$("acctErr");
+        if (!btn || btn.disabled) return true;
+        if (err) err.hidden = true;
+        const lbl = btn.textContent;
+        btn.disabled = true;
+        btn.setAttribute("aria-busy", "true");
+        const done = () => {
+          btn.disabled = false;
+          btn.removeAttribute("aria-busy");
+          btn.textContent = lbl;
+        };
+        this._bridgeCall("logout", {}).then(() => {
+          done();
+          const d = this.$("acctDlg");
+          if (d && d.open) d.close();
+        }).catch(() => {
+          done();
+          if (!err) return;
+          const m = err.querySelector(".msg");
+          if (m) m.textContent = "Sign-out didn\u2019t complete \u2014 you may still be signed in. Please try again, or close all your browser tabs.";
+          err.hidden = false;
+        });
+        return true;
+      }
+      return false;
+    }
+    _gAcctBackdrop(e, t) {
+      if (t.id === "acctDlg") {
+        t.close();
+        return true;
+      }
+      return false;
+    }
+    _gNoteDismiss(e, t) {
+      const rx = t.closest("[data-rx]");
+      if (rx) {
+        const box = this.$("recToast");
+        rx.closest(".rtrow").remove();
+        if (box && !box.querySelector(".rtrow")) this._recHide();
+        return true;
+      }
+      return false;
+    }
+    _gEnrolCheck(e, t) {
+      if (t.closest("#unboundAsk") || t.closest("#weekEmptyAsk") || t.closest("#repAskCheck")) {
+        if (this._openEnrolmentCheck) this._openEnrolmentCheck();
+        return true;
+      }
+      return false;
+    }
+    _gRetrySync(e, t) {
+      if (t.closest("#retrySync")) {
+        this._retrySync();
+        return true;
+      }
+      return false;
+    }
+    _gReload(e, t) {
+      if (t.closest("#unboundRefresh") || t.closest("#errRefresh")) {
+        try {
+          location.reload();
+        } catch {
+        }
+        return true;
+      }
+      return false;
+    }
+    _gGoto(e, t) {
+      const go = t.closest("[data-goto]");
+      if (go) {
+        e.preventDefault();
+        this.show(go.getAttribute("data-goto"), go.getAttribute("data-anchor"), { scroll: true });
+        return true;
+      }
+      return false;
+    }
+    _gNav(e, t) {
+      const nav = t.closest("[data-sec]");
+      if (nav) {
+        e.preventDefault();
+        this.show(nav.getAttribute("data-sec"), null, { scroll: true });
+        return true;
+      }
+      return false;
+    }
+    _gMenu(e, t) {
+      if (t.closest("#menuBtn")) {
+        this.$("app").classList.toggle("nav-open");
+        return true;
+      }
+      return false;
+    }
+    _gScrim(e, t) {
+      if (t.closest("#scrim")) {
+        this.$("app").classList.remove("nav-open");
+        return true;
+      }
+      return false;
+    }
+    _gBell(e, t) {
+      if (t.closest("#bellBtn")) {
+        this.show(FIRST, null, { scroll: false });
+        const c = this.$("nfyWrap");
+        if (c) c.scrollIntoView({ behavior: "smooth", block: "center" });
+        const unread = this.S.data.notifications.filter((n) => n.unread).map((n) => n.notifId);
+        if (unread.length) {
+          this._call("notifSeen", { notifIds: unread });
+          this.S.data.notifications.forEach((n) => {
+            n.unread = false;
+          });
+          this._renderChrome();
+          this._secDraw("home");
+        }
+        return true;
+      }
+      return false;
+    }
   });
 
   // src/student-dashboard/sections/home/notif.js
@@ -3497,18 +3409,17 @@ ${ICONS}
       const n = this.S.data.notifications.find((x) => String(x.notifId) === String(id));
       if (!n) return;
       const a = n.action || {};
-      const nav = a.type === "openReport" ? () => this._openReport(a.reportId) : a.type === "goSection" && SECTIONS.includes(a.section) ? () => this.show(a.section, a.anchor || null, { scroll: true }) : null;
-      if (!nav) {
+      const nav = a.type === "openReport" ? () => this._openReport(a.reportId) : a.type === "goSection" ? () => this.show(a.section, a.anchor || null, { scroll: true }) : null;
+      if (!nav || nav() === false) {
         this.show("home", "notifRows", { scroll: true });
         this._recNote("We couldn\u2019t open that notification \u2014 it\u2019s still in your list.");
         return;
       }
-      nav();
       if (n.unread) {
         n.unread = false;
         this._call("notifSeen", { notifIds: [n.notifId] });
         this._renderChrome();
-        this._renderHome();
+        this._secDraw("home");
       }
     }
     /* ── report viewer (native dialog · ADR-013) ───────────────── */
@@ -3556,12 +3467,20 @@ ${ICONS}
       this._renderGate();
       this._renderChrome();
       if (this._gated() || this._error() || this._timedOut() || this._loading() || this._mockWait()) return;
-      this._renderHome();
-      this._renderLessons();
-      this._renderResources();
-      this._renderReports();
+      this._secDraw("home");
+      this._secDraw("lessons");
+      this._secDraw("resources");
+      this._secDraw("reports");
       this._renderIdentity();
-      this._renderTickets();
+      this._secDraw("support");
+    }
+    /* 画一段只经这里按登记表那一行调(学生-3 补;规格 §2.2,同呼叫-3 gate r2 编排者定的 A):visible 真、render 是本实例上的函数才调;
+       任何一项不成立 ⇒ 不画、不抛(fail-closed,不拿别的方法顶)。整页重画、段内重画、别处要重画这一段都走它。 */
+    _secDraw(id) {
+      const row = rowOf(id);
+      if (!row || !row.render || !row.visible(this)) return;
+      const f = this[row.render];
+      if (typeof f === "function") f.call(this);
     }
     /* STU-SYNC-RETRY(E5):判据是「message 是不是非空字符串」,不是「等不等于 undefined」——
        只判 undefined 会放过空串与非字符串(屏上出空白文案或 "[object Object]");
@@ -3649,7 +3568,7 @@ ${ICONS}
             <div class="t">Wellbeing and safeguarding are always open &mdash; even while your space is being set up.</div>
             <button class="pr2-btn ghost sm" data-sec="safeguarding">Need to talk?</button></div>
         </div>`;
-        const onHome = this.S.sec === "home";
+        const onHome = this.S.sec === FIRST;
         g.hidden = !onHome;
         wrap.hidden = onHome;
         return;
@@ -4084,8 +4003,8 @@ ${ICONS}
     /* 周相关的两块要一起重画 —— 少画一块就是 STU-REC1 那个 bug 本身。
        (录像块已改为全量 getMyRecordings、不再跟周走,但周网格与 Resources 的其余部分仍共用 _weekView。) */
     _renderWeekViews() {
-      this._renderLessons();
-      this._renderResources();
+      this._secDraw("lessons");
+      this._secDraw("resources");
     }
     /* 形态 A:全量录像。懒加载 —— 只有真的看 Resources 时才发一次请求,失败不重试(用户可点重试)。
        _recState:'idle' 未取 | 'loading' | 'ok' | 'error' 取失败 | 'unavailable' 后端还没这个方法。
@@ -4148,12 +4067,12 @@ ${ICONS}
         const t = res || {};
         this._recTrunc = t.truncated === true || t.hasMore === true || t.capped === true;
         this._recState = "ok";
-        this._renderResources();
+        this._secDraw("resources");
       }).catch((err) => {
         if (this._recGen !== gen) return;
         const code = String(err && err.message || "");
         this._recState = /UNROUTED_METHOD|NOT_IMPLEMENTED|not a function/i.test(code) ? "unavailable" : "error";
-        this._renderResources();
+        this._secDraw("resources");
       });
     }
   });
@@ -4359,6 +4278,9 @@ ${ICONS}
        to state, drop stale selections, and toggle the Clear button + reveal the bar. */
   });
 
+  // src/student-dashboard/common/sections.js
+  var PAGE_SIZE = 25;
+
   // src/student-dashboard/sections/reports/reports.js
   var M_render_reports = methodsOf(class {
     _syncRepFilter(allItems) {
@@ -4525,7 +4447,7 @@ ${ICONS}
         this._tkFail = true;
       }
       this._renderIdentity();
-      this._renderTickets();
+      this._secDraw("support");
     }
     /* Personalise the care confirm headers. Topbar identity is owned by the merged
        shell's _renderChrome (home half); this only touches the care-section copy. */
@@ -4751,6 +4673,289 @@ ${ICONS}
     }
   });
 
+  // src/student-dashboard/common/click-shared.js
+  var M_click_shared = methodsOf(class {
+    _hitJhOpen(e, t) {
+      if (t.closest("[data-jh-open]")) {
+        this._openJoinHelp();
+        return true;
+      }
+      return false;
+    }
+    _hitJoin(e, t) {
+      const D = this.S.data;
+      const join = t.closest("[data-join]");
+      if (join) {
+        const l = D.schedule.lessons.find((x) => String(x.lessonId) === join.getAttribute("data-join"));
+        if (l && l.canJoin === true) this._joinLesson(l, join);
+        return true;
+      }
+      return false;
+    }
+    _hitRecRetry(e, t) {
+      if (t.closest("[data-recretry]")) {
+        this._hostSilent = false;
+        this._recState = "idle";
+        this._ensureRecordings();
+        this._secDraw("resources");
+        return true;
+      }
+      return false;
+    }
+    _hitRec(e, t) {
+      const rec = t.closest("[data-rec]");
+      if (rec) {
+        this._openRecording(rec.getAttribute("data-rec"), rec);
+        return true;
+      }
+      return false;
+    }
+    _hitHw(e, t) {
+      const hw = t.closest("[data-hw]");
+      if (hw) {
+        const l = this._fbLessonById(hw.getAttribute("data-hw"));
+        if (l) this._openFeedback(l.lessonId != null ? String(l.lessonId) : null);
+        return true;
+      }
+      return false;
+    }
+    /* 版块之外的点击(顶栏进课条等),以及没登记点击处理的版块,按原先后认这五个 */
+    _clkShared(e, t) {
+      return this._hitJhOpen(e, t) || this._hitJoin(e, t) || this._hitRecRetry(e, t) || this._hitRec(e, t) || this._hitHw(e, t);
+    }
+  });
+
+  // src/student-dashboard/sections/home/events.js
+  var M_click_home = methodsOf(class {
+    _hitNotif(e, t) {
+      const nf = t.closest("[data-notif]");
+      if (nf) {
+        this._notifClick(nf.getAttribute("data-notif"));
+        return true;
+      }
+      return false;
+    }
+    _clkHome(e, t) {
+      return this._hitJhOpen(e, t) || this._hitJoin(e, t) || this._hitRecRetry(e, t) || this._hitRec(e, t) || this._hitHw(e, t) || this._hitNotif(e, t);
+    }
+  });
+
+  // src/student-dashboard/sections/lessons/events.js
+  var M_click_lessons = methodsOf(class {
+    _hitWeek(e, t) {
+      const D = this.S.data;
+      const wk = t.closest("[data-wk]");
+      if (wk) {
+        const dir = wk.getAttribute("data-wk");
+        const snap = D.schedule.weekStart;
+        const cur = this.S.weekStart || snap;
+        if (dir === "this" || !cur) this._loadWeek(snap);
+        else this._loadWeek(addDays(cur, dir === "next" ? 7 : -7));
+        return true;
+      }
+      return false;
+    }
+    _clkLessons(e, t) {
+      return this._hitWeek(e, t) || this._hitJhOpen(e, t) || this._hitJoin(e, t) || this._hitRecRetry(e, t) || this._hitRec(e, t) || this._hitHw(e, t);
+    }
+  });
+
+  // src/student-dashboard/sections/resources/events.js
+  var M_click_resources = methodsOf(class {
+    _hitRecClear(e, t) {
+      if (t.closest("[data-recclear]")) {
+        this._recFilter = { subject: "", days: "" };
+        this._secDraw("resources");
+        return true;
+      }
+      return false;
+    }
+    _hitRes(e, t) {
+      const D = this.S.data;
+      const res = t.closest("[data-res]");
+      if (res) {
+        const id = res.getAttribute("data-res"), mode = res.getAttribute("data-mode") || "open";
+        for (const g of D.resources) {
+          const it = (g.items || []).find((x) => String(x.resourceId) === id);
+          if (it) {
+            const url = resUrlOf(it, mode);
+            if (!url) {
+              this._recNote("We don\u2019t have a working link for \u201C" + (it.title || "this resource") + "\u201D yet \u2014 please ask us and we\u2019ll send it.");
+              break;
+            }
+            if (!this._openExternal(url)) {
+              this._recNote("Your browser blocked that window. Use the link below to open it.", { label: "Open " + (it.title || "resource"), href: url });
+              break;
+            }
+            this._call("openResource", { resourceId: it.resourceId, subject: g.subject, title: it.title, mode });
+            break;
+          }
+        }
+        return true;
+      }
+      return false;
+    }
+    _clkResources(e, t) {
+      return this._hitJhOpen(e, t) || this._hitJoin(e, t) || this._hitRecClear(e, t) || this._hitRecRetry(e, t) || this._hitRec(e, t) || this._hitHw(e, t) || this._hitRes(e, t);
+    }
+    _chgResources(t) {
+      if (t.id === "recSubj" || t.id === "recDays") {
+        const rf = this._recFilter || (this._recFilter = { subject: "", days: "" });
+        if (t.id === "recSubj") rf.subject = t.value;
+        else rf.days = t.value;
+        this._secDraw("resources");
+        return true;
+      }
+      return false;
+    }
+  });
+
+  // src/student-dashboard/common/reports-error-pure.js
+  var classifyReportsError = (e) => {
+    const c = e && (e.code || e.message) || "";
+    return c === "BINDING_UNRESOLVED" || c === "NOT_LOGGED_IN" ? "binding" : true;
+  };
+
+  // src/student-dashboard/sections/reports/events.js
+  var M_click_reports = methodsOf(class {
+    _hitPage(e, t) {
+      const pg = t.closest("[data-page]");
+      if (pg) {
+        this.S.repPage = Math.max(1, parseInt(pg.getAttribute("data-page"), 10) || 1);
+        this._secDraw("reports");
+        return true;
+      }
+      return false;
+    }
+    _hitLoadMore(e, t) {
+      if (t.closest("[data-loadmore]")) {
+        if (this._repLoading) return true;
+        this._repLoading = true;
+        this._secDraw("reports");
+        const offset = this.S.data.reports.items.length;
+        this._api.getStudentLessonReports({ offset, limit: 20 }).then((res) => {
+          this._repLoading = false;
+          this._repErr = false;
+          if (res && res.bound === false) {
+            this._repErr = "binding";
+            this._secDraw("reports");
+            return;
+          }
+          const more = res && Array.isArray(res.items) ? res.items : null;
+          if (more === null) {
+            this._repErr = true;
+            this._secDraw("reports");
+            return;
+          }
+          this.S.data.reports.items = this.S.data.reports.items.concat(more);
+          this.S.data.reports.hasMore = !!(res && res.hasMore) && more.length > 0;
+          this._secDraw("reports");
+        }).catch((e2) => {
+          this._repLoading = false;
+          this._repErr = classifyReportsError(e2);
+          this._secDraw("reports");
+        });
+        return true;
+      }
+      return false;
+    }
+    _hitRepClear(e, t) {
+      if (t.closest("#rfClear")) {
+        this.S.repFilter = { subject: "", from: "", to: "", status: "" };
+        this.S.repPage = 1;
+        this._secDraw("reports");
+        return true;
+      }
+      return false;
+    }
+    _hitRepFilter(e, t) {
+      if (t.closest("#repFiltBtn")) {
+        this.S.repFilterOpen = !this.S.repFilterOpen;
+        this._secDraw("reports");
+        return true;
+      }
+      return false;
+    }
+    _hitRepSubject(e, t) {
+      const rsubj = t.closest("[data-repsubj]");
+      if (rsubj) {
+        this.S.repFilter = { subject: rsubj.getAttribute("data-repsubj") || "", from: "", to: "", status: "" };
+        this.S.repFilterOpen = true;
+        this.S.repPage = 1;
+        this._secDraw("reports");
+        return true;
+      }
+      return false;
+    }
+    _hitReport(e, t) {
+      const rep = t.closest("[data-report]");
+      if (rep) {
+        this._openReport(rep.getAttribute("data-report"));
+        return true;
+      }
+      return false;
+    }
+    _clkReports(e, t) {
+      return this._hitPage(e, t) || this._hitLoadMore(e, t) || this._hitRepClear(e, t) || this._hitRepFilter(e, t) || this._hitRepSubject(e, t) || this._hitJhOpen(e, t) || this._hitJoin(e, t) || this._hitRecRetry(e, t) || this._hitRec(e, t) || this._hitHw(e, t) || this._hitReport(e, t);
+    }
+    _chgReports(t) {
+      const f = this.S.repFilter;
+      if (t.id === "rfSubject") f.subject = t.value;
+      else if (t.id === "rfStatus") f.status = t.value;
+      else if (t.id === "rfFrom") f.from = t.value;
+      else if (t.id === "rfTo") f.to = t.value;
+      else return false;
+      this.S.repPage = 1;
+      this._secDraw("reports");
+      return true;
+    }
+    // keyboard activation for report rows (role=button)
+    _keyReports(e) {
+      const t = e.target instanceof Element ? e.target.closest(".reprow[data-report]") : null;
+      if (t) {
+        e.preventDefault();
+        this._openReport(t.getAttribute("data-report"));
+      }
+    }
+  });
+
+  // src/student-dashboard/sections/support/events.js
+  var M_click_support = methodsOf(class {
+    _hitReopen(e, t) {
+      const ro = t.closest("[data-reopen]");
+      if (ro) {
+        this._reopenTicket(ro.getAttribute("data-reopen"), ro.getAttribute("data-subj") || "");
+        return true;
+      }
+      return false;
+    }
+    _hitTicketRow(e, t) {
+      const tk = t.closest(".tkrow.hasreply");
+      if (tk) {
+        const opening = !tk.classList.contains("open");
+        tk.classList.toggle("open");
+        if (opening) {
+          this._tkMarkRead(tk.getAttribute("data-tid"), tk.getAttribute("data-upd"));
+          const d = tk.querySelector(".tkdot");
+          if (d) d.remove();
+          this._tkSyncNavDot();
+        }
+        return true;
+      }
+      return false;
+    }
+    _clkSupport(e, t) {
+      return this._hitReopen(e, t) || this._hitTicketRow(e, t) || this._hitJhOpen(e, t) || this._hitJoin(e, t) || this._hitRecRetry(e, t) || this._hitRec(e, t) || this._hitHw(e, t);
+    }
+    _supportAnchor(anchor) {
+      const sel = this.$("tkCat");
+      if (sel && [...sel.options].some((o) => o.value === anchor)) {
+        sel.value = anchor;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+  });
+
   // src/student-dashboard/shell/mock-port.js
   var MOCK_EXPORTS = ["SAMPLE", "buildMock", "homeSnapshot", "joinLink", "lessonReports", "myRecordings", "receipt", "recordingUrl", "schedule", "ticket"];
   var M_state_mock_port = methodsOf(class {
@@ -4838,7 +5043,7 @@ ${ICONS}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "pr-host-ready", "loading-timeout-ms"];
     }
   };
-  Object.assign(StudentDashboard2.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_wire_report, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_week, M_state_recordings_queue, M_render_lessons, M_render_resources, M_render_reports, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup, M_state_mock_port);
+  Object.assign(StudentDashboard2.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_wire_report, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_week, M_state_recordings_queue, M_render_lessons, M_render_resources, M_render_reports, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup, M_state_mock_port, M_click_shared, M_click_home, M_click_lessons, M_click_resources, M_click_reports, M_click_support);
   bindCareHost(StudentDashboard2);
   if (!customElements.get("student-dashboard")) {
     customElements.define("student-dashboard", StudentDashboard2);

@@ -160,7 +160,7 @@ var M_care = {
         const t = normTicket(d.ticket);
         if (t) {
           this._tickets.unshift(t);
-          this._renderTickets();
+          this._secDraw("support");
         }
       }
     });
@@ -311,7 +311,7 @@ var M_care = {
           const l = (this.S.data.schedule && this.S.data.schedule.lessons || []).find((x) => String(x.lessonId) === String(payload.lessonId));
           if (l) {
             l.feedbackSubmitted = true;
-            this._renderHome();
+            this._secDraw("home");
           }
         }
         $("fbRcpt").textContent = d && d.receiptId || "";
@@ -384,7 +384,7 @@ var M_care = {
         const t = normTicket(d && d.ticket);
         if (t) {
           this._tickets.unshift(t);
-          this._renderTickets();
+          this._secDraw("support");
         }
         $("tkDlgBody").hidden = true;
         $("tkDlgDone").hidden = false;
