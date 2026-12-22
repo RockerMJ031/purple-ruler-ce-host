@@ -13,23 +13,6 @@ function methodsOf(cls) {
 // src/trust-dashboard/common/obj.js
 var isObj = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
-// src/trust-dashboard/common/copy.js
-var SEC_COPY = {
-  overview: ["Organisation \xB7 executive overview", "Provision across your schools"],
-  schools: ["Organisation \xB7 schools", "Schools"],
-  enrol: ["Organisation \xB7 schools", "Enrolments"],
-  spend: ["Organisation \xB7 finance", "Spend & credit"],
-  groups: ["Organisation \xB7 shared provision", "Groups & access"],
-  calendar: ["Organisation \xB7 shared provision", "Lesson calendar"],
-  report: ["Organisation \xB7 settlement evidence", "Settlement report"],
-  team: ["Organisation \xB7 people", "Team & access"],
-  scr: ["Safeguarding \xB7 all schools", "Teacher SCR"]
-};
-var ENR_FAIL = "Enrolment progress is temporarily unavailable";
-var ENR_TOP = "Some schools can\u2019t be shown right now";
-var ADD_SCHOOLS_HINT = "To add your schools, contact the Purple Ruler team at support@purpleruler.com.";
-var ENR_OWN_HIDE = /* @__PURE__ */ new Set(["FORBIDDEN", "ENROL_PROGRESS_NO_SCHOOL", "UNKNOWN_METHOD"]);
-
 // src/trust-dashboard/common/errors.js
 var CODE_SHAPE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/;
 var safeCode = (c) => {
@@ -56,10 +39,27 @@ var fill = (n, kids) => {
 };
 var plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
+// src/trust-dashboard/common/copy.js
+var SEC_COPY = {
+  overview: ["Organisation \xB7 executive overview", "Provision across your schools"],
+  schools: ["Organisation \xB7 schools", "Schools"],
+  enrol: ["Organisation \xB7 schools", "Enrolments"],
+  spend: ["Organisation \xB7 finance", "Spend & credit"],
+  groups: ["Organisation \xB7 shared provision", "Groups & access"],
+  calendar: ["Organisation \xB7 shared provision", "Lesson calendar"],
+  report: ["Organisation \xB7 settlement evidence", "Settlement report"],
+  team: ["Organisation \xB7 people", "Team & access"],
+  scr: ["Safeguarding \xB7 all schools", "Teacher SCR"]
+};
+var ENR_FAIL = "Enrolment progress is temporarily unavailable";
+var ADD_SCHOOLS_HINT = "To add your schools, contact the Purple Ruler team at support@purpleruler.com.";
+var ENR_OWN_HIDE = /* @__PURE__ */ new Set(["FORBIDDEN", "ENROL_PROGRESS_NO_SCHOOL", "UNKNOWN_METHOD"]);
+
 // src/trust-dashboard/sections/enrol/copy.js
 var ENR_NOT_SET_UP = { mat: "No member schools are linked to your organisation yet. " + ADD_SCHOOLS_HINT, la: "Enrolment progress isn\u2019t available for local authorities yet.", other: "Enrolment progress isn\u2019t set up for your organisation yet." };
 var ENR_OWN_TITLE = "Your organisation\u2019s own enrolments";
 var ENR_OWN_FAIL = "Your organisation\u2019s own enrolments are temporarily unavailable";
+var ENR_TOP = "Some schools can\u2019t be shown right now";
 
 // src/trust-dashboard/sections/enrol/enrol.js
 var M_render_enrol = methodsOf(class {

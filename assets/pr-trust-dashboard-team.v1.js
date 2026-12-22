@@ -14,16 +14,6 @@ function methodsOf(cls) {
 var own = (T, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(T, k) ? T[k] : null;
 var isObj = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
-// src/trust-dashboard/common/copy.js
-var TEAM_ROLES = /* @__PURE__ */ new Set([{ id: "trust_admin", label: "Admin" }, { id: "trust_finance", label: "Finance" }, { id: "trust_safeguarding", label: "Safeguarding" }, { id: "case_worker", label: "Caseworker" }]);
-var roleText = (r) => {
-  const m = {};
-  for (const x of TEAM_ROLES) m[x.id] = x.label;
-  if (typeof r === "string" && Object.prototype.hasOwnProperty.call(m, r)) return m[r];
-  const t = String(r).replace(/^trust_/, "").replace(/_/g, " ").trim();
-  return t || "\u2014";
-};
-
 // src/trust-dashboard/common/errors.js
 var errCode = (e) => {
   if (e == null) return "INTERNAL";
@@ -88,9 +78,17 @@ var fill = (n, kids) => {
   return n;
 };
 
+// src/trust-dashboard/common/copy.js
+var TEAM_ROLES = /* @__PURE__ */ new Set([{ id: "trust_admin", label: "Admin" }, { id: "trust_finance", label: "Finance" }, { id: "trust_safeguarding", label: "Safeguarding" }, { id: "case_worker", label: "Caseworker" }]);
+var roleText = (r) => {
+  const m = {};
+  for (const x of TEAM_ROLES) m[x.id] = x.label;
+  if (typeof r === "string" && Object.prototype.hasOwnProperty.call(m, r)) return m[r];
+  const t = String(r).replace(/^trust_/, "").replace(/_/g, " ").trim();
+  return t || "\u2014";
+};
+
 // src/trust-dashboard/common/team-copy.js
-var NO_TRUST_ROLE = "No role on this dashboard";
-var TEAM_DEG_COPY = { fallback: "Part of this list couldn\u2019t be checked just now, so it may be incomplete.", team: { trust_admins_foreign_row: "Some entries were left out because we couldn\u2019t confirm they belong to your organisation, so this list may be missing people.", trust_admins_truncated: "" }, requests: { trust_requests_foreign_row: "Some requests were left out because we couldn\u2019t confirm they belong to your organisation, so this list may be missing requests.", trust_requests_admin_check_unavailable: "We couldn\u2019t check which of these people already have an account, so some requests below may already be done.", trust_requests_truncated: "" } };
 var TEAM_ERR = {
   FORBIDDEN: ["You don\u2019t have access to team management", "Ask an administrator to grant you team access.", false],
   UNKNOWN_METHOD: ["Team management isn\u2019t switched on for your organisation yet", "Contact support if you think it should be.", false],
@@ -98,6 +96,10 @@ var TEAM_ERR = {
   INVALID_PAYLOAD: ["Please check those details and try again", "", false],
   EMAIL_IN_USE: ["That email address already has an account", "", false]
 };
+
+// src/trust-dashboard/sections/team/copy.js
+var NO_TRUST_ROLE = "No role on this dashboard";
+var TEAM_DEG_COPY = { fallback: "Part of this list couldn\u2019t be checked just now, so it may be incomplete.", team: { trust_admins_foreign_row: "Some entries were left out because we couldn\u2019t confirm they belong to your organisation, so this list may be missing people.", trust_admins_truncated: "" }, requests: { trust_requests_foreign_row: "Some requests were left out because we couldn\u2019t confirm they belong to your organisation, so this list may be missing requests.", trust_requests_admin_check_unavailable: "We couldn\u2019t check which of these people already have an account, so some requests below may already be done.", trust_requests_truncated: "" } };
 
 // src/trust-dashboard/common/time.js
 var LONDON_STAMP = { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" };
@@ -479,9 +481,6 @@ var M_wire_team_reg = methodsOf(class {
 });
 
 // src/trust-dashboard/common/team-assign-pure.js
-var SYNC_CHIP = { pending: ["ghost", "Syncing"], failed: ["red", "Sync failed \u2013 save again"] };
-var ASSIGN_KEY_RE = /^[A-Za-z0-9_-]{24}$/;
-var isIdList = (a) => Array.isArray(a) && a.every((x) => typeof x === "string" && x.trim() !== "");
 var isCount = (n) => Number.isSafeInteger(n) && n >= 0;
 var scopeKindOf = (snap) => {
   if (!isObj(snap) || !Object.prototype.hasOwnProperty.call(snap, "viewerScope")) return { k: "none" };
@@ -490,6 +489,11 @@ var scopeKindOf = (snap) => {
   if (isObj(v) && v.scoped === true && isCount(v.managedCount)) return v.managedCount > 0 ? { k: "some", n: v.managedCount } : { k: "zero" };
   return { k: "bad" };
 };
+
+// src/trust-dashboard/sections/team/assign-pure.js
+var SYNC_CHIP = { pending: ["ghost", "Syncing"], failed: ["red", "Sync failed \u2013 save again"] };
+var ASSIGN_KEY_RE = /^[A-Za-z0-9_-]{24}$/;
+var isIdList = (a) => Array.isArray(a) && a.every((x) => typeof x === "string" && x.trim() !== "");
 var syncChipOf = (state) => SYNC_CHIP[state === "pending" || state === "failed" ? state : ""];
 var assignRowOk = (m) => {
   const keyOk = typeof m.assignKey === "string" && ASSIGN_KEY_RE.test(m.assignKey);

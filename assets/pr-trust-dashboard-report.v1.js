@@ -14,19 +14,6 @@ function methodsOf(cls) {
 var own = (T, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(T, k) ? T[k] : null;
 var isObj = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
-// src/trust-dashboard/common/copy.js
-var SEC_COPY = {
-  overview: ["Organisation \xB7 executive overview", "Provision across your schools"],
-  schools: ["Organisation \xB7 schools", "Schools"],
-  enrol: ["Organisation \xB7 schools", "Enrolments"],
-  spend: ["Organisation \xB7 finance", "Spend & credit"],
-  groups: ["Organisation \xB7 shared provision", "Groups & access"],
-  calendar: ["Organisation \xB7 shared provision", "Lesson calendar"],
-  report: ["Organisation \xB7 settlement evidence", "Settlement report"],
-  team: ["Organisation \xB7 people", "Team & access"],
-  scr: ["Safeguarding \xB7 all schools", "Teacher SCR"]
-};
-
 // src/trust-dashboard/common/errors.js
 var DEGRADED_COPY = {
   SCOPE_QUERY_FAILED: () => "We couldn\u2019t confirm which schools belong to your organisation just now, so parts of this page may be missing. Please refresh to try again.",
@@ -85,6 +72,19 @@ var fill = (n, kids) => {
     if (k != null) n.appendChild(k);
   });
   return n;
+};
+
+// src/trust-dashboard/common/copy.js
+var SEC_COPY = {
+  overview: ["Organisation \xB7 executive overview", "Provision across your schools"],
+  schools: ["Organisation \xB7 schools", "Schools"],
+  enrol: ["Organisation \xB7 schools", "Enrolments"],
+  spend: ["Organisation \xB7 finance", "Spend & credit"],
+  groups: ["Organisation \xB7 shared provision", "Groups & access"],
+  calendar: ["Organisation \xB7 shared provision", "Lesson calendar"],
+  report: ["Organisation \xB7 settlement evidence", "Settlement report"],
+  team: ["Organisation \xB7 people", "Team & access"],
+  scr: ["Safeguarding \xB7 all schools", "Teacher SCR"]
 };
 
 // src/trust-dashboard/common/snapshot.js
@@ -188,7 +188,11 @@ var M_render_settlement = methodsOf(class {
     if (per && typeof per.label === "string" && per.label.trim()) {
       card.appendChild(elm("div", "pr2-tfoot", "Period: " + per.label.trim()));
     }
-    const sdg = this._legDegOf(data, "settlement", (c) => c.indexOf("SETTLEMENT_") === 0 && own(DEGRADED_COPY, c) ? degradedCopy(c, c === "SETTLEMENT_UNASSIGNED_ROWS" ? data.unassignedRows : c === "SETTLEMENT_AMOUNT_INCOMPLETE" ? data.unpricedUnits : null) : null, degradedCopy(null, null));
+    const sdg = this._legDegOf(data, "settlement", (c) => {
+      if (c.indexOf("SETTLEMENT_") !== 0) return null;
+      const n = c === "SETTLEMENT_UNASSIGNED_ROWS" ? data.unassignedRows : c === "SETTLEMENT_AMOUNT_INCOMPLETE" ? data.unpricedUnits : null, t = degradedCopy(c, n);
+      return t === degradedCopy(null, n) ? null : t;
+    }, degradedCopy(null, null));
     if (sdg) sdg.marks.forEach((m) => this._markDegraded(m)), this._legBanner(card, sdg.lines, "settlement");
     const num = (v) => Number.isSafeInteger(v) && v >= 0 ? String(v) : "\u2014";
     const rows = data.rows.filter(isObj);

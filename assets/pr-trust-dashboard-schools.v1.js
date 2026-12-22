@@ -13,14 +13,6 @@ function methodsOf(cls) {
 // src/trust-dashboard/common/obj.js
 var own = (T, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(T, k) ? T[k] : null;
 
-// src/trust-dashboard/common/copy.js
-var PUPIL_UNKNOWN_COPY = {
-  JOIN_KEY_UNPOPULATED: "Not available yet \u2014 the link to pupil records hasn\u2019t been filled in. This is not zero.",
-  JOIN_KEY_UNKNOWN: "Not available yet \u2014 the link to pupil records hasn\u2019t been filled in. This is not zero.",
-  COUNT_FAILED: "Couldn\u2019t be counted just now \u2014 please refresh to try again. This is not zero."
-};
-var ADD_SCHOOLS_HINT = "To add your schools, contact the Purple Ruler team at support@purpleruler.com.";
-
 // src/trust-dashboard/common/errors.js
 var CODE_SHAPE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/;
 var safeCode = (c) => {
@@ -49,6 +41,11 @@ var plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 var initials = (name) => String(name || "").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase() || "\u2014";
 
 // src/trust-dashboard/sections/schools/dom.js
+var PUPIL_UNKNOWN_COPY = {
+  JOIN_KEY_UNPOPULATED: "Not available yet \u2014 the link to pupil records hasn\u2019t been filled in. This is not zero.",
+  JOIN_KEY_UNKNOWN: "Not available yet \u2014 the link to pupil records hasn\u2019t been filled in. This is not zero.",
+  COUNT_FAILED: "Couldn\u2019t be counted just now \u2014 please refresh to try again. This is not zero."
+};
 var pupilCell = (s) => {
   if (s && s.studentCount != null) return elm("span", "pr2-mono", String(s.studentCount));
   const raw = s && s.studentCountUnknownReason;
@@ -62,6 +59,9 @@ var pupilCell = (s) => {
   }
   return cell;
 };
+
+// src/trust-dashboard/common/copy.js
+var ADD_SCHOOLS_HINT = "To add your schools, contact the Purple Ruler team at support@purpleruler.com.";
 
 // src/trust-dashboard/sections/schools/schools.js
 var M_render_schools = methodsOf(class {

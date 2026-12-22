@@ -14,19 +14,6 @@ function methodsOf(cls) {
 var own = (T, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(T, k) ? T[k] : null;
 var isObj = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
-// src/trust-dashboard/common/copy.js
-var SEC_COPY = {
-  overview: ["Organisation \xB7 executive overview", "Provision across your schools"],
-  schools: ["Organisation \xB7 schools", "Schools"],
-  enrol: ["Organisation \xB7 schools", "Enrolments"],
-  spend: ["Organisation \xB7 finance", "Spend & credit"],
-  groups: ["Organisation \xB7 shared provision", "Groups & access"],
-  calendar: ["Organisation \xB7 shared provision", "Lesson calendar"],
-  report: ["Organisation \xB7 settlement evidence", "Settlement report"],
-  team: ["Organisation \xB7 people", "Team & access"],
-  scr: ["Safeguarding \xB7 all schools", "Teacher SCR"]
-};
-
 // src/trust-dashboard/common/errors.js
 var errCode = (e) => {
   if (e == null) return "INTERNAL";
@@ -58,6 +45,19 @@ var fill = (n, kids) => {
     if (k != null) n.appendChild(k);
   });
   return n;
+};
+
+// src/trust-dashboard/common/copy.js
+var SEC_COPY = {
+  overview: ["Organisation \xB7 executive overview", "Provision across your schools"],
+  schools: ["Organisation \xB7 schools", "Schools"],
+  enrol: ["Organisation \xB7 schools", "Enrolments"],
+  spend: ["Organisation \xB7 finance", "Spend & credit"],
+  groups: ["Organisation \xB7 shared provision", "Groups & access"],
+  calendar: ["Organisation \xB7 shared provision", "Lesson calendar"],
+  report: ["Organisation \xB7 settlement evidence", "Settlement report"],
+  team: ["Organisation \xB7 people", "Team & access"],
+  scr: ["Safeguarding \xB7 all schools", "Teacher SCR"]
 };
 
 // src/trust-dashboard/sections/calendar/copy.js
