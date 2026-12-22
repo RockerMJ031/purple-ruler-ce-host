@@ -88,7 +88,7 @@ var fill = (n, kids) => {
   return n;
 };
 
-// src/trust-dashboard/sections/team/copy.js
+// src/trust-dashboard/common/team-copy.js
 var NO_TRUST_ROLE = "No role on this dashboard";
 var TEAM_DEG_COPY = { fallback: "Part of this list couldn\u2019t be checked just now, so it may be incomplete.", team: { trust_admins_foreign_row: "Some entries were left out because we couldn\u2019t confirm they belong to your organisation, so this list may be missing people.", trust_admins_truncated: "" }, requests: { trust_requests_foreign_row: "Some requests were left out because we couldn\u2019t confirm they belong to your organisation, so this list may be missing requests.", trust_requests_admin_check_unavailable: "We couldn\u2019t check which of these people already have an account, so some requests below may already be done.", trust_requests_truncated: "" } };
 var TEAM_ERR = {
@@ -478,7 +478,7 @@ var M_wire_team_reg = methodsOf(class {
   }
 });
 
-// src/trust-dashboard/sections/team/team-assign-pure.js
+// src/trust-dashboard/common/team-assign-pure.js
 var SYNC_CHIP = { pending: ["ghost", "Syncing"], failed: ["red", "Sync failed \u2013 save again"] };
 var ASSIGN_KEY_RE = /^[A-Za-z0-9_-]{24}$/;
 var isIdList = (a) => Array.isArray(a) && a.every((x) => typeof x === "string" && x.trim() !== "");
@@ -497,7 +497,7 @@ var assignRowOk = (m) => {
   return keyOk && idsOk;
 };
 
-// src/trust-dashboard/sections/team/scope.js
+// src/trust-dashboard/common/team-scope.js
 var SCOPE_SHOWN = { some: true, zero: true };
 var pupils = (n) => n + (n === 1 ? " pupil" : " pupils");
 var SCOPE_COPY = {
