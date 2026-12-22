@@ -358,8 +358,11 @@ var M_render_leave_list = methodsOf(class {
     const pager = pages > 1 ? `<div class="leave-pg"><button type="button" class="pr2-btn ghost sm" data-leave-lpg="${pg - 1}"${pg > 1 ? "" : " disabled"}>Previous</button><span>Page ${pg} of ${pages}</span><button type="button" class="pr2-btn ghost sm" data-leave-lpg="${pg + 1}"${pg < pages ? "" : " disabled"}>Next</button></div>` : "";
     return `<h4>Leave requests</h4>${rows}${pager}`;
   }
-  /* 课表页这几块的点击;认领了就回 true(wire/index.js 的总分派先问它)。 */
+  /* 课表页这几块的点击;认领了就回 true。由概览行 / 课表行经 common/shared-clicks.js 的 leaveClick 调(规格 2.2 按容器分派)。
+     这几块只长在课表容器里:事件不在 #sec-timetable 里就不认 —— 对本版块外的目标是纯判定(只查不写、回 false),
+     规格 2.6 M2 例外(勘误 e12)的条件 ②;测试格 PSE-LEAVE-PROBE-PURE。 */
   _leaveExtrasClick(t) {
+    if (!t.closest("#sec-timetable")) return false;
     const pk = t.closest("[data-leave-pk]");
     if (pk) {
       this._leavePickFrom(pk);

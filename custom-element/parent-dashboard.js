@@ -699,7 +699,7 @@
        \xB7 \u5173\u7A97\u5373\u62C6\u8282\u70B9(\u4E0D\u662F\u6E05 src):src='' \u7684 iframe \u4ECD\u5728 DOM \u91CC\u7559 about:blank,\u800C\u5BB6\u957F\u7684\u671F\u5F85\u662F\u300C\u5173\u4E86\u5C31\u6CA1\u4E86\u300D;
        \xB7 URL **\u4E0D\u5B58\u5B9E\u4F8B**(\u7559\u7740\u7B49\u4E8E\u6362\u4E2A\u5730\u65B9\u5B58\u540C\u4E00\u6761\u94FE);\u4E0D\u4E0A\u5730\u5740\u680F\u3001\u4E0D\u8FDB\u5386\u53F2;
        \xB7 **\u6CA1\u6709\u300COpen in new tab\u300D\u51FA\u53E3** \u2014\u2014 \u540C\u4ED3 view-recordings.js \u662F legacy \u7684 window.open \u505A\u6CD5,\u522B\u7167\u5B83\u6284\u3002 -->
-<dialog class="pr2-dialog" id="pcuDlg" aria-label="Catch-up lesson recording">
+<dialog class="pr2-dialog" id="pcuDlg" data-sec-owner="reports" aria-label="Catch-up lesson recording">
   <div class="pr2-sheet">
     <div class="pr2-sheet-h">
       <div><h3 id="pcuDlgTitle">Catch-up lesson recording</h3></div>
@@ -2244,8 +2244,202 @@ ${ICONS}
     return Math.abs(clockOffsetMs()) > CLOCK_HINT_MS;
   }
 
-  // src/parent-dashboard/shell/sections.js
-  var SECTIONS = ["overview", "timetable", "progress", "reports", "messages", "advice", "tickets"];
+  // src/parent-dashboard/common/shared-clicks.js
+  function reportClick(el, t) {
+    const rep = t.closest("[data-report]");
+    if (rep) {
+      el._openReport(rep.getAttribute("data-report"));
+      return true;
+    }
+    return false;
+  }
+  function reloadClick(t, ids) {
+    if (!ids.some((id) => t.closest("#" + id))) return false;
+    try {
+      location.reload();
+    } catch (_) {
+    }
+    return true;
+  }
+  function resetClick(el, t, own) {
+    const reset = t.closest("[data-reset]");
+    if (!reset || reset.getAttribute("data-reset") !== own) return false;
+    const form = el.$(own + "Form"), confirm = el.$(own + "Confirm");
+    confirm.classList.remove("on");
+    form.classList.remove("hidden");
+    form.reset();
+    if (own === "adv") el.S.att = null, el._renderAttChip(), el.$("advErr").hidden = true;
+    if (own === "tk") el.$("tkErr").hidden = true;
+    return true;
+  }
+  function leaveClick(el, t) {
+    if (el._leaveLzOn && el._leaveExtrasClick(t)) return true;
+    const lv = t.closest("[data-leave-k]");
+    if (lv) {
+      el._leaveOpenFrom(lv);
+      return true;
+    }
+    return false;
+  }
+
+  // src/parent-dashboard/sections/overview/row.js
+  var OVERVIEW_ROW = {
+    visible: () => true,
+    render(el) {
+      el._renderOverview();
+      el._famttPaint();
+    },
+    click(el, t) {
+      if (reportClick(el, t)) return true;
+      if (leaveClick(el, t)) return true;
+      return false;
+    }
+  };
+
+  // src/parent-dashboard/sections/timetable/row.js
+  var TIMETABLE_ROW = {
+    visible: () => true,
+    render(el) {
+      el._renderTimetable();
+    },
+    enter(el) {
+      el._renderTimetable();
+    },
+    // active now → kick off the month fetch (was gated out on load)
+    click(el, t) {
+      const mn = t.closest("[data-mn]");
+      if (mn) {
+        const dir = mn.getAttribute("data-mn");
+        const cur = monthKeyOf(correctedNow());
+        if (dir === "this") {
+          el._loadMonth(cur);
+          return true;
+        }
+        if (dir === "retry") {
+          el._loadMonth(el.S.monthStart || cur);
+          return true;
+        }
+        const base = parseLocal(el.S.monthStart || cur, "00:00");
+        if (isNaN(base)) return true;
+        el._loadMonth(monthKeyOf(new Date(base.getFullYear(), base.getMonth() + (dir === "next" ? 1 : -1), 1)));
+        return true;
+      }
+      if (leaveClick(el, t)) return true;
+      return false;
+    }
+  };
+
+  // src/parent-dashboard/sections/progress/row.js
+  var PROGRESS_ROW = {
+    visible: () => true,
+    render(el) {
+      el._renderProgress();
+    },
+    click: (el, t) => reloadClick(t, ["areReload"])
+  };
+
+  // src/parent-dashboard/sections/reports/row.js
+  var REPORTS_ROW = {
+    visible: () => true,
+    render(el) {
+      el._renderReports();
+    },
+    click(el, t) {
+      const pcu = t.closest("[data-pcu]");
+      if (pcu) {
+        el._pcuPlay(pcu.getAttribute("data-pcu"));
+        return true;
+      }
+      if (t.closest("[data-pcu-close]")) {
+        const d = el.$("pcuDlg");
+        if (d && d.open) d.close();
+        el._pcuStop();
+        return true;
+      }
+      if (t.closest("#pcuReload")) {
+        el._pcuStop();
+        location.reload();
+        return true;
+      }
+      const lrep = t.closest("[data-lesson-report]");
+      if (lrep) {
+        el._openLessonReport(lrep.getAttribute("data-lesson-report"));
+        return true;
+      }
+      const lpg = t.closest("[data-lesson-page]");
+      if (lpg) {
+        el.S.lessonPage = Math.max(1, parseInt(lpg.getAttribute("data-lesson-page"), 10) || 1);
+        el._renderLessonReports();
+        return true;
+      }
+      if (reportClick(el, t)) return true;
+      return reloadClick(t, ["repReload", "lrReload"]);
+    }
+  };
+
+  // src/parent-dashboard/sections/messages/row.js
+  var MESSAGES_ROW = {
+    visible: () => true,
+    render(el) {
+      el._renderMessages();
+    },
+    click: (el, t) => reloadClick(t, ["msgReload"])
+  };
+
+  // src/parent-dashboard/sections/advice/row.js
+  var ADVICE_ROW = {
+    visible: () => true,
+    render(el) {
+      el._renderAdvice();
+    },
+    enter(el) {
+      el._markUpdatesRead();
+      el._renderChrome();
+      el._renderAdvice();
+    },
+    // viewing clears the team-reply unread dot
+    click(el, t) {
+      const ack = t.closest("[data-ack]");
+      if (ack) {
+        el._acknowledgeUpdate(ack.getAttribute("data-ack"), ack);
+        return true;
+      }
+      return resetClick(el, t, "adv");
+    }
+  };
+
+  // src/parent-dashboard/sections/tickets/row.js
+  var TICKETS_ROW = {
+    visible: () => true,
+    render(el) {
+      el._renderTickets();
+    },
+    click(el, t) {
+      const ro = t.closest("[data-reopen]");
+      if (ro) {
+        el._reopenTicket(ro.getAttribute("data-reopen"), ro.getAttribute("data-subj") || "");
+        return true;
+      }
+      const tkExp = t.closest(".tkrow.hasreply");
+      if (tkExp) {
+        tkExp.classList.toggle("open");
+        return true;
+      }
+      return reloadClick(t, ["tkReload"]) || resetClick(el, t, "tk");
+    }
+  };
+
+  // src/parent-dashboard/shell/registry.js
+  var REGISTRY = [
+    { id: "overview", first: true, visible: OVERVIEW_ROW.visible, render: OVERVIEW_ROW.render, click: OVERVIEW_ROW.click },
+    { id: "timetable", visible: TIMETABLE_ROW.visible, render: TIMETABLE_ROW.render, enter: TIMETABLE_ROW.enter, click: TIMETABLE_ROW.click },
+    { id: "progress", visible: PROGRESS_ROW.visible, render: PROGRESS_ROW.render, click: PROGRESS_ROW.click },
+    { id: "reports", visible: REPORTS_ROW.visible, render: REPORTS_ROW.render, click: REPORTS_ROW.click },
+    { id: "messages", visible: MESSAGES_ROW.visible, render: MESSAGES_ROW.render, click: MESSAGES_ROW.click },
+    { id: "advice", visible: ADVICE_ROW.visible, render: ADVICE_ROW.render, enter: ADVICE_ROW.enter, click: ADVICE_ROW.click },
+    { id: "tickets", visible: TICKETS_ROW.visible, render: TICKETS_ROW.render, click: TICKETS_ROW.click }
+  ];
+  var secRow = (id) => REGISTRY.find((r) => r.id === id) || null;
 
   // src/parent-dashboard/shell/consume.js
   var M_state_consume = methodsOf(class {
@@ -2375,11 +2569,12 @@ ${ICONS}
     /* ── routing: #<section> — the CE shares the page hash with Wix ── */
     _route(userDriven) {
       const h = (location.hash || "").replace(/^#/, "");
-      if (h && SECTIONS.includes(h)) this.show(h, { scroll: userDriven, push: false });
+      if (h && secRow(h)) this.show(h, { scroll: userDriven, push: false });
     }
     show(sec, opts) {
       const o = opts || {};
-      if (!SECTIONS.includes(sec)) return;
+      const row = secRow(sec);
+      if (!row || !row.visible(this)) return;
       this.S.sec = sec;
       this.sr.querySelectorAll(".app-sec").forEach((s) => s.classList.toggle("on", s.id === "sec-" + sec));
       this.sr.querySelectorAll(".pr2-nav[data-sec]").forEach((n) => {
@@ -2394,12 +2589,7 @@ ${ICONS}
         }
       }
       if (o.scroll) this.scrollIntoView({ block: "start" });
-      if (sec === "timetable") this._renderTimetable();
-      if (sec === "advice") {
-        this._markUpdatesRead();
-        this._renderChrome();
-        this._renderAdvice();
-      }
+      if (row.enter) row.enter(this);
     }
     /* team-reply unread tracking — the ONLY localStorage in this CE. Stores opaque keys
        `<receiptId>::<repliedAt>` (no PII, no names/messages); a NEW reply (changed repliedAt) re-alerts. */
@@ -2505,14 +2695,7 @@ ${ICONS}
       this._renderClockNote();
       this._renderKids();
       if (this._gated() || this._error() || this._loading() || this._unbound()) return;
-      this._renderOverview();
-      this._famttPaint();
-      this._renderTimetable();
-      this._renderProgress();
-      this._renderReports();
-      this._renderMessages();
-      this._renderAdvice();
-      this._renderTickets();
+      for (const row of REGISTRY) row.render(this);
     }
   });
 
@@ -3924,22 +4107,6 @@ ${ICONS}
           if (b) b.remove();
           return;
         }
-        const pcu = t.closest("[data-pcu]");
-        if (pcu) {
-          this._pcuPlay(pcu.getAttribute("data-pcu"));
-          return;
-        }
-        if (t.closest("[data-pcu-close]")) {
-          const d = this.$("pcuDlg");
-          if (d && d.open) d.close();
-          this._pcuStop();
-          return;
-        }
-        if (t.closest("#pcuReload")) {
-          this._pcuStop();
-          location.reload();
-          return;
-        }
         if (t.closest("#userBtn")) {
           const d = this.$("acctDlg");
           if (d && !d.open) d.showModal();
@@ -3978,23 +4145,6 @@ ${ICONS}
           });
           return;
         }
-        const mn = t.closest("[data-mn]");
-        if (mn) {
-          const dir = mn.getAttribute("data-mn");
-          const cur = monthKeyOf(correctedNow());
-          if (dir === "this") {
-            this._loadMonth(cur);
-            return;
-          }
-          if (dir === "retry") {
-            this._loadMonth(this.S.monthStart || cur);
-            return;
-          }
-          const base = parseLocal(this.S.monthStart || cur, "00:00");
-          if (isNaN(base)) return;
-          this._loadMonth(monthKeyOf(new Date(base.getFullYear(), base.getMonth() + (dir === "next" ? 1 : -1), 1)));
-          return;
-        }
         if (t.closest("#errRefresh")) {
           try {
             location.reload();
@@ -4025,65 +4175,9 @@ ${ICONS}
           this.show(sec, { scroll: true });
           return;
         }
-        if (this._leaveLzOn && this._leaveExtrasClick(t)) return;
-        const lv = t.closest("[data-leave-k]");
-        if (lv) {
-          this._leaveOpenFrom(lv);
-          return;
-        }
-        const lrep = t.closest("[data-lesson-report]");
-        if (lrep) {
-          this._openLessonReport(lrep.getAttribute("data-lesson-report"));
-          return;
-        }
-        const lpg = t.closest("[data-lesson-page]");
-        if (lpg) {
-          this.S.lessonPage = Math.max(1, parseInt(lpg.getAttribute("data-lesson-page"), 10) || 1);
-          this._renderLessonReports();
-          return;
-        }
-        const rep = t.closest("[data-report]");
-        if (rep) {
-          this._openReport(rep.getAttribute("data-report"));
-          return;
-        }
-        if (t.closest("#tkReload") || t.closest("#msgReload") || t.closest("#repReload") || t.closest("#lrReload") || t.closest("#areReload")) {
-          try {
-            location.reload();
-          } catch (_) {
-          }
-          return;
-        }
-        const ro = t.closest("[data-reopen]");
-        if (ro) {
-          this._reopenTicket(ro.getAttribute("data-reopen"), ro.getAttribute("data-subj") || "");
-          return;
-        }
-        const tkExp = t.closest(".tkrow.hasreply");
-        if (tkExp) {
-          tkExp.classList.toggle("open");
-          return;
-        }
-        const ack = t.closest("[data-ack]");
-        if (ack) {
-          this._acknowledgeUpdate(ack.getAttribute("data-ack"), ack);
-          return;
-        }
-        const reset = t.closest("[data-reset]");
-        if (reset) {
-          const key = reset.getAttribute("data-reset");
-          const form = this.$(key + "Form"), confirm = this.$(key + "Confirm");
-          confirm.classList.remove("on");
-          form.classList.remove("hidden");
-          form.reset();
-          if (key === "adv") {
-            this.S.att = null;
-            this._renderAttChip();
-            this.$("advErr").hidden = true;
-          }
-          if (key === "tk") this.$("tkErr").hidden = true;
-          return;
-        }
+        const host = t.closest('.app-sec[id^="sec-"], dialog[data-sec-owner]');
+        const row = host ? secRow(host.hasAttribute("data-sec-owner") ? host.getAttribute("data-sec-owner") : host.id.slice(4)) : null;
+        if (row && row.click && row.click(this, t, e)) return;
       });
       this.sr.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
