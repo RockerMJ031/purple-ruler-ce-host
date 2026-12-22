@@ -66,7 +66,10 @@
   // src/call-centre/common/envelope.js
   var isObj = (d) => d !== null && typeof d === "object" && !Array.isArray(d);
   var codeOf = (d) => isObj(d) && d.ok === false && typeof d.code === "string" ? d.code : null;
-  var isBSuccess = (d) => isObj(d) && !Object.prototype.hasOwnProperty.call(d, "ok") && typeof d.claimId === "string" && d.claimId !== "";
+
+  // src/call-centre/sections/lanes/judge.js
+  var isObj2 = (d) => d !== null && typeof d === "object" && !Array.isArray(d);
+  var isBSuccess = (d) => isObj2(d) && !Object.prototype.hasOwnProperty.call(d, "ok") && typeof d.claimId === "string" && d.claimId !== "";
   function judgeB(d) {
     const code = codeOf(d);
     if (code !== null) return { kind: "code", code };
@@ -148,6 +151,17 @@
       this._startHeartbeat();
       return this._refresh();
     }
+  };
+
+  // src/call-centre/common/lane-help.js
+  var LANE_HELP = {
+    mine: "Cards assigned to you that can be called, plus the card you are calling now. Cards with no number, a missing link or a record to check stay in their own column.",
+    call: "Attendance has dropped, a half-term check-in is due, or a weekly welfare call is due. Claim \u2192 Call \u2192 log the result.",
+    starters: "Due to start, or started but never attended. Claim \u2192 Call \u2192 log the result.",
+    no_number: "We have no usable parent phone number. Nothing to call \u2014 a data gap for the school / operations to fix.",
+    missing_key: "The pupil record is not linked to a Wix member account, so attendance cannot be read reliably. Data fix, not a call.",
+    needs_review: "Something in the record does not add up. Data fix, not a call.",
+    done_today: "Cards with a result saved today."
   };
 
   // src/call-centre/common/copy.js
@@ -276,17 +290,13 @@
     reviewWhy: "Why it\u2019s here: ",
     reqOpen: "Add a call",
     reqAddBtn: "Add to today\u2019s list",
-    reqAgentDefault: "Regular caller",
-    reqFindFirst: "Find or pick a student first.",
     nameNotOnRecord: "Name not on record",
     tkBtn: ["Raise ticket", "Remove ticket", "Save & raise ticket"],
     tkForm: ["Ticket type", "Choose a type", "Safeguarding concern (urgent)", "Summary"],
     tkWhy: "Choose a ticket type and write a summary, or press Remove ticket.",
     tkOk: ["Ticket {id} raised.", "Safeguarding ticket {id} raised."],
-    reqAdded: "Call added to today\u2019s list.",
     reqBy: "Requested by ",
     reqNote: "Note: ",
-    reqAttached: "Contact added to today\u2019s card. The note and assigned caller were not changed.",
     mcGroup: "Other contact (optional)",
     mcLine: "Other contact",
     mcPhoneHint: "UK numbers only: 01, 02, 03 or 07. Checked when you add the card.",
@@ -299,45 +309,15 @@
   };
   var LS_COPY = {
     label: "Or search by name or school",
-    go: "Search",
-    going: "Searching\u2026",
-    short: "Type at least 2 letters.",
-    none: "No current student matches that.",
-    more: "Showing the first 50 \u2014 add more of the name or school to narrow it down.",
-    unreadable: "We couldn\u2019t search just now. Try again in a moment.",
-    partial: "Too many possible matches to check them all \u2014 some may be missing. Add more of the name or school.",
-    onList: " \xB7 on today\u2019s list",
-    state: { on_list: "On today\u2019s list", called_today: "Already handled today", no_reason: "No call reason today", no_number: "No parent phone number", no_link: "No parent linked yet", no_key: "No member ID" }
+    go: "Search"
   };
   var LANE_TITLE = { mine: "Mine", call: "To call", starters: "Starters", no_number: "No number", missing_key: "Missing member ID", needs_review: "Needs review", done_today: "Done today" };
-  var REASON_TEXT = {
-    due_to_start: "Starts after today",
-    not_attended_since_start: "No attendance since starting",
-    attendance_dropped: "Attendance below 50% over 28 days",
-    catc_two_week: "Category C attendance below 70% over 14 days",
-    check_in: "Half-term check-in",
-    paid_welfare: "Weekly welfare call",
-    timetable_family_due: "Timetable: waiting for the family",
-    manual: "Call requested",
-    MISSING_KEY: "Missing member ID",
-    NO_NUMBER: "No usable parent number",
-    NEEDS_REVIEW: "Needs a data check"
-  };
   var WHY_DROPPED = "Ask what has changed, anything in the way, whether a time or tutor change would help; note whether school knows.";
   var WHY_TEXT = {
     due_to_start: "Check login works, device, timetable, parent knows first lesson time.",
     not_attended_since_start: "Ask what stopped them joining \u2014 link, device, time?",
     attendance_dropped: WHY_DROPPED,
     catc_two_week: WHY_DROPPED
-  };
-  var LANE_HELP = {
-    mine: "Cards assigned to you that can be called, plus the card you are calling now. Cards with no number, a missing link or a record to check stay in their own column.",
-    call: "Attendance has dropped, a half-term check-in is due, or a weekly welfare call is due. Claim \u2192 Call \u2192 log the result.",
-    starters: "Due to start, or started but never attended. Claim \u2192 Call \u2192 log the result.",
-    no_number: "We have no usable parent phone number. Nothing to call \u2014 a data gap for the school / operations to fix.",
-    missing_key: "The pupil record is not linked to a Wix member account, so attendance cannot be read reliably. Data fix, not a call.",
-    needs_review: "Something in the record does not add up. Data fix, not a call.",
-    done_today: "Cards with a result saved today."
   };
   var GUIDE = [
     ["Who ends up on the page", [
@@ -365,7 +345,6 @@
       "The count next to each column header is how many cards are in it right now. Mine 0 is normal when you have not claimed anything."
     ]]
   ];
-  var SMS_TPL_TEXT = { missed_call: "Next lesson (missed call)", voicemail_followup: "Next lesson (after voicemail)", callback_confirm: "Next lesson (callback)", course_ending: "Course ending soon" };
   var SMS_LANG_TEXT = { en: "English", pl: "Polish (Polski)", ro: "Romanian (Rom\xE2n\u0103)", pa: "Panjabi (\u0A2A\u0A70\u0A1C\u0A3E\u0A2C\u0A40)", ur: "Urdu (\u0627\u0631\u062F\u0648)", pt: "Portuguese (Portugu\xEAs)", "zh-Hant": "Chinese, Traditional (\u7E41\u9AD4\u4E2D\u6587)", ar: "Arabic (\u0627\u0644\u0639\u0631\u0628\u064A\u0629)", es: "Spanish (Espa\xF1ol)" };
   var SMS_WHY = { NO_PHONE: "no phone number", NOT_UK_MOBILE: "not a UK mobile", NO_TEMPLATE_IN_LANG: "no texts are available yet" };
   var OUTCOME_TEXT = { reached: "Reached", no_answer: "No answer", reached_switchboard: "Reached school switchboard", voicemail: "Voicemail", wrong_number: "Wrong number", callback: "Call back", refused: "Refused" };
@@ -385,598 +364,6 @@
     const nx = "nx-" + key;
     return '<div class="cc-state"><p class="pr2-msg" data-st="err" data-pr-state="' + s[0] + '" aria-describedby="' + nx + '">' + text + '</p><p class="pr2-tnote next" id="' + nx + '">' + esc(s[2]) + "</p></div>";
   }
-
-  // src/call-centre/sections/log/sms.js
-  var SMS_LANGS = ["en", "pl", "ro", "pa", "ur", "pt", "zh-Hant", "ar", "es"];
-  var SMS_FOR_OUTCOME = { no_answer: ["missed_call", "course_ending"], reached_switchboard: ["missed_call", "course_ending"], voicemail: ["voicemail_followup", "course_ending"], callback: ["callback_confirm", "course_ending"], reached: ["course_ending"], wrong_number: [], refused: [] };
-  var TPLS = ["missed_call", "voicemail_followup", "callback_confirm", "course_ending"];
-  var own = (o, k) => o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
-  var keysAre = (o, ks) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).sort().join() === ks;
-  var langOrNull = (v) => v === null || SMS_LANGS.includes(v);
-  var tplsOf = (o) => own(SMS_FOR_OUTCOME, o) ? SMS_FOR_OUTCOME[o] : [];
-  function cardSmsOf(c) {
-    if (!own(c, "sms")) return { k: "missing" };
-    const s = c.sms;
-    const ok = keysAre(s, "lang,parentLang,ready,reason") && typeof s.ready === "boolean" && langOrNull(s.lang) && langOrNull(s.parentLang) && (s.ready ? s.reason === null && s.lang !== null : own(SMS_WHY, s.reason));
-    return ok ? { k: "ok", ready: s.ready, reason: s.reason, lang: s.lang, parentLang: s.parentLang } : { k: "bad" };
-  }
-  var LAST_OK = ["sending", "sent", "delivered"];
-  var LAST_ALL = LAST_OK.concat(["send_failed", "undelivered", "failed"]);
-  function lastSmsOf(c) {
-    if (!own(c, "lastSms")) return { k: "missing" };
-    const s = c.lastSms;
-    if (s === null) return { k: "none" };
-    return keysAre(s, "date,lang,status,time") && /^\d{4}-\d{2}-\d{2}$/.test(s.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.time) && SMS_LANGS.includes(s.lang) && LAST_ALL.includes(s.status) ? { k: "ok", date: s.date, time: s.time, lang: s.lang, status: s.status } : { k: "bad" };
-  }
-  function smsCatOf(d) {
-    if (!own(d, "smsLangs") || !own(d, "smsTexts")) return { missing: true, bad: false };
-    const t = {};
-    let bad = false;
-    for (const k of TPLS) {
-      const L = own(d.smsLangs, k) ? d.smsLangs[k] : null;
-      const X = own(d.smsTexts, k) ? d.smsTexts[k] : null;
-      const ok = Array.isArray(L) && L.every((l) => SMS_LANGS.includes(l)) && X !== null && typeof X === "object" && !Array.isArray(X) && Object.keys(X).every((l) => L.includes(l) && typeof X[l] === "string");
-      if (!ok) bad = true;
-      t[k] = ok ? { langs: SMS_LANGS.filter((l) => L.includes(l)), texts: X } : { langs: [], texts: {} };
-    }
-    return { missing: false, bad, t };
-  }
-  var langsFor = (f) => f.cat.missing ? SMS_LANGS : f.smsTpl ? f.cat.t[f.smsTpl].langs : [];
-  var preOf = (f) => f.cs.k === "ok" && langsFor(f).includes(f.cs.lang) ? f.cs.lang : null;
-  var smsReady = (f) => !f.smsOn || tplsOf(f.outcome).includes(f.smsTpl) && langsFor(f).includes(f.smsLang);
-  var smsArg = (f) => f.smsOn && tplsOf(f.outcome).length ? { sms: { template: f.smsTpl, lang: f.smsLang } } : {};
-  var NOT_SENT = {
-    SMS_NOT_MOBILE: "nsMobile",
-    SMS_TEMPLATE_MISSING: "nsLang",
-    SMS_CONFIG_MISSING: "nsSetup",
-    SMS_SENDER_NOT_ALLOWED: "nsSetup",
-    SMS_FILL_MISSING: "nsFill",
-    SMS_TOO_LONG: "nsLong",
-    SMS_CONTACT_TARGET: "nsContact",
-    SMS_FIRST_SAVE_ONLY: "nsEarlier",
-    SMS_ALREADY_SENT: "nsAlready",
-    SMS_NOT_ALLOWED: "nsCant",
-    SMS_BAD_LANG: "nsCant",
-    SMS_AUTO_NOT_READY: "nsCant",
-    SMS_BAD_INPUT: "nsCant",
-    SMS_PREP_FAILED: "nsPrep"
-  };
-  function smsResultOf(asked, data) {
-    const has = own(data, "sms");
-    if (!asked) return { st: has ? "unexpected" : null };
-    if (!has) return { st: "missing" };
-    const s = data.sms;
-    if (!keysAre(s, "lang,reason,status") || !langOrNull(s.lang)) return { st: "bad" };
-    if (s.status === "not_sent") return typeof s.reason !== "string" ? { st: "bad" } : own(NOT_SENT, s.reason) ? { st: "not_sent", key: NOT_SENT[s.reason] } : { st: "not_sent", key: "nsUnknown" };
-    if (s.reason !== null) return { st: "bad" };
-    if (s.status === "sent") return s.lang === null ? { st: "bad" } : { st: "sent", lang: s.lang };
-    return s.status === "send_failed" || s.status === "unknown" ? { st: s.status } : { st: "bad" };
-  }
-  var phrase = (k) => k === "loginUrl" ? "login link" : k.replace(/[A-Z]/g, (c) => " " + c.toLowerCase());
-  var smsMethods = {
-    /* 每份列表读一次顶层两键;卡上两键的痕在 _smsCardPaint 里按列表去重 */
-    _smsRead(d) {
-      const cat = smsCatOf(d);
-      if (cat.missing) this._trace("sms:langs-missing");
-      else if (cat.bad) this._trace("sms:langs-bad");
-      return cat;
-    },
-    _smsCardPaint(el, c) {
-      const v = this._view;
-      const a = cardSmsOf(c);
-      const l = lastSmsOf(c);
-      const tr = (t) => {
-        if (!v.smsSeen.has(t)) {
-          v.smsSeen.add(t);
-          this._trace(t);
-        }
-      };
-      if (a.k !== "ok") tr("sms:card-" + a.k);
-      if (l.k === "missing" || l.k === "bad") tr("sms:last-" + l.k);
-      const line2 = (t) => {
-        const p = document.createElement("p");
-        p.textContent = t;
-        el.appendChild(p);
-      };
-      if (a.k === "ok" && !a.ready) line2(COPY.smsCant + SMS_WHY[a.reason]);
-      if (l.k === "ok") line2(`${LAST_OK.includes(l.status) ? COPY.smsLastOk : COPY.smsLastBad} ${l.date === v.todayIso ? "" : `${l.date.slice(8)}/${l.date.slice(5, 7)} `}${l.time} \xB7 ${SMS_LANG_TEXT[l.lang]}`);
-    },
-    _smsHtml(f) {
-      const tpls = tplsOf(f.outcome);
-      if (!tpls.length) return "";
-      const no = f.cs.k === "ok" && !f.cs.ready;
-      const dis = this._saving ? " disabled" : "";
-      const L = langsFor(f);
-      const pre = preOf(f);
-      const hint = pre !== null && f.cs.parentLang !== null && f.cs.parentLang !== pre ? COPY.smsNoLang.replace("{l}", SMS_LANG_TEXT[f.cs.parentLang]) : "";
-      const pick = !f.smsOn ? "" : `<div class="pr2-seg cc-sms-tpls" role="group" aria-label="${esc(COPY.smsTplLabel)}">${tpls.map((t) => `<button type="button" class="cc-btn" data-smstpl="${t}" aria-pressed="${f.smsTpl === t}"${dis}>${esc(SMS_TPL_TEXT[t])}</button>`).join("")}</div>
-<label for="logSmsLang">${esc(COPY.smsLangLabel)}</label><select id="logSmsLang" class="pr2-input cc-sms-lang"${dis || (L.length ? "" : " disabled")}><option value="">${esc(COPY.smsLangPick)}</option>${L.map((l) => `<option value="${l}"${f.smsLang === l ? " selected" : ""}>${esc(SMS_LANG_TEXT[l])}</option>`).join("")}</select>${hint ? `<p class="pr2-tnote">${esc(hint)}</p>` : ""}<div id="logSmsText"></div>`;
-      return `<label class="cc-sms-on"><input type="checkbox" id="logSmsOn"${f.smsOn ? " checked" : ""}${dis || (no ? ' disabled aria-describedby="logSmsNo"' : "")}> ${esc(COPY.smsOn)}</label>${no ? `<p class="pr2-why" id="logSmsNo">${esc(COPY.smsCant + SMS_WHY[f.cs.reason])}</p>` : ""}${pick}`;
-    },
-    /* 换模板:原选语言不在新模板的可选语言里 ⇒ 换成预选(可能为空) */
-    _pickSmsTpl(t) {
-      const f = this._form;
-      if (!f || this._saving || !tplsOf(f.outcome).includes(t)) return;
-      f.smsTpl = t;
-      if (!langsFor(f).includes(f.smsLang)) f.smsLang = preOf(f);
-      this._paintForm();
-    },
-    /* 语言下拉改值时不重画短信区(重画会丢下拉的键盘焦点),只重算 Save 与正文 */
-    _onSmsChange(t) {
-      const f = this._form;
-      if (!f || this._saving || t.id !== "logSmsOn" && t.id !== "logSmsLang") return;
-      if (t.id === "logSmsOn") f.smsOn = t.checked;
-      else f.smsLang = t.value;
-      this._paintForm(t.id === "logSmsLang");
-    },
-    /* 折起的模板正文:所选模板与语言在 smsTexts 里才出;正文只作文本节点 */
-    _smsTextPaint(f) {
-      const box = this.$("logSmsText");
-      if (!box) return;
-      box.textContent = "";
-      const tx = f.smsOn && !f.cat.missing && f.smsTpl ? f.cat.t[f.smsTpl].texts : null;
-      if (!tx || !own(tx, f.smsLang)) return;
-      const d = document.createElement("details");
-      const s = document.createElement("summary");
-      const p = document.createElement("p");
-      d.className = "cc-sms-text";
-      s.textContent = COPY.smsShow;
-      p.textContent = tx[f.smsLang].replace(/\{([A-Za-z]+)\}/g, (m, k) => `[${phrase(k)}]`);
-      d.append(s, p);
-      box.appendChild(d);
-    },
-    /* 保存后弹窗已关:结果句写在页上 #ccSaved,下一次开 Log call 时清掉。只写码对应的句子,不写号码与正文 */
-    _savedNote(r) {
-      const err = r.st === "send_failed" ? "smsSendFailed" : r.st === "not_sent" ? r.key : r.st === "missing" || r.st === "bad" || r.st === "unknown" ? "smsUnknown" : "";
-      this.$("ccSaved").innerHTML = r.st === "sent" ? `<p class="pr2-msg" data-st="ok">${esc(COPY.smsSent.replace("{l}", SMS_LANG_TEXT[r.lang]))}</p>` : err ? stateRow(err) : "";
-    }
-  };
-
-  // src/call-centre/common/contact.js
-  var CONTACT_KINDS = ["school_contact", "family_other", "other"];
-  var NAME_MAX = 80;
-  var isObj2 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  var blank = (v) => !(typeof v === "string" && v.trim() !== "");
-  function addArgOf(base, form) {
-    if (blank(form.name) && blank(form.phone) && blank(form.kind)) return base;
-    return { ...base, contact: { name: form.name, phone: form.phone, kind: form.kind } };
-  }
-  function contactOfCard(card) {
-    const c = card.manualContact;
-    if (c === void 0) return { st: "none" };
-    if (c === null) return { st: "none" };
-    if (!isObj2(c)) return { st: "bad" };
-    if (!CONTACT_KINDS.includes(c.kind)) return { st: "bad" };
-    const keys = Object.keys(c).sort().join();
-    if (keys === "kind,masked") return c.masked === true ? { st: "masked", kind: c.kind } : { st: "bad" };
-    if (keys !== "kind,name,phone") return { st: "bad" };
-    if (blank(c.name)) return { st: "bad" };
-    if (Array.from(c.name).length > NAME_MAX) return { st: "bad" };
-    if (typeof c.phone !== "string") return { st: "bad" };
-    if (!E164_UK.test(c.phone)) return { st: "bad" };
-    return { st: "full", name: c.name, phone: c.phone, kind: c.kind };
-  }
-  function contactOnlyOf(card) {
-    if (card.reason !== "manual" || contactOfCard(card).st !== "full") return false;
-    return !(typeof card.phone === "string" && E164_UK.test(card.phone));
-  }
-  function dialPickOf(card, want) {
-    if (want !== "contact") return { target: "parent" };
-    const c = contactOfCard(card);
-    if (c.st !== "full") return null;
-    return { target: "contact", tel: c.phone };
-  }
-  function dialParamsOf(itemId, target) {
-    if (target === "contact") return { ItemId: itemId, Target: "contact" };
-    return { ItemId: itemId };
-  }
-  function saveTargetArg(target) {
-    return target === "contact" ? { target: "contact" } : {};
-  }
-  function smsAllowedFor(target) {
-    return target !== "contact";
-  }
-  function addResultOf(data) {
-    if (!isObj2(data)) return "added";
-    return data.attached === true ? "attached" : "added";
-  }
-
-  // src/call-centre/common/card.js
-  var E164_UK = /^\+44\d{10}$/;
-  var DIAL_REASONS = /* @__PURE__ */ new Set(["due_to_start", "not_attended_since_start", "attendance_dropped", "catc_two_week", "check_in", "paid_welfare", "timetable_family_due", "manual"]);
-  var CLAIM_LANES = /* @__PURE__ */ new Set(["call", "starters", "mine"]);
-  function cardHtml(card, ctx) {
-    const dialWhyId = "dialWhy" + ctx.idx;
-    const dialBtn = (c, dialable2) => `<span class="cc-dial">
-<button type="button" class="pr2-btn ghost cc-btn" data-act="dial" data-item="${item}"${canDial ? "" : " disabled"} aria-describedby="${dialWhyId}">${mc ? esc(COPY.callParent) : "Call"}</button>
-${mc ? `<button type="button" class="pr2-btn ghost cc-btn" data-act="dial" data-target="contact" data-item="${item}"${ctx.held && card.lane === "mine" && !ctx.dialBusy ? "" : " disabled"} aria-describedby="${dialWhyId}">${esc(COPY.callContact)}</button>
-` : ""}${dialWhy ? `<p class="pr2-why" id="${dialWhyId}">${esc(dialWhy)}</p>` : ""}
-</span>`;
-    const tel2 = typeof card.phone === "string" && E164_UK.test(card.phone) ? card.phone : null;
-    const mc = card.reason === "manual" && contactOfCard(card).st === "full";
-    const dialable = tel2 !== null && DIAL_REASONS.has(card.reason);
-    const canDial = dialable && ctx.held && card.lane === "mine" && !ctx.dialBusy;
-    const dialWhy = !dialable ? COPY.dialNeedsCheck : !(ctx.held && card.lane === "mine") ? COPY.dialClaim : ctx.dialBusy ? COPY.dialBusy : "";
-    const claimable = card.status === "open" && CLAIM_LANES.has(card.lane) && !ctx.held;
-    const frozenAttrs = ctx.frozen ? ' disabled aria-describedby="ccFrozenWhy"' : "";
-    const item = esc(card.itemId);
-    const busy = ctx.busy ? ' disabled aria-busy="true"' : "";
-    const coc = contactOnlyOf(card);
-    const cocWhy = !(ctx.held && card.lane === "mine") ? COPY.dialClaim : ctx.dialBusy ? COPY.dialBusy : "";
-    const cocDial = !coc ? "" : `<span class="cc-dial">
-<button type="button" class="pr2-btn ghost cc-btn" data-act="dial" data-target="contact" data-item="${item}"${cocWhy ? " disabled" : ""} aria-describedby="${dialWhyId}">${esc(COPY.callContact)}</button>
-<p class="pr2-tnote cc-coc">${esc(COPY.cocNote)}</p>${cocWhy ? `<p class="pr2-why" id="${dialWhyId}">${esc(cocWhy)}</p>` : ""}
-</span>`;
-    const claim = claimable ? `<button type="button" class="pr2-btn ghost cc-btn" data-act="claim" data-item="${item}"${ctx.busy ? busy : frozenAttrs}>${ctx.busy ? "Claiming\u2026" : "Claim"}</button>` : "";
-    const held = ctx.held ? `<button type="button" class="pr2-btn ghost cc-btn" data-act="log" data-item="${item}"${frozenAttrs}>Log call</button>
-<button type="button" class="pr2-btn ghost cc-btn" data-act="release" data-item="${item}">Hand back</button>` : "";
-    const acts = `${claim}${held}${tel2 === null ? "" : dialBtn(card, dialable)}` + cocDial;
-    return `<article class="cc-card pr2-card" data-item="${item}">
-<h4 class="cc-name"></h4>
-<p class="cc-reason">${esc(textOf(REASON_TEXT, card.reason) || LANE_TITLE[card.lane] || "")}${card.paidWelfare === true ? ` <span class="pr2-pill cc-weekly">${esc(COPY.weekly)}</span>` : ""}</p>
-${tel2 === null ? "" : `<p class="cc-phone pr2-mono">${esc(tel2)}</p>`}
-${acts ? `<div class="cc-acts">${acts}</div>` : ""}${ctx.note || ""}
-<div class="cc-info"></div><div class="cc-smsc"></div><div class="cc-asg"></div></article>`;
-  }
-  function renderCardName(el, v) {
-    el.textContent = typeof v.studentName === "string" && v.studentName.trim() !== "" ? v.studentName : COPY.nameUnavailable;
-  }
-  function renderFoundName(el, found) {
-    el.textContent = typeof found.name === "string" && found.name.trim() !== "" ? found.name : COPY.nameNotOnRecord;
-  }
-
-  // src/shared/date-fmt.js
-  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var DMY = new RegExp("^(\\d{1,2}) (" + MON.join("|") + ") (\\d{4})(?: \xB7 (?:[01]\\d|2[0-3]):[0-5]\\d)?$");
-  var dayOk = (y, mi, d, t = new Date(Date.UTC(y, mi, d))) => t.getUTCMonth() === mi && t.getUTCDate() === d;
-  var YMD = /^(\d{4})[/-](\d{2})[/-](\d{2})(?:[ T]((?:[01]\d|2[0-3]):[0-5]\d)(?::[0-5]\d)?)?$/;
-  function fmtDateStr(v) {
-    if (typeof v !== "string") return null;
-    const s = v.trim();
-    const k = DMY.exec(s);
-    if (k) return dayOk(+k[3], MON.indexOf(k[2]), +k[1]) ? s : null;
-    const m = YMD.exec(s);
-    if (!m || !dayOk(+m[1], +m[2] - 1, +m[3])) return null;
-    return `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}${m[4] ? ` \xB7 ${m[4]}` : ""}`;
-  }
-
-  // src/call-centre/common/cardinfo.js
-  var ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-  var txt = (v, max) => typeof v === "string" && v.trim() !== "" && v.length <= max ? v : null;
-  var LAST_NOTE_MAX = 500;
-  var day = (v) => typeof v === "string" && ISO_DAY.test(v) ? v : null;
-  var nat = (v) => Number.isInteger(v) && v >= 0 ? v : null;
-  var MANUAL_NOTE_MAX = 500;
-  var noteOf = (v) => typeof v === "string" && v.trim() !== "" && Array.from(v).length <= MANUAL_NOTE_MAX ? v : null;
-  var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  var SLOT = /^[0-2]\d:[0-5]\d$/;
-  var tel = (v) => v === null || typeof v === "string" && E164_UK.test(v);
-  var okContact = (c) => c !== null && typeof c === "object" && tel(c.phone) && (c.name === null || txt(c.name, 80) !== null) && (c.relationship === null || txt(c.relationship, 40) !== null);
-  var okSchool = (s) => s !== null && typeof s === "object" && tel(s.phone) && (s.name === null || txt(s.name, 80) !== null) && (s.role === null || txt(s.role, 60) !== null) && (s.email === null || txt(s.email, 120) !== null);
-  var date = (v) => day(v) !== null ? fmtDateStr(v) : null;
-  function attChip(pct) {
-    const s = document.createElement("span");
-    s.className = "pr2-att";
-    s.dataset.st = pct >= 90 ? "att-high" : pct >= 80 ? "att-watch" : "att-risk";
-    s.append(document.createElement("i"), pct + "%");
-    return s;
-  }
-  var schoolOf = (v) => txt(v.schoolName, 120);
-  var parentsOf = (v) => Array.isArray(v.contacts) && v.contacts.length <= 3 && v.contacts.every(okContact) ? v.contacts.map((c) => c.name).filter(Boolean).join(", ") : "";
-  function renderCardInfo(el, v, bad) {
-    const yearGroup = txt(v.yearGroup, 20);
-    const category = ["A", "B", "C", "D"].includes(v.category) ? v.category : null;
-    const tt = Array.isArray(v.timetable) && v.timetable.length <= 14 && v.timetable.every((s) => s !== null && typeof s === "object" && DAYS.includes(s.day) && SLOT.test(s.start) && SLOT.test(s.end)) ? v.timetable : null;
-    const logged = typeof v.hasLoggedIn === "boolean" ? v.hasLoggedIn : null;
-    const contacts = Array.isArray(v.contacts) && v.contacts.length <= 3 && v.contacts.every(okContact) ? v.contacts : null;
-    const origin = ["school_referred", "parent_enrolled"].includes(v.origin) ? v.origin : null;
-    const sc = okSchool(v.schoolContact) ? v.schoolContact : null;
-    const count = nat(v.callCount);
-    const school = schoolOf(v);
-    const startDate = date(v.startDate);
-    const source = v.startDateSource === "first_lesson" ? "First lesson" : v.startDateSource === "activated" ? "Activated" : null;
-    const missed = Array.isArray(v.missedDates) && v.missedDates.length <= 4 && v.missedDates.every((d) => day(d) !== null) ? v.missedDates : null;
-    const missedOk = missed && missed.every((d) => fmtDateStr(d) !== null) ? missed.map(fmtDateStr) : null;
-    const a = v.attendance;
-    const attOk = a !== null && typeof a === "object" && nat(a.scheduled) > 0 && nat(a.attended) !== null && a.attended <= a.scheduled && nat(a.percent) !== null && a.percent <= 100 && day(a.since) !== null;
-    const review = v.lane === "needs_review" ? textOf(REVIEW_TEXT, v.reviewReason) : null;
-    const weekly = typeof v.paidWelfare === "boolean" ? v.paidWelfare : null;
-    const lc = v.lastCall !== null && typeof v.lastCall === "object" && !Array.isArray(v.lastCall) ? v.lastCall : null;
-    const manual = v.reason === "manual";
-    const mNote = manual ? noteOf(v.manualNote) : null;
-    const mBy = manual ? txt(v.manualByName, 40) : null;
-    const since = attOk ? fmtDateStr(a.since) : null;
-    const lcDate = lc ? date(lc.date) : null;
-    const lcOutcome = lc ? textOf(OUTCOME_TEXT, lc.outcome) : null;
-    const note = lc ? txt(lc.note, LAST_NOTE_MAX) : null;
-    const seen = (k) => v[k] !== void 0 && v[k] !== null;
-    [
-      ["schoolName", school],
-      ["yearGroup", yearGroup],
-      ["category", category],
-      ["startDate", startDate],
-      ["startDateSource", source],
-      ["timetable", tt],
-      ["hasLoggedIn", logged],
-      ["missedDates", missedOk],
-      ["contacts", contacts],
-      ["origin", origin],
-      ["schoolContact", sc],
-      ["callCount", count],
-      ["paidWelfare", weekly]
-    ].forEach(([k, ok]) => {
-      if (seen(k) && ok === null) bad.add(k);
-    });
-    if (seen("attendance") && since === null) bad.add("attendance");
-    if (manual && seen("manualNote") && mNote === null) bad.add("manualNote");
-    if (manual && seen("manualByName") && mBy === null) bad.add("manualByName");
-    if (v.lane === "needs_review" && seen("reviewReason") && review === null) bad.add("reviewReason");
-    if (seen("lastCall") && (!lc || !lcDate || !lcOutcome || !(typeof lc.note === "string" && lc.note.length <= LAST_NOTE_MAX))) bad.add("lastCall");
-    const sec = (cls, lines) => {
-      const kept = lines.filter((parts) => parts.length > 0);
-      if (!kept.length) return;
-      const box = document.createElement("div");
-      box.className = cls;
-      for (const parts of kept) {
-        const line2 = document.createElement("p");
-        if (parts.tel !== void 0) {
-          const m = document.createElement("span");
-          m.className = "pr2-mono";
-          m.textContent = parts.tel;
-          line2.append(parts.join(" \xB7 ") + " \xB7 ", m);
-        } else if (parts.pct === void 0) line2.textContent = parts.join(" \xB7 ");
-        else line2.append(attChip(parts.pct), " " + parts.join(" \xB7 "));
-        box.appendChild(line2);
-      }
-      el.appendChild(box);
-    };
-    const who = [school, yearGroup, category && `Category ${category}`, startDate && source && `${source} ${startDate}`].filter((x) => x !== null);
-    const week = tt && tt.length ? [`This week: ${tt.map((s) => `${s.day} ${s.start}\u2013${s.end}`).join(", ")}`] : [];
-    const whyLines = review !== null ? [[COPY.reviewWhy + review]] : [];
-    if (manual) whyLines.push([COPY.reqBy + (mBy === null ? "\u2014" : mBy)]);
-    if (mNote !== null) whyLines.push([COPY.reqNote + mNote]);
-    const mc = manual ? contactOfCard(v) : { st: "none" };
-    if (mc.st === "bad") bad.add("manualContact");
-    if (mc.st === "masked") whyLines.push([COPY.mcMasked]);
-    if (mc.st === "full") whyLines.push(Object.assign([COPY.mcLine, COPY.mcKind[mc.kind], mc.name], { tel: mc.phone }));
-    if (v.reason === "due_to_start" && startDate) {
-      let start = `Starts ${startDate}`;
-      if (logged === false) start += COPY.noLogin;
-      if (logged === true) start += COPY.hasLogin;
-      whyLines.push([start]);
-    }
-    if (since !== null) whyLines.push(Object.assign([`Attended ${a.attended} of ${a.scheduled} since ${since}`], { pct: a.percent }));
-    if (missedOk && missedOk.length) whyLines.push([`Missed: ${missedOk.join(", ")}`]);
-    const why = textOf(WHY_TEXT, v.reason);
-    if (typeof why === "string") whyLines.push([`Why this call: ${why}`]);
-    sec("cc-why", whyLines);
-    sec("cc-who", [who, week]);
-    const contactLines = (contacts || []).map((c) => [c.name, c.relationship, c.phone].filter((x) => x !== null));
-    if (origin) contactLines.push([origin === "school_referred" ? COPY.schoolReferred : COPY.parentEnrolled]);
-    if (v.origin === "school_referred" && sc) {
-      contactLines.push([`School contact: ${[sc.name, sc.role, sc.phone !== null ? sc.phone : sc.email].filter((x) => x !== null && x !== void 0).join(" \xB7 ")}`]);
-    }
-    sec("cc-contact", contactLines);
-    const last = lc && (lcDate || lcOutcome) ? [`Last call ${lcDate || ""}`.trim(), lcOutcome, note].filter(Boolean) : [];
-    sec("cc-history", [last, count !== null ? [`${count} ${count === 1 ? "call" : "calls"} so far`] : []]);
-  }
-
-  // src/call-centre/sections/log/ticket.js
-  var SUMMARY_MAX = 300;
-  var REASONS = ["no_id", "no_context", "no_endpoint", "fetch_error", "timeout", "http"];
-  var TICKET_ID = /^CC-[0-9A-F]{12}$/;
-  var own2 = (o, k) => o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
-  var keysAre2 = (o, ks) => Object.keys(o).filter((k) => k !== "urgent").sort().join() === ks;
-  function ticketCatOf(d) {
-    if (!own2(d, "ticketTypes")) return { k: "missing" };
-    const T = d.ticketTypes;
-    return Array.isArray(T) && T.length > 0 && T.every((t) => typeof t === "string" && t.trim() !== "") && new Set(T).size === T.length && typeof d.ticketUrgentType === "string" && T.includes(d.ticketUrgentType) ? { k: "ok", types: T.filter((t) => t !== d.ticketUrgentType), urgent: d.ticketUrgentType } : { k: "bad" };
-  }
-  var sumOf = (f) => f.tk.summary.trim();
-  var ticketReady = (f) => !f.tk || (f.tk.urgent || f.tk.type !== null) && sumOf(f) !== "" && sumOf(f).length <= SUMMARY_MAX;
-  var ticketArg = (f) => f.tk ? { ticket: { type: f.tk.urgent ? f.tkCat.urgent : f.tk.type, summary: sumOf(f) } } : {};
-  function ticketResultOf(urgentAsked, data) {
-    if (!own2(data, "ticket")) return { st: "missing", urgent: urgentAsked, ok: false };
-    const t = data.ticket;
-    const flag = own2(t, "urgent");
-    const shaped = t !== null && typeof t === "object" && !Array.isArray(t) && (flag ? t.urgent === true : true);
-    const st = !shaped ? "bad" : (t.st === "filed" || t.st === "already") && keysAre2(t, "st,ticketId") && TICKET_ID.test(t.ticketId) ? t.st : t.st === "failed" && keysAre2(t, "reason,st") && REASONS.includes(t.reason) ? "failed" : "bad";
-    return { st, id: st === "failed" || st === "bad" ? null : t.ticketId, urgent: urgentAsked ? true : shaped && flag, ok: st !== "failed" && st !== "bad" && (urgentAsked ? flag : true) };
-  }
-  var line = (box, label, value) => box.appendChild(Object.assign(document.createElement("p"), { textContent: `${label}: ${value || "\u2014"}` }));
-  var textIn = (v) => typeof v === "string" && v.trim() !== "" ? v : "";
-  var alarmHtml = (f, id) => f.alarm ? stateHtml(STATES[f.alarm], true, id) : "";
-  var stateHtml = (s, alarm, id) => `<p class="pr2-msg${alarm ? " cc-tk-alarm" : ""}" data-st="err" data-pr-state="${s[0]}"${alarm ? ' role="alert"' : ""} aria-describedby="${id}">${esc(s[1])}</p><p class="pr2-tnote next" id="${id}">${esc(s[2])}</p>`;
-  var ticketMethods = {
-    _tkRead(d) {
-      const cat = ticketCatOf(d);
-      if (cat.k !== "ok") this._trace("ticket:types-" + cat.k);
-      return cat;
-    },
-    _tkToggle() {
-      const f = this._form;
-      if (!f || this._saving || f.done || f.tkCat.k !== "ok") return;
-      f.tk = f.tk ? null : { type: null, urgent: false, summary: "" };
-      this._tkPaint(f);
-      this._paintForm(true);
-    },
-    _tkPaint(f) {
-      const c = this._cardOf(f.itemId) || {};
-      this.$("logTk").innerHTML = !f.tk ? "" : `<label for="logTkType">${esc(COPY.tkForm[0])}</label><select id="logTkType" class="pr2-input"><option value="">${esc(COPY.tkForm[1])}</option>${f.tkCat.types.map((t, i) => `<option value="${i}">${esc(t)}</option>`).join("")}</select>
-<label class="cc-tk-urgent"><input type="checkbox" id="logTkUrgent"> ${esc(COPY.tkForm[2])}</label>
-<label for="logTkSum">${esc(COPY.tkForm[3])}</label><textarea id="logTkSum" class="pr2-input area cc-note" maxlength="${SUMMARY_MAX}"></textarea><p class="pr2-tnote" id="logTkCount"></p><div class="cc-tk-pre" id="logTkPre"></div>`;
-      if (!f.tk) return;
-      const pre = this.$("logTkPre");
-      const nm = document.createElement("i");
-      renderCardName(nm, c);
-      [["Student", nm.textContent], ["School", schoolOf(c)], ["Parent/carer", parentsOf(c)], ["Number called", textIn(c.phone)]].forEach(([l, v]) => line(pre, l, v));
-      f.tkOut = line(pre, "Outcome", "");
-    },
-    _onTkInput(t) {
-      const f = this._form;
-      if (!f || !f.tk || this._saving || f.done) return;
-      const i = t.id === "logTkType" && /^\d+$/.test(t.value) ? Number(t.value) : -1;
-      if (t.id === "logTkType") f.tk.type = f.tkCat.types[i] === void 0 ? null : f.tkCat.types[i];
-      if (t.id === "logTkType" && f.tk.type === null) t.value = "";
-      if (t.id === "logTkUrgent") this.$("logTkType").disabled = f.tk.urgent = t.checked;
-      if (t.id === "logTkSum") f.tk.summary = t.value;
-      this._paintForm(true);
-    },
-    _tkFormPaint(f) {
-      this.$("logTkCount").textContent = `${f.tk.summary.length} / ${SUMMARY_MAX}`;
-      f.tkOut.textContent = `Outcome: ${f.outcome ? OUTCOME_TEXT[f.outcome] : "\u2014"}`;
-    },
-    _tkSaved(f, r) {
-      if (!r.ok) this._trace(r.save ? "ticket:urgent-save-failed" : r.urgent ? "ticket:urgent-failed" : "ticket:result-" + r.st);
-      f.alarm = r.save ? "tkUrgentSave" : r.urgent && !r.ok ? "tkUrgentFail" : null;
-      f.done = f.alarm === "tkUrgentFail";
-      this.$("ccSaved").insertAdjacentHTML("beforeend", f.alarm ? alarmHtml(f, "nx-tk-page") : r.ok ? `<p class="pr2-msg" data-st="ok">${esc(COPY.tkOk[r.urgent ? 1 : 0].replace("{id}", r.id))}</p>` : stateHtml(STATES.tkNotRaised, false, "nx-tk-page"));
-      if (f.alarm) this._paintForm(true);
-      return !f.done;
-    }
-  };
-
-  // src/call-centre/sections/log/save.js
-  var OUTCOMES = ["reached", "no_answer", "reached_switchboard", "voicemail", "wrong_number", "callback", "refused"];
-  var canSave = (f, frozen) => f.outcome !== null && !f.notYours && !frozen && smsReady(f) && ticketReady(f) && !f.done;
-  var saveWhy = (f, frozen) => frozen ? COPY.frozenWhy : f.notYours ? COPY.notYoursWhy : f.outcome === null ? COPY.pickOutcome : !smsReady(f) ? COPY.smsPickBoth : !ticketReady(f) ? COPY.tkWhy : "";
-  var saveMethods = {
-    _openLog(itemId) {
-      const c = this._claim;
-      const card = this._cardOf(itemId);
-      if (!c || c.itemId !== itemId || !card) return;
-      this._form = {
-        itemId,
-        claimId: c.claimId,
-        studentId: card.studentId,
-        studentWixId: card.studentWixId,
-        outcome: null,
-        note: "",
-        notYours: false,
-        msg: null,
-        smsOn: false,
-        smsTpl: null,
-        smsLang: null,
-        mc: card.reason === "manual" && contactOfCard(card).st === "full",
-        coc: contactOnlyOf(card),
-        tgt: this._dialTgt && this._dialTgt.get(itemId) || "parent",
-        // CMC-C:二选一,预选这张卡上一次拨的目标
-        cs: cardSmsOf(card),
-        cat: this._view && this._view.smsCat || { missing: true },
-        tkCat: this._view && this._view.tkt || { k: "missing" }
-      };
-      this.$("logNote").value = "";
-      this.$("ccSaved").innerHTML = "";
-      this._tkPaint(this._form);
-      this._paintForm();
-      this.$("callDlg").showModal();
-    },
-    _closeLog() {
-      if (this._saving) return;
-      this._form = null;
-      const dlg = this.$("callDlg");
-      if (dlg.open) dlg.close();
-    },
-    _formMsg(key) {
-      if (this._form) this._form.msg = key;
-      this._paintForm();
-    },
-    _paintForm(keepSms) {
-      const f = this._form;
-      if (!f) return;
-      const frozen = !!(this._view && this._view.frozen);
-      this.$("logOutcomes").innerHTML = OUTCOMES.map((o) => `<button type="button" class="cc-btn" data-outcome="${o}" aria-pressed="${f.outcome === o}">${esc(OUTCOME_TEXT[o])}</button>`).join("");
-      if (f.coc) f.tgt = "contact";
-      else if (f.mc) f.tgt = f.tgt === "contact" ? "contact" : "parent";
-      else f.tgt = "parent";
-      this.$("logTgt").innerHTML = f.mc && !f.coc ? [["parent", COPY.logParent], ["contact", COPY.mcLine]].map(([t, l]) => `<button type="button" class="cc-btn" data-tgt="${t}" aria-pressed="${f.tgt === t}"${this._saving ? " disabled" : ""}>${esc(l)}</button>`).join("") : "";
-      if (!keepSms) this.$("logSms").innerHTML = smsAllowedFor(f.tgt) ? this._smsHtml(f) : "";
-      this._smsTextPaint(f);
-      const s = f.msg ? STATES[f.msg] : null;
-      this.$("logMsg").innerHTML = alarmHtml(f, "nx-tk-dlg") + (s ? `<p class="pr2-msg" data-st="err" data-pr-state="${s[0]}" aria-describedby="nx-log">${esc(s[1])}</p><p class="pr2-tnote next" id="nx-log">${esc(s[2])}</p>` : "");
-      const tb = this.$("logTkBtn");
-      tb.hidden = f.tkCat.k !== "ok" || !!f.done;
-      tb.textContent = COPY.tkBtn[f.tk ? 1 : 0];
-      if (f.tk) this._tkFormPaint(f);
-      const save = this.$("logSave");
-      const why = saveWhy(f, frozen);
-      this.$("logWhy").textContent = why;
-      this.$("logWhy").hidden = !why;
-      save.disabled = this._saving || !canSave(f, frozen);
-      save.hidden = !!f.done;
-      if (why) save.setAttribute("aria-describedby", "logWhy");
-      else save.removeAttribute("aria-describedby");
-      if (this._saving) {
-        save.setAttribute("aria-busy", "true");
-        save.textContent = "Saving\u2026";
-      } else {
-        save.removeAttribute("aria-busy");
-        save.textContent = f.tk ? COPY.tkBtn[2] : "Save";
-      }
-    },
-    async _saveCall() {
-      const f = this._form;
-      if (!f || this._saving || !canSave(f, !!(this._view && this._view.frozen))) return;
-      f.note = this.$("logNote").value;
-      f.msg = null;
-      f.alarm = null;
-      this._saving = true;
-      this._paintForm();
-      const arg = Object.assign(smsAllowedFor(f.tgt) ? smsArg(f) : {}, ticketArg(f), saveTargetArg(f.tgt));
-      const urg = !!arg.ticket && arg.ticket.type === f.tkCat.urgent;
-      const res = await this._call("saveCall", [Object.assign({ claimId: f.claimId, studentId: f.studentId, studentWixId: f.studentWixId, outcome: f.outcome, note: f.note }, arg)]);
-      this._saving = false;
-      if (urg && (!res.ok || codeOf(res.data) !== null || !res.data || res.data.ok !== true)) this._tkSaved(f, { save: true, ok: false });
-      if (!res.ok) {
-        this._trace("save:transport-fail");
-        return this._formMsg("saveNotSent");
-      }
-      const code = codeOf(res.data);
-      if (code === "NOT_HOLDER") {
-        this._trace("save:not-holder");
-        f.notYours = true;
-        this._formMsg("notYours");
-        this._dropClaim("NOT_HOLDER");
-        return this._refresh();
-      }
-      if (code === "BAD_INPUT") {
-        this._trace("save:bad-input");
-        return this._formMsg("badInput");
-      }
-      if (code === "FORBIDDEN") return this._setForbidden();
-      if (code !== null) {
-        this._trace("save:code");
-        return this._formMsg("actionFault");
-      }
-      if (!res.data || res.data.ok !== true) {
-        this._trace("envelope:saveCall");
-        return this._formMsg("actionFault");
-      }
-      const r = smsResultOf(!!arg.sms, res.data);
-      if (r.st === "missing" || r.st === "bad" || r.st === "unexpected") this._trace("sms:result-" + r.st);
-      if (r.key === "nsUnknown") this._trace("sms:reason-unknown");
-      this._savedNote(r);
-      if (arg.ticket ? this._tkSaved(f, ticketResultOf(urg, res.data)) : true) this._closeLog();
-      await this._release();
-      return this._refresh();
-    },
-    _pickTgt(t) {
-      const f = this._form;
-      if (!f || !f.mc || this._saving || t !== "parent" && t !== "contact") return;
-      f.tgt = t;
-      f.note = this.$("logNote").value;
-      if (!smsAllowedFor(t)) f.smsOn = false, f.smsTpl = null, f.smsLang = null;
-      this._paintForm();
-    },
-    _pickOutcome(o) {
-      const f = this._form;
-      if (!f || !OUTCOMES.includes(o) || this._saving) return;
-      f.outcome = o;
-      f.note = this.$("logNote").value;
-      if (!SMS_FOR_OUTCOME[o].length) f.smsOn = false;
-      this._paintForm();
-    }
-  };
 
   // src/call-centre/sections/lanes/assign.js
   var two = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 2 && typeof v.id === "string" && v.id !== "" && typeof v.name === "string" && v.name.trim() !== "" && v.name.length <= 40;
@@ -1055,196 +442,6 @@ ${acts ? `<div class="cc-acts">${acts}</div>` : ""}${ctx.note || ""}
     }
   };
 
-  // src/shared/loader.js
-  function inlineModule(url) {
-    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
-    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
-    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
-    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
-  }
-  function importShared(u) {
-    const m = inlineModule(u);
-    return m ? Promise.resolve(m) : import(
-      /* @vite-ignore */
-      u
-    );
-  }
-  var TOTAL_MS = 8e3;
-  var PARKED = /* @__PURE__ */ new WeakMap();
-  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt, g) {
-    attempt = attempt || 0;
-    const BACKOFF = [400, 1200, 2500];
-    const q = attempt === 0 ? "" : `?retry=${attempt}`;
-    const end = () => {
-      g.dead = true;
-      clearTimeout(g.t);
-      clearTimeout(g.b);
-    };
-    const live = () => !g.dead && (host.isConnected === true || (end(), PARKED.set(host, (PARKED.get(host) || []).concat([[urls, isDone, onLoad, onFail]])), false));
-    if (!g) {
-      g = { dead: false };
-      g.t = setTimeout(() => {
-        if (live()) {
-          end();
-          if (!isDone()) onFail();
-        }
-      }, TOTAL_MS);
-    }
-    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
-      /* @vite-ignore */
-      `${u}${q}`
-    );
-    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
-      if (!live() || isDone()) return;
-      onLoad(mods);
-      end();
-    }).catch(() => {
-      if (!live() || isDone()) return;
-      if (attempt < BACKOFF.length) {
-        g.b = setTimeout(() => {
-          if (live() && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1, g);
-        }, BACKOFF[attempt]);
-        return;
-      }
-      end();
-      onFail();
-    });
-  }
-  function resumeLoads(host) {
-    const a = PARKED.get(host);
-    if (a) PARKED.delete(host), a.forEach(([urls, isDone, onLoad, onFail]) => {
-      if (!isDone()) importWithRetry(host, urls, isDone, onLoad, onFail);
-    });
-  }
-  function installSharedShellLoader(host, PR_SHELL_URL2, attempt) {
-    importWithRetry(
-      host,
-      [PR_SHELL_URL2],
-      () => !!host._shellCleanup,
-      ([m]) => {
-        if (!m || typeof m.installFitHost !== "function") throw new Error("bad shell module");
-        host._shellCleanup = m.installFitHost(host);
-      },
-      () => host._installInlineFallback(),
-      attempt
-    );
-  }
-
-  // src/call-centre/sections/request/request-lazy.js
-  var REQ_TIMEOUT_MS = 8e3;
-  var REQ_NEED = ["_reqEdit", "_reqFind", "_reqAdd", "_reqRefused", "_reqPaint"];
-  var REQ_DEPS = { codeOf, COPY, STATES, esc, renderFoundName, addArgOf, addResultOf };
-  var requestMethods = {
-    _reqOpen() {
-      if (!this._view || !this._view.lead) return;
-      this._reqPart().then((ok) => ok ? this._reqShow() : this.$("ccSaved").innerHTML = stateRow("actionFault"));
-    },
-    _reqShow() {
-      const v = this._view;
-      if (!v || !v.lead || this.$("reqDlg").open) return;
-      this._req = { found: null, msg: null, busy: null, gen: 0, staff: v.leadStaff || [] };
-      this.$("reqEmail").value = "";
-      this.$("reqNote").value = "";
-      this.$("lsQ").value = "";
-      ["reqCName", "reqCPhone", "reqCKind"].forEach((k) => {
-        this.$(k).value = "";
-      });
-      const sel = this.$("reqAgent");
-      sel.textContent = "";
-      sel.appendChild(new Option(COPY.reqAgentDefault, "", true, true));
-      this._req.staff.forEach((s, i) => sel.appendChild(new Option(s.name, String(i))));
-      this.$("ccSaved").innerHTML = "";
-      this._lsClear();
-      this._reqPaint();
-      this.$("reqDlg").showModal();
-    },
-    _reqClose() {
-      if (this._req && this._req.busy === "add") return;
-      this._req = null;
-      const d = this.$("reqDlg");
-      if (d.open) d.close();
-    },
-    /* 弹窗只在件装好后才开,但 input 监听常驻 ⇒ 件没到时这一下什么都不做 */
-    _reqEditSafe() {
-      if (typeof this._reqEdit === "function") this._reqEdit();
-    },
-    _reqPart() {
-      if (this._reqOk || this._reqP) return this._reqP || Promise.resolve(true);
-      const n = this._reqN || 0;
-      return this._reqP = new Promise((resolve) => {
-        let settled = false;
-        const done = (ok) => settled || (settled = true, clearTimeout(timer), this._reqP = null, ok ? this._reqOk = true : this._reqN = n + 1, resolve(ok));
-        const timer = setTimeout(() => done(false), REQ_TIMEOUT_MS);
-        const url = new URL("../assets/pr-call-centre-request.v1.js", this._reqCss).href;
-        importWithRetry(this, [n ? url + "?n=" + n : url], () => settled, ([m]) => {
-          const ms = m && typeof m.requestPart === "function" ? m.requestPart(REQ_DEPS) : null;
-          if (!ms || !REQ_NEED.every((k) => typeof ms[k] === "function")) throw new Error("bad part request");
-          for (const k of REQ_NEED) Object.getPrototypeOf(this)[k] = ms[k];
-          done(true);
-        }, () => done(false));
-      });
-    }
-  };
-
-  // src/call-centre/sections/request/lead-search.js
-  var isObj3 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  var keysAre3 = (o, ks) => Object.keys(o).sort().join() === ks;
-  var strOrNull = (v) => v === null || typeof v === "string";
-  var ROW_KEYS = "canAdd,name,onList,school,state,studentId,yearGroup";
-  var LS_REFUSED = { SS_QUERY_SHORT: "n:short", SS_LOOKUP_UNREADABLE: "n:unreadable", FORBIDDEN: "reqForbidden", SS_INPUT_BAD: "reqFault", SS_QUERY_BAD: "reqFault" };
-  var rowOk = (x) => isObj3(x) && keysAre3(x, ROW_KEYS) && typeof x.studentId === "string" && x.studentId !== "" && strOrNull(x.name) && strOrNull(x.school) && strOrNull(x.yearGroup) && typeof x.state === "string" && Object.hasOwn(LS_COPY.state, x.state) && typeof x.onList === "boolean" && typeof x.canAdd === "boolean";
-  var lsShape = (d) => isObj3(d) && d.ok === true && keysAre3(d, "more,ok,partial,rows") && Array.isArray(d.rows) && d.rows.length <= 50 && typeof d.more === "boolean" && typeof d.partial === "boolean" && d.rows.every(rowOk) ? { rows: d.rows, more: d.more, partial: d.partial } : null;
-  var leadSearchMethods = {
-    _lsClear() {
-      this._ls = { busy: false, res: null, note: null, pick: null };
-      this._lsPaint();
-    },
-    async _lsGo() {
-      const r = this._req;
-      if (!r || r.busy === "add" || this._ls && this._ls.busy) return;
-      this._lsClear();
-      const s = this._ls;
-      if (r.busy === "find") r.busy = null, r.gen += 1;
-      r.found = r.msg = null, s.busy = true, this._lsDone();
-      const res = await this._call("searchStudents", [{ q: this.$("lsQ").value }]);
-      if (this._req !== r || this._ls !== s) return;
-      s.busy = false;
-      if (!res.ok) return this._trace("ls:transport"), r.msg = "actionFault", this._lsDone();
-      if (s.res = lsShape(res.data)) return this._lsDone();
-      const d = res.data, code = codeOf(d), known = code !== null && keysAre3(d, "code,ok") && Object.hasOwn(LS_REFUSED, code), to = known ? LS_REFUSED[code] : "reqFault";
-      this._trace(known ? "ls:" + code : code === null && !(isObj3(d) && d.ok === false) ? "ls:shape" : "ls:unknown");
-      to.startsWith("n:") ? s.note = LS_COPY[to.slice(2)] : r.msg = to;
-      this._lsDone();
-      if (known && code === "FORBIDDEN") this._refresh();
-    },
-    _lsDone() {
-      this._lsPaint();
-      this._reqPaint();
-    },
-    _lsPick(i) {
-      const r = this._req, s = this._ls, x = s && s.res ? s.res.rows[i] : null;
-      if (r && !r.busy && x) s.pick = i, r.found = { studentId: x.studentId, name: x.name }, r.msg = null, this._lsDone();
-    },
-    _lsPaint() {
-      const s = this._ls, r = this._req, list = this.$("lsList"), note = this.$("lsNote"), go = this.$("lsGo"), busy = !!(s && s.busy), res = s && s.res;
-      go.disabled = !r || busy || r.busy === "add", go.textContent = busy ? LS_COPY.going : LS_COPY.go, go.toggleAttribute("aria-busy", busy);
-      this.$("lsQ").readOnly = !!(r && r.busy === "add");
-      const lines = [s && s.note, res && !res.rows.length && LS_COPY.none, res && res.more && LS_COPY.more, res && res.partial && LS_COPY.partial].filter((v) => typeof v === "string");
-      note.textContent = lines.join(" "), note.hidden = !lines.length;
-      list.replaceChildren(...res ? res.rows.map((x, i) => this._lsRow(x, i, s.pick === i)) : []);
-    },
-    _lsRow(x, i, on) {
-      const el = document.createElement(x.canAdd ? "button" : "div"), nm = document.createElement("strong"), meta = document.createElement("span"), st = document.createElement("span");
-      el.className = "cc-ls-row" + (x.canAdd ? "" : " off"), meta.className = "meta", st.className = "st";
-      if (x.canAdd) el.type = "button", el.setAttribute("data-ls", String(i)), el.setAttribute("aria-pressed", String(on));
-      renderFoundName(nm, x);
-      meta.textContent = [x.school, x.yearGroup].filter((v) => typeof v === "string" && v.trim() !== "").join(" \xB7 ");
-      st.textContent = LS_COPY.state[x.state] + (x.onList && x.state !== "on_list" ? LS_COPY.onList : "");
-      el.append(nm, meta, st);
-      return el;
-    }
-  };
-
   // src/shared/methods-of.js
   function methodsOf(cls) {
     const out = {};
@@ -1302,206 +499,176 @@ ${acts ? `<div class="cc-acts">${acts}</div>` : ""}${ctx.note || ""}
     // PR-SHELL-FALLBACK-END
   });
 
-  // src/shared/pages-base.js
-  var PAGES_BASE = "https://ce.purpleruler.com/";
-  function pagesUrl(p) {
-    if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
-    return PAGES_BASE + p;
+  // src/call-centre/common/card.js
+  var E164_UK = /^\+44\d{10}$/;
+  function renderCardName(el, v) {
+    el.textContent = typeof v.studentName === "string" && v.studentName.trim() !== "" ? v.studentName : COPY.nameUnavailable;
   }
 
-  // src/shared/twilio-sdk.js
-  var SDK_URL = pagesUrl("custom-element/vendor/twilio-voice-2.18.5.js");
-  var SDK_SRI = "sha384-skivadylnxMbkHoq5/ujp61T1rqqTs/7mdToaIrn0Q4Ayv7J+bQyeblvYYVZBsVr";
-  var _sdk = null;
-  var deviceCtor = () => window.Twilio && typeof window.Twilio.Device === "function" ? window.Twilio.Device : null;
-  function loadVoiceSdk() {
-    if (deviceCtor()) return Promise.resolve(deviceCtor());
-    if (_sdk) return _sdk;
-    _sdk = new Promise((resolve, reject) => {
-      let s = document.querySelector("script[data-pr-twilio]");
-      if (!s) {
-        s = document.createElement("script");
-        s.src = SDK_URL;
-        s.async = true;
-        s.integrity = SDK_SRI;
-        s.crossOrigin = "anonymous";
-        s.setAttribute("data-pr-twilio", "1");
-        document.head.appendChild(s);
-      }
-      s.addEventListener("load", () => resolve(deviceCtor()));
-      s.addEventListener("error", () => {
-        _sdk = null;
-        try {
-          s.remove();
-        } catch (_) {
-        }
-        reject(new Error("sdk-load-failed"));
-      });
+  // src/call-centre/common/contact.js
+  var CONTACT_KINDS = ["school_contact", "family_other", "other"];
+  var NAME_MAX = 80;
+  var isObj3 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var blank = (v) => !(typeof v === "string" && v.trim() !== "");
+  function contactOfCard(card) {
+    const c = card.manualContact;
+    if (c === void 0) return { st: "none" };
+    if (c === null) return { st: "none" };
+    if (!isObj3(c)) return { st: "bad" };
+    if (!CONTACT_KINDS.includes(c.kind)) return { st: "bad" };
+    const keys = Object.keys(c).sort().join();
+    if (keys === "kind,masked") return c.masked === true ? { st: "masked", kind: c.kind } : { st: "bad" };
+    if (keys !== "kind,name,phone") return { st: "bad" };
+    if (blank(c.name)) return { st: "bad" };
+    if (Array.from(c.name).length > NAME_MAX) return { st: "bad" };
+    if (typeof c.phone !== "string") return { st: "bad" };
+    if (!E164_UK.test(c.phone)) return { st: "bad" };
+    return { st: "full", name: c.name, phone: c.phone, kind: c.kind };
+  }
+  function contactOnlyOf(card) {
+    if (card.reason !== "manual" || contactOfCard(card).st !== "full") return false;
+    return !(typeof card.phone === "string" && E164_UK.test(card.phone));
+  }
+  function dialPickOf(card, want) {
+    if (want !== "contact") return { target: "parent" };
+    const c = contactOfCard(card);
+    if (c.st !== "full") return null;
+    return { target: "contact", tel: c.phone };
+  }
+
+  // src/shared/date-fmt.js
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DMY = new RegExp("^(\\d{1,2}) (" + MON.join("|") + ") (\\d{4})(?: \xB7 (?:[01]\\d|2[0-3]):[0-5]\\d)?$");
+  var dayOk = (y, mi, d, t = new Date(Date.UTC(y, mi, d))) => t.getUTCMonth() === mi && t.getUTCDate() === d;
+  var YMD = /^(\d{4})[/-](\d{2})[/-](\d{2})(?:[ T]((?:[01]\d|2[0-3]):[0-5]\d)(?::[0-5]\d)?)?$/;
+  function fmtDateStr(v) {
+    if (typeof v !== "string") return null;
+    const s = v.trim();
+    const k = DMY.exec(s);
+    if (k) return dayOk(+k[3], MON.indexOf(k[2]), +k[1]) ? s : null;
+    const m = YMD.exec(s);
+    if (!m || !dayOk(+m[1], +m[2] - 1, +m[3])) return null;
+    return `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}${m[4] ? ` \xB7 ${m[4]}` : ""}`;
+  }
+
+  // src/call-centre/common/cardinfo.js
+  var ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+  var txt = (v, max) => typeof v === "string" && v.trim() !== "" && v.length <= max ? v : null;
+  var LAST_NOTE_MAX = 500;
+  var day = (v) => typeof v === "string" && ISO_DAY.test(v) ? v : null;
+  var nat = (v) => Number.isInteger(v) && v >= 0 ? v : null;
+  var MANUAL_NOTE_MAX = 500;
+  var noteOf = (v) => typeof v === "string" && v.trim() !== "" && Array.from(v).length <= MANUAL_NOTE_MAX ? v : null;
+  var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  var SLOT = /^[0-2]\d:[0-5]\d$/;
+  var tel = (v) => v === null || typeof v === "string" && E164_UK.test(v);
+  var okContact = (c) => c !== null && typeof c === "object" && tel(c.phone) && (c.name === null || txt(c.name, 80) !== null) && (c.relationship === null || txt(c.relationship, 40) !== null);
+  var okSchool = (s) => s !== null && typeof s === "object" && tel(s.phone) && (s.name === null || txt(s.name, 80) !== null) && (s.role === null || txt(s.role, 60) !== null) && (s.email === null || txt(s.email, 120) !== null);
+  var date = (v) => day(v) !== null ? fmtDateStr(v) : null;
+  function attChip(pct) {
+    const s = document.createElement("span");
+    s.className = "pr2-att";
+    s.dataset.st = pct >= 90 ? "att-high" : pct >= 80 ? "att-watch" : "att-risk";
+    s.append(document.createElement("i"), pct + "%");
+    return s;
+  }
+  var schoolOf = (v) => txt(v.schoolName, 120);
+  function renderCardInfo(el, v, bad) {
+    const yearGroup = txt(v.yearGroup, 20);
+    const category = ["A", "B", "C", "D"].includes(v.category) ? v.category : null;
+    const tt = Array.isArray(v.timetable) && v.timetable.length <= 14 && v.timetable.every((s) => s !== null && typeof s === "object" && DAYS.includes(s.day) && SLOT.test(s.start) && SLOT.test(s.end)) ? v.timetable : null;
+    const logged = typeof v.hasLoggedIn === "boolean" ? v.hasLoggedIn : null;
+    const contacts = Array.isArray(v.contacts) && v.contacts.length <= 3 && v.contacts.every(okContact) ? v.contacts : null;
+    const origin = ["school_referred", "parent_enrolled"].includes(v.origin) ? v.origin : null;
+    const sc = okSchool(v.schoolContact) ? v.schoolContact : null;
+    const count = nat(v.callCount);
+    const school = schoolOf(v);
+    const startDate = date(v.startDate);
+    const source = v.startDateSource === "first_lesson" ? "First lesson" : v.startDateSource === "activated" ? "Activated" : null;
+    const missed = Array.isArray(v.missedDates) && v.missedDates.length <= 4 && v.missedDates.every((d) => day(d) !== null) ? v.missedDates : null;
+    const missedOk = missed && missed.every((d) => fmtDateStr(d) !== null) ? missed.map(fmtDateStr) : null;
+    const a = v.attendance;
+    const attOk = a !== null && typeof a === "object" && nat(a.scheduled) > 0 && nat(a.attended) !== null && a.attended <= a.scheduled && nat(a.percent) !== null && a.percent <= 100 && day(a.since) !== null;
+    const review = v.lane === "needs_review" ? textOf(REVIEW_TEXT, v.reviewReason) : null;
+    const weekly = typeof v.paidWelfare === "boolean" ? v.paidWelfare : null;
+    const lc = v.lastCall !== null && typeof v.lastCall === "object" && !Array.isArray(v.lastCall) ? v.lastCall : null;
+    const manual = v.reason === "manual";
+    const mNote = manual ? noteOf(v.manualNote) : null;
+    const mBy = manual ? txt(v.manualByName, 40) : null;
+    const since = attOk ? fmtDateStr(a.since) : null;
+    const lcDate = lc ? date(lc.date) : null;
+    const lcOutcome = lc ? textOf(OUTCOME_TEXT, lc.outcome) : null;
+    const note = lc ? txt(lc.note, LAST_NOTE_MAX) : null;
+    const seen = (k) => v[k] !== void 0 && v[k] !== null;
+    [
+      ["schoolName", school],
+      ["yearGroup", yearGroup],
+      ["category", category],
+      ["startDate", startDate],
+      ["startDateSource", source],
+      ["timetable", tt],
+      ["hasLoggedIn", logged],
+      ["missedDates", missedOk],
+      ["contacts", contacts],
+      ["origin", origin],
+      ["schoolContact", sc],
+      ["callCount", count],
+      ["paidWelfare", weekly]
+    ].forEach(([k, ok]) => {
+      if (seen(k) && ok === null) bad.add(k);
     });
-    return _sdk;
-  }
-
-  // src/call-centre/sections/dial/dial.js
-  var LIVE = /* @__PURE__ */ new Set(["preflight", "connecting", "ringing", "in_call"]);
-  var REFRESH_MARGIN_S = 300;
-  var JWT_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
-  var ttl = (n) => Number.isFinite(n) && n > 0 ? n : REFRESH_MARGIN_S;
-  var TOK = /* @__PURE__ */ new WeakMap();
-  var dialMethods = {
-    _dialBusy() {
-      return LIVE.has(this._dialS);
-    },
-    async _dial(itemId, tel2, target) {
-      if (LIVE.has(this._dialS)) return;
-      this._dialArg = itemId;
-      if (typeof itemId !== "string" || itemId === "") return this._dialItemBad();
-      this._dialItem = itemId;
-      this._dialTel = tel2;
-      this._dialCall = null;
-      this._dialRecon = false;
-      (this._dialTgt || (this._dialTgt = /* @__PURE__ */ new Map())).set(itemId, target === "contact" ? "contact" : "parent");
-      this._dialTo("preflight");
-      if (!await this._dialToken()) return;
-      const mic = await this._dialMic();
-      if (mic) return this._dialFail(mic[0], mic[1]);
-      if (!await this._dialDevice()) return;
-      let call;
-      try {
-        call = await this._device.connect({ params: dialParamsOf(itemId, target) });
-      } catch (_) {
-        return this._dialFail("DEVICE_ERROR", "dial:error");
+    if (seen("attendance") && since === null) bad.add("attendance");
+    if (manual && seen("manualNote") && mNote === null) bad.add("manualNote");
+    if (manual && seen("manualByName") && mBy === null) bad.add("manualByName");
+    if (v.lane === "needs_review" && seen("reviewReason") && review === null) bad.add("reviewReason");
+    if (seen("lastCall") && (!lc || !lcDate || !lcOutcome || !(typeof lc.note === "string" && lc.note.length <= LAST_NOTE_MAX))) bad.add("lastCall");
+    const sec = (cls, lines) => {
+      const kept = lines.filter((parts) => parts.length > 0);
+      if (!kept.length) return;
+      const box = document.createElement("div");
+      box.className = cls;
+      for (const parts of kept) {
+        const line = document.createElement("p");
+        if (parts.tel !== void 0) {
+          const m = document.createElement("span");
+          m.className = "pr2-mono";
+          m.textContent = parts.tel;
+          line.append(parts.join(" \xB7 ") + " \xB7 ", m);
+        } else if (parts.pct === void 0) line.textContent = parts.join(" \xB7 ");
+        else line.append(attChip(parts.pct), " " + parts.join(" \xB7 "));
+        box.appendChild(line);
       }
-      this._dialCall = call;
-      const on = (ev, fn) => call.on(ev, (...a) => {
-        if (this._dialCall === call && LIVE.has(this._dialS)) fn(...a);
-      });
-      on("ringing", () => this._dialS === "connecting" && this._dialTo("ringing"));
-      on("accept", () => this._dialTo("in_call", "dial:accept"));
-      on("disconnect", () => this._dialS === "in_call" ? this._dialTo("ended", "dial:ended") : this._dialFail("NOT_CONNECTED", "dial:not-connected"));
-      on("cancel", () => this._dialFail("NOT_CONNECTED", "dial:not-connected"));
-      on("error", () => this._dialFail("DEVICE_ERROR", "dial:error"));
-      on("reconnecting", () => {
-        this._dialRecon = true;
-        this._paint();
-      });
-      on("reconnected", () => {
-        this._dialRecon = false;
-        this._paint();
-      });
-      this._dialTo("connecting", "dial:connect");
-    },
-    /* 已有 token 且没到换期 ⇒ 直接用;否则发一条 voiceToken(不进重发名单,失败这次拨号作废,K4)。 */
-    async _dialToken() {
-      const t = TOK.get(this);
-      if (t && Date.now() - t.at < (ttl(t.exp) - REFRESH_MARGIN_S) * 1e3) return true;
-      const res = await this._call("voiceToken", []);
-      if (!res.ok) return this._dialFail("TOKEN_FAIL", "dial:token-fail");
-      const d = res.data;
-      if (!d || typeof d !== "object" || typeof d.ok !== "boolean") return this._dialFail("TOKEN_BAD", "dial:token-bad");
-      if (d.ok === false) return this._dialFail("TOKEN_REFUSED", "dial:token-refused");
-      if (typeof d.token !== "string" || !JWT_RE.test(d.token)) return this._dialFail("TOKEN_BAD", "dial:token-bad");
-      TOK.set(this, { v: d.token, at: Date.now(), exp: d.expiresInSeconds });
-      if (this._device) {
-        try {
-          this._device.updateToken(d.token);
-        } catch (_) {
-          return this._dialFail("DEVICE_ERROR", "dial:error");
-        }
-      }
-      return true;
-    },
-    /* 只问权限:取到的音轨立刻停掉,媒体由 SDK 自己开(B6)。 */
-    async _dialMic() {
-      const md = navigator.mediaDevices;
-      if (!md || typeof md.getUserMedia !== "function") return ["MIC_UNAVAILABLE", "dial:mic-unavailable"];
-      try {
-        const s = await md.getUserMedia({ audio: true });
-        s.getTracks().forEach((t) => t.stop());
-        return null;
-      } catch (e) {
-        return e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? ["MIC_DENIED", "dial:mic-denied"] : ["MIC_UNAVAILABLE", "dial:mic-unavailable"];
-      }
-    },
-    /* 一页一个 Device,通话结束不 destroy(S3);加载器挂在 _loadSdk 上,测试可换。 */
-    async _dialDevice() {
-      if (this._device) return true;
-      let D = null;
-      let why = "dial:sdk-half-loaded";
-      try {
-        D = await this._loadSdk();
-      } catch (_) {
-        why = "dial:sdk-load-error";
-      }
-      if (typeof D !== "function") return this._dialFail("SDK_LOAD_FAILED", why);
-      try {
-        this._device = new D(TOK.get(this).v, { logLevel: "silent" });
-      } catch (_) {
-        return this._dialFail("DEVICE_ERROR", "dial:error");
-      }
-      return true;
-    },
-    _loadSdk() {
-      return loadVoiceSdk();
-    },
-    /* 挂断只调 disconnect,态由随后的 disconnect 事件落定(D12)。 */
-    _hangup() {
-      if (!this._dialCall || !LIVE.has(this._dialS)) return;
-      this._trace("dial:hangup");
-      try {
-        this._dialCall.disconnect();
-      } catch (e) {
-        return this._dialFail("DEVICE_ERROR", "dial:error");
-      }
-    },
-    _dialDismiss() {
-      if (!LIVE.has(this._dialS)) this._dialTo("idle");
-    },
-    _dialTo(s, key) {
-      this._dialS = s;
-      if (key) this._trace(key);
-      this._paint();
-    },
-    _dialFail(code, key) {
-      this._dialCode = code;
-      this._dialTo("failed", key);
-    },
-    /* itemId 坏的卡:不取 token、不拨、通话态不变,只在该卡下出一句(B4;不属八码)。 */
-    _dialItemBad() {
-      this._trace("dial:item-bad");
-      this._note(this._dialArg, "dialItemBad");
-    },
-    _dialDestroy() {
-      if (this._device) {
-        try {
-          this._device.destroy();
-        } catch (_) {
-        }
-        this._device = null;
-      }
+      el.appendChild(box);
+    };
+    const who = [school, yearGroup, category && `Category ${category}`, startDate && source && `${source} ${startDate}`].filter((x) => x !== null);
+    const week = tt && tt.length ? [`This week: ${tt.map((s) => `${s.day} ${s.start}\u2013${s.end}`).join(", ")}`] : [];
+    const whyLines = review !== null ? [[COPY.reviewWhy + review]] : [];
+    if (manual) whyLines.push([COPY.reqBy + (mBy === null ? "\u2014" : mBy)]);
+    if (mNote !== null) whyLines.push([COPY.reqNote + mNote]);
+    const mc = manual ? contactOfCard(v) : { st: "none" };
+    if (mc.st === "bad") bad.add("manualContact");
+    if (mc.st === "masked") whyLines.push([COPY.mcMasked]);
+    if (mc.st === "full") whyLines.push(Object.assign([COPY.mcLine, COPY.mcKind[mc.kind], mc.name], { tel: mc.phone }));
+    if (v.reason === "due_to_start" && startDate) {
+      let start = `Starts ${startDate}`;
+      if (logged === false) start += COPY.noLogin;
+      if (logged === true) start += COPY.hasLogin;
+      whyLines.push([start]);
     }
-  };
-
-  // src/call-centre/sections/dial/callbar.js
-  var FAIL_KEY = {
-    TOKEN_FAIL: "dialToken",
-    TOKEN_REFUSED: "dialToken",
-    TOKEN_BAD: "dialToken",
-    SDK_LOAD_FAILED: "dialSdk",
-    MIC_DENIED: "dialMicDenied",
-    MIC_UNAVAILABLE: "dialMicNone",
-    DEVICE_ERROR: "dialNotConnected",
-    NOT_CONNECTED: "dialNotConnected"
-  };
-  var HANGUP = /* @__PURE__ */ new Set(["connecting", "ringing", "in_call"]);
-  var calm = (key) => stateRow(key).replace(' data-st="err"', "");
-  function callbarHtml(el) {
-    const s = el._dialS;
-    const live = el._dialBusy();
-    const main = s === "failed" ? stateRow(FAIL_KEY[el._dialCode] || "dialNotConnected") + `<p class="pr2-ref">${esc(el._dialCode)}</p>` : s === "ended" ? `<p class="pr2-msg">${esc(COPY.callEnded)}</p>` : calm(s);
-    const sub = (live && !el._holds(el._dialItem) ? stateRow("dialLeaseLost") : "") + (live && el._dialRecon ? calm("dialRecon") : "");
-    const tel2 = typeof el._dialTel === "string" ? `<p class="cc-phone pr2-mono">${esc(el._dialTel)}</p>` : "";
-    const btn = HANGUP.has(s) ? '<button type="button" class="pr2-btn quiet cc-btn" data-act="hangup">Hang up</button>' : live ? "" : '<button type="button" class="pr2-btn quiet cc-btn" data-act="dismiss">Dismiss</button>';
-    return `<div class="cc-bar pr2-card" data-dial="${esc(s)}"><div class="cc-bar-main" role="status">${main}${sub}${tel2}</div>${btn}</div>`;
+    if (since !== null) whyLines.push(Object.assign([`Attended ${a.attended} of ${a.scheduled} since ${since}`], { pct: a.percent }));
+    if (missedOk && missedOk.length) whyLines.push([`Missed: ${missedOk.join(", ")}`]);
+    const why = textOf(WHY_TEXT, v.reason);
+    if (typeof why === "string") whyLines.push([`Why this call: ${why}`]);
+    sec("cc-why", whyLines);
+    sec("cc-who", [who, week]);
+    const contactLines = (contacts || []).map((c) => [c.name, c.relationship, c.phone].filter((x) => x !== null));
+    if (origin) contactLines.push([origin === "school_referred" ? COPY.schoolReferred : COPY.parentEnrolled]);
+    if (v.origin === "school_referred" && sc) {
+      contactLines.push([`School contact: ${[sc.name, sc.role, sc.phone !== null ? sc.phone : sc.email].filter((x) => x !== null && x !== void 0).join(" \xB7 ")}`]);
+    }
+    sec("cc-contact", contactLines);
+    const last = lc && (lcDate || lcOutcome) ? [`Last call ${lcDate || ""}`.trim(), lcOutcome, note].filter(Boolean) : [];
+    sec("cc-history", [last, count !== null ? [`${count} ${count === 1 ? "call" : "calls"} so far`] : []]);
   }
 
   // src/call-centre/sections/lanes/health.js
@@ -1516,6 +683,58 @@ ${acts ? `<div class="cc-acts">${acts}</div>` : ""}${ctx.note || ""}
     return { today, recon, lastDay, alerts };
   }
   var isStale = (cards, today) => today !== null && cards.some((c) => c.day !== today);
+
+  // src/call-centre/sections/lanes/copy.js
+  var REASON_TEXT = {
+    due_to_start: "Starts after today",
+    not_attended_since_start: "No attendance since starting",
+    attendance_dropped: "Attendance below 50% over 28 days",
+    catc_two_week: "Category C attendance below 70% over 14 days",
+    check_in: "Half-term check-in",
+    paid_welfare: "Weekly welfare call",
+    timetable_family_due: "Timetable: waiting for the family",
+    manual: "Call requested",
+    MISSING_KEY: "Missing member ID",
+    NO_NUMBER: "No usable parent number",
+    NEEDS_REVIEW: "Needs a data check"
+  };
+
+  // src/call-centre/sections/lanes/card.js
+  var DIAL_REASONS = /* @__PURE__ */ new Set(["due_to_start", "not_attended_since_start", "attendance_dropped", "catc_two_week", "check_in", "paid_welfare", "timetable_family_due", "manual"]);
+  var CLAIM_LANES = /* @__PURE__ */ new Set(["call", "starters", "mine"]);
+  function cardHtml(card, ctx) {
+    const dialWhyId = "dialWhy" + ctx.idx;
+    const dialBtn = (c, dialable2) => `<span class="cc-dial">
+<button type="button" class="pr2-btn ghost cc-btn" data-act="dial" data-item="${item}"${canDial ? "" : " disabled"} aria-describedby="${dialWhyId}">${mc ? esc(COPY.callParent) : "Call"}</button>
+${mc ? `<button type="button" class="pr2-btn ghost cc-btn" data-act="dial" data-target="contact" data-item="${item}"${ctx.held && card.lane === "mine" && !ctx.dialBusy ? "" : " disabled"} aria-describedby="${dialWhyId}">${esc(COPY.callContact)}</button>
+` : ""}${dialWhy ? `<p class="pr2-why" id="${dialWhyId}">${esc(dialWhy)}</p>` : ""}
+</span>`;
+    const tel2 = typeof card.phone === "string" && E164_UK.test(card.phone) ? card.phone : null;
+    const mc = card.reason === "manual" && contactOfCard(card).st === "full";
+    const dialable = tel2 !== null && DIAL_REASONS.has(card.reason);
+    const canDial = dialable && ctx.held && card.lane === "mine" && !ctx.dialBusy;
+    const dialWhy = !dialable ? COPY.dialNeedsCheck : !(ctx.held && card.lane === "mine") ? COPY.dialClaim : ctx.dialBusy ? COPY.dialBusy : "";
+    const claimable = card.status === "open" && CLAIM_LANES.has(card.lane) && !ctx.held;
+    const frozenAttrs = ctx.frozen ? ' disabled aria-describedby="ccFrozenWhy"' : "";
+    const item = esc(card.itemId);
+    const busy = ctx.busy ? ' disabled aria-busy="true"' : "";
+    const coc = contactOnlyOf(card);
+    const cocWhy = !(ctx.held && card.lane === "mine") ? COPY.dialClaim : ctx.dialBusy ? COPY.dialBusy : "";
+    const cocDial = !coc ? "" : `<span class="cc-dial">
+<button type="button" class="pr2-btn ghost cc-btn" data-act="dial" data-target="contact" data-item="${item}"${cocWhy ? " disabled" : ""} aria-describedby="${dialWhyId}">${esc(COPY.callContact)}</button>
+<p class="pr2-tnote cc-coc">${esc(COPY.cocNote)}</p>${cocWhy ? `<p class="pr2-why" id="${dialWhyId}">${esc(cocWhy)}</p>` : ""}
+</span>`;
+    const claim = claimable ? `<button type="button" class="pr2-btn ghost cc-btn" data-act="claim" data-item="${item}"${ctx.busy ? busy : frozenAttrs}>${ctx.busy ? "Claiming\u2026" : "Claim"}</button>` : "";
+    const held = ctx.held ? `<button type="button" class="pr2-btn ghost cc-btn" data-act="log" data-item="${item}"${frozenAttrs}>Log call</button>
+<button type="button" class="pr2-btn ghost cc-btn" data-act="release" data-item="${item}">Hand back</button>` : "";
+    const acts = `${claim}${held}${tel2 === null ? "" : dialBtn(card, dialable)}` + cocDial;
+    return `<article class="cc-card pr2-card" data-item="${item}">
+<h4 class="cc-name"></h4>
+<p class="cc-reason">${esc(textOf(REASON_TEXT, card.reason) || LANE_TITLE[card.lane] || "")}${card.paidWelfare === true ? ` <span class="pr2-pill cc-weekly">${esc(COPY.weekly)}</span>` : ""}</p>
+${tel2 === null ? "" : `<p class="cc-phone pr2-mono">${esc(tel2)}</p>`}
+${acts ? `<div class="cc-acts">${acts}</div>` : ""}${ctx.note || ""}
+<div class="cc-info"></div><div class="cc-smsc"></div><div class="cc-asg"></div></article>`;
+  }
 
   // src/call-centre/sections/lanes/lanes.js
   var LANES = /* @__PURE__ */ new Set(["mine", "call", "starters", "no_number", "missing_key", "needs_review", "done_today"]);
@@ -1863,6 +1082,88 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
 .cc-guide-b p { margin:0 0 6px; }
 `;
 
+  // src/shared/loader.js
+  function inlineModule(url) {
+    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
+    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
+    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
+    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
+  }
+  function importShared(u) {
+    const m = inlineModule(u);
+    return m ? Promise.resolve(m) : import(
+      /* @vite-ignore */
+      u
+    );
+  }
+  var TOTAL_MS = 8e3;
+  var PARKED = /* @__PURE__ */ new WeakMap();
+  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt, g) {
+    attempt = attempt || 0;
+    const BACKOFF = [400, 1200, 2500];
+    const q = attempt === 0 ? "" : `?retry=${attempt}`;
+    const end = () => {
+      g.dead = true;
+      clearTimeout(g.t);
+      clearTimeout(g.b);
+    };
+    const live = () => !g.dead && (host.isConnected === true || (end(), PARKED.set(host, (PARKED.get(host) || []).concat([[urls, isDone, onLoad, onFail]])), false));
+    if (!g) {
+      g = { dead: false };
+      g.t = setTimeout(() => {
+        if (live()) {
+          end();
+          if (!isDone()) onFail();
+        }
+      }, TOTAL_MS);
+    }
+    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
+      /* @vite-ignore */
+      `${u}${q}`
+    );
+    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
+      if (!live() || isDone()) return;
+      onLoad(mods);
+      end();
+    }).catch(() => {
+      if (!live() || isDone()) return;
+      if (attempt < BACKOFF.length) {
+        g.b = setTimeout(() => {
+          if (live() && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1, g);
+        }, BACKOFF[attempt]);
+        return;
+      }
+      end();
+      onFail();
+    });
+  }
+  function resumeLoads(host) {
+    const a = PARKED.get(host);
+    if (a) PARKED.delete(host), a.forEach(([urls, isDone, onLoad, onFail]) => {
+      if (!isDone()) importWithRetry(host, urls, isDone, onLoad, onFail);
+    });
+  }
+  function installSharedShellLoader(host, PR_SHELL_URL2, attempt) {
+    importWithRetry(
+      host,
+      [PR_SHELL_URL2],
+      () => !!host._shellCleanup,
+      ([m]) => {
+        if (!m || typeof m.installFitHost !== "function") throw new Error("bad shell module");
+        host._shellCleanup = m.installFitHost(host);
+      },
+      () => host._installInlineFallback(),
+      attempt
+    );
+  }
+
+  // src/shared/pages-base.js
+  var PAGES_BASE = "https://ce.purpleruler.com/";
+  function pagesUrl(p) {
+    if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
+    return PAGES_BASE + p;
+  }
+
   // src/call-centre/shell/lifecycle.js
   var SELF = document.currentScript && document.currentScript.src || "";
   var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : pagesUrl("assets/pr-design-v2.css");
@@ -1908,9 +1209,8 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
       setTimeout(reveal, CSS_REVEAL_TIMEOUT_MS);
       this.sr.addEventListener("click", (e) => this._onClick(e));
       this.sr.addEventListener("change", (e) => this._onChange(e));
-      this.sr.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") this._navClose();
-      });
+      this.sr.addEventListener("keydown", (e) => this._onKey(e));
+      this.sr.addEventListener("input", (e) => this._onInput(e));
       this.$("ccScrim").addEventListener("click", () => this._navClose());
       this.$("callDlg").addEventListener("cancel", (e) => {
         if (this._saving) e.preventDefault();
@@ -1920,17 +1220,6 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
         e.preventDefault();
         this._reqClose();
       });
-      this.$("reqEmail").addEventListener("input", () => {
-        if (this._ls && (this._ls.res || this._ls.busy || this._ls.note)) this._lsClear();
-        this._reqEditSafe();
-      });
-      this.$("lsQ").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          this._lsGo();
-        }
-      });
-      this.$("logTk").addEventListener("input", (e) => this._onTkInput(e.target));
       this._navPaint();
       this._fitFallback();
       installSharedShellLoader(this, PR_SHELL_URL, 0);
@@ -1938,7 +1227,7 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
     }
     disconnectedCallback() {
       clearInterval(this._hbTimer);
-      this._dialDestroy();
+      if (typeof this._dialDestroy === "function") this._dialDestroy();
       if (this._shellCleanup) {
         this._shellCleanup();
         this._shellCleanup = null;
@@ -1948,14 +1237,14 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
 
   // src/call-centre/shell/registry.js
   var REGISTRY = [
-    { id: "lanes", first: true, roots: ["ccTop", "ccSchool", "ccLanes"], visible: () => true, enter: null, render: "_lanesHtml", click: "_lanesClick", change: "_lanesChange", piece: null },
-    { id: "log", roots: ["callDlg"], visible: (el) => el.$("callDlg").open, enter: "_openLog", render: "_paintForm", click: "_logClick", change: "_onSmsChange", piece: null },
-    { id: "dial", roots: ["ccBar"], visible: (el) => el._dialS !== "idle", enter: "_dial", render: null, click: "_dialClick", change: null, piece: null },
-    { id: "request", roots: ["reqDlg"], visible: (el) => el.$("reqDlg").open, enter: "_reqOpen", render: null, click: "_reqClick", change: null, piece: null }
+    { id: "lanes", first: true, roots: ["ccTop", "ccSchool", "ccLanes"], visible: () => true, enter: null, render: "_lanesHtml", click: "_lanesClick", change: "_lanesChange", input: null, keydown: null, piece: null, fail: null },
+    { id: "log", roots: ["callDlg"], visible: (el) => el.$("callDlg").open, enter: "_openLog", render: "_paintForm", click: "_logClick", change: "_onSmsChange", input: "_logInput", keydown: null, piece: { url: "assets/pr-call-centre-log.v1.js", export: "logPart", need: ["_openLog", "_closeLog", "_formMsg", "_paintForm", "_saveCall", "_pickTgt", "_pickOutcome", "_smsHtml", "_pickSmsTpl", "_onSmsChange", "_smsTextPaint", "_savedNote", "_tkToggle", "_tkPaint", "_onTkInput", "_tkFormPaint", "_tkSaved", "_logClick", "_logInput"] }, fail: "actionFault" },
+    { id: "dial", roots: ["ccBar"], visible: (el) => el._dialS !== "idle", enter: "_dial", render: "_callbarHtml", click: "_dialClick", change: null, input: null, keydown: null, piece: { url: "assets/pr-call-centre-dial.v1.js", export: "dialPart", need: ["_dial", "_dialToken", "_dialMic", "_dialDevice", "_loadSdk", "_hangup", "_dialDismiss", "_dialTo", "_dialFail", "_dialItemBad", "_dialDestroy", "_dialClick", "_callbarHtml"] }, fail: "actionFault" },
+    { id: "request", roots: ["reqDlg"], visible: (el) => el.$("reqDlg").open, enter: "_reqOpen", render: "_reqPaint", click: "_reqClick", change: null, input: "_reqInput", keydown: "_reqKey", piece: { url: "assets/pr-call-centre-request.v1.js", export: "requestPart", need: ["_reqOpen", "_reqShow", "_reqClose", "_reqEditSafe", "_lsClear", "_lsGo", "_lsDone", "_lsPick", "_lsPaint", "_lsRow", "_reqClick", "_reqEdit", "_reqFind", "_reqAdd", "_reqRefused", "_reqPaint", "_reqInput", "_reqKey"] }, fail: "actionFault" }
   ];
   REGISTRY.forEach(Object.freeze);
   Object.freeze(REGISTRY);
-  var enterOf = (id) => REGISTRY.find((s) => s.id === id).enter;
+  var rowOf = (id) => REGISTRY.find((s) => s.id === id) || null;
   var GLOBAL_CLICKS = Object.freeze([
     ["goto", (t) => t.hasAttribute("data-goto"), (el, t) => {
       el._pickLane(t.getAttribute("data-goto"));
@@ -1968,10 +1257,10 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
       el._refresh();
     }],
     ["request", (t) => t.getAttribute("data-act") === "request", (el) => {
-      el[enterOf("request")]();
+      el._enterSec("request");
     }],
     ["log", (t) => t.getAttribute("data-act") === "log", (el, t) => {
-      el[enterOf("log")](t.getAttribute("data-item"));
+      el._enterSec("log", t.getAttribute("data-item"));
     }],
     ["dial", (t) => t.getAttribute("data-act") === "dial", (el, t) => {
       const c = el._cardAt(t), p = c ? dialPickOf(c, t.getAttribute("data-target") === "contact" ? "contact" : "parent") : { target: "parent" };
@@ -1979,13 +1268,13 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
         el._trace("dial:target-bad");
         return el._note(c.itemId, "dialTargetBad");
       }
-      el[enterOf("dial")](c ? c.itemId : void 0, p.target === "contact" ? p.tel : c ? c.phone : null, p.target);
+      el._enterSec("dial", c ? c.itemId : void 0, p.target === "contact" ? p.tel : c ? c.phone : null, p.target);
     }]
   ]);
   function sectionAt(el, target) {
     for (const s of REGISTRY) for (const id of s.roots) {
       const r = el.$(id);
-      if (r && r.contains(target)) return s;
+      if (r && r.contains(target)) return s.visible(el) ? s : null;
     }
     return null;
   }
@@ -2000,11 +1289,21 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
         return;
       }
       const s = sectionAt(this, t);
-      if (s && s.click) this[s.click](e, t);
+      if (s && s.click && typeof this[s.click] === "function") this[s.click](e, t);
     }
     _onChange(e) {
       const s = sectionAt(this, e.target);
-      if (s && s.change) this[s.change](e.target);
+      if (s && s.change && typeof this[s.change] === "function") this[s.change](e.target);
+    }
+    /* 呼叫-3:输入与键盘同样按容器交给那一行登记的 input / keydown(原来是 lifecycle 里挂在三个元素上的监听) */
+    _onInput(e) {
+      const s = sectionAt(this, e.target);
+      if (s && s.input && typeof this[s.input] === "function") this[s.input](e.target);
+    }
+    _onKey(e) {
+      if (e.key === "Escape") this._navClose();
+      const s = sectionAt(this, e.target);
+      if (s && s.keydown && typeof this[s.keydown] === "function") this[s.keydown](e);
     }
   });
 
@@ -2037,66 +1336,154 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
     }
   };
 
-  // src/call-centre/sections/log/events.js
-  var logEventMethods = {
-    _logClick(e, t) {
-      if (t.hasAttribute("data-outcome")) {
-        this._pickOutcome(t.getAttribute("data-outcome"));
-        return;
+  // src/call-centre/shell/pieces.js
+  var PART_TIMEOUT_MS = 8e3;
+  var pieceMethods = {
+    /* 进段:件已装好(或首屏行)⇒ 直接调进段动作;否则先取件 */
+    _enterSec(id, ...args) {
+      const row = rowOf(id);
+      if (!row.piece || this._partOk && this._partOk.has(id)) return this[row.enter](...args);
+      return this._secPart(id).then((ok) => ok ? this[row.enter](...args) : this.$("ccSaved").innerHTML = stateRow(row.fail));
+    },
+    /* 外壳整页重画画一个区(gate r1 第 2 条):只按登记表那一行 —— 件已装好(首屏行不用装)、visible 判可见、render 是本实例上的函数,才调它取 HTML;
+       任何一项不成立 ⇒ ''(这一区不画)。render 登记成本实例上没有的名字 ⇒ 另留一条 render-missing 痕:宁可空着,不拿别的方法顶(fail-closed)。 */
+    _secHtml(id) {
+      const row = rowOf(id);
+      if (!row || !row.render) return "";
+      if (row.piece && !(this._partOk && this._partOk.has(id))) return "";
+      if (!row.visible(this)) return "";
+      const f = this[row.render];
+      if (typeof f !== "function") {
+        this._trace("render-missing:" + id);
+        return "";
       }
-      if (t.hasAttribute("data-tgt")) {
-        this._pickTgt(t.getAttribute("data-tgt"));
-        return;
+      return f.call(this);
+    },
+    /* 弹窗类功能区(记一通电话、点名)重画自己(gate r2,编排者定 A):区内一律经这个口,按登记表那一行的 render 调,不直呼方法名。
+       件没装好 ⇒ 不画;render 登成本实例上没有的名字 ⇒ 不画、留 render-missing 痕(fail-closed)。
+       🔴 不判 visible:进段动作里是先画再 showModal(画的那一刻弹窗还没开),判了就画不出来 —— 可见性归整页事件分派(sectionAt)与 _secHtml 管。 */
+    _secPaint(id, ...args) {
+      const row = rowOf(id);
+      if (!row || !row.render) return void 0;
+      if (row.piece && !(this._partOk && this._partOk.has(id))) return void 0;
+      const f = this[row.render];
+      if (typeof f !== "function") {
+        this._trace("render-missing:" + id);
+        return void 0;
       }
-      if (t.hasAttribute("data-smstpl")) {
-        this._pickSmsTpl(t.getAttribute("data-smstpl"));
-        return;
-      }
-      if (t.id === "logSave") {
-        this._saveCall();
-        return;
-      }
-      if (t.id === "logTkBtn") {
-        this._tkToggle();
-        return;
-      }
-      if (t.id === "logClose") this._closeLog();
+      return f.apply(this, args);
+    },
+    /* 取 / 等这个区的件;已装好 ⇒ 立刻 true。按 id 收参,测试也走这一条预先装件(不另开测试口) */
+    _secPart(id) {
+      const row = rowOf(id);
+      this._partOk = this._partOk || /* @__PURE__ */ new Set();
+      this._partP = this._partP || /* @__PURE__ */ new Map();
+      this._partN = this._partN || /* @__PURE__ */ new Map();
+      if (this._partOk.has(id)) return Promise.resolve(true);
+      if (this._partP.has(id)) return this._partP.get(id);
+      const n = this._partN.get(id) || 0;
+      const p = new Promise((resolve) => {
+        let settled = false;
+        const done = (ok) => settled || (settled = true, clearTimeout(timer), this._partP.delete(id), ok ? this._partOk.add(id) : this._partN.set(id, n + 1), resolve(ok));
+        const timer = setTimeout(() => done(false), PART_TIMEOUT_MS);
+        const url = new URL("../" + row.piece.url, this._reqCss).href;
+        importWithRetry(this, [n ? url + "?n=" + n : url], () => settled, ([m]) => {
+          const ms = m && typeof m[row.piece.export] === "function" ? m[row.piece.export]() : null;
+          if (!ms || !row.piece.need.every((k) => typeof ms[k] === "function")) throw new Error("bad part " + id);
+          for (const k of row.piece.need) Object.getPrototypeOf(this)[k] = ms[k];
+          done(true);
+        }, () => done(false));
+      });
+      this._partP.set(id, p);
+      return p;
     }
   };
 
-  // src/call-centre/sections/dial/events.js
-  var dialEventMethods = {
-    _dialClick(e, t) {
-      const act = t.getAttribute("data-act");
-      if (act === "hangup") {
-        this._hangup();
-        return;
-      }
-      if (act === "dismiss") this._dialDismiss();
+  // src/call-centre/common/sms-shape.js
+  var SMS_LANGS = ["en", "pl", "ro", "pa", "ur", "pt", "zh-Hant", "ar", "es"];
+  var own = (o, k) => o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
+  var keysAre = (o, ks) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).sort().join() === ks;
+  var langOrNull = (v) => v === null || SMS_LANGS.includes(v);
+  function cardSmsOf(c) {
+    if (!own(c, "sms")) return { k: "missing" };
+    const s = c.sms;
+    const ok = keysAre(s, "lang,parentLang,ready,reason") && typeof s.ready === "boolean" && langOrNull(s.lang) && langOrNull(s.parentLang) && (s.ready ? s.reason === null && s.lang !== null : own(SMS_WHY, s.reason));
+    return ok ? { k: "ok", ready: s.ready, reason: s.reason, lang: s.lang, parentLang: s.parentLang } : { k: "bad" };
+  }
+
+  // src/call-centre/common/sms-read.js
+  var TPLS = ["missed_call", "voicemail_followup", "callback_confirm", "course_ending"];
+  var LAST_OK = ["sending", "sent", "delivered"];
+  var LAST_ALL = LAST_OK.concat(["send_failed", "undelivered", "failed"]);
+  function lastSmsOf(c) {
+    if (!own(c, "lastSms")) return { k: "missing" };
+    const s = c.lastSms;
+    if (s === null) return { k: "none" };
+    return keysAre(s, "date,lang,status,time") && /^\d{4}-\d{2}-\d{2}$/.test(s.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.time) && SMS_LANGS.includes(s.lang) && LAST_ALL.includes(s.status) ? { k: "ok", date: s.date, time: s.time, lang: s.lang, status: s.status } : { k: "bad" };
+  }
+  function smsCatOf(d) {
+    if (!own(d, "smsLangs") || !own(d, "smsTexts")) return { missing: true, bad: false };
+    const t = {};
+    let bad = false;
+    for (const k of TPLS) {
+      const L = own(d.smsLangs, k) ? d.smsLangs[k] : null;
+      const X = own(d.smsTexts, k) ? d.smsTexts[k] : null;
+      const ok = Array.isArray(L) && L.every((l) => SMS_LANGS.includes(l)) && X !== null && typeof X === "object" && !Array.isArray(X) && Object.keys(X).every((l) => L.includes(l) && typeof X[l] === "string");
+      if (!ok) bad = true;
+      t[k] = ok ? { langs: SMS_LANGS.filter((l) => L.includes(l)), texts: X } : { langs: [], texts: {} };
+    }
+    return { missing: false, bad, t };
+  }
+  var smsReadMethods = {
+    /* 每份列表读一次顶层两键;卡上两键的痕在 _smsCardPaint 里按列表去重 */
+    _smsRead(d) {
+      const cat = smsCatOf(d);
+      if (cat.missing) this._trace("sms:langs-missing");
+      else if (cat.bad) this._trace("sms:langs-bad");
+      return cat;
+    },
+    _smsCardPaint(el, c) {
+      const v = this._view;
+      const a = cardSmsOf(c);
+      const l = lastSmsOf(c);
+      const tr = (t) => {
+        if (!v.smsSeen.has(t)) {
+          v.smsSeen.add(t);
+          this._trace(t);
+        }
+      };
+      if (a.k !== "ok") tr("sms:card-" + a.k);
+      if (l.k === "missing" || l.k === "bad") tr("sms:last-" + l.k);
+      const line = (t) => {
+        const p = document.createElement("p");
+        p.textContent = t;
+        el.appendChild(p);
+      };
+      if (a.k === "ok" && !a.ready) line(COPY.smsCant + SMS_WHY[a.reason]);
+      if (l.k === "ok") line(`${LAST_OK.includes(l.status) ? COPY.smsLastOk : COPY.smsLastBad} ${l.date === v.todayIso ? "" : `${l.date.slice(8)}/${l.date.slice(5, 7)} `}${l.time} \xB7 ${SMS_LANG_TEXT[l.lang]}`);
     }
   };
 
-  // src/call-centre/sections/request/events.js
-  var requestEventMethods = {
-    _reqClick(e, t) {
-      if (t.id === "reqFind") {
-        this._lsClear();
-        this._reqFind();
-        return;
-      }
-      if (t.id === "lsGo") {
-        this._lsGo();
-        return;
-      }
-      if (t.hasAttribute("data-ls")) {
-        this._lsPick(Number(t.getAttribute("data-ls")));
-        return;
-      }
-      if (t.id === "reqAdd") {
-        this._reqAdd();
-        return;
-      }
-      if (t.id === "reqClose") this._reqClose();
+  // src/call-centre/common/ticket-read.js
+  var own2 = (o, k) => o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
+  function ticketCatOf(d) {
+    if (!own2(d, "ticketTypes")) return { k: "missing" };
+    const T = d.ticketTypes;
+    return Array.isArray(T) && T.length > 0 && T.every((t) => typeof t === "string" && t.trim() !== "") && new Set(T).size === T.length && typeof d.ticketUrgentType === "string" && T.includes(d.ticketUrgentType) ? { k: "ok", types: T.filter((t) => t !== d.ticketUrgentType), urgent: d.ticketUrgentType } : { k: "bad" };
+  }
+  var ticketReadMethods = {
+    _tkRead(d) {
+      const cat = ticketCatOf(d);
+      if (cat.k !== "ok") this._trace("ticket:types-" + cat.k);
+      return cat;
+    }
+  };
+
+  // src/call-centre/common/dial-state.js
+  var LIVE = /* @__PURE__ */ new Set(["preflight", "connecting", "ringing", "in_call"]);
+  var dialStateMethods = {
+    _dialBusy() {
+      return LIVE.has(this._dialS);
     }
   };
 
@@ -2192,7 +1579,7 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
       this._navPaint();
       this._schoolPaint();
       lanes.removeAttribute("aria-busy");
-      this.$("ccBar").innerHTML = `${this._dialS === "idle" ? "" : callbarHtml(this)}`;
+      this.$("ccBar").innerHTML = this._secHtml("dial");
       this.$("ccRefresh").style.display = this._forbidden ? "none" : "";
       this.$("ccRequest").style.display = !this._forbidden && this._view && this._view.lead ? "" : "none";
       if (this._forbidden) {
@@ -2207,7 +1594,7 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
       }
       this._fault = null;
       top.innerHTML = this._view.top;
-      lanes.innerHTML = this._lanesHtml();
+      lanes.innerHTML = this._secHtml("lanes");
       this._cardEl = /* @__PURE__ */ new WeakMap();
       lanes.querySelectorAll(".cc-card").forEach((el, i) => {
         const c = this._shown[i];
@@ -2232,7 +1619,7 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
       });
     }
   };
-  Object.assign(CallCentre.prototype, bridgeMethods, traceMethods, leaseMethods, claimMethods, saveMethods, smsMethods, ticketMethods, assignMethods, requestMethods, leadSearchMethods, shellMethods, laneMethods, navMethods, topbarMethods, schoolMethods, whoMethods, dialMethods, lifecycleMethods, eventMethods, laneEventMethods, logEventMethods, dialEventMethods, requestEventMethods);
+  Object.assign(CallCentre.prototype, bridgeMethods, traceMethods, leaseMethods, claimMethods, assignMethods, shellMethods, laneMethods, navMethods, topbarMethods, schoolMethods, whoMethods, lifecycleMethods, eventMethods, laneEventMethods, pieceMethods, smsReadMethods, ticketReadMethods, dialStateMethods);
   CallCentre.prototype._reqCss = PR_CSS;
   if (!customElements.get("call-centre")) customElements.define("call-centre", CallCentre);
 })();
