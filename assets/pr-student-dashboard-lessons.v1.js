@@ -239,6 +239,7 @@ var M_render_lessons = methodsOf(class {
     const week = weekLessons.filter((l) => weekKeys.has(l.dateStr));
     const subjects = [...new Set(D.courses.map((c) => c.subject).filter(Boolean))];
     this.$("lessonsSub").innerHTML = `Week of <span class="pr2-mono">${dMon(days[0].key)} &ndash; ${dMon(days[4].key)}</span> &middot; Join links appear <span class="pr2-mono">30</span> min before start` + (p.productLabel ? ` &middot; ${esc(p.productLabel)}${subjects.length ? `, <span class="pr2-mono">${subjects.length}</span> subject${subjects.length > 1 ? "s" : ""}` : ""}` : "");
+    this.$("weekHead").textContent = isCurrent ? "This week" : "Selected week";
     this.$("weekMeta").textContent = isCurrent ? `w/c ${dMon(days[0].key)}` : `w/c ${dMon(days[0].key)} \xB7 ${String(this.S.weekStart) < String(D.schedule.weekStart) ? "past" : "upcoming"}`;
     const wkThis = this.$("wkThis");
     if (wkThis) wkThis.disabled = isCurrent;
@@ -351,7 +352,7 @@ var LESSONS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u250
 
         <div class="colw">
           <div class="pr2-card">
-            <div class="pr2-card-h"><h2>This week</h2><span class="meta" id="weekMeta"></span>
+            <div class="pr2-card-h"><h2 id="weekHead">This week</h2><span class="meta" id="weekMeta"></span>
               <div class="wknav" id="wkNav" role="group" aria-label="Change week">
                 <button type="button" class="wkbtn" data-wk="prev" aria-label="Previous week"><svg class="pr2-icon"><use href="#i-arrow"/></svg></button>
                 <button type="button" class="wkbtn lbl" data-wk="this" id="wkThis" aria-describedby="wkWhy">This week</button>

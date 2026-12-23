@@ -89,7 +89,7 @@ var M_wire_tkraise = methodsOf(class {
       if (t.id === "enrol" && !this._newCourseAllowed()) return "";
       const full = t.id === "grpadd" && this._grpAddVis() && !this._grpAddAny();
       const armed = t.id === "grpadd" ? this._grpAddVis() && !full : !t.write || [].concat(t.write).some((w) => this._canWrite(w));
-      const why = armed ? esc(t.hint) : full ? GRP_FULL_SAY : "View only \u2014 your account can\u2019t make this change";
+      const why = armed ? esc(t.hint) : full ? this._grpAddWhy() === "Loading\u2026" ? "Loading\u2026" : GRP_FULL_SAY : "View only \u2014 your account can\u2019t make this change";
       return `<button type="button" class="pr2-btn quiet tkt-triage" data-tkt="${esc(t.id)}"${armed ? "" : " disabled"}
         style="display:flex;width:100%;text-align:left;gap:10px;align-items:center;min-height:44px;margin-bottom:6px">
         <span style="flex:1"><b>${esc(t.label)}</b><br><small style="color:var(--pr2-ink-500)">${why}</small></span>

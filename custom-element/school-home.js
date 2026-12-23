@@ -10,150 +10,129 @@
     return out;
   }
 
-  // src/school-home/common/acctreq-pure.js
-  var OUTCOMES = /* @__PURE__ */ new Set(["created", "already", "received"]);
-  var outcomeOf = (data) => data !== null && typeof data === "object" && typeof data.outcome === "string" && OUTCOMES.has(data.outcome) ? data.outcome : "";
-  var goodName = (v) => typeof v === "string" && v.trim().length <= 120 && !/[\u0000-\u001f\u007f-\u009f<>]/.test(v) ? v.trim() : "";
-  var goodDomains = (v) => Array.isArray(v) && v.length <= 3 && v.every((x) => typeof x === "string" && /^[a-z0-9.-]{1,253}$/.test(x)) ? v : [];
-  var ACCTREQ_IN_USE = "This email is already in use. We'll be in touch to sort it out.";
-  var ACCTREQ_RECEIVED = "Request received \u2014 we're setting this up and will be in touch if we need anything.";
-  var createdSay = (name) => `Account created \u2014 ${name} can sign in now. We've emailed them a link to set their password.`;
-  var alreadySay = (name) => `${name} is already on your team \u2014 nothing has changed.`;
-  var listed = (list) => list.length ? ` (${list.join(", ")})` : "";
-  var askSay = (email, d) => `${email.split("@").pop()} doesn't match your colleagues' email addresses${listed(goodDomains((d || {}).knownDomains))}. Is this the right email?`;
-  var belongsTo = (n) => n ? `This email already belongs to ${n} at your organisation. Each person needs their own email \u2014 please use a different one.` : "This email already belongs to a colleague at your organisation. Please use a different one.";
-  var belongsSay = (d) => belongsTo(goodName((d || {}).colleagueName));
-
-  // src/school-home/shell/acctreq.js
-  var ROLE_VALUES = /* @__PURE__ */ new Set(["school_admin", "attendance_officer", "finance", "dsl", "school_teacher"]);
-  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  var ACCTREQ_SENT_COPY = "Sent for review \u2014 the team usually opens the account within 24 hours, then your colleague gets a set-password email";
-  var M_wire_acctreq = methodsOf(class {
-    _showDomainConfirm(err) {
-      const d = this.$("registerDlg"), note = this.$("regNote"), row = document.createElement("div");
-      if (!d.open) d.showModal();
-      note.textContent = askSay(this._domainAsk.email, err.data);
-      row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
-      row.innerHTML = '<button type="button" class="pr2-btn ghost">Yes, use this email</button><button type="button" class="pr2-btn ghost">Change email</button>';
-      row.firstChild.addEventListener("click", () => (this._domainOk = this._domainAsk.key, this.$("regGo").click()));
-      row.lastChild.addEventListener("click", () => (note.textContent = "", this.$("regEmail").focus()));
-      note.append(row), note.scrollIntoView({ block: "center" });
+  // src/shared/lazy-section.js
+  function installLazySecs(proto, rows) {
+    rows.forEach((r) => {
+      if (r.lazy && typeof proto[r.render] !== "function") proto[r.render] = function() {
+        return this._lazySecHtml(r);
+      };
+    });
+  }
+  function lazySecReady(host, row) {
+    return !row.lazy || (host._lazySecSt || {})[row.lazy.part] === "ok";
+  }
+  var M_shared_lazysec = methodsOf(class {
+    /* 件没装好之前的段:上一次取件失败(不在途)⇒ 登记的失败句;否则骨架。 */
+    _lazySecHtml(row) {
+      const k = row.lazy.part, st = (this._lazySecSt || {})[k];
+      return this._lazySecFrame(row, st === "fail" ? `<div class="pr2-msg" data-st="err" data-lazy-say="${k}" style="margin-top:16px">${row.lazy.failSay}</div>` : `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true" data-lazy-wait="${k}"></div>`);
     }
-    _regWipe() {
-      const note = this.$("regNote");
-      if (note && !this._acctReqInFlight) note.textContent = "";
-    }
-    _wireRegisterSubmit() {
-      const go = this.$("regGo");
-      if (!go) return;
-      this.$("regEmail").addEventListener("input", () => this._regWipe());
-      go.addEventListener("click", () => {
-        const note = this.$("regNote");
-        const say = (msg) => {
-          if (note) note.textContent = msg;
-        };
-        if (this._acctReqInFlight) {
-          say("Still sending your last request \u2014 please wait.");
-          return;
-        }
-        const nameEl = this.$("regName");
-        const mailEl = this.$("regEmail");
-        const memberName = nameEl ? String(nameEl.value || "").trim() : "";
-        const email = mailEl ? String(mailEl.value || "").trim() : "";
-        const chips = this.sr.querySelectorAll("#registerDlg [data-role]");
-        const roles = [...new Set([...chips].filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.getAttribute("data-role")).filter((r) => ROLE_VALUES.has(r)))];
-        if (!memberName) {
-          say("Please enter your colleague\u2019s full name.");
-          return;
-        }
-        if (!EMAIL_RE.test(email)) {
-          say("Please enter a valid work email address.");
-          return;
-        }
-        if (!roles.length) {
-          say("Please choose at least one role.");
-          return;
-        }
-        say("");
-        const d = this.$("registerDlg"), shut = () => d && d.open && d.close();
-        const sid = () => ((this.S.snap || {}).school || {}).schoolId || "", from = sid(), key = JSON.stringify([from, email]);
-        this._domainConfirmed = this._domainOk === key, this._domainOk = null, this._domainAsk = { key, email };
-        this._acctReqInFlight = true;
-        go.disabled = true;
-        say("Sending\u2026");
-        const idle = this._rptArm(go, "Sending\u2026"), lock = (on) => d.querySelectorAll(".pr2-field").forEach((f) => f.inert = on && !f.contains(note)), release = () => {
-          this._acctReqInFlight = false;
-          idle(), lock(false);
-          go.disabled = false;
-          say("");
-        };
-        lock(true);
-        this._acctReqDrop = () => (release(), shut(), this.S.teamLoadedFor = this.S.adminsLoadedFor = null);
-        this._bridgeCall("createAccountRequest", { memberName, email, roles, ...this._domainConfirmed ? { confirmDomain: true } : {} }).then((data) => {
-          release(), shut();
-          const outcome = outcomeOf(data), ACCTREQ_CREATED_COPY = createdSay(memberName);
-          if (outcome === "created") this.S.teamLoadedFor = this.S.adminsLoadedFor = null, this._turn_teamData = this._turn_adminsData = null;
-          if (outcome === "created" && this.S.snap && this.S.sec === "team") this._loadTeam(), this._loadAdmins();
-          if (outcome === "created") return this._toast(ACCTREQ_CREATED_COPY);
-          if (outcome === "already") return this._toast(alreadySay(memberName));
-          if (outcome === "received") return this._toast(ACCTREQ_RECEIVED);
-          const provision = data !== null && typeof data === "object" ? data.provision : void 0;
-          if (provision === "provisioned") {
-            this._toast("Account set up \u2014 your colleague can sign in from tomorrow morning (after 01:30 UK time) using the set-password email we've just sent.");
-            return;
-          }
-          if (provision === "queued") {
-            this._toast("Request received \u2014 we're setting up the account automatically. Your colleague can sign in once it's ready, usually by tomorrow morning.");
-            return;
-          }
-          return this._toast(ACCTREQ_SENT_COPY);
-        }).catch((err) => {
-          release();
-          const code = err && err.code || String(err && err.message || "");
-          const stay = (msg2) => (d.open || d.showModal(), say(msg2), note.scrollIntoView({ block: "center" }));
-          const moved = !this.S.snap || this.S.denied || this.S.error || sid() !== from;
-          if (code === "DOMAIN_CONFIRM_REQUIRED" && !moved) {
-            if (!this._domainConfirmed) return this._showDomainConfirm(err);
-          }
-          if (code === "EMAIL_BELONGS_TO_COLLEAGUE" && !moved) return stay(belongsSay(err.data));
-          if (code === "EMAIL_IN_USE" && !moved) return stay(ACCTREQ_IN_USE);
-          shut();
-          const msg = code === "EMAIL_IN_USE" ? ACCTREQ_IN_USE : code === "EMAIL_CONFLICT" ? "That email already has an account \u2014 ask your colleague to sign in, or use a different address." : code === "DUPLICATE_PENDING_REQUEST" ? "There\u2019s already a pending request for this person \u2014 the team is on it." : code === "ROLE_EXCEEDS_CEILING" || code === "ROLE_CEILING_UNRESOLVED" ? "Your school has reached its limit for that role \u2014 reply by email and we\u2019ll sort it." : code === "FORBIDDEN" ? "You can\u2019t register colleagues for this school. If you think that\u2019s wrong, reply by email." : code === "VALIDATION_FAILED" ? "That request wasn\u2019t accepted \u2014 please check the name and email, then try again." : code === "SCHOOL_UNRESOLVED" || code === "STORE_MISSING" ? "This isn\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team." : "Could not send the request \u2014 please try again.";
-          this._toast(msg, true);
-        });
+    /* 进段(外壳在进段动作的位置调,repaint = 这一次是外壳自己重画本段、不是人点进来的):在途 ⇒ 不重复取;停在失败态上的重画不重取;人再进段(切走再回来,或停在本段原地再点一次导航)⇒ 重取。
+       件到 / 取不到都只重画本段:到了 ⇒ 真段替掉段壳(进段动作由看板的重画接缝按登记表再走一次);取不到 ⇒ 段壳出失败句(机器痕由各页的取件函数留)。 */
+    _lazySecEnter(row, repaint) {
+      const st = this._lazySecSt || (this._lazySecSt = {}), k = row.lazy.part;
+      if (st[k] === "wait" || st[k] === "ok" || st[k] === "fail" && repaint) return;
+      const was = st[k];
+      st[k] = "wait";
+      if (was === "fail") this._lazySecRepaint(row);
+      this._lazyTake(k).then((ok) => {
+        st[k] = ok ? "ok" : "fail";
+        if (this.isConnected) this._lazySecRepaint(row);
       });
     }
   });
 
-  // src/shared/pages-base.js
-  var PAGES_BASE = "https://ce.purpleruler.com/";
-  function pagesUrl(p) {
-    if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
-    return PAGES_BASE + p;
+  // src/shared/loader.js
+  function inlineModule(url) {
+    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
+    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
+    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
+    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
+  }
+  function importShared(u) {
+    const m = inlineModule(u);
+    return m ? Promise.resolve(m) : import(
+      /* @vite-ignore */
+      u
+    );
+  }
+  var TOTAL_MS = 8e3;
+  var PARKED = /* @__PURE__ */ new WeakMap();
+  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt, g) {
+    attempt = attempt || 0;
+    const BACKOFF = [400, 1200, 2500];
+    const q = attempt === 0 ? "" : `?retry=${attempt}`;
+    const end = () => {
+      g.dead = true;
+      clearTimeout(g.t);
+      clearTimeout(g.b);
+    };
+    const live = () => !g.dead && (host.isConnected === true || (end(), PARKED.set(host, (PARKED.get(host) || []).concat([[urls, isDone, onLoad, onFail]])), false));
+    if (!g) {
+      g = { dead: false };
+      g.t = setTimeout(() => {
+        if (live()) {
+          end();
+          if (!isDone()) onFail();
+        }
+      }, TOTAL_MS);
+    }
+    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
+      /* @vite-ignore */
+      `${u}${q}`
+    );
+    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
+      if (!live() || isDone()) return;
+      onLoad(mods);
+      end();
+    }).catch(() => {
+      if (!live() || isDone()) return;
+      if (attempt < BACKOFF.length) {
+        g.b = setTimeout(() => {
+          if (live() && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1, g);
+        }, BACKOFF[attempt]);
+        return;
+      }
+      end();
+      onFail();
+    });
+  }
+  function resumeLoads(host) {
+    const a = PARKED.get(host);
+    if (a) PARKED.delete(host), a.forEach(([urls, isDone, onLoad, onFail]) => {
+      if (!isDone()) importWithRetry(host, urls, isDone, onLoad, onFail);
+    });
+  }
+  function importPart(url) {
+    return new Promise((ok, no) => importWithRetry({ isConnected: true }, [url], () => false, ([m]) => ok(m), () => no(new Error("PART_LOAD"))));
+  }
+  function installSharedShellLoader(host, PR_SHELL_URL2, attempt) {
+    importWithRetry(
+      host,
+      [PR_SHELL_URL2],
+      () => !!host._shellCleanup,
+      ([m]) => {
+        if (!m || typeof m.installFitHost !== "function") throw new Error("bad shell module");
+        host._shellCleanup = m.installFitHost(host);
+      },
+      () => host._installInlineFallback(),
+      attempt
+    );
   }
 
-  // src/school-home/common/env.js
-  var SELF = document.currentScript && document.currentScript.src || "";
-  var PR_INLINE = typeof window !== "undefined" && window.__PR_INLINE__ || null;
-  var inlineVal = (o, k, ok) => {
-    const v = o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null;
-    return typeof v === "string" && v && ok(v) ? v : null;
-  };
-  var cssOk = (v) => !/@import/i.test(v.replace(/\/\*[\s\S]*?\*\//g, ""));
-  var PR_CSS_INLINE = inlineVal(PR_INLINE, "css", cssOk);
-  var PR_PAGE_CSS_INLINE = inlineVal(PR_INLINE && PR_INLINE.styles, "pr-school-home.v1.css", cssOk);
-  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : pagesUrl("assets/pr-design-v2.css");
-  var PR_LOGO = inlineVal(PR_INLINE, "logo", (v) => /^data:image\//i.test(v)) || (SELF ? new URL("../assets/brand/pr-logo-mark.png", SELF).href : pagesUrl("assets/brand/pr-logo-mark.png"));
-  var PR_PAGE_CSS = SELF ? new URL("../assets/pr-school-home.v1.css", SELF).href : pagesUrl("assets/pr-school-home.v1.css");
-  var STYLE_BOOT = ":host { display:flex; flex-direction:column; }\n:host([data-css-pending]) { visibility:hidden; }\n";
-  var CSS_REVEAL_TIMEOUT_MS = 2500;
+  // src/school-home/common/billing-key.js
+  function hasBillingPage(slice2) {
+    const data = slice2 && typeof slice2 === "object" ? slice2 : null;
+    return !!data && typeof data === "object" && Object.prototype.hasOwnProperty.call(data, "billingPage");
+  }
+  var SBP_FAIL_SAY = "We couldn&rsquo;t load your billing data just now. Please try again shortly &mdash; if it keeps happening, contact the Purple Ruler support team.";
 
   // src/school-home/common/core.js
   var ROLE_LABEL = { school_admin: "School Admin", dsl: "DSL (Safeguarding)", attendance_officer: "Attendance Officer", finance: "Finance", school_teacher: "Teacher" };
   var PRICING_MAX_TRIES = 1;
   var PRICING_BACKOFF_MS = [];
   var SEC_SLICE = { pupils: "pupils", are: "are", aireports: "aiReports", calendar: "calendar", attendance: "attendance", feedback: "feedback", groups: "groups", credit: "finance", tickets: "tickets", safeguarding: "safeguarding", enrol: "enrolment", team: "team", behaviour: "behaviour", teacherscr: "teacherScr" };
-  var SEC_TITLE = { groups: "Groups \xB7 Blueprint and Distinction", attendance: "Attendance &amp; welfare" };
+  var SEC_TITLE = { groups: "Groups \xB7 Blueprint and Distinction", attendance: "Attendance &amp; welfare", tickets: "Tickets", team: "Team &amp; access" };
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   var ic = (id, w) => `<svg class="pr2-icon"${w ? ` style="width:${w}px;height:${w}px"` : ""}><use href="#${id}"/></svg>`;
   var slice = (s, k) => s && s[k] || {};
@@ -242,84 +221,12 @@
 
   // src/school-home/common/support.js
   var SUPPORT_EMAIL = "support@purpleruler.com";
-  var supportMailto = (subject, body) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}` + (body ? `&body=${encodeURIComponent(body)}` : "");
 
-  // src/shared/loader.js
-  function inlineModule(url) {
-    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
-    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
-    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
-    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
-  }
-  function importShared(u) {
-    const m = inlineModule(u);
-    return m ? Promise.resolve(m) : import(
-      /* @vite-ignore */
-      u
-    );
-  }
-  var TOTAL_MS = 8e3;
-  var PARKED = /* @__PURE__ */ new WeakMap();
-  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt, g) {
-    attempt = attempt || 0;
-    const BACKOFF = [400, 1200, 2500];
-    const q = attempt === 0 ? "" : `?retry=${attempt}`;
-    const end = () => {
-      g.dead = true;
-      clearTimeout(g.t);
-      clearTimeout(g.b);
-    };
-    const live = () => !g.dead && (host.isConnected === true || (end(), PARKED.set(host, (PARKED.get(host) || []).concat([[urls, isDone, onLoad, onFail]])), false));
-    if (!g) {
-      g = { dead: false };
-      g.t = setTimeout(() => {
-        if (live()) {
-          end();
-          if (!isDone()) onFail();
-        }
-      }, TOTAL_MS);
-    }
-    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
-      /* @vite-ignore */
-      `${u}${q}`
-    );
-    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
-      if (!live() || isDone()) return;
-      onLoad(mods);
-      end();
-    }).catch(() => {
-      if (!live() || isDone()) return;
-      if (attempt < BACKOFF.length) {
-        g.b = setTimeout(() => {
-          if (live() && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1, g);
-        }, BACKOFF[attempt]);
-        return;
-      }
-      end();
-      onFail();
-    });
-  }
-  function resumeLoads(host) {
-    const a = PARKED.get(host);
-    if (a) PARKED.delete(host), a.forEach(([urls, isDone, onLoad, onFail]) => {
-      if (!isDone()) importWithRetry(host, urls, isDone, onLoad, onFail);
-    });
-  }
-  function importPart(url) {
-    return new Promise((ok, no) => importWithRetry({ isConnected: true }, [url], () => false, ([m]) => ok(m), () => no(new Error("PART_LOAD"))));
-  }
-  function installSharedShellLoader(host, PR_SHELL_URL2, attempt) {
-    importWithRetry(
-      host,
-      [PR_SHELL_URL2],
-      () => !!host._shellCleanup,
-      ([m]) => {
-        if (!m || typeof m.installFitHost !== "function") throw new Error("bad shell module");
-        host._shellCleanup = m.installFitHost(host);
-      },
-      () => host._installInlineFallback(),
-      attempt
-    );
+  // src/shared/pages-base.js
+  var PAGES_BASE = "https://ce.purpleruler.com/";
+  function pagesUrl(p) {
+    if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
+    return PAGES_BASE + p;
   }
 
   // src/school-home/common/misc.js
@@ -334,7 +241,6 @@
     const [y, m, dd] = iso.split("-").map(Number);
     return new Date(y, m - 1, dd).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   };
-  var soon = () => `<span class="soon">Coming soon</span>`;
   var placeholder = (msg) => `<div class="pr2-empty"><div class="disc">${ic("i-soon")}</div><h3>Coming soon</h3><p>${esc(msg)}</p></div>`;
   var RPT_TAGS = /* @__PURE__ */ new Set([
     "p",
@@ -552,7 +458,7 @@
   var DRILL_GATE_TITLE = "View unavailable";
   var DRILL_GATE_SAY = "We can\u2019t confirm whose view this is, so we\u2019re not showing this school\u2019s data.";
   var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
-  var a002Btn = (on, can, why, off = !can || !!why) => on ? `${off ? "<div>" : ""}<button class="pr2-btn quiet"${off ? ` disabled title="${can ? GRP_FULL_SAY : "View only"}" aria-describedby="a002Why"` : ' data-write data-open="groupAdd"'}>Add a pupil to a group</button>` + (off ? `<span class="pr2-why" id="a002Why">${can ? why : "Only a School Admin can do this \u2014 ask yours, or contact the Purple Ruler team"}</span></div>` : "") : "";
+  var a002Btn = (on, can, why, off = !can || !!why) => on ? `${off ? "<div>" : ""}<button class="pr2-btn quiet"${off ? ` disabled title="${!can ? "View only" : why === "Loading\u2026" ? why : GRP_FULL_SAY}" aria-describedby="a002Why"` : ' data-write data-open="groupAdd"'}>Add a pupil to a group</button>` + (off ? `<span class="pr2-why" id="a002Why">${can ? why : "Only a School Admin can do this \u2014 ask yours, or contact the Purple Ruler team"}</span></div>` : "") : "";
   var fbPublishable = (q) => !!q && Number.isInteger(q.total) && q.total > 0 && ["enjoyed", "noTechIssues", "needsMet"].every((k) => ((v) => Number.isInteger(v) && v >= 0 && v <= 100)(q[k]));
 
   // src/shared/date-fmt.js
@@ -572,7 +478,6 @@
 
   // src/school-home/common/scope.js
   var SCOPE_COPY = /* @__PURE__ */ Object.freeze({ none: "No pupils assigned to you yet", emptyT: "No pupils are assigned to you yet", emptyB: "Your school admin chooses which pupils you look after, in Team & access. They will appear here as soon as they are assigned." });
-  var ASSIGN_WRITE = "submitManagedStudents";
   function scopeOf(s) {
     const v = s !== null && typeof s === "object" ? s.viewerScope : void 0;
     return v === null || typeof v !== "object" || v.scoped !== true || !Number.isSafeInteger(v.managedCount) || v.managedCount < 0 ? null : { count: v.managedCount };
@@ -687,6 +592,784 @@
   };
   var progWords = (v, a = typeof v === "string" ? v.split(",") : Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === "string") ? v : []) => a.map((t) => t.trim()).filter(Boolean);
 
+  // src/school-home/common/attendance.js
+  var CSV_MARK = Object.assign(/* @__PURE__ */ Object.create(null), { attended: "\u2713", absent: "\u2717", none: "\u2014" });
+  var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
+  var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
+  var wfWhen = (v, d = wfDate(v)) => d && Number.isFinite(d.getTime()) ? ((p) => `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`)(Object.fromEntries(WF_FMT.formatToParts(d).map((x) => [x.type, x.value]))) : "\u2014";
+
+  // src/shared/wf-call-copy.js
+  var WF_CALL_DESC = "From time to time we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
+  var WF_ADDON_DESC = "Every week we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
+  var DESC_STYLE = "display:block;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--pr2-ink-500);font-family:inherit";
+  var wfCallDescHtml = (tag = "span", pad = "", text = WF_CALL_DESC) => text ? `<${tag} data-wfdesc style="${DESC_STYLE}${pad}">${text}</${tag}>` : "";
+
+  // src/school-home/common/subjects.js
+  var SUBJ_DEPT = {
+    english: [
+      "english",
+      "english language",
+      "english lang",
+      "english literature",
+      "english lit",
+      "literacy",
+      "media studies",
+      "media",
+      "journalism",
+      "creative writing",
+      // ↓ 2026-08-06 生产实测(Import74)补入,不是猜的
+      "english combined",
+      "english literacy",
+      "esol"
+    ],
+    maths: [
+      "maths",
+      "math",
+      "mathematics",
+      "further maths",
+      "further mathematics",
+      "numeracy",
+      "statistics",
+      "stats"
+    ],
+    science: [
+      "science",
+      "combined science",
+      "science combined",
+      "triple science",
+      "biology",
+      "chemistry",
+      "physics",
+      "computing",
+      "computer science",
+      "ict",
+      "information technology",
+      "engineering"
+    ],
+    humanities: [
+      "history",
+      "geography",
+      "religious studies",
+      "religious education",
+      "re",
+      "rs",
+      "sociology",
+      "psychology",
+      "citizenship",
+      "politics",
+      "government and politics",
+      "economics",
+      "business studies",
+      "business",
+      "law",
+      "philosophy",
+      "classics",
+      "french",
+      "spanish",
+      "german",
+      "italian",
+      "latin",
+      "mandarin",
+      "mfl",
+      "modern foreign languages"
+    ],
+    "arts-pe": [
+      "art",
+      "art and design",
+      "fine art",
+      "photography",
+      "music",
+      "drama",
+      "theatre studies",
+      "performing arts",
+      "dance",
+      "pe",
+      "physical education",
+      "sport",
+      "design technology",
+      "dt",
+      "food technology",
+      "food preparation and nutrition",
+      "textiles",
+      "graphics",
+      "product design"
+    ]
+  };
+  var subjNorm = (v) => String(v == null ? "" : v).trim().toLowerCase().replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ");
+  var SUBJ_LOOKUP = (() => {
+    const m = /* @__PURE__ */ new Map();
+    Object.keys(SUBJ_DEPT).forEach((dept) => SUBJ_DEPT[dept].forEach((s) => m.set(subjNorm(s), dept)));
+    return m;
+  })();
+
+  // src/school-home/common/welfare-recent.js
+  var WF_SUBJECT = "welfare call";
+  var WF_RECENT_MAX = 10;
+  var WF_FOLD = 5;
+  var WF_FOLD_W = 640;
+  var WF_ROW_STYLE = "width:100%;min-height:var(--pr2-tap);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer";
+  var WF_SPAN_STYLE = "display:block";
+  var WF_COPY = { empty: "No welfare calls yet", fail: "We couldn\u2019t load recent welfare calls." };
+  var subjOf = (it) => it && typeof it.subject === "string" ? it.subject.trim().toLowerCase() : "";
+  var isWelfareRow = (it) => subjOf(it) === WF_SUBJECT;
+  var wfRecentOf = (att) => {
+    if (!att || att.visible !== true) return null;
+    const r = att.recentWelfareCalls;
+    if (r === null) return { fail: true, items: [] };
+    if (!r || typeof r !== "object" || !Array.isArray(r.items)) return null;
+    return { fail: false, items: r.items.filter((c) => !!c && typeof c === "object").slice(0, WF_RECENT_MAX) };
+  };
+  var wfCallId = (c) => typeof c.callId === "string" && c.callId !== "" ? c.callId : "";
+  var wfFolded = (w) => typeof w === "number" && Number.isFinite(w) && w > 0 && w <= WF_FOLD_W;
+  var wfRowInner = (c, t, st = t === "span" ? ` style="${WF_SPAN_STYLE}"` : "") => `<${t} class="tb"><${t} class="t1"${st}>${esc(typeof c.pupilDisplayName === "string" && c.pupilDisplayName.trim() ? c.pupilDisplayName.trim() : "\u2014")}</${t}><${t} class="t2"${st}>${esc(wfWhen(c.callDate))}</${t}></${t}>${WF_OUTCOMES.has(c.outcome) ? `<span class="pr2-pill${c.outcome === "Answered" ? "" : " ghost"}">${esc(c.outcome)}</span>` : ""}`;
+  var wfRecentRow = (c, canOpen) => canOpen ? `<button type="button" class="tkmini wfrow" data-wfrow data-wfcall="${esc(wfCallId(c))}" aria-haspopup="dialog" style="${WF_ROW_STYLE}">${wfRowInner(c, "span")}</button>` : `<div class="tkmini" data-wfrow>${wfRowInner(c, "div")}</div>`;
+  var wfRows = (items) => items.map((c, i) => wfRecentRow(c, wfCallId(c) !== "" && items.findIndex((x) => wfCallId(x) === wfCallId(c)) === i));
+  var wfRecentCard = (w, folded, rows = w && !w.fail ? wfRows(w.items) : [], cut = folded === true && rows.length > WF_FOLD) => !w ? "" : `<section class="pr2-card" id="ovWelfare"${w.fail ? ' data-fail="wf:recent-unavailable"' : ""}><div class="pr2-card-h"><h2>Latest welfare calls</h2></div>${wfCallDescHtml("p", ";padding:8px var(--pr2-pad) 0")}
+  <div style="padding:6px var(--pr2-pad) 8px">${w.fail ? `<div class="pr2-msg" data-st="err">${WF_COPY.fail}</div>` : (cut ? rows.slice(0, WF_FOLD) : rows).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${WF_COPY.empty}</div></div></div>`}${cut ? `<button type="button" class="pr2-btn quiet" data-wfall>Show all ${rows.length}</button>` : ""}</div><div class="pr2-card-f"><a data-goto="attendance">All welfare calls \u2192</a></div></section>`;
+  var lrCardOf = (fb, lessons) => fb.connected && Array.isArray(fb.recent) ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Latest lesson reports</h2><span class="meta">last 7 days</span></div>
+              <div style="padding:6px var(--pr2-pad) 8px">${lessons.map((it) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(it.pupilDisplayName || "")} \u2014 ${esc(it.subject || "")}</div><div class="t2">${esc(it.lessonTime || "")}</div></div>${lessonStatusPill(it.status)}</div>`).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No lesson reports in the last 7 days</div></div></div>`}</div><div class="pr2-card-f"><a data-goto="feedback">All lesson reports \u2192</a></div></section>` : "";
+
+  // src/school-home/common/add-support-face.js
+  var ADDSUP_GENERIC = "Support can\u2019t be added right now.";
+  var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
+  function wfRecentFor(snap, att, folded) {
+    return ukSchool(snap) ? wfRecentCard(wfRecentOf(att), folded) : "";
+  }
+
+  // src/school-home/common/scr-say.js
+  var SCR_READ_FAIL_T = "We couldn\u2019t read the teacher records";
+  var SCR_READ_FAIL_SAY = "Please try again in a moment. This is a problem on our side, not a statement about any teacher\u2019s checks.";
+
+  // src/school-home/common/leg-state.js
+  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var MODULE_KEYS = {
+    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
+    roster: ["pupilsPreview"],
+    attendance: ["attendanceOverview", "attendance"],
+    provisions: ["pupils", "provisions", "groups"],
+    recentlyEnded: ["recentlyEnded"],
+    // 2026-12-06 规格勘误 e1(velo 增补 A1):近期结束拆成第十个模块
+    feedback: ["feedback"],
+    tickets: ["tickets"],
+    finance: ["finance", "credits"],
+    safeguarding: ["safeguarding"],
+    familyTimetables: ["familyTimetables"]
+  };
+  var ACCESS_ITEMS = ["pupilsPreview", "attendanceOverview", "attendance", "pupils", "provisions", "groups", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+  var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+  function snapModeOf(snap) {
+    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
+    return isObj(snap.moduleAccess) ? "thin" : "bad";
+  }
+  var legRetryable = (access, kind) => access === "call" && kind === "failed";
+  function moduleAccessOf(access, mod) {
+    const keys = (MODULE_KEYS[mod] || []).filter((x) => ACCESS_ITEMS.includes(x));
+    if (!keys.length || mod === "shell" || !isObj(access)) return "shape";
+    let vis = false;
+    for (const k of keys) {
+      const a = own(access, k) ? access[k] : void 0;
+      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
+      if (a.visible) vis = true;
+    }
+    return vis ? "call" : "hidden";
+  }
+  function legInit() {
+    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
+  }
+  function legReset() {
+    return legInit();
+  }
+  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
+  function legOk(st) {
+    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
+    const s = st.settled;
+    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
+    if (new Set(s).size !== s.length) return false;
+    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
+    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
+    if (st.phase === "loading" && s.includes(st.sent)) return false;
+    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
+    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
+  }
+  function legBegin(st) {
+    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
+    const seq = cur.sent + 1;
+    const phase = cur.phase === "ok" ? "ok" : "loading";
+    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
+  }
+  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
+
+  // src/school-home/shell/legs.js
+  var SEC_MOD = { pupils: ["roster", "pupilsPreview", "Pupils"], groups: ["provisions", "groups", "Groups"], attendance: ["attendance", "attendance", "Attendance"], feedback: ["feedback", "feedback", "Lesson reports"], tickets: ["tickets", "tickets", "Tickets"], credit: ["finance", "finance", "Billing"], safeguarding: ["safeguarding", "safeguarding", "Safeguarding"] };
+  var SEC_FN = { pupils: "_secPupils", groups: "_secGroups", attendance: "_secAttendance", feedback: "_secFeedback", tickets: "_secTickets", credit: "_secCredit", safeguarding: "_secSafeguarding" };
+  function wrapLegSecs(proto, ms) {
+    Object.keys(SEC_FN).forEach((sec) => {
+      if (ms && !Object.prototype.hasOwnProperty.call(ms, SEC_FN[sec])) return;
+      const orig = proto[SEC_FN[sec]];
+      proto[SEC_FN[sec]] = function(s) {
+        const h = this._legSecHtml(sec);
+        return h === null ? orig.call(this, s) : h;
+      };
+    });
+  }
+  function installLegs(proto) {
+    wrapLegSecs(proto);
+    const vis = proto._sectionVisible, ld = proto._loadAttOverview, ra = proto._retryAttOv, rd = proto._render, rc = proto._pxrRecent;
+    proto._pxrRecent = function() {
+      const k = this._legKind("recentlyEnded", "recentlyEnded");
+      const h = !k ? rc.call(this) : k !== "loading" && this._legRecentHtml ? this._legRecentHtml(rc.call(this), k) : null;
+      if (h !== null) return h;
+      return k === "loading" ? '<p role="status" data-leg-wait="recentlyEnded" style="margin-top:16px">Loading recently ended provisions\u2026</p>' : loadFail("recently ended provisions", legRetryable((this._legAccess || {}).recentlyEnded, k) ? '<p><button type="button" class="pr2-btn quiet" data-leg-retry="recentlyEnded">Try again</button></p>' : "");
+    };
+    proto._sectionVisible = function(s, sec) {
+      const v = this._legSecVisible(s, sec);
+      return v === null ? vis.call(this, s, sec) : v;
+    };
+    proto._loadAttOverview = function() {
+      return snapModeOf(this.S.snap) === "thin" ? void 0 : ld.call(this);
+    };
+    proto._retryAttOv = function() {
+      return snapModeOf(this.S.snap) === "thin" ? this._legRetry("attendance") : ra.call(this);
+    };
+    proto._render = function() {
+      if (this.S && snapModeOf(this.S.snap) === "bad" && !this.S.error) this.S.error = "MODULE_ACCESS_SHAPE";
+      return rd.call(this);
+    };
+    ["_render", "_calBodyNoData", "_renderCalendar", "_sendPricing", "_pricingGaveUp", "_renderPoPrompt", "_eppPaint", "_loadPupilStats"].forEach((fn) => {
+      const o = proto[fn];
+      proto[fn] = function(...a) {
+        const r = o.apply(this, a);
+        if (this._legMark) this._legMark();
+        return r;
+      };
+    });
+  }
+  var M_wire_legs = methodsOf(class {
+    _legInflight(mod) {
+      const st = (this._legs || {})[mod];
+      return !!st && st.sent > 0 && !st.settled.includes(st.sent);
+    }
+    _legsReset() {
+      const old = this._legs || {};
+      this._legs = {};
+      LEG_MODULES.forEach((m) => {
+        this._legs[m] = legReset(old[m]);
+      });
+      this._legAccess = {}, this._ovShown = false, clearTimeout(this._ovT), this._ovT = null, clearTimeout(this._pupHoldT), this._pupHoldT = null, this._pupHold = false;
+      this._legPartBad = false, (this._pending || /* @__PURE__ */ new Map()).forEach((p) => p.m === "getSchoolHomeModule" && (p.rs.forEach(clearTimeout), p.rs = []));
+    }
+    _legsStart() {
+      if (!this._legClick && this.sr) {
+        this._legClick = true;
+        this.sr.addEventListener("click", (e) => {
+          const b = e.target.closest && e.target.closest("[data-leg-retry]");
+          if (b) this._legRetry(b.getAttribute("data-leg-retry"));
+        });
+      }
+      this._legsReset();
+      const s = this.S.snap;
+      if (snapModeOf(s) === "thin") {
+        for (const mod of LEG_MODULES) {
+          const a = moduleAccessOf(s.moduleAccess, mod);
+          this._legAccess[mod] = a;
+          if (a === "call" && mod !== "recentlyEnded") this._legSend(mod);
+        }
+        this._lazyPart("legs").then((ok) => ok && (!this._legAsk && this._legAccess.recentlyEnded === "call" && this._legSend("recentlyEnded"), this._legMark()));
+      }
+      if (this._legMark) this._legMark();
+    }
+    _legSend(mod) {
+      if (this._legInflight(mod)) return;
+      const b = legBegin(this._legs[mod]);
+      this._legs[mod] = b.st;
+      const sid = ((this.S.snap || {}).school || {}).schoolId || "";
+      const done = (res) => this._lazyPart("legs").then((ok) => {
+        if (ok) return this._legGot(mod, b.req, res, sid);
+        this._legPartBad = true, this._legRetrying && this._legRetrying.delete(mod);
+        this._markDegraded("legs:load-failed");
+        if (this.sr) this._render();
+      });
+      setTimeout(() => this.isConnected && (this._legs[mod] || {}).gen === b.req.gen && this._bridgeCall("getSchoolHomeModule", { name: mod }).then(
+        (data) => done({ ok: true, data }),
+        (e) => done({ ok: false, error: { code: e && (e.code || e.message) || "INTERNAL" } })
+      ), 0);
+      if (this._legMark) this._legMark();
+    }
+    _legRetry(mod) {
+      if (!(MODULE_KEYS[mod] || []).some((k) => legRetryable((this._legAccess || {})[mod], this._legKind(mod, k)))) return;
+      this._legs[mod] = legReset();
+      (this._legRetrying = this._legRetrying || /* @__PURE__ */ new Set()).add(mod);
+      this._legSend(mod);
+      if (this.sr) this._render();
+    }
+    _legSecHtml(sec) {
+      const m = SEC_MOD[sec];
+      if (!m || snapModeOf(this.S.snap) !== "thin") return null;
+      const k = this._legKind(m[0], m[1]);
+      if ((!k || k === "ok") && !(sec === "pupils" && (this._pupHold || k === "ok" && this._pupFontWait()))) return null;
+      const head = this._mast(sec, "School", SEC_TITLE[sec] || m[2], "");
+      if (k === "failed" || k === "gate") return head + loadFail(m[2].toLowerCase(), legRetryable((this._legAccess || {})[m[0]], k) ? `<p><button type="button" class="pr2-btn quiet" data-leg-retry="${m[0]}">Try again</button></p>` : "") + "</section>";
+      return head + `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true"></div><p role="status" data-leg-wait="${m[0]}">Loading\u2026</p></section>`;
+    }
+    _legKind(mod, sub) {
+      const a = snapModeOf(this.S.snap) === "thin" ? (this._legAccess || {})[mod] : null;
+      if (!a || a === "hidden") return null;
+      return a === "shape" ? "failed" : this._legRetrying && this._legRetrying.has(mod) && this._legInflight(mod) ? "loading" : this._legViewOf ? this._legViewOf(mod, sub).kind.replace("unloaded", "loading") : this._legPartBad ? "failed" : "loading";
+    }
+    _legKpi(mod, sub, alt) {
+      const k = alt && this._legKind(alt[0], alt[1]) === "ok" ? "ok" : this._legKind(mod, sub);
+      if (!k || k === "ok") return null;
+      return k === "loading" ? '<span data-kpi="loading" role="status" aria-label="Loading">\u2026</span>' : legRetryable((this._legAccess || {})[mod], k) ? `<button type="button" class="pr2-btn quiet" data-leg-retry="${mod}" data-kpi="failed">Try again</button>` : '<span data-kpi="failed" role="status" aria-label="Couldn\u2019t load">\u2014</span>';
+    }
+    _legSecVisible(s, sec) {
+      const key = SEC_SLICE[sec];
+      if (!key || snapModeOf(s) !== "thin" || Object.prototype.hasOwnProperty.call(s, key)) return null;
+      return [key, sec === "pupils" ? "pupilsPreview" : ""].some((k) => !!s.moduleAccess[k] && s.moduleAccess[k].visible === true);
+    }
+  });
+
+  // src/school-home/shell/lazyparts.js
+  var PR_SCRCARDS_URL = pagesUrl("assets/pr-scrcards.v1.js");
+  var LAZY_TIMEOUT_MS = 8e3;
+  var LAZY_FAIL_SAY = "This form couldn\u2019t load. Please check your connection and try again.";
+  var PARTS = {
+    tkraise: {
+      url: pagesUrl("assets/pr-school-home-tkraise.v1.js"),
+      exp: "M_wire_tkraise",
+      need: ["_tkRenderTriage", "_prepTicketDlg", "_tkFooter", "_tkShowTriage", "_tkShowForm", "_tkWire", "_tkSyncCatNotes", "_tkSubmit"]
+    },
+    tickets: {
+      url: pagesUrl("assets/pr-school-home-tickets.v1.js"),
+      exp: "M_wire_tkpart",
+      // 学校-7(NO.9766)
+      need: ["_secTickets", "_ticketCard", "_loadTickets", "_retryTickets", "_openTicket", "_openReopenDlg", "_submitTktResponse", "_ticketsClick"]
+    },
+    team: {
+      url: pagesUrl("assets/pr-school-home-team.v1.js"),
+      exp: "M_wire_teampart",
+      // 学校-7(NO.9766)
+      need: ["_secTeam", "_teamEnter", "_teamClick", "_loadTeam", "_loadAdmins", "_paintTeam", "_paintAdmins"]
+    },
+    assign: {
+      url: pagesUrl("assets/pr-school-home-assign.v1.js"),
+      exp: "M_wire_assign",
+      need: ["_assignOpen", "_assignPaint", "_assignSave", "_assignFail"]
+    },
+    grpadd: {
+      url: pagesUrl("assets/pr-school-home-grpadd.v1.js"),
+      exp: "M_wire_grpadd",
+      need: ["_grpAddedPut", "_prepGrpAddNew", "_grpAddShowNew", "_grpPickNew", "_grpAddRetryOff", "_wireGrpAdd", "_grpAddRequest", "_submitGrpAdd", "_grpAddProg", "_grpAddUnlock", "_grpAddFinish", "_loadGrpCands", "_grpGoSay", "_grpGoSync"]
+    },
+    addsup: {
+      url: pagesUrl("assets/pr-school-home-addsup.v1.js"),
+      exp: "M_wire_addsup",
+      need: ["_addsupRun", "_addsupMark", "_addsupOpen"]
+    },
+    billing: {
+      url: pagesUrl("assets/pr-school-home-billing.v1.js"),
+      exp: "M_wire_billing",
+      need: ["_sbpSection"]
+    },
+    detail: {
+      url: pagesUrl("assets/pr-school-home-detail.v1.js"),
+      exp: "M_wire_detail",
+      need: ["_openCalDay", "_openHalfTermReport", "_openSafeguardingReport", "_openLessonReport", "_openAdvice", "_wfOpen"]
+    },
+    grprm: {
+      url: pagesUrl("assets/pr-school-home-grprm.v1.js"),
+      exp: "M_wire_grprm",
+      need: ["_grmPaint", "_grmDlg", "_grmMenuOpen", "_grmItem", "_grmName", "_grmAsk", "_grmSend", "_grmReread"]
+    },
+    teacherscr: {
+      url: pagesUrl("assets/pr-school-home-teacherscr.v1.js"),
+      exp: "M_wire_scrpart",
+      need: ["_loadTeacherScr", "_scrPaint", "_scrWhy", "_scrCard", "_scrDegraded"]
+    },
+    opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
+    rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
+    login: { url: pagesUrl("assets/pr-school-home-login.v1.js"), exp: "M_wire_login", need: ["_loginOpen", "_loginRead", "_loginSend", "_loginLine", "_loginSay"] },
+    leave: { url: pagesUrl("assets/pr-school-home-leave.v1.js"), exp: "M_wire_leave", need: ["_lvStart", "_lvHere", "_lvAsk", "_lvLoad", "_lvMark", "_lvPaint", "_lvOpen", "_lvSend"] },
+    legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legRecentHtml", "_legMark"] },
+    pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] },
+    lessonreports: {
+      url: pagesUrl("assets/pr-school-home-lessonreports.v1.js"),
+      exp: "M_wire_lrpart",
+      need: ["_loadLessonReports", "_renderLessonBody", "_fillLrOptions", "_syncLrControls", "_filterLessonReports", "_lsnPager", "_lessonCard", "_lessonTable", "_lessonRow"]
+    },
+    attendance: {
+      url: pagesUrl("assets/pr-school-home-attendance.v1.js"),
+      exp: "M_wire_attpart",
+      // 学校-6(NO.9765):段的渲染、进段与点击分支也在件里
+      need: ["_secAttendance", "_attEnter", "_attendanceClick", "_loadAttendance", "_renderAttBody", "_syncAttWeekNav", "_paintAttSuggest", "_attRow", "_attWelfarePanel", "_attSuggested", "_emailAttendanceWeek", "_attMailSay", "_attMailUnsure", "_downloadAttendanceCsv"]
+    }
+  };
+  var OG_FAIL_SAY = "Open groups couldn\u2019t load. Please refresh the page to try again.";
+  var LR_FAIL_SAY = "Lesson reports couldn\u2019t load. Please refresh the page to try again.";
+  var LR_IDLE_SAY = "Lesson reports will show here once the filters above are valid.";
+  var TEAM_FAIL_SAY = `We couldn\u2019t load your team. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
+  var TK_FAIL_SAY = "We couldn\u2019t load your tickets just now. Please try again in a moment.";
+  var ATT_FAIL_SAY = "Attendance couldn\u2019t load. Please refresh the page to try again.";
+  var M_wire_lazyparts = methodsOf(class {
+    _lazyPart(key) {
+      const got = this._lazyGot || (this._lazyGot = {}), n = got[key] || 0, P = Object.prototype.hasOwnProperty.call(PARTS, key) ? PARTS[key] : null;
+      const p = P && { ...P, url: n ? `${P.url}?n=${n}` : P.url };
+      if (!p) return Promise.resolve(false);
+      if (n === true) return Promise.resolve(true);
+      return new Promise((resolve) => {
+        let settled = false;
+        const done = (ok) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            got[key] = ok ? (this._dropDegraded([key + ":load-failed"]), true) : n + 1;
+            resolve(ok);
+          }
+        };
+        const timer = setTimeout(() => done(false), LAZY_TIMEOUT_MS);
+        importWithRetry(this, [p.url], () => settled, ([m]) => {
+          const ms = m && m[p.exp];
+          if (!ms) throw new Error("bad part " + key);
+          if (!p.need.every((n2) => typeof ms[n2] === "function")) throw new Error("bad part " + key);
+          Object.assign(Object.getPrototypeOf(this), ms);
+          wrapLegSecs(Object.getPrototypeOf(this), ms);
+          if (key === "grpadd") this._wireGrpAdd();
+          done(true);
+        }, () => done(false));
+      });
+    }
+    _openLazy(key, open) {
+      if (this._lazyWant) return;
+      if ((this._lazyGot || {})[key] === true) return void open();
+      this._lazyWant = key;
+      this._lazyPart(key).then((ok) => {
+        this._lazyWant = null;
+        if (ok) open();
+        else this._toast(LAZY_FAIL_SAY, true);
+      });
+    }
+    /* ADD-SUPPORT-CE AD3:建议卡画出来就取件逐行预估;取件失败 ⇒ 按钮保持不可点、留痕。 */
+    _addsupKick() {
+      const rows = this._addsupRows || [];
+      if (rows.length) this._lazyPart("addsup").then((ok) => ok ? this._addsupRun(rows) : (this._markDegraded("addsup:load-failed"), this.sr.querySelectorAll("[data-addsup]").forEach((b) => {
+        const w = b.closest(".r") && b.closest(".r").querySelector(".addsup-why");
+        b.disabled = false;
+        if (w) w.textContent = ADDSUP_GENERIC;
+      })));
+    }
+    // 2026-12-21 NO.9850:失败态 Try again(data-part-retry)⇒ 清不掉失败位,带一个没用过的 attempt 号单发换 URL 重取;到了由各自取件口清失败位再画。
+    _partRetry(k, b) {
+      const m = { acct: "_acctLoadMod", epp: "_eppLoadMod", pxr: "_pxrLoad", po: "_loadPoMod" }[k];
+      if (!m || typeof this[m] !== "function") return;
+      if (k === "po" && this._poMod) return void this._renderPo();
+      if (b) b.disabled = true;
+      this._partRetryN = (this._partRetryN || 3) + 1;
+      if (k === "pxr") this._pxrLoad(null, this._partRetryN);
+      else this[m](this._partRetryN);
+    }
+    /* SLIM4（规格 docs/SPEC-SCHOOL-HOME-SLIM4-r0.md · S1–S6）· 账单段新版三块：进段才取件。
+       🔴 取件只在 `_sbpKick` 里发，`_sbpBody` 纯画不发请求 —— 因为段 HTML 只在
+          `_render()` 里生成，而【进段】走的是 `_show()`，它不重建 HTML。
+          把发请求写在 `_sbpBody` 里，「下次进段换 URL 重取」这条行为就永远不会发生
+          （2026-11-21 实测：再进段零请求）。挂点照 `_acctPaint` 先例，在 _show 的 credit 分支。 */
+    _sbpKick() {
+      const fin = sliceVis(this.S.snap, "finance");
+      if (!hasBillingPage(fin)) return;
+      const n = (this._lazyGot || {}).billing;
+      if (n === true || this._sbpWant) return;
+      this._sbpWant = true;
+      if (n && this.S.sec === "credit") this._render();
+      this._lazyPart("billing").then((ok) => {
+        if (!ok) this._markDegraded("billing:load-failed");
+        if (this.S.sec === "credit") this._render();
+        this._sbpWant = false;
+      });
+    }
+    /* 回 `null` = 这所学校没有 `billingPage`，宿主落到旧版路径、**一字不改**。
+       🔴 取不到件时只退中性句，**不落回旧版三块** —— 回包里有新键却画旧版
+          = 两套读法混着出（SLIM4-SBP-FAIL-NOT-OLD 铉它）。 */
+    _sbpBody(fin) {
+      if (!hasBillingPage(fin)) return null;
+      const n = (this._lazyGot || {}).billing;
+      if (n === true) return this._sbpSection(fin);
+      return n ? `<div class="pr2-msg" data-st="err" style="margin-top:16px">${SBP_FAIL_SAY}</div>` : '<section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>';
+    }
+    _scrKick() {
+      if (sliceVis(this.S.snap, "teacherScr").connected !== true) return;
+      if ((this._lazyGot || {}).teacherscr === true) return void this._loadTeacherScr();
+      if (this._scrWant) return;
+      this._scrWant = true;
+      this._lazyPart("teacherscr").then((ok) => {
+        this._scrWant = false;
+        if (ok) {
+          if (this.S.sec === "teacherscr" && sliceVis(this.S.snap, "teacherScr").connected === true) this._loadTeacherScr();
+          return;
+        }
+        this._markDegraded("teacherscr:load-failed");
+        const b = this.$("scrBody");
+        if (b && this.S.sec === "teacherscr") {
+          b.dataset.scrWhy = "renderer-unavailable";
+          b.innerHTML = degradedState(SCR_READ_FAIL_T, SCR_READ_FAIL_SAY + " [renderer-unavailable]");
+        }
+      });
+    }
+    _scrLoadMod() {
+      if (this._scrMod) return Promise.resolve(this._scrMod);
+      const n = this._scrModN || 0, got = (m) => {
+        this._scrMod = m;
+        return m;
+      };
+      if (!n) return importShared(PR_SCRCARDS_URL).then(got, (e) => {
+        this._scrModN = 4;
+        throw e;
+      });
+      return new Promise((ok, no) => importWithRetry({ isConnected: true }, [PR_SCRCARDS_URL], () => false, ([m]) => ok(got(m)), () => {
+        this._scrModN = n + 1;
+        no(new Error("PART_LOAD"));
+      }, n));
+    }
+    _openDetail(fn, ...a) {
+      this._openLazy("detail", () => this[fn](...a));
+    }
+    /* SCHOOL-HOME-SLIM6 甲之二:课时报告列表的读腿、渲染、筛选、翻页都在课时报告件里,页壳一律经这里调(规格甲 3–10、15、16):
+       列表容器不在 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7;它对筛选的改动已由页壳写进状态,甲 16 ①);
+       件到、仍在本段、元素仍在页上 ⇒ 不看排队的是哪一次动作,一律走 _lrEnter(甲 16 ②);取不到 ⇒ 失败句 + 机器痕,不去取学生搜索件,下次再调换 URL 重取(甲 8、甲 15)。
+       2026-12-12 SLIM6 勘误 e2(pages#2846 四轮审查,每轮一族「件到那一拍按哪份状态、执行哪个动作」):各处补丁换成这一条规则,见规格第二节状态表。 */
+    _lrCall(fn, ...a) {
+      if (!this.$("lsnListBody")) return;
+      const n = (this._lazyGot || {}).lessonreports, b = this.$("lsnListBody");
+      if (n === true) return void this[fn](...a);
+      if (this._lrWant) return;
+      this._lrWant = true;
+      if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
+      this._lazyPart("lessonreports").then((ok) => {
+        this._lrWant = false;
+        const here = this.isConnected && this.S.sec === "feedback" && this.$("lsnListBody");
+        if (ok) {
+          this._dropDegraded(["lessonreports:load-failed"]);
+          if (here) this._lrEnter();
+          return;
+        }
+        this._markDegraded("lessonreports:load-failed");
+        if (here) here.innerHTML = `<div class="pr2-msg" data-st="err" data-lr-say="load-failed">${LR_FAIL_SAY}</div>`;
+      });
+    }
+    /* 勘误 e2 甲 16 ③:重挂时本段列表停在骨架、没有读腿也没有取件在途 ⇒ 走同一个入口(件未装就先取件)。 */
+    _lrResume() {
+      const lb = this.$("lsnListBody");
+      if (lb && lb.querySelector(".pr2-skel") && !this._lsnLoading && !this._lrWant) this._lrCall("_lrEnter");
+    }
+    /* 勘误 e2 甲 16 ②:从状态出发 —— 起始日晚于截止日 ⇒ 读筛选先从状态回写控件、出区间错误句、不发读腿,列表位置换固定说明;否则按状态读第 1 页(读腿开头自己回写控件)。 */
+    _lrEnter() {
+      const f = this.S.lrFilter || {};
+      if (!(f.fromDate && f.toDate && f.fromDate > f.toDate)) return void this._loadLessonReports(1);
+      this._syncLrControls();
+      this._filterLessonReports();
+      const lb = this.$("lsnListBody");
+      if (lb) lb.innerHTML = `<div class="pr2-msg" data-lr-say="idle">${LR_IDLE_SAY}</div>`;
+    }
+    /* SCHOOL-HOME-SLIM6 甲之一:出勤段的读腿、渲染、换周 / 翻页 / CSV / 发邮件都在出勤件里,页壳一律经这里调(规格甲 3–9):
+       没接通 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7、甲 9);
+       件到 ⇒ 按【当下】快照与当前段重判再执行(甲 5、甲 6,不比代次,理由同 _scrKick);取不到 ⇒ 失败句 + 机器痕,下次再调换 URL 重取(甲 8)。 */
+    _attCall(fn, ...a) {
+      if (sliceVis(this.S.snap, "attendance").connected !== true) return;
+      const n = (this._lazyGot || {}).attendance, b = this.$("attBody");
+      if (n === true) return void this[fn](...a);
+      if (this._attWant) return;
+      this._attWant = true;
+      const snap0 = this.S.snap;
+      if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
+      this._lazyPart("attendance").then((ok) => {
+        this._attWant = false;
+        const here = this.isConnected && this.S.sec === "attendance" && sliceVis(this.S.snap, "attendance").connected === true, body = this.$("attBody");
+        if (ok) {
+          this._dropDegraded(["attendance:load-failed"]);
+          if (!here) return;
+          if (fn === "_loadAttendance") return void this[fn](...a);
+          this._loadAttendance();
+          if (fn !== "_renderAttBody" && this.S.snap === snap0 && !(a[0] && a[0].isConnected === false)) this[fn](...a);
+          return;
+        }
+        this._markDegraded("attendance:load-failed");
+        if (here && body) body.innerHTML = `<div class="pr2-msg" data-st="err" data-att-say="load-failed">${ATT_FAIL_SAY}</div>`;
+      });
+    }
+    /* SCH-OPEN-GROUP-CATALOGUE-CE(G6-1):Groups 页下段开放小组目录。取件照 _sbpKick 的规矩(在途闸、失败那一代当场换中性句、
+       件到后 _render() 重画、闸在重画之后才清 —— 为什么见 _sbpKick 那段注释);Groups 切片没有 openGroups 自有键、或它不是普通对象
+       ⇒ 不画、不取件(契约 CT-062 第一节「整键不出 ⇒ 下段不画」)。 */
+    _ogOf(g) {
+      return g && Object.prototype.hasOwnProperty.call(g, "openGroups") && g.openGroups && typeof g.openGroups === "object" && !Array.isArray(g.openGroups) && this._usUnit() !== "credit" ? g.openGroups : null;
+    }
+    _ogKick(prev) {
+      const n = (this._lazyGot || {}).opengrp, rs = prev !== "groups" && !!this._ogSel && !(this._ogSel = null);
+      if (!this._ogOf(sliceVis(this.S.snap, "groups")) || n === true || this._ogWant) return void (rs && n === true && this._render());
+      this._ogWant = true;
+      if (n && /^(groups|enrol)$/.test(this.S.sec)) this._render();
+      this._lazyPart("opengrp").then((ok) => {
+        this[ok ? "_dropDegraded" : "_markDegraded"](ok ? ["opengrp:load-failed"] : "opengrp:load-failed");
+        if (/^(groups|enrol)$/.test(this.S.sec)) this._render();
+        this._ogWant = false;
+      });
+    }
+    _ogBody(g) {
+      const og = this._ogOf(g), n = (this._lazyGot || {}).opengrp;
+      return !og ? "" : n === true ? this._ogSection(og) : n ? `<section class="pr2-card" data-og-section style="margin-top:16px"><div class="pr2-msg" data-st="err" data-og-say="load-failed">${OG_FAIL_SAY}</div></section>` : '<section class="pr2-card" data-og-section data-og-skel style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>';
+    }
+  });
+
+  // src/school-home/shell/registry.js
+  var REGISTRY = Object.freeze([
+    { id: "overview", first: true, pre: "_lvKick", enter: "_ovEnter", late: "_famttPaint", render: "_secOverview", on: { click: ["sec-overview", "_overviewClick"] } },
+    { id: "pupils", key: "pupils", enter: "_loadPupilStats", render: "_secPupils", on: { click: ["sec-pupils", "_pupilsClick"], change: ["sec-pupils", "_pupilsChange"], input: ["sec-pupils", "_pupilsInput"] } },
+    { id: "are", key: "are", render: "_secAre" },
+    { id: "calendar", key: "calendar", enter: "_calEnter", render: "_secCalendar", on: { click: ["sec-calendar", "_calendarClick"] } },
+    { id: "attendance", key: "attendance", enter: "_attEnter", render: "_secAttendance", on: { click: ["sec-attendance", "_attendanceClick"] }, lazy: { part: "attendance", failSay: ATT_FAIL_SAY } },
+    { id: "feedback", key: "feedback", late: "_feedbackLate", away: "_lrxDrop", render: "_secFeedback", on: { click: ["sec-feedback", "_feedbackClick"], change: ["sec-feedback", "_feedbackChange"] } },
+    { id: "safeguarding", key: "safeguarding", render: "_secSafeguarding", on: { click: ["sec-safeguarding", "_safeguardingClick"] } },
+    { id: "groups", key: "groups", enter: "_ogEnter", render: "_secGroups" },
+    { id: "enrol", key: "enrolment", allow: "_newCourseAllowed", enter: "_ogEnter", render: "_secEnrol" },
+    { id: "credit", key: "finance", enter: "_creditEnter", render: "_secCredit" },
+    { id: "tickets", key: "tickets", late: "_loadTickets", render: "_secTickets", on: { click: ["sec-tickets", "_ticketsClick"] }, lazy: { part: "tickets", failSay: TK_FAIL_SAY } },
+    { id: "team", key: "team", enter: "_teamEnter", render: "_secTeam", on: { click: ["sec-team", "_teamClick"] }, lazy: { part: "team", failSay: TEAM_FAIL_SAY } },
+    { id: "teacherscr", key: "teacherScr", allow: "_scrAllowed", enter: "_scrKick", render: "_secTeacherScr" }
+  ].map(Object.freeze));
+  var SECTION_BY_ID = /* @__PURE__ */ Object.create(null);
+  REGISTRY.forEach((row) => {
+    SECTION_BY_ID[row.id] = row;
+  });
+
+  // src/school-home/common/acctreq-pure.js
+  var OUTCOMES = /* @__PURE__ */ new Set(["created", "already", "received"]);
+  var outcomeOf = (data) => data !== null && typeof data === "object" && typeof data.outcome === "string" && OUTCOMES.has(data.outcome) ? data.outcome : "";
+  var goodName = (v) => typeof v === "string" && v.trim().length <= 120 && !/[\u0000-\u001f\u007f-\u009f<>]/.test(v) ? v.trim() : "";
+  var goodDomains = (v) => Array.isArray(v) && v.length <= 3 && v.every((x) => typeof x === "string" && /^[a-z0-9.-]{1,253}$/.test(x)) ? v : [];
+  var ACCTREQ_IN_USE = "This email is already in use. We'll be in touch to sort it out.";
+  var ACCTREQ_RECEIVED = "Request received \u2014 we're setting this up and will be in touch if we need anything.";
+  var createdSay = (name) => `Account created \u2014 ${name} can sign in now. We've emailed them a link to set their password.`;
+  var alreadySay = (name) => `${name} is already on your team \u2014 nothing has changed.`;
+  var listed = (list) => list.length ? ` (${list.join(", ")})` : "";
+  var askSay = (email, d) => `${email.split("@").pop()} doesn't match your colleagues' email addresses${listed(goodDomains((d || {}).knownDomains))}. Is this the right email?`;
+  var belongsTo = (n) => n ? `This email already belongs to ${n} at your organisation. Each person needs their own email \u2014 please use a different one.` : "This email already belongs to a colleague at your organisation. Please use a different one.";
+  var belongsSay = (d) => belongsTo(goodName((d || {}).colleagueName));
+
+  // src/school-home/shell/acctreq.js
+  var ROLE_VALUES = /* @__PURE__ */ new Set(["school_admin", "attendance_officer", "finance", "dsl", "school_teacher"]);
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var ACCTREQ_SENT_COPY = "Sent for review \u2014 the team usually opens the account within 24 hours, then your colleague gets a set-password email";
+  var M_wire_acctreq = methodsOf(class {
+    _showDomainConfirm(err) {
+      const d = this.$("registerDlg"), note = this.$("regNote"), row = document.createElement("div");
+      if (!d.open) d.showModal();
+      note.textContent = askSay(this._domainAsk.email, err.data);
+      row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+      row.innerHTML = '<button type="button" class="pr2-btn ghost">Yes, use this email</button><button type="button" class="pr2-btn ghost">Change email</button>';
+      row.firstChild.addEventListener("click", () => (this._domainOk = this._domainAsk.key, this.$("regGo").click()));
+      row.lastChild.addEventListener("click", () => (note.textContent = "", this.$("regEmail").focus()));
+      note.append(row), note.scrollIntoView({ block: "center" });
+    }
+    _regWipe() {
+      const note = this.$("regNote");
+      if (note && !this._acctReqInFlight) note.textContent = "";
+    }
+    _wireRegisterSubmit() {
+      const go = this.$("regGo");
+      if (!go) return;
+      this.$("regEmail").addEventListener("input", () => this._regWipe());
+      go.addEventListener("click", () => {
+        const note = this.$("regNote");
+        const say = (msg) => {
+          if (note) note.textContent = msg;
+        };
+        if (this._acctReqInFlight) {
+          say("Still sending your last request \u2014 please wait.");
+          return;
+        }
+        const nameEl = this.$("regName");
+        const mailEl = this.$("regEmail");
+        const memberName = nameEl ? String(nameEl.value || "").trim() : "";
+        const email = mailEl ? String(mailEl.value || "").trim() : "";
+        const chips = this.sr.querySelectorAll("#registerDlg [data-role]");
+        const roles = [...new Set([...chips].filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.getAttribute("data-role")).filter((r) => ROLE_VALUES.has(r)))];
+        if (!memberName) {
+          say("Please enter your colleague\u2019s full name.");
+          return;
+        }
+        if (!EMAIL_RE.test(email)) {
+          say("Please enter a valid work email address.");
+          return;
+        }
+        if (!roles.length) {
+          say("Please choose at least one role.");
+          return;
+        }
+        say("");
+        const d = this.$("registerDlg"), shut = () => d && d.open && d.close();
+        const sid = () => ((this.S.snap || {}).school || {}).schoolId || "", from = sid(), key = JSON.stringify([from, email]);
+        this._domainConfirmed = this._domainOk === key, this._domainOk = null, this._domainAsk = { key, email };
+        this._acctReqInFlight = true;
+        go.disabled = true;
+        say("Sending\u2026");
+        const idle = this._rptArm(go, "Sending\u2026"), lock = (on) => d.querySelectorAll(".pr2-field").forEach((f) => f.inert = on && !f.contains(note)), release = () => {
+          this._acctReqInFlight = false;
+          idle(), lock(false);
+          go.disabled = false;
+          say("");
+        };
+        lock(true);
+        this._acctReqDrop = () => (release(), shut(), this.S.teamLoadedFor = this.S.adminsLoadedFor = null);
+        this._bridgeCall("createAccountRequest", { memberName, email, roles, ...this._domainConfirmed ? { confirmDomain: true } : {} }).then((data) => {
+          release(), shut();
+          const outcome = outcomeOf(data), ACCTREQ_CREATED_COPY = createdSay(memberName);
+          if (outcome === "created") this.S.teamLoadedFor = this.S.adminsLoadedFor = null, this._turn_teamData = this._turn_adminsData = null;
+          if (outcome === "created" && this.S.snap && this.S.sec === "team" && lazySecReady(this, SECTION_BY_ID.team)) this._loadTeam(), this._loadAdmins();
+          if (outcome === "created") return this._toast(ACCTREQ_CREATED_COPY);
+          if (outcome === "already") return this._toast(alreadySay(memberName));
+          if (outcome === "received") return this._toast(ACCTREQ_RECEIVED);
+          const provision = data !== null && typeof data === "object" ? data.provision : void 0;
+          if (provision === "provisioned") {
+            this._toast("Account set up \u2014 your colleague can sign in from tomorrow morning (after 01:30 UK time) using the set-password email we've just sent.");
+            return;
+          }
+          if (provision === "queued") {
+            this._toast("Request received \u2014 we're setting up the account automatically. Your colleague can sign in once it's ready, usually by tomorrow morning.");
+            return;
+          }
+          return this._toast(ACCTREQ_SENT_COPY);
+        }).catch((err) => {
+          release();
+          const code = err && err.code || String(err && err.message || "");
+          const stay = (msg2) => (d.open || d.showModal(), say(msg2), note.scrollIntoView({ block: "center" }));
+          const moved = !this.S.snap || this.S.denied || this.S.error || sid() !== from;
+          if (code === "DOMAIN_CONFIRM_REQUIRED" && !moved) {
+            if (!this._domainConfirmed) return this._showDomainConfirm(err);
+          }
+          if (code === "EMAIL_BELONGS_TO_COLLEAGUE" && !moved) return stay(belongsSay(err.data));
+          if (code === "EMAIL_IN_USE" && !moved) return stay(ACCTREQ_IN_USE);
+          shut();
+          const msg = code === "EMAIL_IN_USE" ? ACCTREQ_IN_USE : code === "EMAIL_CONFLICT" ? "That email already has an account \u2014 ask your colleague to sign in, or use a different address." : code === "DUPLICATE_PENDING_REQUEST" ? "There\u2019s already a pending request for this person \u2014 the team is on it." : code === "ROLE_EXCEEDS_CEILING" || code === "ROLE_CEILING_UNRESOLVED" ? "Your school has reached its limit for that role \u2014 reply by email and we\u2019ll sort it." : code === "FORBIDDEN" ? "You can\u2019t register colleagues for this school. If you think that\u2019s wrong, reply by email." : code === "VALIDATION_FAILED" ? "That request wasn\u2019t accepted \u2014 please check the name and email, then try again." : code === "SCHOOL_UNRESOLVED" || code === "STORE_MISSING" ? "This isn\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team." : "Could not send the request \u2014 please try again.";
+          this._toast(msg, true);
+        });
+      });
+    }
+  });
+
+  // src/school-home/common/env.js
+  var SELF = document.currentScript && document.currentScript.src || "";
+  var PR_INLINE = typeof window !== "undefined" && window.__PR_INLINE__ || null;
+  var inlineVal = (o, k, ok) => {
+    const v = o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null;
+    return typeof v === "string" && v && ok(v) ? v : null;
+  };
+  var cssOk = (v) => !/@import/i.test(v.replace(/\/\*[\s\S]*?\*\//g, ""));
+  var PR_CSS_INLINE = inlineVal(PR_INLINE, "css", cssOk);
+  var PR_PAGE_CSS_INLINE = inlineVal(PR_INLINE && PR_INLINE.styles, "pr-school-home.v1.css", cssOk);
+  var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : pagesUrl("assets/pr-design-v2.css");
+  var PR_LOGO = inlineVal(PR_INLINE, "logo", (v) => /^data:image\//i.test(v)) || (SELF ? new URL("../assets/brand/pr-logo-mark.png", SELF).href : pagesUrl("assets/brand/pr-logo-mark.png"));
+  var PR_PAGE_CSS = SELF ? new URL("../assets/pr-school-home.v1.css", SELF).href : pagesUrl("assets/pr-school-home.v1.css");
+  var STYLE_BOOT = ":host { display:flex; flex-direction:column; }\n:host([data-css-pending]) { visibility:hidden; }\n";
+  var CSS_REVEAL_TIMEOUT_MS = 2500;
+
   // src/school-home/common/tickets.js
   var TICKET_STATUS_BUCKET = {
     "open": "tkloop-open",
@@ -698,19 +1381,6 @@
   var TICKET_STATUS_UNKNOWN = "ticket-open";
   var normStatus = (s) => String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ");
   var ticketStatusKey = (s) => TICKET_STATUS_BUCKET[normStatus(s)] || TICKET_STATUS_UNKNOWN;
-  var cut = (v, n) => {
-    const t = String(v == null ? "" : v).trim();
-    return t.length > n ? t.slice(0, n) + "\u2026" : t;
-  };
-  var ticketClosed = (x) => !!x && x.statusKey === "tkloop-closed";
-  var TKT_PENDING_CLOSE = "ticket-pending-close";
-  var TKT_REASON_MAX = 500;
-  var TKT_DECISIONS = ["confirm", "reject", "unknown"];
-  var tktDecision = (x) => {
-    const v = x && x.respondedDecision;
-    return typeof v === "string" && (v === "" || TKT_DECISIONS.includes(v)) ? v : "unknown";
-  };
-  var tktCanRespond = (x) => !!x && x.statusKey === TKT_PENDING_CLOSE && tktDecision(x) === "";
   var TKT_CATEGORIES = [
     ["Lesson Access", "Lesson access"],
     ["Scheduling", "Scheduling"],
@@ -722,22 +1392,6 @@
     ["Other", "Other"]
   ];
   var TKT_CAT_VALUES = new Set(TKT_CATEGORIES.map((r) => r[0]));
-  var tktCanReopen = (x) => !!x && x.canReopen === true;
-  var TKT_REOPEN_STATES = ["requested", "unknown"];
-  var tktReopenState = (x) => {
-    if (!x || typeof x.reopenRequested === "undefined") return "";
-    const v = x.reopenRequested;
-    if (v === "") return "";
-    return TKT_REOPEN_STATES.includes(v) ? v : "unknown";
-  };
-  var ticketReplyHref = (x) => supportMailto(
-    `Ticket ${cut(x.ref, 40)} \u2014 ${cut(x.subject, 120)}`,
-    `Ref: ${cut(x.ref, 40)}
-Subject: ${cut(x.subject, 300)}
-
-(Please describe what still needs attention, and we will pick this up.)
-`
-  );
   var TICKET_STATUS_DOT = {
     "open": "0",
     "in progress": "1",
@@ -805,7 +1459,7 @@ Subject: ${cut(x.subject, 300)}
     <div class="pr2-actingfor" id="sideActingFor" data-pr-actingfor hidden><div class="lab" id="sideAfLab">Viewing as</div><div class="who" id="sideAfWho"></div><a class="pr2-btn quiet af-back" id="sideAfBack" href="/trustdashboard">${ic("i-arrow", 14)}Back to trust dashboard</a></div>
     <div class="pr2-ngroup">School</div>
     <a class="pr2-nav" href="javascript:void 0" data-sec="overview">${ic("i-grid")}Overview</a>
-    <a class="pr2-nav" href="javascript:void 0" data-sec="pupils">${ic("i-users")}Pupils<span class="count" id="navPupils">8</span></a>
+    <a class="pr2-nav" href="javascript:void 0" data-sec="pupils">${ic("i-users")}Pupils<span class="count" id="navPupils" hidden></span></a>
     <a class="pr2-nav" href="javascript:void 0" data-sec="attendance">${ic("i-clock")}Attendance &amp; welfare</a>
     <a class="pr2-nav" href="javascript:void 0" data-sec="calendar">${ic("i-cal")}Lesson calendar</a>
     <div class="pr2-ngroup">Reports</div>
@@ -1143,657 +1797,6 @@ Subject: ${cut(x.subject, 300)}
   var ADMIN_DATA_CODES = ["ADMIN_ROW_CONFLICT", "ADMIN_ROW_PROBE_SATURATED"];
   var gateErrorCopy = (code) => ADMIN_DATA_CODES.indexOf(code) !== -1 ? { title: "Account setup problem", msg: "There's a problem with how your account is set up, so we can't open your dashboard. Please contact " + SUPPORT_EMAIL + " and we'll sort it out.", refresh: false } : { title: "Something went wrong", msg: "We couldn't load your dashboard just now. This isn't a problem with your account \u2014 please refresh, and contact " + SUPPORT_EMAIL + " if it keeps happening.", refresh: true };
 
-  // src/school-home/common/billing-key.js
-  function hasBillingPage(slice2) {
-    const data = slice2 && typeof slice2 === "object" ? slice2 : null;
-    return !!data && typeof data === "object" && Object.prototype.hasOwnProperty.call(data, "billingPage");
-  }
-  var SBP_FAIL_SAY = "We couldn&rsquo;t load your billing data just now. Please try again shortly &mdash; if it keeps happening, contact the Purple Ruler support team.";
-
-  // src/school-home/common/attendance.js
-  var CSV_MARK = Object.assign(/* @__PURE__ */ Object.create(null), { attended: "\u2713", absent: "\u2717", none: "\u2014" });
-  var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
-  var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
-  var wfWhen = (v, d = wfDate(v)) => d && Number.isFinite(d.getTime()) ? ((p) => `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`)(Object.fromEntries(WF_FMT.formatToParts(d).map((x) => [x.type, x.value]))) : "\u2014";
-
-  // src/shared/wf-call-copy.js
-  var WF_CALL_DESC = "From time to time we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
-  var WF_ADDON_DESC = "Every week we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
-  var DESC_STYLE = "display:block;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--pr2-ink-500);font-family:inherit";
-  var wfCallDescHtml = (tag = "span", pad = "", text = WF_CALL_DESC) => text ? `<${tag} data-wfdesc style="${DESC_STYLE}${pad}">${text}</${tag}>` : "";
-
-  // src/school-home/common/subjects.js
-  var catLabel = (v) => {
-    const t = String(v == null ? "" : v).trim();
-    if (!t) return "";
-    return t.replace(/\S+/g, (w) => /[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1));
-  };
-  var catHue = (v) => {
-    const k = catLabel(v).toLowerCase();
-    let h = 0;
-    for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 360;
-    return h;
-  };
-  var SUBJ_DEPT = {
-    english: [
-      "english",
-      "english language",
-      "english lang",
-      "english literature",
-      "english lit",
-      "literacy",
-      "media studies",
-      "media",
-      "journalism",
-      "creative writing",
-      // ↓ 2026-08-06 生产实测(Import74)补入,不是猜的
-      "english combined",
-      "english literacy",
-      "esol"
-    ],
-    maths: [
-      "maths",
-      "math",
-      "mathematics",
-      "further maths",
-      "further mathematics",
-      "numeracy",
-      "statistics",
-      "stats"
-    ],
-    science: [
-      "science",
-      "combined science",
-      "science combined",
-      "triple science",
-      "biology",
-      "chemistry",
-      "physics",
-      "computing",
-      "computer science",
-      "ict",
-      "information technology",
-      "engineering"
-    ],
-    humanities: [
-      "history",
-      "geography",
-      "religious studies",
-      "religious education",
-      "re",
-      "rs",
-      "sociology",
-      "psychology",
-      "citizenship",
-      "politics",
-      "government and politics",
-      "economics",
-      "business studies",
-      "business",
-      "law",
-      "philosophy",
-      "classics",
-      "french",
-      "spanish",
-      "german",
-      "italian",
-      "latin",
-      "mandarin",
-      "mfl",
-      "modern foreign languages"
-    ],
-    "arts-pe": [
-      "art",
-      "art and design",
-      "fine art",
-      "photography",
-      "music",
-      "drama",
-      "theatre studies",
-      "performing arts",
-      "dance",
-      "pe",
-      "physical education",
-      "sport",
-      "design technology",
-      "dt",
-      "food technology",
-      "food preparation and nutrition",
-      "textiles",
-      "graphics",
-      "product design"
-    ]
-  };
-  var subjNorm = (v) => String(v == null ? "" : v).trim().toLowerCase().replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ");
-  var SUBJ_LOOKUP = (() => {
-    const m = /* @__PURE__ */ new Map();
-    Object.keys(SUBJ_DEPT).forEach((dept) => SUBJ_DEPT[dept].forEach((s) => m.set(subjNorm(s), dept)));
-    return m;
-  })();
-
-  // src/school-home/common/welfare-recent.js
-  var WF_SUBJECT = "welfare call";
-  var WF_RECENT_MAX = 10;
-  var WF_FOLD = 5;
-  var WF_FOLD_W = 640;
-  var WF_ROW_STYLE = "width:100%;min-height:var(--pr2-tap);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer";
-  var WF_SPAN_STYLE = "display:block";
-  var WF_COPY = { empty: "No welfare calls yet", fail: "We couldn\u2019t load recent welfare calls." };
-  var subjOf = (it) => it && typeof it.subject === "string" ? it.subject.trim().toLowerCase() : "";
-  var isWelfareRow = (it) => subjOf(it) === WF_SUBJECT;
-  var wfRecentOf = (att) => {
-    if (!att || att.visible !== true) return null;
-    const r = att.recentWelfareCalls;
-    if (r === null) return { fail: true, items: [] };
-    if (!r || typeof r !== "object" || !Array.isArray(r.items)) return null;
-    return { fail: false, items: r.items.filter((c) => !!c && typeof c === "object").slice(0, WF_RECENT_MAX) };
-  };
-  var wfCallId = (c) => typeof c.callId === "string" && c.callId !== "" ? c.callId : "";
-  var wfFolded = (w) => typeof w === "number" && Number.isFinite(w) && w > 0 && w <= WF_FOLD_W;
-  var wfRowInner = (c, t, st = t === "span" ? ` style="${WF_SPAN_STYLE}"` : "") => `<${t} class="tb"><${t} class="t1"${st}>${esc(typeof c.pupilDisplayName === "string" && c.pupilDisplayName.trim() ? c.pupilDisplayName.trim() : "\u2014")}</${t}><${t} class="t2"${st}>${esc(wfWhen(c.callDate))}</${t}></${t}>${WF_OUTCOMES.has(c.outcome) ? `<span class="pr2-pill${c.outcome === "Answered" ? "" : " ghost"}">${esc(c.outcome)}</span>` : ""}`;
-  var wfRecentRow = (c, canOpen) => canOpen ? `<button type="button" class="tkmini wfrow" data-wfrow data-wfcall="${esc(wfCallId(c))}" aria-haspopup="dialog" style="${WF_ROW_STYLE}">${wfRowInner(c, "span")}</button>` : `<div class="tkmini" data-wfrow>${wfRowInner(c, "div")}</div>`;
-  var wfRows = (items) => items.map((c, i) => wfRecentRow(c, wfCallId(c) !== "" && items.findIndex((x) => wfCallId(x) === wfCallId(c)) === i));
-  var wfRecentCard = (w, folded, rows = w && !w.fail ? wfRows(w.items) : [], cut2 = folded === true && rows.length > WF_FOLD) => !w ? "" : `<section class="pr2-card" id="ovWelfare"${w.fail ? ' data-fail="wf:recent-unavailable"' : ""}><div class="pr2-card-h"><h2>Latest welfare calls</h2></div>${wfCallDescHtml("p", ";padding:8px var(--pr2-pad) 0")}
-  <div style="padding:6px var(--pr2-pad) 8px">${w.fail ? `<div class="pr2-msg" data-st="err">${WF_COPY.fail}</div>` : (cut2 ? rows.slice(0, WF_FOLD) : rows).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${WF_COPY.empty}</div></div></div>`}${cut2 ? `<button type="button" class="pr2-btn quiet" data-wfall>Show all ${rows.length}</button>` : ""}</div><div class="pr2-card-f"><a data-goto="attendance">All welfare calls \u2192</a></div></section>`;
-  var lrCardOf = (fb, lessons) => fb.connected && Array.isArray(fb.recent) ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Latest lesson reports</h2><span class="meta">last 7 days</span></div>
-              <div style="padding:6px var(--pr2-pad) 8px">${lessons.map((it) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(it.pupilDisplayName || "")} \u2014 ${esc(it.subject || "")}</div><div class="t2">${esc(it.lessonTime || "")}</div></div>${lessonStatusPill(it.status)}</div>`).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No lesson reports in the last 7 days</div></div></div>`}</div><div class="pr2-card-f"><a data-goto="feedback">All lesson reports \u2192</a></div></section>` : "";
-
-  // src/school-home/common/add-support-face.js
-  var ADDSUP_GENERIC = "Support can\u2019t be added right now.";
-  var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
-  function wfRecentFor(snap, att, folded) {
-    return ukSchool(snap) ? wfRecentCard(wfRecentOf(att), folded) : "";
-  }
-
-  // src/school-home/common/scr-say.js
-  var SCR_READ_FAIL_T = "We couldn\u2019t read the teacher records";
-  var SCR_READ_FAIL_SAY = "Please try again in a moment. This is a problem on our side, not a statement about any teacher\u2019s checks.";
-
-  // src/school-home/common/leg-state.js
-  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  var MODULE_KEYS = {
-    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
-    roster: ["pupilsPreview"],
-    attendance: ["attendanceOverview", "attendance"],
-    provisions: ["pupils", "provisions", "groups"],
-    recentlyEnded: ["recentlyEnded"],
-    // 2026-12-06 规格勘误 e1(velo 增补 A1):近期结束拆成第十个模块
-    feedback: ["feedback"],
-    tickets: ["tickets"],
-    finance: ["finance", "credits"],
-    safeguarding: ["safeguarding"],
-    familyTimetables: ["familyTimetables"]
-  };
-  var ACCESS_ITEMS = ["pupilsPreview", "attendanceOverview", "attendance", "pupils", "provisions", "groups", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
-  var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
-  function snapModeOf(snap) {
-    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
-    return isObj(snap.moduleAccess) ? "thin" : "bad";
-  }
-  var legRetryable = (access, kind) => access === "call" && kind === "failed";
-  function moduleAccessOf(access, mod) {
-    const keys = (MODULE_KEYS[mod] || []).filter((x) => ACCESS_ITEMS.includes(x));
-    if (!keys.length || mod === "shell" || !isObj(access)) return "shape";
-    let vis = false;
-    for (const k of keys) {
-      const a = own(access, k) ? access[k] : void 0;
-      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
-      if (a.visible) vis = true;
-    }
-    return vis ? "call" : "hidden";
-  }
-  function legInit() {
-    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
-  }
-  function legReset() {
-    return legInit();
-  }
-  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
-  function legOk(st) {
-    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
-    const s = st.settled;
-    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
-    if (new Set(s).size !== s.length) return false;
-    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
-    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
-    if (st.phase === "loading" && s.includes(st.sent)) return false;
-    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
-    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
-  }
-  function legBegin(st) {
-    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
-    const seq = cur.sent + 1;
-    const phase = cur.phase === "ok" ? "ok" : "loading";
-    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
-  }
-  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
-
-  // src/school-home/shell/legs.js
-  var SEC_MOD = { pupils: ["roster", "pupilsPreview", "Pupils"], groups: ["provisions", "groups", "Groups"], attendance: ["attendance", "attendance", "Attendance"], feedback: ["feedback", "feedback", "Lesson reports"], tickets: ["tickets", "tickets", "Tickets"], credit: ["finance", "finance", "Billing"], safeguarding: ["safeguarding", "safeguarding", "Safeguarding"] };
-  var SEC_FN = { pupils: "_secPupils", groups: "_secGroups", attendance: "_secAttendance", feedback: "_secFeedback", tickets: "_secTickets", credit: "_secCredit", safeguarding: "_secSafeguarding" };
-  function wrapLegSecs(proto, ms) {
-    Object.keys(SEC_FN).forEach((sec) => {
-      if (ms && !Object.prototype.hasOwnProperty.call(ms, SEC_FN[sec])) return;
-      const orig = proto[SEC_FN[sec]];
-      proto[SEC_FN[sec]] = function(s) {
-        const h = this._legSecHtml(sec);
-        return h === null ? orig.call(this, s) : h;
-      };
-    });
-  }
-  function installLegs(proto) {
-    wrapLegSecs(proto);
-    const vis = proto._sectionVisible, ld = proto._loadAttOverview, ra = proto._retryAttOv, rd = proto._render, rc = proto._pxrRecent;
-    proto._pxrRecent = function() {
-      const k = this._legKind("recentlyEnded", "recentlyEnded");
-      const h = !k ? rc.call(this) : k !== "loading" && this._legRecentHtml ? this._legRecentHtml(rc.call(this), k) : null;
-      if (h !== null) return h;
-      return k === "loading" ? '<p role="status" data-leg-wait="recentlyEnded" style="margin-top:16px">Loading recently ended provisions\u2026</p>' : loadFail("recently ended provisions", legRetryable((this._legAccess || {}).recentlyEnded, k) ? '<p><button type="button" class="pr2-btn quiet" data-leg-retry="recentlyEnded">Try again</button></p>' : "");
-    };
-    proto._sectionVisible = function(s, sec) {
-      const v = this._legSecVisible(s, sec);
-      return v === null ? vis.call(this, s, sec) : v;
-    };
-    proto._loadAttOverview = function() {
-      return snapModeOf(this.S.snap) === "thin" ? void 0 : ld.call(this);
-    };
-    proto._retryAttOv = function() {
-      return snapModeOf(this.S.snap) === "thin" ? this._legRetry("attendance") : ra.call(this);
-    };
-    proto._render = function() {
-      if (this.S && snapModeOf(this.S.snap) === "bad" && !this.S.error) this.S.error = "MODULE_ACCESS_SHAPE";
-      return rd.call(this);
-    };
-    ["_render", "_calBodyNoData", "_renderCalendar", "_sendPricing", "_pricingGaveUp", "_renderPoPrompt", "_eppPaint", "_loadPupilStats"].forEach((fn) => {
-      const o = proto[fn];
-      proto[fn] = function(...a) {
-        const r = o.apply(this, a);
-        if (this._legMark) this._legMark();
-        return r;
-      };
-    });
-  }
-  var M_wire_legs = methodsOf(class {
-    _legInflight(mod) {
-      const st = (this._legs || {})[mod];
-      return !!st && st.sent > 0 && !st.settled.includes(st.sent);
-    }
-    _legsReset() {
-      const old = this._legs || {};
-      this._legs = {};
-      LEG_MODULES.forEach((m) => {
-        this._legs[m] = legReset(old[m]);
-      });
-      this._legAccess = {}, this._ovShown = false, clearTimeout(this._ovT), this._ovT = null, clearTimeout(this._pupHoldT), this._pupHoldT = null, this._pupHold = false;
-      this._legPartBad = false, (this._pending || /* @__PURE__ */ new Map()).forEach((p) => p.m === "getSchoolHomeModule" && (p.rs.forEach(clearTimeout), p.rs = []));
-    }
-    _legsStart() {
-      if (!this._legClick && this.sr) {
-        this._legClick = true;
-        this.sr.addEventListener("click", (e) => {
-          const b = e.target.closest && e.target.closest("[data-leg-retry]");
-          if (b) this._legRetry(b.getAttribute("data-leg-retry"));
-        });
-      }
-      this._legsReset();
-      const s = this.S.snap;
-      if (snapModeOf(s) === "thin") {
-        for (const mod of LEG_MODULES) {
-          const a = moduleAccessOf(s.moduleAccess, mod);
-          this._legAccess[mod] = a;
-          if (a === "call" && mod !== "recentlyEnded") this._legSend(mod);
-        }
-        this._lazyPart("legs").then((ok) => ok && (!this._legAsk && this._legAccess.recentlyEnded === "call" && this._legSend("recentlyEnded"), this._legMark()));
-      }
-      if (this._legMark) this._legMark();
-    }
-    _legSend(mod) {
-      if (this._legInflight(mod)) return;
-      const b = legBegin(this._legs[mod]);
-      this._legs[mod] = b.st;
-      const sid = ((this.S.snap || {}).school || {}).schoolId || "";
-      const done = (res) => this._lazyPart("legs").then((ok) => {
-        if (ok) return this._legGot(mod, b.req, res, sid);
-        this._legPartBad = true, this._legRetrying && this._legRetrying.delete(mod);
-        this._markDegraded("legs:load-failed");
-        if (this.sr) this._render();
-      });
-      setTimeout(() => this.isConnected && (this._legs[mod] || {}).gen === b.req.gen && this._bridgeCall("getSchoolHomeModule", { name: mod }).then(
-        (data) => done({ ok: true, data }),
-        (e) => done({ ok: false, error: { code: e && (e.code || e.message) || "INTERNAL" } })
-      ), 0);
-      if (this._legMark) this._legMark();
-    }
-    _legRetry(mod) {
-      if (!(MODULE_KEYS[mod] || []).some((k) => legRetryable((this._legAccess || {})[mod], this._legKind(mod, k)))) return;
-      this._legs[mod] = legReset();
-      (this._legRetrying = this._legRetrying || /* @__PURE__ */ new Set()).add(mod);
-      this._legSend(mod);
-      if (this.sr) this._render();
-    }
-    _legSecHtml(sec) {
-      const m = SEC_MOD[sec];
-      if (!m || snapModeOf(this.S.snap) !== "thin") return null;
-      const k = this._legKind(m[0], m[1]);
-      if ((!k || k === "ok") && !(sec === "pupils" && (this._pupHold || k === "ok" && this._pupFontWait()))) return null;
-      const head = this._mast(sec, "School", SEC_TITLE[sec] || m[2], "");
-      if (k === "failed" || k === "gate") return head + loadFail(m[2].toLowerCase(), legRetryable((this._legAccess || {})[m[0]], k) ? `<p><button type="button" class="pr2-btn quiet" data-leg-retry="${m[0]}">Try again</button></p>` : "") + "</section>";
-      return head + `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true"></div><p role="status" data-leg-wait="${m[0]}">Loading\u2026</p></section>`;
-    }
-    _legKind(mod, sub) {
-      const a = snapModeOf(this.S.snap) === "thin" ? (this._legAccess || {})[mod] : null;
-      if (!a || a === "hidden") return null;
-      return a === "shape" ? "failed" : this._legRetrying && this._legRetrying.has(mod) && this._legInflight(mod) ? "loading" : this._legViewOf ? this._legViewOf(mod, sub).kind.replace("unloaded", "loading") : this._legPartBad ? "failed" : "loading";
-    }
-    _legKpi(mod, sub, alt) {
-      const k = alt && this._legKind(alt[0], alt[1]) === "ok" ? "ok" : this._legKind(mod, sub);
-      if (!k || k === "ok") return null;
-      return k === "loading" ? '<span data-kpi="loading" role="status" aria-label="Loading">\u2026</span>' : legRetryable((this._legAccess || {})[mod], k) ? `<button type="button" class="pr2-btn quiet" data-leg-retry="${mod}" data-kpi="failed">Try again</button>` : '<span data-kpi="failed" role="status" aria-label="Couldn\u2019t load">\u2014</span>';
-    }
-    _legSecVisible(s, sec) {
-      const key = SEC_SLICE[sec];
-      if (!key || snapModeOf(s) !== "thin" || Object.prototype.hasOwnProperty.call(s, key)) return null;
-      return [key, sec === "pupils" ? "pupilsPreview" : ""].some((k) => !!s.moduleAccess[k] && s.moduleAccess[k].visible === true);
-    }
-  });
-
-  // src/school-home/shell/lazyparts.js
-  var PR_SCRCARDS_URL = pagesUrl("assets/pr-scrcards.v1.js");
-  var LAZY_TIMEOUT_MS = 8e3;
-  var LAZY_FAIL_SAY = "This form couldn\u2019t load. Please check your connection and try again.";
-  var PARTS = {
-    tkraise: {
-      url: pagesUrl("assets/pr-school-home-tkraise.v1.js"),
-      exp: "M_wire_tkraise",
-      need: ["_tkRenderTriage", "_prepTicketDlg", "_tkFooter", "_tkShowTriage", "_tkShowForm", "_tkWire", "_tkSyncCatNotes", "_tkSubmit"]
-    },
-    assign: {
-      url: pagesUrl("assets/pr-school-home-assign.v1.js"),
-      exp: "M_wire_assign",
-      need: ["_assignOpen", "_assignPaint", "_assignSave", "_assignFail"]
-    },
-    grpadd: {
-      url: pagesUrl("assets/pr-school-home-grpadd.v1.js"),
-      exp: "M_wire_grpadd",
-      need: ["_grpAddedPut", "_prepGrpAddNew", "_grpAddShowNew", "_grpPickNew", "_grpAddRetryOff", "_wireGrpAdd", "_grpAddRequest", "_submitGrpAdd", "_grpAddProg", "_grpAddUnlock", "_grpAddFinish", "_loadGrpCands", "_grpGoSay", "_grpGoSync"]
-    },
-    addsup: {
-      url: pagesUrl("assets/pr-school-home-addsup.v1.js"),
-      exp: "M_wire_addsup",
-      need: ["_addsupRun", "_addsupMark", "_addsupOpen"]
-    },
-    billing: {
-      url: pagesUrl("assets/pr-school-home-billing.v1.js"),
-      exp: "M_wire_billing",
-      need: ["_sbpSection"]
-    },
-    detail: {
-      url: pagesUrl("assets/pr-school-home-detail.v1.js"),
-      exp: "M_wire_detail",
-      need: ["_openCalDay", "_openHalfTermReport", "_openSafeguardingReport", "_openLessonReport", "_openAdvice", "_wfOpen"]
-    },
-    grprm: {
-      url: pagesUrl("assets/pr-school-home-grprm.v1.js"),
-      exp: "M_wire_grprm",
-      need: ["_grmPaint", "_grmDlg", "_grmMenuOpen", "_grmItem", "_grmName", "_grmAsk", "_grmSend", "_grmReread"]
-    },
-    teacherscr: {
-      url: pagesUrl("assets/pr-school-home-teacherscr.v1.js"),
-      exp: "M_wire_scrpart",
-      need: ["_loadTeacherScr", "_scrPaint", "_scrWhy", "_scrCard", "_scrDegraded"]
-    },
-    opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
-    rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
-    login: { url: pagesUrl("assets/pr-school-home-login.v1.js"), exp: "M_wire_login", need: ["_loginOpen", "_loginRead", "_loginSend", "_loginLine", "_loginSay"] },
-    leave: { url: pagesUrl("assets/pr-school-home-leave.v1.js"), exp: "M_wire_leave", need: ["_lvStart", "_lvHere", "_lvAsk", "_lvLoad", "_lvMark", "_lvPaint", "_lvOpen", "_lvSend"] },
-    legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legRecentHtml", "_legMark"] },
-    pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] },
-    lessonreports: {
-      url: pagesUrl("assets/pr-school-home-lessonreports.v1.js"),
-      exp: "M_wire_lrpart",
-      need: ["_loadLessonReports", "_renderLessonBody", "_fillLrOptions", "_syncLrControls", "_filterLessonReports", "_lsnPager", "_lessonCard", "_lessonTable", "_lessonRow"]
-    },
-    attendance: {
-      url: pagesUrl("assets/pr-school-home-attendance.v1.js"),
-      exp: "M_wire_attpart",
-      // 学校-6(NO.9765):段的渲染、进段与点击分支也在件里
-      need: ["_secAttendance", "_attEnter", "_attendanceClick", "_loadAttendance", "_renderAttBody", "_syncAttWeekNav", "_paintAttSuggest", "_attRow", "_attWelfarePanel", "_attSuggested", "_emailAttendanceWeek", "_attMailSay", "_attMailUnsure", "_downloadAttendanceCsv"]
-    }
-  };
-  var OG_FAIL_SAY = "Open groups couldn\u2019t load. Please refresh the page to try again.";
-  var LR_FAIL_SAY = "Lesson reports couldn\u2019t load. Please refresh the page to try again.";
-  var LR_IDLE_SAY = "Lesson reports will show here once the filters above are valid.";
-  var ATT_FAIL_SAY = "Attendance couldn\u2019t load. Please refresh the page to try again.";
-  var M_wire_lazyparts = methodsOf(class {
-    _lazyPart(key) {
-      const got = this._lazyGot || (this._lazyGot = {}), n = got[key] || 0, P = Object.prototype.hasOwnProperty.call(PARTS, key) ? PARTS[key] : null;
-      const p = P && { ...P, url: n ? `${P.url}?n=${n}` : P.url };
-      if (!p) return Promise.resolve(false);
-      if (n === true) return Promise.resolve(true);
-      return new Promise((resolve) => {
-        let settled = false;
-        const done = (ok) => {
-          if (!settled) {
-            settled = true;
-            clearTimeout(timer);
-            got[key] = ok ? (this._dropDegraded([key + ":load-failed"]), true) : n + 1;
-            resolve(ok);
-          }
-        };
-        const timer = setTimeout(() => done(false), LAZY_TIMEOUT_MS);
-        importWithRetry(this, [p.url], () => settled, ([m]) => {
-          const ms = m && m[p.exp];
-          if (!ms) throw new Error("bad part " + key);
-          if (!p.need.every((n2) => typeof ms[n2] === "function")) throw new Error("bad part " + key);
-          Object.assign(Object.getPrototypeOf(this), ms);
-          wrapLegSecs(Object.getPrototypeOf(this), ms);
-          if (key === "grpadd") this._wireGrpAdd();
-          done(true);
-        }, () => done(false));
-      });
-    }
-    _openLazy(key, open) {
-      if (this._lazyWant) return;
-      if ((this._lazyGot || {})[key] === true) return void open();
-      this._lazyWant = key;
-      this._lazyPart(key).then((ok) => {
-        this._lazyWant = null;
-        if (ok) open();
-        else this._toast(LAZY_FAIL_SAY, true);
-      });
-    }
-    /* ADD-SUPPORT-CE AD3:建议卡画出来就取件逐行预估;取件失败 ⇒ 按钮保持不可点、留痕。 */
-    _addsupKick() {
-      const rows = this._addsupRows || [];
-      if (rows.length) this._lazyPart("addsup").then((ok) => ok ? this._addsupRun(rows) : (this._markDegraded("addsup:load-failed"), this.sr.querySelectorAll("[data-addsup]").forEach((b) => {
-        const w = b.closest(".r") && b.closest(".r").querySelector(".addsup-why");
-        b.disabled = false;
-        if (w) w.textContent = ADDSUP_GENERIC;
-      })));
-    }
-    // 2026-12-21 NO.9850:失败态 Try again(data-part-retry)⇒ 清不掉失败位,带一个没用过的 attempt 号单发换 URL 重取;到了由各自取件口清失败位再画。
-    _partRetry(k, b) {
-      const m = { acct: "_acctLoadMod", epp: "_eppLoadMod", pxr: "_pxrLoad", po: "_loadPoMod" }[k];
-      if (!m || typeof this[m] !== "function") return;
-      if (k === "po" && this._poMod) return void this._renderPo();
-      if (b) b.disabled = true;
-      this._partRetryN = (this._partRetryN || 3) + 1;
-      if (k === "pxr") this._pxrLoad(null, this._partRetryN);
-      else this[m](this._partRetryN);
-    }
-    /* SLIM4（规格 docs/SPEC-SCHOOL-HOME-SLIM4-r0.md · S1–S6）· 账单段新版三块：进段才取件。
-       🔴 取件只在 `_sbpKick` 里发，`_sbpBody` 纯画不发请求 —— 因为段 HTML 只在
-          `_render()` 里生成，而【进段】走的是 `_show()`，它不重建 HTML。
-          把发请求写在 `_sbpBody` 里，「下次进段换 URL 重取」这条行为就永远不会发生
-          （2026-11-21 实测：再进段零请求）。挂点照 `_acctPaint` 先例，在 _show 的 credit 分支。 */
-    _sbpKick() {
-      const fin = sliceVis(this.S.snap, "finance");
-      if (!hasBillingPage(fin)) return;
-      const n = (this._lazyGot || {}).billing;
-      if (n === true || this._sbpWant) return;
-      this._sbpWant = true;
-      if (n && this.S.sec === "credit") this._render();
-      this._lazyPart("billing").then((ok) => {
-        if (!ok) this._markDegraded("billing:load-failed");
-        if (this.S.sec === "credit") this._render();
-        this._sbpWant = false;
-      });
-    }
-    /* 回 `null` = 这所学校没有 `billingPage`，宿主落到旧版路径、**一字不改**。
-       🔴 取不到件时只退中性句，**不落回旧版三块** —— 回包里有新键却画旧版
-          = 两套读法混着出（SLIM4-SBP-FAIL-NOT-OLD 铉它）。 */
-    _sbpBody(fin) {
-      if (!hasBillingPage(fin)) return null;
-      const n = (this._lazyGot || {}).billing;
-      if (n === true) return this._sbpSection(fin);
-      return n ? `<div class="pr2-msg" data-st="err" style="margin-top:16px">${SBP_FAIL_SAY}</div>` : '<section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>';
-    }
-    _scrKick() {
-      if (sliceVis(this.S.snap, "teacherScr").connected !== true) return;
-      if ((this._lazyGot || {}).teacherscr === true) return void this._loadTeacherScr();
-      if (this._scrWant) return;
-      this._scrWant = true;
-      this._lazyPart("teacherscr").then((ok) => {
-        this._scrWant = false;
-        if (ok) {
-          if (this.S.sec === "teacherscr" && sliceVis(this.S.snap, "teacherScr").connected === true) this._loadTeacherScr();
-          return;
-        }
-        this._markDegraded("teacherscr:load-failed");
-        const b = this.$("scrBody");
-        if (b && this.S.sec === "teacherscr") {
-          b.dataset.scrWhy = "renderer-unavailable";
-          b.innerHTML = degradedState(SCR_READ_FAIL_T, SCR_READ_FAIL_SAY + " [renderer-unavailable]");
-        }
-      });
-    }
-    _scrLoadMod() {
-      if (this._scrMod) return Promise.resolve(this._scrMod);
-      const n = this._scrModN || 0, got = (m) => {
-        this._scrMod = m;
-        return m;
-      };
-      if (!n) return importShared(PR_SCRCARDS_URL).then(got, (e) => {
-        this._scrModN = 4;
-        throw e;
-      });
-      return new Promise((ok, no) => importWithRetry({ isConnected: true }, [PR_SCRCARDS_URL], () => false, ([m]) => ok(got(m)), () => {
-        this._scrModN = n + 1;
-        no(new Error("PART_LOAD"));
-      }, n));
-    }
-    _openDetail(fn, ...a) {
-      this._openLazy("detail", () => this[fn](...a));
-    }
-    /* SCHOOL-HOME-SLIM6 甲之二:课时报告列表的读腿、渲染、筛选、翻页都在课时报告件里,页壳一律经这里调(规格甲 3–10、15、16):
-       列表容器不在 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7;它对筛选的改动已由页壳写进状态,甲 16 ①);
-       件到、仍在本段、元素仍在页上 ⇒ 不看排队的是哪一次动作,一律走 _lrEnter(甲 16 ②);取不到 ⇒ 失败句 + 机器痕,不去取学生搜索件,下次再调换 URL 重取(甲 8、甲 15)。
-       2026-12-12 SLIM6 勘误 e2(pages#2846 四轮审查,每轮一族「件到那一拍按哪份状态、执行哪个动作」):各处补丁换成这一条规则,见规格第二节状态表。 */
-    _lrCall(fn, ...a) {
-      if (!this.$("lsnListBody")) return;
-      const n = (this._lazyGot || {}).lessonreports, b = this.$("lsnListBody");
-      if (n === true) return void this[fn](...a);
-      if (this._lrWant) return;
-      this._lrWant = true;
-      if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
-      this._lazyPart("lessonreports").then((ok) => {
-        this._lrWant = false;
-        const here = this.isConnected && this.S.sec === "feedback" && this.$("lsnListBody");
-        if (ok) {
-          this._dropDegraded(["lessonreports:load-failed"]);
-          if (here) this._lrEnter();
-          return;
-        }
-        this._markDegraded("lessonreports:load-failed");
-        if (here) here.innerHTML = `<div class="pr2-msg" data-st="err" data-lr-say="load-failed">${LR_FAIL_SAY}</div>`;
-      });
-    }
-    /* 勘误 e2 甲 16 ③:重挂时本段列表停在骨架、没有读腿也没有取件在途 ⇒ 走同一个入口(件未装就先取件)。 */
-    _lrResume() {
-      const lb = this.$("lsnListBody");
-      if (lb && lb.querySelector(".pr2-skel") && !this._lsnLoading && !this._lrWant) this._lrCall("_lrEnter");
-    }
-    /* 勘误 e2 甲 16 ②:从状态出发 —— 起始日晚于截止日 ⇒ 读筛选先从状态回写控件、出区间错误句、不发读腿,列表位置换固定说明;否则按状态读第 1 页(读腿开头自己回写控件)。 */
-    _lrEnter() {
-      const f = this.S.lrFilter || {};
-      if (!(f.fromDate && f.toDate && f.fromDate > f.toDate)) return void this._loadLessonReports(1);
-      this._syncLrControls();
-      this._filterLessonReports();
-      const lb = this.$("lsnListBody");
-      if (lb) lb.innerHTML = `<div class="pr2-msg" data-lr-say="idle">${LR_IDLE_SAY}</div>`;
-    }
-    /* SCHOOL-HOME-SLIM6 甲之一:出勤段的读腿、渲染、换周 / 翻页 / CSV / 发邮件都在出勤件里,页壳一律经这里调(规格甲 3–9):
-       没接通 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7、甲 9);
-       件到 ⇒ 按【当下】快照与当前段重判再执行(甲 5、甲 6,不比代次,理由同 _scrKick);取不到 ⇒ 失败句 + 机器痕,下次再调换 URL 重取(甲 8)。 */
-    _attCall(fn, ...a) {
-      if (sliceVis(this.S.snap, "attendance").connected !== true) return;
-      const n = (this._lazyGot || {}).attendance, b = this.$("attBody");
-      if (n === true) return void this[fn](...a);
-      if (this._attWant) return;
-      this._attWant = true;
-      const snap0 = this.S.snap;
-      if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
-      this._lazyPart("attendance").then((ok) => {
-        this._attWant = false;
-        const here = this.isConnected && this.S.sec === "attendance" && sliceVis(this.S.snap, "attendance").connected === true, body = this.$("attBody");
-        if (ok) {
-          this._dropDegraded(["attendance:load-failed"]);
-          if (!here) return;
-          if (fn === "_loadAttendance") return void this[fn](...a);
-          this._loadAttendance();
-          if (fn !== "_renderAttBody" && this.S.snap === snap0 && !(a[0] && a[0].isConnected === false)) this[fn](...a);
-          return;
-        }
-        this._markDegraded("attendance:load-failed");
-        if (here && body) body.innerHTML = `<div class="pr2-msg" data-st="err" data-att-say="load-failed">${ATT_FAIL_SAY}</div>`;
-      });
-    }
-    /* SCH-OPEN-GROUP-CATALOGUE-CE(G6-1):Groups 页下段开放小组目录。取件照 _sbpKick 的规矩(在途闸、失败那一代当场换中性句、
-       件到后 _render() 重画、闸在重画之后才清 —— 为什么见 _sbpKick 那段注释);Groups 切片没有 openGroups 自有键、或它不是普通对象
-       ⇒ 不画、不取件(契约 CT-062 第一节「整键不出 ⇒ 下段不画」)。 */
-    _ogOf(g) {
-      return g && Object.prototype.hasOwnProperty.call(g, "openGroups") && g.openGroups && typeof g.openGroups === "object" && !Array.isArray(g.openGroups) && this._usUnit() !== "credit" ? g.openGroups : null;
-    }
-    _ogKick(prev) {
-      const n = (this._lazyGot || {}).opengrp, rs = prev !== "groups" && !!this._ogSel && !(this._ogSel = null);
-      if (!this._ogOf(sliceVis(this.S.snap, "groups")) || n === true || this._ogWant) return void (rs && n === true && this._render());
-      this._ogWant = true;
-      if (n && /^(groups|enrol)$/.test(this.S.sec)) this._render();
-      this._lazyPart("opengrp").then((ok) => {
-        this[ok ? "_dropDegraded" : "_markDegraded"](ok ? ["opengrp:load-failed"] : "opengrp:load-failed");
-        if (/^(groups|enrol)$/.test(this.S.sec)) this._render();
-        this._ogWant = false;
-      });
-    }
-    _ogBody(g) {
-      const og = this._ogOf(g), n = (this._lazyGot || {}).opengrp;
-      return !og ? "" : n === true ? this._ogSection(og) : n ? `<section class="pr2-card" data-og-section style="margin-top:16px"><div class="pr2-msg" data-st="err" data-og-say="load-failed">${OG_FAIL_SAY}</div></section>` : '<section class="pr2-card" data-og-section data-og-skel style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>';
-    }
-  });
-
-  // src/school-home/shell/registry.js
-  var REGISTRY = Object.freeze([
-    { id: "overview", first: true, pre: "_lvKick", enter: "_ovEnter", late: "_famttPaint", render: "_secOverview", on: { click: ["sec-overview", "_overviewClick"] } },
-    { id: "pupils", key: "pupils", enter: "_loadPupilStats", render: "_secPupils", on: { click: ["sec-pupils", "_pupilsClick"], change: ["sec-pupils", "_pupilsChange"], input: ["sec-pupils", "_pupilsInput"] } },
-    { id: "are", key: "are", render: "_secAre" },
-    { id: "calendar", key: "calendar", enter: "_calEnter", render: "_secCalendar", on: { click: ["sec-calendar", "_calendarClick"] } },
-    { id: "attendance", key: "attendance", enter: "_attEnter", render: "_secAttendance", on: { click: ["sec-attendance", "_attendanceClick"] }, lazy: { part: "attendance", failSay: ATT_FAIL_SAY } },
-    { id: "feedback", key: "feedback", late: "_feedbackLate", away: "_lrxDrop", render: "_secFeedback", on: { click: ["sec-feedback", "_feedbackClick"], change: ["sec-feedback", "_feedbackChange"] } },
-    { id: "safeguarding", key: "safeguarding", render: "_secSafeguarding", on: { click: ["sec-safeguarding", "_safeguardingClick"] } },
-    { id: "groups", key: "groups", enter: "_ogEnter", render: "_secGroups" },
-    { id: "enrol", key: "enrolment", allow: "_newCourseAllowed", enter: "_ogEnter", render: "_secEnrol" },
-    { id: "credit", key: "finance", enter: "_creditEnter", render: "_secCredit" },
-    { id: "tickets", key: "tickets", late: "_loadTickets", render: "_secTickets", on: { click: ["sec-tickets", "_ticketsClick"] } },
-    { id: "team", key: "team", enter: "_teamEnter", render: "_secTeam", on: { click: ["sec-team", "_teamClick"] } },
-    { id: "teacherscr", key: "teacherScr", allow: "_scrAllowed", enter: "_scrKick", render: "_secTeacherScr" }
-  ].map(Object.freeze));
-  var SECTION_BY_ID = /* @__PURE__ */ Object.create(null);
-  REGISTRY.forEach((row) => {
-    SECTION_BY_ID[row.id] = row;
-  });
-
   // src/shared/us-face.js
   var CARDS_GBP = ["a", "b", "c", "d", "e", "g"];
   var CARDS_CREDIT = ["b", "c", "d", "e"];
@@ -1947,8 +1950,8 @@ Subject: ${cut(x.subject, 300)}
       this.$("topName").textContent = vname || rlabel || "School staff";
       this.$("topRole").textContent = vname ? rlabel : v.entityType || "School";
       this.$("topAvatar").textContent = v.initials || (vname ? vname.replace(/[^A-Za-z ]/g, "").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("") : rlabel[0] || "S");
-      if (s.pupils && Array.isArray(s.pupils.items)) this.$("navPupils").textContent = s.pupils.items.filter((x) => onboardVisible(onboardStateOf(x))).length;
-      else if (s.pupils && typeof s.pupils.total === "number") this.$("navPupils").textContent = s.pupils.total;
+      const np = this.$("navPupils"), pu = s.pupils || {}, n = Array.isArray(pu.items) ? pu.items.filter((x) => onboardVisible(onboardStateOf(x))).length : typeof pu.total === "number" ? pu.total : null;
+      Object.assign(np, { hidden: n === null, textContent: n === null ? "" : n });
       const fin = sliceVis(s, "finance");
       const fd = fin != null ? fin : {};
       const hasCredit = fd.hasData === true && fd.creditBalance != null && !isNaN(+fd.creditBalance) && (fd.displayUnit == null || fd.displayUnit === "gbp");
@@ -2144,9 +2147,9 @@ Subject: ${cut(x.subject, 300)}
       const bits = [], pu = (this.S.snap || {}).pupils || {}, c = pu.degraded === true && typeof pu.degradedReason === "string" ? pu.degradedReason.trim() : "", ST = ["attendance_store_miss", "attendance_store_unavailable"];
       if (c && c !== ST[0]) bits.push("Attendance couldn&rsquo;t be loaded this time \u2014 it shows as &ldquo;\u2014&rdquo;. Please try again shortly." + (c !== ST[1] && /^\w+$/.test(c) ? ` <span class="pr2-ref">Ref: ${esc(c)}</span>` : ""));
       if (this.S.pstatTruncated) bits.push("Last lesson couldn&rsquo;t be loaded for some pupils this time \u2014 please try again shortly.");
-      const rs = degraded && Array.isArray(degraded.reasons) ? degraded.reasons : [], kept = rs.filter((x) => !ST.includes(x)), cut2 = kept.length < rs.length;
-      if (degraded && degraded.on && !(cut2 && !kept.length)) {
-        const n = !cut2 && degraded.count > 0 ? `<b>${esc(degraded.count)}</b> pupil${degraded.count === 1 ? "" : "s"}` : "Some pupils";
+      const rs = degraded && Array.isArray(degraded.reasons) ? degraded.reasons : [], kept = rs.filter((x) => !ST.includes(x)), cut = kept.length < rs.length;
+      if (degraded && degraded.on && !(cut && !kept.length)) {
+        const n = !cut && degraded.count > 0 ? `<b>${esc(degraded.count)}</b> pupil${degraded.count === 1 ? "" : "s"}` : "Some pupils";
         bits.push(`${n} had incomplete lesson records \u2014 shown as &ldquo;\u2014&rdquo;. ` + (/^\w+(,\s*\w+)*$/.test(kept.join(", ")) ? `<span class="pr2-ref">Ref: ${esc(kept.join(", "))}</span>` : ""));
       }
       return bits.join(" &middot; ");
@@ -2638,77 +2641,6 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/sections/tickets/tickets-sec.js
-  var M_tickets_sec = methodsOf(class {
-    _secTickets(s) {
-      const t = sliceVis(s, "tickets");
-      const head = this._mast(
-        "tickets",
-        "Manage \xB7 support",
-        "Tickets",
-        `Raise and track help requests`,
-        /* SCH-TKT-RAISE:能力自述位守门。`writes` 里没有它 ⇒ 维持 Coming soon
-           ⇒ 后端/桥未上线时**不会出现点了没反应的按钮**,两端可任意先后上线。
-           ⚠️ 这里说 Coming soon 是**准确的**(功能确实还没接线),与分诊项那边说
-              View only(你没权限)是两件事 —— 别把两句话混用(SCH-BATCH3 A9)。 */
-        this._canWrite("submitSchoolTicket") ? `<button class="pr2-btn primary" data-open="ticket">${ic("i-ticket", 14)}Raise a ticket</button>` : `<button class="pr2-btn primary" disabled title="Coming soon">${ic("i-ticket", 14)}Raise a ticket ${soon()}</button>`
-      );
-      if (!t.connected) return head + placeholder("Your tickets are being connected. Meanwhile, email " + SUPPORT_EMAIL + " and we'll pick it up straight away.") + `</section>`;
-      const tktNote = `<div id="tktNote" role="status"></div>`;
-      const tk = this.S.tk;
-      if (!tk || tk.loading) return head + tktNote + `<section class="pr2-card" style="margin-top:16px" data-tk-loading><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section></section>`;
-      if (tk.fail) return head + tktNote + `<section class="pr2-card" style="margin-top:16px" data-fail="tk:list-unavailable">${degradedState("Tickets can\u2019t be shown right now", "We couldn\u2019t load your tickets just now. Please try again in a moment.")}<div style="padding:0 var(--pr2-pad) 16px;text-align:center"><button type="button" class="pr2-btn quiet" data-tk-retry>Try again</button></div></section></section>`;
-      const items = tk.items.map(adaptTicket);
-      this._ticketItems = items;
-      const rows = items.map((it, i) => `<tr>
-        <td><span class="pr2-mono">${esc(it.ref)}</span></td>
-        <td><span class="subj" style="max-width:280px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom">${esc(it.subject)}</span></td>
-        <td><span class="pr2-pill tkcat" style="--tkh:${catHue(it.category)}">${esc(catLabel(it.category))}</span></td>
-        <td><span class="subj">${esc(it.raisedBy)}</span></td>
-        <td><span class="pr2-pill" data-st="${esc(it.statusKey)}">${it.statusDot}${esc(it.statusLabel)}</span></td>
-        <td><span class="pr2-mono"${it.raisedAtAbs ? ` title="Raised ${esc(it.raisedAtAbs)}"` : ""}>${esc(it.ageLabel)}</span></td>
-        <td><span class="pr2-rowacts"><button type="button" class="pr2-btn quiet" data-ticket="${i}" aria-label="View ticket ${esc(it.ref)}">View</button></span></td></tr>`).join("");
-      return head + tktNote + `<section class="pr2-card" style="margin-top:16px"><div class="pr2-card-h"><h2>Open &amp; recent</h2><span class="meta">${items.length} total</span></div>
-        <div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Ref</th><th>Subject</th><th>Category</th><th>Raised by</th><th>Status</th><th>Age (since raised)</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-        <div class="pr2-pcards">${items.map((it, i) => this._ticketCard(it, i)).join("")}</div></section></section>`;
-    }
-  });
-
-  // src/school-home/sections/team/team-sec.js
-  var M_team_sec = methodsOf(class {
-    /* ── SCH-RESP-TABLES(2026-08-08,MJ 拍 A·卡片版)────────────────────────────
-       病:`pr-design-v2.css:1109` 在 ≤1024px 写了 `.pr2-twrap.collapsible{display:none}`,
-       表格要由页面自己补 `.pr2-pcards` 卡片版 —— 而全仓 7 张 collapsible 表里
-       **只有 Pupils 补了**。实测:Tickets 桌面 5 行 / 平板手机 **0 行**,Team 同病,
-       即这两页在平板与手机上**一行都看不到**。
-       ⚠️ 不发明新形态(MJ 口径):照抄 Pupils 那套 .pr2-pc 成语 —— r1 标题行 /
-          r2 元数据行 / stats 指标格 / acts 动作区。断点全在共享层(>1024 隐藏、
-          ≤1024 两列、≤640 单列),**本单零新 CSS**。
-       ⚠️ 表格与卡片必须吃**同一个 items 数组**:只改一半是本页踩过两次的坑
-          (_pupilCard 上方那条注释记着同一件事)。 */
-    _secTeam(s) {
-      const t = sliceVis(s, "team");
-      const head = this._mast(
-        "team",
-        "Manage \xB7 team",
-        "Team &amp; access",
-        `Register colleagues with role-scoped accounts \xB7 set up by Purple Ruler`,
-        `<button class="pr2-btn primary" data-open="register">${ic("i-uplus", 14)}Register a colleague</button>` + (t.connected === true && this._canWrite(ASSIGN_WRITE) ? `<button class="pr2-btn ghost" data-open="assign" data-write>${ic("i-users", 14)}Assign pupils</button>` : "")
-      );
-      if (t.connected !== true) return head + placeholder("Team accounts are being connected \u2014 your colleagues and their roles will appear here shortly.") + `</section>`;
-      return head + `<section class="pr2-card" style="margin-top:16px"><div class="pr2-card-h"><h2>Administrators at your school</h2></div>
-          <div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Name</th><th>Email</th><th>Role(s)</th><th>Status</th></tr></thead><tbody id="adminRows"><tr><td colspan="4"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></td></tr></tbody></table></div>
-          <div class="pr2-pcards" id="adminCards"><div class="pr2-pc"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></div></div>
-          <div class="pr2-card-f"><span class="pr2-mono" style="color:var(--pr2-ink-400)">Read-only. Email addresses are partly hidden.</span></div>
-        </section>
-        <section class="pr2-card" style="margin-top:16px"><div class="pr2-card-h"><h2>Colleagues &amp; requests</h2></div>
-          <div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Name</th><th>Email</th><th>Role(s)</th><th>Status</th><th></th></tr></thead><tbody id="teamRows"><tr><td colspan="5"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></td></tr></tbody></table></div>
-          <div class="pr2-pcards" id="teamCards"><div class="pr2-pc"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></div></div>
-          <div class="pr2-card-f"><span class="pr2-mono" style="color:var(--pr2-ink-400)">Approvals: waiting \u2192 approved \u2192 invited \u2192 active. Email only, no SMS.</span></div>
-        </section></section>`;
-    }
-  });
-
   // src/school-home/sections/pupils/pupil-body.js
   var M_render_pupil_body = methodsOf(class {
     _pupilBodyHtml() {
@@ -3044,7 +2976,7 @@ Subject: ${cut(x.subject, 300)}
   var M_shell_lifecycle = methodsOf(class {
     connectedCallback() {
       resumeLoads(this);
-      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? (this._loadAttOverview(), this._lvKick()) : 0, this.S.sec === "tickets" ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0, this.S.sec === "team" && sliceVis(this.S.snap, "team").connected === true ? (this._loadTeam(), this._loadAdmins()) : 0);
+      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? (this._loadAttOverview(), this._lvKick()) : 0, this.S.sec === "tickets" && lazySecReady(this, SECTION_BY_ID.tickets) ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0, this.S.sec === "team" && lazySecReady(this, SECTION_BY_ID.team) && sliceVis(this.S.snap, "team").connected === true ? (this._loadTeam(), this._loadAdmins()) : 0);
       this._wired = true;
       this._fitFallback();
       this._seq = 0, this._calGen = 0, this._rid = `${++INST.n}.${Math.random().toString(36).slice(2, 8)}`;
@@ -3517,38 +3449,6 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/shared/lazy-section.js
-  function installLazySecs(proto, rows) {
-    rows.forEach((r) => {
-      if (r.lazy && typeof proto[r.render] !== "function") proto[r.render] = function() {
-        return this._lazySecHtml(r);
-      };
-    });
-  }
-  function lazySecReady(host, row) {
-    return !row.lazy || (host._lazySecSt || {})[row.lazy.part] === "ok";
-  }
-  var M_shared_lazysec = methodsOf(class {
-    /* 件没装好之前的段:上一次取件失败(不在途)⇒ 登记的失败句;否则骨架。 */
-    _lazySecHtml(row) {
-      const k = row.lazy.part, st = (this._lazySecSt || {})[k];
-      return this._lazySecFrame(row, st === "fail" ? `<div class="pr2-msg" data-st="err" data-lazy-say="${k}" style="margin-top:16px">${row.lazy.failSay}</div>` : `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true" data-lazy-wait="${k}"></div>`);
-    }
-    /* 进段(外壳在进段动作的位置调,repaint = 这一次是外壳自己重画本段、不是人点进来的):在途 ⇒ 不重复取;停在失败态上的重画不重取;人再进段(切走再回来,或停在本段原地再点一次导航)⇒ 重取。
-       件到 / 取不到都只重画本段:到了 ⇒ 真段替掉段壳(进段动作由看板的重画接缝按登记表再走一次);取不到 ⇒ 段壳出失败句(机器痕由各页的取件函数留)。 */
-    _lazySecEnter(row, repaint) {
-      const st = this._lazySecSt || (this._lazySecSt = {}), k = row.lazy.part;
-      if (st[k] === "wait" || st[k] === "ok" || st[k] === "fail" && repaint) return;
-      const was = st[k];
-      st[k] = "wait";
-      if (was === "fail") this._lazySecRepaint(row);
-      this._lazyTake(k).then((ok) => {
-        st[k] = ok ? "ok" : "fail";
-        if (this.isConnected) this._lazySecRepaint(row);
-      });
-    }
-  });
-
   // src/school-home/shell/ui.js
   var NOTICE_SAY = (min, d) => `Earliest date is ${dNice(min)} \u2014 provision winds down with ${d} days' notice.`;
   var SAME_DAY_SAY = (min) => `Earliest date is today (${dNice(min)}).`;
@@ -3587,7 +3487,7 @@ Subject: ${cut(x.subject, 300)}
     _drillBlank(sec) {
       const s = this.sr.querySelector("#sec-" + sec);
       if (s && !s.querySelector("[data-drill-off]")) {
-        s.querySelectorAll(".pr2-skel").forEach((k) => (k.closest(".pr2-twrap,.pr2-pcards") || k).remove()), s.querySelectorAll(".pr2-card,.pr2-pc").forEach((c) => {
+        s.querySelectorAll(".pr2-skel,[data-lazy-say]").forEach((k) => (k.closest(".pr2-twrap,.pr2-pcards") || k).remove()), s.querySelectorAll(".pr2-card,.pr2-pc").forEach((c) => {
           if (!(c.textContent || "").trim()) c.remove();
         }), s.querySelectorAll("[data-att-ov][data-att-none]").forEach((n) => {
           n.textContent = DRILL_OFF_TITLE;
@@ -3608,6 +3508,7 @@ Subject: ${cut(x.subject, 300)}
       const can = (r) => lazySecReady(this, r), row = SECTION_BY_ID[sec];
       if (row && row.pre && can(row)) this[row.pre]();
       if (this._drillState() !== "off" && !(DRILL_SECS.has(sec) && drillSid(this.S.snap))) {
+        if (row && !can(row)) this._lazySecEnter(row, repaint);
         this._drillBlank(sec);
         return;
       }
@@ -3847,14 +3748,6 @@ Subject: ${cut(x.subject, 300)}
     const code = e && e.code || String(e && e.message || "");
     const detail = e && typeof e.detail === "string" ? e.detail.trim() : "";
     return { code, detail, msg: code === "UNKNOWN_METHOD" ? unknownMsg : code === "VALIDATION_FAILED" && detail && detail.length <= 160 && detail.indexOf("@") < 0 && !/\d{5,}/.test(detail) ? detail : "Could not complete \u2014 please try again" };
-  }
-  function resendFailMsg(e) {
-    const code = e && e.code || "";
-    const base = code === "FORBIDDEN" ? "You can\u2019t send invitations for this school. If you think that\u2019s wrong, reply by email." : code === "VALIDATION_FAILED" ? "We couldn\u2019t identify that colleague\u2019s request \u2014 please refresh the page and try again." : code === "EMAIL_SEND_FAILED" ? "We couldn\u2019t send the email just now \u2014 try again in a few minutes." : code === "INTERNAL" ? "Something went wrong on our side \u2014 please try again." : code === "UNKNOWN_METHOD" ? "Invitations aren\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team." : "Could not send the invitation \u2014 please try again, and tell us if it keeps failing.";
-    const raw = e && e.data && typeof e.data.lastSentAt === "string" ? e.data.lastSentAt.trim() : "";
-    const d = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? /* @__PURE__ */ new Date(`${raw}T00:00:00Z`) : null;
-    const last = d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === raw ? raw : "";
-    return `${base} ${last ? `Last sent ${last}.` : "Never sent."}`;
   }
 
   // src/school-home/common/rmvnotice.js
@@ -4525,7 +4418,7 @@ Subject: ${cut(x.subject, 300)}
     // items 非数组 ⇒ false(毒值不许打断渲染)
     _grpAddWhy() {
       const it = sliceVis(this.S.snap, "groups").items;
-      return this._grpAddAny() ? "" : !Array.isArray(it) ? "We can\u2019t show your groups here right now \u2014 contact the Purple Ruler team to add a pupil to a group" : "None of your groups can take a new pupil \u2014 open Groups to see the reason on each one";
+      return this._grpAddAny() ? "" : this._legKind("provisions", "groups") === "loading" ? "Loading\u2026" : !Array.isArray(it) ? "We can\u2019t show your groups here right now \u2014 contact the Purple Ruler team to add a pupil to a group" : "None of your groups can take a new pupil \u2014 open Groups to see the reason on each one";
     }
     _grpAddVis() {
       return this._canWrite("submitGroupPupilAdd") || this._canWrite("submitGroupStudentAddition");
@@ -4637,333 +4530,6 @@ Subject: ${cut(x.subject, 300)}
       this._renderPo();
       this._acctPaint();
       this._sbpKick();
-    }
-  });
-
-  // src/school-home/common/own-key.js
-  function ownKey(o, k) {
-    return !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
-  }
-
-  // src/school-home/common/listshape.js
-  function listShapeBad(d) {
-    return !d || typeof d !== "object" || !Array.isArray(d.items);
-  }
-  function listShapeFail(what) {
-    return degradedState(`We couldn\u2019t read your ${what}`, "Please try again in a moment.");
-  }
-  var TEAM_DEG = Object.freeze({
-    reqShape: "team-shape:requests",
-    reqRead: "team-read:requests",
-    admShape: "team-shape:admins",
-    admRead: "team-read:admins"
-  });
-
-  // src/school-home/sections/tickets/tickets-state.js
-  var M_tickets_state = methodsOf(class {
-    _ticketCard(it, i) {
-      return `<div class="pr2-pc" data-st="${esc(it.statusKey)}">
-        <div class="r1"><span class="nm">${esc(it.subject)}</span><span class="yr">${esc(it.ref)}</span><span class="pr2-pill" data-st="${esc(it.statusKey)}">${it.statusDot}${esc(it.statusLabel)}</span></div>
-        <div class="r2"><span class="pr2-pill tkcat" style="--tkh:${catHue(it.category)}">${esc(catLabel(it.category))}</span><span class="sep">\xB7</span>${dashCell(it.raisedBy)}</div>
-        <div class="stats"><div class="st"><div class="l">Age (since raised)</div><div class="v"${it.raisedAtAbs ? ` title="Raised ${esc(it.raisedAtAbs)}"` : ""}>${dashCell(it.ageLabel)}</div></div></div>
-        <div class="acts"><button type="button" class="pr2-btn ghost" data-ticket="${i}" aria-label="View ticket ${esc(it.ref)}" style="grid-column:1/-1">View</button></div></div>`;
-    }
-    _tktWire(sel, fn) {
-      this.sr.querySelectorAll(sel).forEach((b) => b.addEventListener("click", fn));
-    }
-    /* SCH-TKT-SUMMARY · 重开出口。**三种「没有按钮」的原因必须三句不同** —— 它们指向三个
-       完全不同的下一步:不能重开(这单还没关)/ 已经申请过(等回音)/ 判不出(这批没读全)。
-       混同任意两句,用户就会做错事:以为没申请过而重复申请,或以为功能坏了而去发邮件。
-       ⚠️ 与本页 mailto 出口**并存,不替换** —— 那条今天是已关闭工单唯一的出口,而本段有
-          fail-closed 分支(canReopen 非真时不给按钮)。升级出口可以,移除出口不行。 */
-    _tktReopenSlot(it) {
-      if (!tktCanReopen(it)) return "";
-      const st = tktReopenState(it);
-      const note = (s) => `<span class="pr2-mono" style="font-size:11px;color:var(--pr2-ink-400);align-self:center">${s}</span>`;
-      if (st === "requested") return note("You&rsquo;ve already asked us to reopen this &mdash; the team is picking it up.");
-      if (st === "unknown") return note("We couldn&rsquo;t read this week&rsquo;s tickets in full, so we can&rsquo;t tell whether a reopen has already been asked for.");
-      const armed = this._canWrite("requestTicketReopen") && sliceVis(this.S.snap, "tickets").writable !== false;
-      if (!armed) return note("Reopening isn&rsquo;t switched on for your school yet.");
-      return `<button type="button" data-write class="pr2-btn primary" data-tkt-reopen="${esc(it.ticketId || "")}">Ask us to reopen</button>`;
-    }
-    _tktRespRow(it) {
-      const dec = tktDecision(it);
-      if (dec === "confirm" || dec === "reject") return `<div class="lsn-r"><span class="k">Your response</span><div class="v q">Responded &middot; ${dec === "confirm" ? "closure confirmed" : "sent back for more work"}.` + (dec !== "confirm" ? `</div></div>` : ticketClosed(it) ? ` This ticket is now closed.</div></div>` : ` The Purple Ruler team still moves this ticket to closed &mdash; its status above won&rsquo;t change straight away.</div></div>`);
-      if (dec === "unknown") return `<div class="lsn-r"><span class="k">Your response</span><div class="v dim" data-empty="resp-unknown">We can&rsquo;t tell whether this ticket has already been responded to. To respond, email ${SUPPORT_EMAIL} with the reference above.</div></div>`;
-      return "";
-    }
-    /* 表态第二步。🔴 confirm **刻意不给理由框**:契约写明 confirm 带 reason 后端直接丢弃,给框等于骗
-       用户「我写的会被看到」。⚠️ textarea **不设 maxlength**(硬截断会把用户写的话悄悄改短,与桥上
-       「reason 不在这里截断」同因);超长在前端禁提交并明说(MJ 08-09 Q5)。 */
-    _tktRespStep(kind, id, i) {
-      const box = this.$("tktRespStep");
-      if (!box) return;
-      this._tktRespKind = kind;
-      this._tktRespId = id;
-      this._tktRespI = i;
-      const aslot = this.$("tktActSlot");
-      if (aslot) aslot.innerHTML = "";
-      box.innerHTML = kind === "confirm" ? `<div class="spec-note"><b>Confirm this ticket can be closed.</b> We&rsquo;ll pass your confirmation to the team.</div><div class="pr2-sheet-f" style="padding:0;margin-top:10px"><button type="button" class="pr2-btn quiet" data-tkt-cancel>Back</button><button type="button" class="pr2-btn primary" data-tkt-send>Confirm closure</button></div>` : `<div class="lsn-r"><span class="k">Why are you sending it back? (required)</span><textarea class="pr2-input" id="tktReason" rows="4" style="width:100%"></textarea><div class="pr2-mono" id="tktCount" style="font-size:11px;color:var(--pr2-ink-400);margin-top:6px"></div></div><div class="pr2-sheet-f" style="padding:0;margin-top:10px"><button type="button" class="pr2-btn quiet" data-tkt-cancel>Back</button><button type="button" class="pr2-btn primary" data-tkt-send disabled>Send back</button></div>`;
-      this._tktWire("[data-tkt-cancel]", () => this._openTicket(this._tktRespI));
-      this._tktWire("[data-tkt-send]", () => this._submitTktResponse());
-      if (kind === "reject") {
-        const ta = this.$("tktReason");
-        if (ta) ta.addEventListener("input", () => this._tktReasonTick());
-        this._tktReasonTick();
-      }
-    }
-    /* 字数闸。空 ⇒ 禁提交(必填);>500 ⇒ 禁提交并说超了多少,**不截断**。 */
-    _tktReasonTick() {
-      const ta = this.$("tktReason"), cnt = this.$("tktCount");
-      if (!ta || !cnt) return;
-      const n = ta.value.trim().length, over = n - TKT_REASON_MAX;
-      cnt.textContent = over > 0 ? `${over} character${over > 1 ? "s" : ""} too long \u2014 please shorten it (max ${TKT_REASON_MAX}).` : `${n} / ${TKT_REASON_MAX}`;
-      const send = this.sr && this.sr.querySelector("[data-tkt-send]");
-      if (send) send.disabled = n === 0 || over > 0;
-    }
-    _openTicket(idx) {
-      const it = (this._ticketItems || [])[idx];
-      if (!it) {
-        this._toast("Could not open that ticket \u2014 please refresh the page and try again.", true);
-        return;
-      }
-      this._tkOpenId = it.ticketId;
-      const t = this.$("tkTitle");
-      const c = this.$("tkCtx");
-      if (t) t.textContent = it.subject || "Ticket";
-      if (c) c.textContent = `${it.ref || ""}${it.raisedAtAbs ? " \xB7 raised " + it.raisedAtAbs : ""}`;
-      const row = (label, val) => {
-        const v = realVal(val);
-        const why = v ? "" : String(val == null ? "" : val).trim() ? ' data-empty="placeholder-literal"' : ' data-empty="absent"';
-        return `<div class="lsn-r"><span class="k">${esc(label)}</span><div class="v${v ? "" : " dim"}"${why}>${v ? esc(v) : "\u2014"}</div></div>`;
-      };
-      const replyRow = (x) => x.hasReply === true ? `<div class="lsn-r"><span class="k">Team reply</span><div class="v q">${esc(x.response)}</div></div>` : `<div class="lsn-r"><span class="k">Team reply</span><div class="v dim" data-empty="no-reply">The team hasn&rsquo;t replied yet.</div></div>`;
-      const b = this.$("tkBody");
-      if (b) {
-        b.innerHTML = `<div style="display:grid;gap:10px">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span class="pr2-pill" data-st="${esc(it.statusKey)}">${it.statusDot}${esc(it.statusLabel)}</span>
-            <span class="pr2-pill tkcat" style="--tkh:${catHue(it.category)}">${esc(catLabel(it.category))}</span>
-          </div>
-          <div class="lsn-r"><span class="k">Subject</span><div class="v q">${esc(it.subject || "\u2014")}</div></div>
-          <div class="lsn-r"><span class="k">Details</span>${ownKey(it, "description") && typeof it.description === "string" && it.description.trim() ? `<div class="v q" data-tk-detail>${esc(it.description)}</div>` : '<div class="v dim" data-tk-detail data-empty="absent">Not provided</div>'}</div>
-          ${row("Raised by", it.raisedBy)}
-          ${row("Raised", it.raisedAtAbs)}
-          <div class="lsn-r"><span class="k">Open for</span><div class="v">${esc(it.ageLabel)}</div></div>
-          ${replyRow(it)}${this._tktRespRow(it)}<div id="tktRespStep"></div></div>`;
-      }
-      const slot = this.$("tkReplySlot");
-      if (slot) {
-        slot.innerHTML = ticketClosed(it) ? `<a class="pr2-btn primary" id="tkReply" href="${esc(ticketReplyHref(it))}">${ic("i-mail", 14)}Reply by email</a>` : "";
-      }
-      const aslot = this.$("tktActSlot");
-      if (aslot) {
-        const armed = this._canWrite("respondToPendingCloseTicket") && sliceVis(this.S.snap, "tickets").writable !== false;
-        aslot.innerHTML = tktCanRespond(it) && armed ? `<button type="button" data-write class="pr2-btn quiet" data-tkt-resp="reject" data-tkt-id="${esc(it.ticketId || "")}" data-tkt-i="${idx}">Send back</button><button type="button" data-write class="pr2-btn primary" data-tkt-resp="confirm" data-tkt-id="${esc(it.ticketId || "")}" data-tkt-i="${idx}">Confirm closure</button>` : tktCanRespond(it) ? `<span class="pr2-mono" style="font-size:11px;color:var(--pr2-ink-400);align-self:center">Responding isn&rsquo;t switched on for your school yet.</span>` : this._tktReopenSlot(it);
-        this._tktWire("[data-tkt-resp]", (ev) => {
-          const b2 = ev.currentTarget;
-          this._tktRespStep(b2.getAttribute("data-tkt-resp"), b2.getAttribute("data-tkt-id"), +b2.getAttribute("data-tkt-i"));
-        });
-        this._tktWire("[data-tkt-reopen]", (ev) => this._openReopenDlg(ev.currentTarget.getAttribute("data-tkt-reopen")));
-      }
-      const d = this.$("tkViewDlg");
-      if (d && !d.open) d.showModal();
-    }
-    // dialog 内按钮的挂法:渲染与挂载一一对应,下次 innerHTML 把旧节点连监听器一起丢掉。
-    _openReopenDlg(ticketId) {
-      const it = (this._ticketItems || []).find((x) => x && x.ticketId === ticketId);
-      if (!it) return;
-      this._reopenId = ticketId;
-      const c = this.$("tkReopenCtx");
-      if (c) c.textContent = `${it.ref || ""}${it.subject ? " \xB7 " + it.subject : ""}`;
-      const r = this.$("tkReopenReason");
-      if (r) r.value = "";
-      const n = this.$("tkReopenNote");
-      if (n) n.textContent = "";
-      const d = this.$("tkReopenDlg");
-      if (d) d.showModal();
-    }
-    _submitTktResponse() {
-      const kind = this._tktRespKind, id = this._tktRespId;
-      const it = (this._ticketItems || []).find((x) => x && x.ticketId === id);
-      if (!it || !kind || !id) return;
-      if (!tktCanRespond(it) || !this._canWrite("respondToPendingCloseTicket") || sliceVis(this.S.snap, "tickets").writable === false) {
-        this._toast("This ticket can no longer take a response \u2014 please reopen it.", true);
-        const d0 = this.$("tkViewDlg");
-        if (d0 && d0.open) d0.close();
-        return;
-      }
-      const ta = this.$("tktReason"), reason = kind === "reject" ? String(ta && ta.value || "").trim() : "";
-      if (kind === "reject" && (!reason || reason.length > TKT_REASON_MAX)) return;
-      const send = this.sr && this.sr.querySelector("[data-tkt-send]");
-      if (send) {
-        send.disabled = true;
-        send.textContent = "Sending\u2026";
-      }
-      this._tktInFlight = this._tktInFlight || {};
-      if (this._tktInFlight[id]) return;
-      const gen = this._tktGen = (this._tktGen || 0) + 1;
-      this._tktInFlight[id] = gen;
-      const mine = () => this._tktInFlight[id] === gen;
-      const done = () => {
-        if (this._tktInFlight) delete this._tktInFlight[id];
-      };
-      const src = (this.S.tk && Array.isArray(this.S.tk.items) && this.S.tk.items || []).find((x) => x && x.ticketId === it.ticketId);
-      const rsrc = (this.S.snap && this.S.snap.tickets && Array.isArray(this.S.snap.tickets.recent) && this.S.snap.tickets.recent || []).find((x) => !!x && typeof x === "object" && x.ticketId === it.ticketId);
-      const unclose = () => kind === "confirm" && src && (src.statusKey = src.statusLabel = null, rsrc && (rsrc.statusKey = rsrc.statusLabel = null), this._render());
-      if (kind === "confirm" && src) src.statusKey = TKT_PENDING_CLOSE, src.statusLabel = "Closing\u2026", rsrc && (rsrc.statusKey = TKT_PENDING_CLOSE, rsrc.statusLabel = "Closing\u2026"), this._render();
-      this._bridgeCall("respondToPendingCloseTicket", { ticketId: it.ticketId, decision: kind, reason }).then((d) => {
-        if (!mine()) return;
-        done();
-        const dup = !!(d && d.duplicate);
-        const okShape = !!(d && typeof d.ticketId === "string" && d.ticketId && d.originalTicketId === it.ticketId && d.decision === kind && (kind !== "confirm" || typeof d.status === "string" && ticketStatusKey(d.status) !== TICKET_STATUS_UNKNOWN));
-        if (!okShape) {
-          unclose(), this._unsure("tkt", "We couldn\u2019t confirm your response went through \u2014 please reopen the ticket and check.");
-          if (send) {
-            send.disabled = false;
-            send.textContent = kind === "confirm" ? "Confirm closure" : "Send back";
-          }
-          return;
-        }
-        const landed = dup ? "unknown" : kind;
-        it.respondedDecision = landed;
-        if (src) src.respondedDecision = landed, kind === "confirm" && (src.status = d.status, src.statusKey = src.statusLabel = null);
-        if (rsrc) rsrc.respondedDecision = landed, kind === "confirm" && (rsrc.status = d.status, rsrc.statusKey = rsrc.statusLabel = null);
-        this._toast(dup ? "This ticket had already been responded to \u2014 nothing was sent twice." : kind === "confirm" ? "Closure confirmed" : "Sent back to the team");
-        const dlg = this.$("tkViewDlg");
-        if (dlg && dlg.open && this._tkOpenId === it.ticketId) dlg.close();
-        this._render();
-      }).catch((e) => {
-        if (!mine()) return;
-        done(), unclose();
-        const code = e && e.code || String(e && e.message || "");
-        const msg = code === "DUPLICATE_PENDING_REQUEST" ? "That response is already being processed \u2014 please wait a moment." : code === "UNKNOWN_METHOD" ? "This isn't switched on for your school yet \u2014 email " + SUPPORT_EMAIL : code === "FORBIDDEN" ? "This ticket can no longer take a response. Refresh the page, or email " + SUPPORT_EMAIL + "." : code === "VALIDATION_FAILED" ? "That reason couldn\u2019t be accepted \u2014 please shorten it and try again." : "Could not send your response \u2014 please try again.";
-        this._toast(msg, true);
-        const terminal = code === "UNKNOWN_METHOD" || code === "FORBIDDEN";
-        if (send && !terminal) {
-          send.disabled = false;
-          send.textContent = kind === "confirm" ? "Confirm closure" : "Send back";
-        }
-      });
-    }
-    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
-    _ticketsClick(e) {
-      if (e.target.closest("[data-tk-retry]")) {
-        e.preventDefault();
-        this._retryTickets();
-        return true;
-      }
-      const tkv = e.target.closest("[data-ticket]");
-      if (tkv) {
-        e.preventDefault();
-        this._openTicket(+tkv.getAttribute("data-ticket"));
-        return true;
-      }
-    }
-  });
-
-  // src/school-home/sections/team/team-state.js
-  var M_team_state = methodsOf(class {
-    _adminCells(a) {
-      const tags = roleLabels(a.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
-      const st = String(a.status || "").toLowerCase() === "activated" ? `<span class="pr2-status on"><i></i>Active</span>` : `<span class="pr2-pill" data-st="new">${dashCell(a.status)}</span>`;
-      const you = (a.isSelf ? `<span class="pr2-mono" style="color:var(--pr2-ink-400)"> \xB7 you</span>` : "") + (a.syncState === "pending" ? ' <span class="pr2-pill ghost" data-sync="pending">Syncing</span>' : a.syncState === "failed" ? ' <span class="pr2-pill red" data-sync="failed">Sync failed \u2013 save again</span>' : "");
-      return { tags, st, you };
-    }
-    _adminRow(a) {
-      const { tags, st, you } = this._adminCells(a);
-      return `<tr><td><span class="pr2-pname"><span class="nm">${dashCell(a.name)}</span>${you}</span></td><td><span class="subj">${dashCell(a.email)}</span></td><td><span class="roletags">${tags}</span></td><td>${st}</td></tr>`;
-    }
-    _adminCard(a) {
-      const { tags, st, you } = this._adminCells(a);
-      return `<div class="pr2-pc"><div class="r1"><span class="nm">${dashCell(a.name)}</span>${you}${st}</div><div class="r2">${dashCell(a.email)}</div>${tags ? `<div class="r2"><span class="roletags">${tags}</span></div>` : ""}</div>`;
-    }
-    _teamCell(m) {
-      let status;
-      const k = m.status || m.statusKey;
-      if (k === "active" || k === "activated" || k === "\u5DF2\u6FC0\u6D3B") status = `<span class="pr2-status on"><i></i>Active</span>`;
-      else if (k === "rejected" || k === "\u5DF2\u9A73\u56DE") status = `<span class="pr2-status off"><i></i>Rejected</span>`;
-      else if (k === "invited" || k === "\u5DF2\u9080\u8BF7") status = `<span class="pr2-pill" data-st="new">Invite sent</span>`;
-      else status = `<span class="pr2-pill" data-st="ticket-in-progress">${k === "approved" ? "Approved" : "Pending approval"}</span>`;
-      const own2 = (o, k2) => Object.prototype.hasOwnProperty.call(o || {}, k2);
-      const sTxt = own2(m, "status") && typeof m.status === "string" ? m.status : "";
-      const rid = own2(m, "requestId") && typeof m.requestId === "string" ? m.requestId.trim() : "";
-      let act;
-      if (m.self) act = `<span class="pr2-mono" style="color:var(--pr2-ink-400)">you</span>`;
-      else if (k === "rejected" || k === "\u5DF2\u9A73\u56DE") act = `<span class="subj" style="color:var(--pr2-ink-500)">${esc(m.rejectReason || m.reason || "Rejected")}</span>`;
-      else if (rid && (sTxt === "invited" || sTxt === "\u5DF2\u9080\u8BF7")) act = `<button data-write class="pr2-btn quiet" data-call="resendInvite" data-arg-request-id="${esc(rid)}" data-ok="Invite re-sent">Resend invite</button>`;
-      else if (rid && sTxt === "approved") act = `<button data-write class="pr2-btn quiet" data-call="resendInvite" data-arg-request-id="${esc(rid)}" data-ok="Invitation sent">Send invite</button>`;
-      else if (k === "active" || k === "activated" || k === "\u5DF2\u6FC0\u6D3B") act = `<span class="pr2-mono" style="color:var(--pr2-ink-400)">\u2014</span>`;
-      else act = `<span class="pr2-mono" style="color:var(--pr2-ink-400)">with Purple Ruler</span>`;
-      return { status, act };
-    }
-    _teamRow(m) {
-      const tags = roleLabels(m.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
-      const { status, act } = this._teamCell(m);
-      return `<tr><td><span class="pr2-pname"><span class="nm">${esc(m.memberName || m.name || "")}</span></span></td><td><span class="subj">${esc(m.email || "")}</span></td><td><span class="roletags">${tags}</span></td><td>${status}</td><td><span class="pr2-rowacts">${act}</span></td></tr>`;
-    }
-    /** Team 卡片。act 那一块可能是按钮也可能是纯文本(you / 驳回理由),原样搬过来。 */
-    _teamCard(m) {
-      const tags = roleLabels(m.roles).map((t) => `<span class="pr2-badge">${esc(t)}</span>`).join("");
-      const { status, act } = this._teamCell(m);
-      return `<div class="pr2-pc">
-        <div class="r1"><span class="nm">${esc(m.memberName || m.name || "")}</span>${status}</div>
-        <div class="r2">${dashCell(m.email || "")}</div>
-        ${tags ? `<div class="r2"><span class="roletags">${tags}</span></div>` : ""}
-        <div class="acts"><span style="grid-column:1/-1">${act}</span></div></div>`;
-    }
-    _loadTeam() {
-      const sig = JSON.stringify((this.S.snap.school || {}).schoolId || "") + (this.S.sec === "team");
-      if (this.S.teamLoadedFor === sig && this.S.teamData) {
-        this._paintTeam(this.S.teamData);
-        return;
-      }
-      if (this.S.teamLoadedFor === sig && this._listBusy("teamData")) return;
-      this.S.teamLoadedFor = sig;
-      if (!this.$("teamRows")) return;
-      const live = this._listTurn("teamData");
-      this._bridgeCall("listAccountRequests", {}).then((data) => {
-        if (!live()) return;
-        if (listShapeBad(data)) {
-          const bad = listShapeFail("colleague list");
-          this._listPut("team", `<tr><td colspan="5">${bad}</td></tr>`, bad);
-          this._markDegraded(TEAM_DEG.reqShape);
-          this.S.teamLoadedFor = null;
-          return;
-        }
-        this._dropDegraded([TEAM_DEG.reqShape, TEAM_DEG.reqRead]);
-        this.S.teamData = data.items;
-        this._paintTeam(data.items);
-      }).catch((e) => {
-        if (!live()) return;
-        const code = e && typeof e.code === "string" ? e.code : "";
-        const say = TEAM_ERR[code];
-        const html = say ? denyState(say[0], say[1]) : loadFail("your team");
-        this._listPut("team", `<tr><td colspan="5">${html}</td></tr>`, html);
-        this._markDegraded(TEAM_DEG.reqRead);
-        this.S.teamLoadedFor = null;
-      });
-    }
-    /* 学校-4 登记表 team.enter:未连接时一次调用都不发(发了必失败,会把「未开通」说成「出错了」)。 */
-    _teamEnter() {
-      if (sliceVis(this.S.snap, "team").connected === true) {
-        this._loadTeam();
-        this._loadAdmins();
-      }
-    }
-    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
-    _teamClick(e) {
-      const call = e.target.closest("[data-call]");
-      if (call && !call.disabled) {
-        e.preventDefault();
-        const ok = call.getAttribute("data-ok") || "Done";
-        const rid = call.getAttribute("data-arg-request-id") || "";
-        if (!rid) {
-          this._toast("Could not send the invitation \u2014 please try again", true);
-          return true;
-        }
-        this._bridgeCall(call.getAttribute("data-call"), { requestId: rid }).then(() => this._toast(ok)).catch((err) => this._toast(resendFailMsg(err), true));
-      }
     }
   });
 
@@ -5547,114 +5113,6 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/sections/team/admins.js
-  var M_wire_admins = methodsOf(class {
-    /* ══ 重绘快路(编排者 2026-09-03 裁 · #1036 七① 选 (a))════════════════════
-       病:`_loadTeam` / `_loadAdmins` 原来的 `if (LoadedFor === sig) return;` 是
-       **fetch-once flag 且没有重绘路径** —— `_render()` 重建整棵子树(骨架回来)之后
-       flag 还立着 ⇒ early return ⇒ 骨架**永久留在屏幕上**。
-       PARITY 撤拦把 team 段从「整块被 _drillBlank 盖掉」改成真读之后它才现形,
-       但**常态路径同样可达**(任何 `_render()` 之后重进 team 段)。
-       ★ 判据:那个 flag 记的是「**取过了**」,被当成了「**画上了**」——
-         这是两件事,必须分开记。`_loadAttendance` 的疤注释早写过同一族判据
-         (`attLoadedFor` = 已成功且回声验过的那一周 / `attPendingFor` = 正在飞的那一周)。
-       修法照 `_loadAttendance`:数据单独存一份,快路**从缓存重绘**,不再 return。
-       ⚠️ 只有**成功态**进缓存:形状坏 / 取失败那两条路照旧把 flag 清成 null
-          (取数位与数据位是两件事,#853),所以重进段仍会重试,不会把一次失败缓存成永久失败。 */
-    _paintTeam(items) {
-      const body = this.$("teamRows");
-      if (!body) return;
-      const cards = this.$("teamCards");
-      const empty = emptyState("No colleagues yet", "Register a colleague to give them a role-scoped account.");
-      body.innerHTML = items.length ? items.map((m) => this._teamRow(m)).join("") : `<tr><td colspan="5">${empty}</td></tr>`;
-      if (cards) cards.innerHTML = items.length ? items.map((m) => this._teamCard(m)).join("") : empty;
-    }
-    /* 与 `_paintTeam` 同源。`d` 整份存(不是只存 items):截断提示的判据是
-       `d.truncated || d.degraded`,只存 items 会让重绘之后那句「Showing part of your team」
-       悄悄消失 —— 而「名单被截断」这件事在重绘后依然为真。 */
-    _paintAdmins(d) {
-      const body = this.$("adminRows");
-      if (!body) return;
-      const cards = this.$("adminCards");
-      const put = (rowsHtml, cardsHtml) => {
-        body.innerHTML = rowsHtml;
-        if (cards) cards.innerHTML = cardsHtml;
-      };
-      const items = d && d.items || [];
-      if (!items.length) {
-        const e = emptyState(
-          "No administrators listed yet",
-          "Colleagues appear here once their account is active. Register a colleague to add one."
-        );
-        put(`<tr><td colspan="4">${e}</td></tr>`, e);
-        return;
-      }
-      const note = d && (d.truncated || d.degraded) ? degradedState(
-        "Showing part of your team",
-        "This list was cut short, so some colleagues are missing. Please contact the Purple Ruler team."
-      ) : "";
-      put(
-        items.map((a) => this._adminRow(a)).join("") + (note ? `<tr><td colspan="4">${note}</td></tr>` : ""),
-        items.map((a) => this._adminCard(a)).join("") + note
-      );
-    }
-    /* ── SCH-TEAM1(2026-08-08)· 本校 Admins 名单接线 ──────────────────────────
-       缺口不是「被过滤掉了」而是**这条口从来没被调用过**:后端 listSchoolAdmins 已上线
-       (schoolPortal.web.js,桥快照第 48 行早就有它),而 CE 这边一次都没发过 ——
-       所以校管看到的空,是功能从未接上,不是他们学校真的没有管理员。
-       契约(跨仓读真码,不是转述):**无参**;回 `{items, truncated, degraded?, degradedReason?}`;
-       item = `{name, email(后端已 mask), roles[], status, isSelf, _createdDate}`,**刻意不给 _id**
-       (纯只读,最小暴露)。⇒ CE 不许拿 _id 当 key,也不许把 email 当唯一标识。
-       ⚠️ 与既有 listAccountRequests 是**两份不同的名单**,不合并:
-         · 这份 = 已经是管理员的人(后端门多一道 status==='Activated'),纯只读;
-         · 那份 = 还在审批流里的申请(有重发邀请/驳回理由等动作)。
-         合并会造出一个两边都没有的统一状态模型,而那是在替产品拍板。 */
-    _listTurn(key) {
-      const t = this["_turn_" + key] = { era: this._legs };
-      this.S[key] = null;
-      return () => this["_turn_" + key] === t && this._legs === t.era;
-    }
-    _listBusy(key) {
-      return (this["_turn_" + key] || { era: 0 }).era === this._legs;
-    }
-    _listPut(which, rowsHtml, cardsHtml) {
-      [["Rows", rowsHtml], ["Cards", cardsHtml]].forEach(([id, html]) => {
-        const el = this.$(which + id);
-        if (el) el.innerHTML = html;
-      });
-    }
-    _loadAdmins() {
-      const sig = JSON.stringify((this.S.snap.school || {}).schoolId || "");
-      if (this.S.adminsLoadedFor === sig && this.S.adminsData) {
-        this._paintAdmins(this.S.adminsData);
-        return;
-      }
-      if (this.S.adminsLoadedFor === sig && this._listBusy("adminsData")) return;
-      this.S.adminsLoadedFor = sig;
-      if (!this.$("adminRows")) return;
-      const live = this._listTurn("adminsData");
-      this._bridgeCall("listSchoolAdmins", {}).then((d) => {
-        if (!live()) return;
-        if (listShapeBad(d)) {
-          const bad = listShapeFail("administrator list");
-          this._listPut("admin", `<tr><td colspan="4">${bad}</td></tr>`, bad);
-          this._markDegraded(TEAM_DEG.admShape);
-          this.S.adminsLoadedFor = null;
-          return;
-        }
-        this._dropDegraded([TEAM_DEG.admShape, TEAM_DEG.admRead]);
-        this.S.adminsData = d;
-        this._paintAdmins(d);
-      }).catch(() => {
-        if (!live()) return;
-        const f = loadFail("your school administrators");
-        this._listPut("admin", `<tr><td colspan="4">${f}</td></tr>`, f);
-        this._markDegraded(TEAM_DEG.admRead);
-        this.S.adminsLoadedFor = null;
-      });
-    }
-  });
-
   // src/school-home/sections/overview/attoverview.js
   var ATT_BACKOFF_MS = [];
   var M_wire_attoverview = methodsOf(class {
@@ -5715,32 +5173,12 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/sections/tickets/tkload.js
-  var M_wire_tkload = methodsOf(class {
+  // src/school-home/shell/tkreset.js
+  var M_shell_tkreset = methodsOf(class {
     _resetTickets() {
       this.S.tk = null;
       this._tkGen = (this._tkGen || 0) + 1;
       if (this._pending) this._pending.forEach((p) => p.m === "getSchoolTickets" && (p.rs.forEach(clearTimeout), p.rs = []));
-    }
-    _loadTickets() {
-      if (sliceVis(this.S.snap, "tickets").connected !== true) return;
-      if (this.S.tk) return;
-      const gen = this._tkGen = (this._tkGen || 0) + 1;
-      this.S.tk = { loading: true };
-      this._bridgeCall("getSchoolTickets", {}).then((d) => {
-        if (gen !== this._tkGen) return;
-        this.S.tk = d && typeof d === "object" && Array.isArray(d.items) ? { items: d.items } : { fail: true };
-        if (this.sr) this._render();
-      }, () => {
-        if (gen !== this._tkGen) return;
-        this.S.tk = { fail: true };
-        if (this.sr) this._render();
-      });
-    }
-    _retryTickets() {
-      this._resetTickets();
-      this._loadTickets();
-      this._render();
     }
   });
 
@@ -6135,7 +5573,7 @@ Subject: ${cut(x.subject, 300)}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open", "pr-ce-ping"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_pupils_state, M_feedback_state, M_calendar_state, M_safeguarding_state, M_groups_state, M_enrol_state, M_credit_state, M_tickets_state, M_team_state, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_render_pupil_body, M_pupils_sec, M_are_sec, M_feedback_sec, M_calendar_sec, M_safeguarding_sec, M_groups_sec, M_enrol_sec, M_credit_sec, M_tickets_sec, M_team_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_admins, M_wire_attoverview, M_wire_tkload, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_pupils_state, M_feedback_state, M_calendar_state, M_safeguarding_state, M_groups_state, M_enrol_state, M_credit_state, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_render_pupil_body, M_pupils_sec, M_are_sec, M_feedback_sec, M_calendar_sec, M_safeguarding_sec, M_groups_sec, M_enrol_sec, M_credit_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
   installLazySecs(SchoolHome.prototype, REGISTRY);
   installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {

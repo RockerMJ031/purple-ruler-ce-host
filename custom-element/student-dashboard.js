@@ -892,7 +892,10 @@ ${ICONS}
 /* v2.2.1: \u2264640 the long "\u2026's learning space" truncated mid-word (cheap ellipsis);
    swap to a short variant instead of clipping */
 .pr2-school .name.short{display:none}
+/* \u957F\u6821\u540D\u6700\u591A\u4E24\u884C\u3001\u653E\u4E0D\u4E0B\u51FA\u7701\u7565\u53F7:\u9876\u680F\u9AD8\u5EA6\u662F\u5B9A\u6B7B\u7684,\u6298\u5230\u7B2C\u4E09\u884C\u5C31\u4F1A\u4ECE\u4E0A\u8FB9\u88AB\u5207\u6389;\u5168\u540D\u5728\u5404\u6BB5\u7684\u6BB5\u7709\u91CC */
+.pr2-school .trust{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 @media (max-width:640px){
+  .pr2-school .trust{line-height:1.2}
   .pr2-school .name.long{display:none}
   .pr2-school .name.short{display:block}
 }

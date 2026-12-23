@@ -10,9 +10,6 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/student-dashboard/common/coerce.js
-var strOrEmpty = (v) => typeof v === "string" ? v : "";
-
 // src/student-dashboard/common/time.js
 var WDS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 var MMM = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -23,6 +20,29 @@ function parseLocal(dateStr, timeStr) {
   const t = /^(\d{1,2}):(\d{2})/.exec(String(timeStr || "00:00")) || [0, 0, 0];
   return new Date(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]);
 }
+
+// src/student-dashboard/sections/reports/pure.js
+var PAGE_SIZE = 25;
+function monthLabel(dateStr) {
+  const d = parseLocal(dateStr, "00:00");
+  return d ? `${MMMM[d.getMonth()]} ${d.getFullYear()}` : "Earlier";
+}
+function pctFromUnit(v) {
+  let n;
+  if (typeof v === "number") n = v;
+  else if (typeof v === "string" && v.trim() !== "") n = Number(v.trim());
+  else return "\u2014";
+  return typeof n === "number" && isFinite(n) && n >= 0 && n <= 1 ? `${Math.round(n * 100)}%` : "\u2014";
+}
+var NOTE_PLACEHOLDERS = /* @__PURE__ */ new Set(["no comments", "no comment", "n/a", "na", "none", "nil", "-", "--", "tbc"]);
+function absenceNoteOf(status, note) {
+  if (typeof status !== "string" || status.trim().toLowerCase() !== "missed" || typeof note !== "string") return "";
+  const t = note.trim();
+  return NOTE_PLACEHOLDERS.has(t.toLowerCase()) ? "" : t;
+}
+
+// src/student-dashboard/common/coerce.js
+var strOrEmpty = (v) => typeof v === "string" ? v : "";
 
 // src/student-dashboard/common/dates.js
 function dayShort(dateStr) {
@@ -53,7 +73,8 @@ var M_wire_report = methodsOf(class {
     let html = `<div class="rep-att"><span class="pr2-pill" data-st="${missed ? "missed" : "attended"}">${esc(r.status || "Attended")}</span><span class="pr2-mono">${esc(dayShort(r.dateStr))} \xB7 ${esc(r.timeStr || "")}</span>` + (r.teacher ? `<span>with ${esc(r.teacher)}</span>` : "") + `</div>`;
     if (r.lessonContent) html += `<p class="rep-quote">${esc(r.lessonContent)}</p>`;
     else html += `<div class="rep-sub"><p>No written summary was added for this lesson.</p></div>`;
-    if (r.studentNote) html += `<div class="rep-sub"><h4>Absence note</h4><p>${esc(r.studentNote)}</p></div>`;
+    const absNote = absenceNoteOf(r.status, r.studentNote);
+    if (absNote) html += `<div class="rep-sub"><h4>Absence note</h4><p>${esc(absNote)}</p></div>`;
     const hasScore = r.examScore != null && String(r.examScore).trim() !== "";
     if (!missed && (r.examType || hasScore)) {
       html += `<div class="rep-sub"><h4>Assessment${r.examType ? ` <span class="pr2-mono">${esc(r.examType)}</span>` : ""}</h4><p>${hasScore ? `Score: ${esc(String(r.examScore))}` : "Completed in this lesson."}</p></div>`;
@@ -66,20 +87,6 @@ var M_wire_report = methodsOf(class {
   }
   /* ── renders ───────────────────────────────────────────────── */
 });
-
-// src/student-dashboard/sections/reports/pure.js
-var PAGE_SIZE = 25;
-function monthLabel(dateStr) {
-  const d = parseLocal(dateStr, "00:00");
-  return d ? `${MMMM[d.getMonth()]} ${d.getFullYear()}` : "Earlier";
-}
-function pctFromUnit(v) {
-  let n;
-  if (typeof v === "number") n = v;
-  else if (typeof v === "string" && v.trim() !== "") n = Number(v.trim());
-  else return "\u2014";
-  return typeof n === "number" && isFinite(n) && n >= 0 && n <= 1 ? `${Math.round(n * 100)}%` : "\u2014";
-}
 
 // src/student-dashboard/sections/reports/reports.js
 var M_render_reports = methodsOf(class {
@@ -431,7 +438,9 @@ var REPORTS_CSS_C = `/* pre/post-lesson quiz \u2014 two compact columns (raw 0\u
 .rquiz .qz{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;min-width:34px}
 .rquiz .qz .ql{font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--pr2-ink-400)}
 .rquiz .qz b{font-size:13px;font-weight:500;color:var(--pr2-ink-800)}
-@media (max-width:640px){ .reprow>.rquiz{gap:10px} .rquiz .qz{min-width:30px} }
+/* \u624B\u673A\u4E0A\u4E00\u884C\u653E\u4E0D\u4E0B\u56DB\u6837:\u79D1\u76EE\u4E0E\u5BFC\u5E08\u5360\u6EE1\u7B2C\u4E00\u884C(26px = \u95F4\u8DDD 12 + \u7BAD\u5934 14),\u51FA\u52E4\u4E0E\u6D4B\u9A8C\u5206\u6570\u843D\u5230\u7B2C\u4E8C\u884C */
+@media (max-width:640px){ .reprow>.rquiz{gap:10px} .rquiz .qz{min-width:30px}
+  .reprow{flex-wrap:wrap;row-gap:8px} .reprow>.rb{flex:1 1 calc(100% - 26px)} .reprow>.pr2-att,.reprow>.rquiz{order:1} .reprow>.rquiz{order:2;margin-left:auto} }
 .reprow .rb .r3{font-size:12px;color:var(--pr2-ink-500);margin-top:3px;overflow:hidden;text-overflow:ellipsis;
   white-space:nowrap;max-width:72ch}
 .reprow .chev{flex:none;width:14px;height:14px;color:var(--pr2-ink-300);transition:transform .14s ease-out,color .12s}
