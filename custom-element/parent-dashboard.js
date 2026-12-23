@@ -163,7 +163,6 @@
     return `<div class="pr2-empty"${o.pad ? ` style="padding:${o.pad}"` : ""}><div class="disc"><svg class="pr2-icon"><use href="#i-${icon}"/></svg></div><h3>${title}</h3><p>${body}</p>${o.cta || ""}</div>`;
   };
   var gateCard = (icon, title, body, cta) => `<div class="pr2-card">${emptyCard(icon, title, body, { cta })}</div>`;
-  var errCard = (strong, body, btnId) => `<div class="sc-err" style="margin:16px 0"><svg class="pr2-icon"><use href="#i-info"/></svg><div class="msg"><b>${strong}</b><br>${body}</div><button type="button" class="pr2-btn quiet" id="${btnId}">Try again</button></div>`;
   var RF_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
     REPORTS_READ_FAILED: "the half-termly reports",
     ATTENDANCE_READ_FAILED: "the attendance figure",
@@ -188,6 +187,7 @@
   };
   var rfCard = (code, style) => `<div class="sc-err"${style ? ` style="${style}"` : ""}><svg class="pr2-icon"><use href="#i-info"/></svg><div class="msg"><b>We couldn&rsquo;t load this just now</b><br>We couldn&rsquo;t read ` + (RF_NOTE[code] || "this section") + ` &mdash; this is a problem on our side, not a sign that there is nothing here. Please refresh in a moment.` + (RF_NOTE[code] ? "" : rfRef(code)) + `</div></div>`;
   var ADV_FAIL_MSG = "<b>We couldn&rsquo;t load the updates you&rsquo;ve shared just now</b><br>This is a problem on our side, not a sign you haven&rsquo;t shared any.";
+  var LAZY_FAIL_SAY = "We couldn\u2019t load this part of the page just now. Open it again in a moment to retry.";
 
   // src/parent-dashboard/common/recordings.js
   var REC_KEYS = ["classId", "subject", "lessonDateStr", "timeStr", "sessionUuid", "group"];
@@ -226,7 +226,6 @@
     m.setDate(m.getDate() - (m.getDay() + 6) % 7);
     return m;
   };
-  var monthKeyOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`;
   var MON_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var parseLocal = (dateStr, timeStr) => {
     const dp = String(dateStr || "").split("-"), tp = String(timeStr || "0:0").split(":");
@@ -327,16 +326,6 @@
     // exact Title-Case routes leave handling server-side (MSG-0082)
     other: ["Something else"]
   });
-  var fillTopics = (sel) => {
-    if (!sel || sel.dataset.filled) return;
-    for (const [value, [label, hint]] of Object.entries(TK_TOPIC)) {
-      const o = document.createElement("option");
-      o.value = value;
-      o.textContent = hint ? `${label} \u2014 ${hint}` : label;
-      sel.appendChild(o);
-    }
-    sel.dataset.filled = "1";
-  };
 
   // src/parent-dashboard/common/normalize.js
   function normalize(raw) {
@@ -565,39 +554,7 @@
         </div>
       </section>
 `;
-
-  // src/parent-dashboard/sections/timetable/markup.js
-  var TIMETABLE_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 TIMETABLE (view only \xB7 FT-019 \xB7 leave FT-043) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
-      <section class="app-sec" id="sec-timetable" aria-label="Timetable">
-        <div class="pr2-masthead">
-          <div>
-            <div class="eyebrow" id="ttEyebrow">Your child</div>
-            <h1><span class="kidname">Your child</span>&rsquo;s timetable</h1>
-            <div class="sub" id="ttSub">Lesson times and tutors &middot; as a parent you can view lessons but not join them</div>
-          </div>
-          <!-- PAR-LEAVE-SUBMIT:\u9876\u4E0A\u90A3\u9897 Request leave \u5DF2\u62FF\u6389(Architect 2026-11-29 22:08Z \u88C1\u7532)\u3002
-               \u65B0\u7684\u8BF7\u5047\u5165\u53E3\u53EA\u51FA\u5728\u8BFE\u7684\u90A3\u4E00\u884C \u2014\u2014 \u65B0\u63D0\u4EA4\u8981 lessonId,\u9876\u4E0A\u90A3\u9897\u4E0D\u5E26\u8BFE\u3001\u5F00\u4E0D\u4E86\u3002
-               \u5DE5\u5355\u8868\u5355\u4E0E\u5B83\u7684\u7C7B\u522B\u4E0B\u62C9(\u542B Leave \u4E00\u9879)\u4E0D\u52A8,\u4E0D\u5728\u672C\u5355\u8303\u56F4\u3002 -->
-        </div>
-        <div class="pr2-ticks pr2-headrule" aria-hidden="true"></div>
-
-        <div class="pr2-stagger">
-          <div class="pr2-card" style="margin-top:16px">
-            <div class="pr2-card-h"><h2>Timetable</h2><span class="viewonly-tag" id="ttMeta"><svg class="pr2-icon"><use href="#i-lock"/></svg>View only</span><span class="monthlabel" id="monthMeta"></span>
-              <div class="wknav" id="mnNav" role="group" aria-label="Change month">
-                <button type="button" class="wkbtn" data-mn="prev" aria-label="Previous month"><svg class="pr2-icon"><use href="#i-arrow"/></svg></button>
-                <button type="button" class="wkbtn lbl" data-mn="this" id="mnThis">This month</button>
-                <button type="button" class="wkbtn nxt" data-mn="next" aria-label="Next month"><svg class="pr2-icon"><use href="#i-arrow"/></svg></button>
-              </div></div>
-            <div id="ttGrid"></div>
-            <div class="pr2-legend">
-              <span class="li"><svg class="pr2-icon" style="width:12px;height:12px;color:var(--pr2-ink-400)"><use href="#i-info"/></svg> Joining lessons is for pupils &mdash; parents view only</span>
-            </div>
-          </div>
-        </div>
-      </section>
-`;
-  var TIMETABLE_DIALOG_MARKUP = `<!-- CATC-TIMETABLE-OWNER O4 \u7F16\u8F91\u9762(\u5951\u7EA6 \xA7\u4E94 D2\u2013D7;ADR-013 \u539F\u751F dialog):\u9762\u91CC\u7684\u4E00\u5207\u7531\u5171\u4EAB\u4EF6\u753B,\u672C\u6A21\u677F\u53EA\u7ED9\u5751\u4F4D\u4E0E\u5173\u7A97\u3002 -->
+  var FAMTT_DIALOG_MARKUP = `<!-- CATC-TIMETABLE-OWNER O4 \u7F16\u8F91\u9762(\u5951\u7EA6 \xA7\u4E94 D2\u2013D7;ADR-013 \u539F\u751F dialog):\u9762\u91CC\u7684\u4E00\u5207\u7531\u5171\u4EAB\u4EF6\u753B,\u672C\u6A21\u677F\u53EA\u7ED9\u5751\u4F4D\u4E0E\u5173\u7A97\u3002 -->
 <dialog class="pr2-dialog" id="famttDlg" aria-label="Weekly timetable">
   <div class="pr2-sheet">
     <div class="pr2-sheet-h"><h3 id="famttDlgTitle"></h3><button class="x" aria-label="Close" data-close="famttDlg"><svg class="pr2-icon"><use href="#i-x"/></svg></button></div><!-- MODAL-POLISH:\u539F\u6765\u8FD9\u91CC\u662F\u7A7A div,\u6807\u9898\u753B\u5728 sheet-b \u91CC \u21D2 \u5934\u90A3\u884C\u53EA\u5269\u4E00\u4E2A \xD7,82px \u7A7A\u767D\u538B\u7740\u6807\u9898 -->
@@ -607,43 +564,8 @@
 </dialog>
 `;
 
-  // src/parent-dashboard/sections/reports/markup.js
-  var REPORTS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 REPORTS (half-termly \xB7 FT-040) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
-      <section class="app-sec" id="sec-reports" aria-label="Reports">
-        <div class="pr2-masthead">
-          <div>
-            <div class="eyebrow" id="repEyebrow">Your child</div>
-            <h1>Reports</h1>
-            <div class="sub" id="repSub"><span class="kidname">Your child</span>&rsquo;s reports &mdash; a short one after every lesson, plus the half-termly summary written by the Purple Ruler team</div>
-          </div>
-        </div>
-        <div class="pr2-ticks pr2-headrule" aria-hidden="true"></div>
-
-        <div class="pr2-stagger">
-          <!-- Lesson reports (per-lesson \xB7 #102) \u2014 hidden until the snapshot carries lessonReports (defensive) -->
-          <div class="pr2-card" id="lessonCard" style="margin-top:16px" hidden>
-            <div class="pr2-card-h"><h2>Lesson reports</h2><span class="meta" id="lessonMeta"></span></div>
-            <div class="lreps" id="lessonRows"></div>
-            <div class="pgfoot" id="lessonPager" hidden></div>
-          </div>
-          <!-- Half-termly reports (AIReports \xB7 FT-040) \u2014 unchanged -->
-          <div class="pr2-card" style="margin-top:16px">
-            <div class="pr2-card-h"><h2>Half-termly reports</h2></div>
-            <div id="repTable"></div>
-            <div class="qa-note" id="repNote"><svg class="pr2-icon"><use href="#i-info"/></svg>
-              <span>Each report is emailed to you, with a link by text.</span></div>
-          </div>
-          <!-- Catch-up recordings (LS-RECORDING-CATCHUP \u5355 PC) \u2014 \u9ED8\u8BA4 hidden:\u96F6\u884C\u4E0E\u952E\u7F3A\u5E2D\u90FD\u4E0D\u51FA\u7EC4
-               (\u5951\u7EA6 \xA74.3.3 \u7B2C 1 / \u7B2C 5 \u884C)\u3002\u6807\u9898\u6587\u5B57\u7531 _renderCatchup \u4ECE REC_COPY.title \u5199\u5165,
-               \u4E0D\u5728\u8FD9\u91CC\u5199\u6B7B \u2014\u2014 \u5951\u7EA6\u51BB\u7ED3\u7684\u662F\u90A3\u4E00\u4E32\u9010\u5B57,\u771F\u6E90\u53EA\u8BB8\u6709\u4E00\u5904\u3002 -->
-          <div class="pr2-card" id="pcuCard" style="margin-top:16px" hidden>
-            <div class="pr2-card-h"><h2 id="pcuTitle"></h2></div>
-            <div class="lreps" id="pcuRows"></div>
-          </div>
-        </div>
-      </section>
-`;
-  var REPORTS_DIALOGS_MARKUP = `<!-- report viewer (native dialog \xB7 ADR-013) -->
+  // src/parent-dashboard/common/report/markup.js
+  var REPORT_DIALOG_MARKUP = `<!-- report viewer (native dialog \xB7 ADR-013) -->
 <dialog class="pr2-dialog" id="repDlg">
   <div class="pr2-sheet">
     <div class="pr2-sheet-h">
@@ -662,160 +584,6 @@
     </div>
   </div>
 </dialog>
-
-<!-- Catch-up \u5F55\u50CF\u64AD\u653E\u7A97(LS-RECORDING-CATCHUP \u5355 PC)\u3002
-     \u26A0\uFE0F\u26A0\uFE0F URL \u536B\u751F\u7167 student-dashboard REC-1(MJ 2026-08-03 \u6536\u7D27;Architect 2026-11-05 21:21 \u5224\u8BCD\u70B9\u540D\u5BB6\u957F\u7AEF\u5BF9\u9F50,
-     \u7F16\u6392\u8005 21:49 \u88C1\u8D70 (a):\u683C\u52A0\u5728\u672C\u5B9E\u65BD\u5355\u3001\u51FA\u5904\u51B3\u7B56\u53F0 NO.7239,\u5C5E r0 \u5C04\u7A0B\u5916\u52A0\u56FA):
-       \xB7 \u64AD\u653E\u53F0 **\u7A7A\u7740\u662F\u6545\u610F\u7684** \u2014\u2014 \u64AD\u653E\u5668\u7531 _pcuMount() \u62FF\u5230\u6388\u6743 URL \u540E\u624D\u5EFA,URL \u4ECE\u4E0D\u51FA\u73B0\u5728\u8FD9\u4EFD\u9759\u6001\u6A21\u677F\u91CC;
-       \xB7 \u5173\u7A97\u5373\u62C6\u8282\u70B9(\u4E0D\u662F\u6E05 src):src='' \u7684 iframe \u4ECD\u5728 DOM \u91CC\u7559 about:blank,\u800C\u5BB6\u957F\u7684\u671F\u5F85\u662F\u300C\u5173\u4E86\u5C31\u6CA1\u4E86\u300D;
-       \xB7 URL **\u4E0D\u5B58\u5B9E\u4F8B**(\u7559\u7740\u7B49\u4E8E\u6362\u4E2A\u5730\u65B9\u5B58\u540C\u4E00\u6761\u94FE);\u4E0D\u4E0A\u5730\u5740\u680F\u3001\u4E0D\u8FDB\u5386\u53F2;
-       \xB7 **\u6CA1\u6709\u300COpen in new tab\u300D\u51FA\u53E3** \u2014\u2014 \u540C\u4ED3 view-recordings.js \u662F legacy \u7684 window.open \u505A\u6CD5,\u522B\u7167\u5B83\u6284\u3002 -->
-<dialog class="pr2-dialog" id="pcuDlg" data-sec-owner="reports" aria-label="Catch-up lesson recording">
-  <div class="pr2-sheet">
-    <div class="pr2-sheet-h">
-      <div><h3 id="pcuDlgTitle">Catch-up lesson recording</h3></div>
-      <button class="x" aria-label="Close" data-pcu-close="1"><svg class="pr2-icon"><use href="#i-x"/></svg></button>
-    </div>
-    <div class="pr2-sheet-b" style="grid-template-columns:1fr"><div class="pcu-stage" id="pcuStage"></div></div>
-    <div class="pr2-sheet-f"><button class="pr2-btn ghost" data-pcu-close="1">Close</button></div>
-  </div>
-</dialog>
-`;
-
-  // src/parent-dashboard/sections/advice/markup.js
-  var ADVICE_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 SHARE AN UPDATE (FT-020) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
-      <section class="app-sec" id="sec-advice" aria-label="Share an update">
-        <div class="pr2-masthead">
-          <div>
-            <div class="eyebrow" id="advEyebrow">You &amp; the school</div>
-            <h1>Share an update</h1>
-            <div class="sub">Tell <span class="kidname">your child</span>&rsquo;s teachers about a new EHCP, learning plan or anything that helps them support them</div>
-          </div>
-        </div>
-        <div class="pr2-ticks pr2-headrule" aria-hidden="true"></div>
-
-        <div class="duo pr2-stagger">
-          <div class="pr2-card">
-            <div class="pr2-card-h"><h2>New update for the teaching team</h2></div>
-            <div class="adv-hint" id="advHint"><svg class="pr2-icon"><use href="#i-info"/></svg><span>Need an answer? <a href="#tickets" data-goto="tickets">Raise a ticket instead</a> &mdash; we reply within a school day.</span></div>
-
-            <form class="formbody" id="advForm" novalidate>
-              <div class="pr2-field">
-                <div class="lab">Who is this about?</div>
-                <div class="pr2-chips" id="advKid"></div>
-              </div>
-              <div class="pr2-field">
-                <div class="lab">What kind of update?</div>
-                <div class="pr2-chips" id="advType">
-                  <button type="button" class="pr2-chip" aria-pressed="true" data-val="ehcp">New EHCP</button>
-                  <button type="button" class="pr2-chip" aria-pressed="false" data-val="learning_plan">Updated learning plan</button>
-                  <button type="button" class="pr2-chip" aria-pressed="false" data-val="health">Health or medication</button>
-                  <button type="button" class="pr2-chip" aria-pressed="false" data-val="other">Something else</button>
-                </div>
-              </div>
-              <div class="pr2-field">
-                <label for="advNote">Your update</label>
-                <textarea class="pr2-input area" id="advNote" rows="4" placeholder="Write as much or as little as you like &mdash; you can attach a document too."></textarea>
-              </div>
-              <div class="pr2-field">
-                <div class="lab">Attachment <span style="text-transform:none;letter-spacing:0;color:var(--pr2-ink-300)">(optional)</span></div>
-                <div class="attrow" id="attRow">
-                  <button type="button" class="pr2-btn ghost sm" id="attBtn"><svg class="pr2-icon" style="width:13px;height:13px"><use href="#i-file"/></svg>Attach a document</button>
-                  <span class="att-note">PDF, Word or image &middot; up to 10 MB</span>
-                </div>
-                <input type="file" id="attInput" hidden
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png">
-              </div>
-              <div class="sc-err" id="advErr" hidden><svg class="pr2-icon"><use href="#i-info"/></svg><div class="msg" id="advErrMsg"></div><button type="button" class="pr2-btn quiet" id="advRetry">Try again</button></div>
-              <div class="note"><svg class="pr2-icon"><use href="#i-lock"/></svg>
-                Anything you share goes straight to the tutors who teach your child, and stays on their record
-                so any new tutor sees it too. It is never shown to other families.</div>
-              <div class="fr">
-                <button type="submit" class="pr2-btn primary" id="advSubmit"><svg class="pr2-icon" style="width:14px;height:14px"><use href="#i-send"/></svg>Send to the teaching team</button>
-              </div>
-            </form>
-
-            <div class="confirm" id="advConfirm">
-              <div class="pr2-outcome sm" data-st="success"><svg class="pr2-icon"><use href="#i-check"/></svg></div>
-              <h3>Received &mdash; thank you</h3>
-              <p>Your update is with the teaching team. It&rsquo;s saved on your child&rsquo;s record, and the tutors
-                who teach them will see it before their next lesson.</p>
-              <div class="secure"><svg class="pr2-icon"><use href="#i-lock"/></svg>Delivered securely &middot; receipt <span class="pr2-mono" id="advReceipt"></span></div>
-              <button class="pr2-btn ghost sm" data-reset="adv">Share another update</button>
-            </div>
-          </div>
-
-          <div class="rail">
-            <div class="pr2-card">
-              <div class="pr2-card-h"><h2>Your updates</h2></div>
-              <div class="adv-ups" id="advUpdatesList"></div>
-            </div>
-            ${insetNote("What happens next", `<p style="margin:0;font-size:12.5px;line-height:1.65;color:var(--pr2-ink-700)" id="advNext">
-                  Updates go to the tutors and the support team &mdash; not into a void. You&rsquo;ll see them
-                  acknowledged here.</p>`)}
-          </div>
-        </div>
-      </section>
-`;
-
-  // src/parent-dashboard/sections/tickets/markup.js
-  var TICKETS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 TICKETS (FT-042 \xB7 own tickets only) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
-      <section class="app-sec" id="sec-tickets" aria-label="Tickets">
-        <div class="pr2-masthead">
-          <div>
-            <div class="eyebrow" id="tkEyebrow">You &amp; the school</div>
-            <h1>Tickets</h1>
-            <div class="sub">Raise a question and track it &mdash; this list shows the tickets <b style="font-weight:500">you</b> have raised</div>
-          </div>
-        </div>
-        <div class="pr2-ticks pr2-headrule" aria-hidden="true"></div>
-
-        <div class="duo pr2-stagger">
-          <div class="pr2-card">
-            <div class="pr2-card-h"><h2>Raise a ticket</h2></div>
-            <form class="formbody" id="tkForm" novalidate>
-              <div class="pr2-field">
-                <div class="lab">About</div>
-                <div class="pr2-chips" id="tkKid"></div>
-              </div>
-              <div class="pr2-field">
-                <label for="tkCat">What&rsquo;s it about?</label>
-                <!-- Options filled from TK_TOPIC at mount (fillTopics) = ONE source for dropdown + ticket row.
-                     Do NOT hand-write <option>s back in: that is the two-source split this replaced. -->
-                <select class="pr2-input" id="tkCat">
-                  <option value="" selected>Choose a topic&hellip;</option>
-                </select>
-              </div>
-              <div class="pr2-field">
-                <label for="tkMsg">Tell us a bit more</label>
-                <textarea class="pr2-input area" id="tkMsg" rows="3" placeholder="A sentence or two is plenty."></textarea>
-              </div>
-              <div class="sc-err" id="tkErr" hidden><svg class="pr2-icon"><use href="#i-info"/></svg><div class="msg" id="tkErrMsg"></div><button type="button" class="pr2-btn quiet" id="tkRetry">Try again</button></div>
-              <div class="note"><svg class="pr2-icon"><use href="#i-info"/></svg>
-                We reply within one working day. For anything urgent about safety, contact the school directly.</div>
-              <div class="fr">
-                <button type="submit" class="pr2-btn primary" id="tkSubmit"><svg class="pr2-icon" style="width:14px;height:14px"><use href="#i-send"/></svg>Raise the ticket</button>
-              </div>
-            </form>
-            <div class="confirm" id="tkConfirm">
-              <div class="pr2-outcome sm" data-st="success"><svg class="pr2-icon"><use href="#i-check"/></svg></div>
-              <h3>Ticket raised</h3>
-              <p>We&rsquo;ve got it. You&rsquo;ll see the status change here, and we&rsquo;ll be in touch within one working day.</p>
-              <div class="secure"><svg class="pr2-icon"><use href="#i-lock"/></svg>Reference <span class="pr2-mono" id="tkReceipt"></span></div>
-              <button class="pr2-btn ghost sm" data-reset="tk">Raise another</button>
-            </div>
-          </div>
-
-          <div class="rail">
-            <div class="pr2-card">
-              <div class="pr2-card-h"><h2>Your tickets</h2><span class="meta" id="tkMeta"></span></div>
-              <div style="padding:4px var(--pr2-pad) 10px" id="ticketList"></div>
-              <div class="qa-note" style="border-top:1px solid var(--pr2-line-soft)"><svg class="pr2-icon"><use href="#i-info"/></svg>
-                Anything your school raises with us is handled with the school directly &mdash; this list is just yours.</div>
-            </div>
-          </div>
-        </div>
-      </section>
 `;
 
   // src/parent-dashboard/shell/markup.js
@@ -899,24 +667,28 @@ ${ICONS}
     OVERVIEW_MARKUP,
     `
 `,
-    TIMETABLE_MARKUP,
+    '      <section class="app-sec" id="sec-timetable" data-lz="timetable"></section>\n',
+    // 家长-4:本段模板在按需件里,进段时换上
     `
 `,
     '      <section class="app-sec" id="sec-progress" data-lz="progress"></section>\n',
     // 家长-3:本段模板在按需件里,进段时换上
     `
 `,
-    REPORTS_MARKUP,
+    '      <section class="app-sec" id="sec-reports" data-lz="reports"></section>\n',
+    // 家长-4:本段模板在按需件里,进段时换上
     `
 `,
     '      <section class="app-sec" id="sec-messages" data-lz="messages"></section>\n',
     // 家长-3:同上
     `
 `,
-    ADVICE_MARKUP,
+    '      <section class="app-sec" id="sec-advice" data-lz="advice"></section>\n',
+    // 家长-4:本段模板在按需件里,进段时换上
     `
 `,
-    TICKETS_MARKUP,
+    '      <section class="app-sec" id="sec-tickets" data-lz="tickets"></section>\n',
+    // 家长-4:同上
     `      </div>
 
       <footer class="pr2-foot">
@@ -928,14 +700,16 @@ ${ICONS}
 </div>
 
 `,
-    REPORTS_DIALOGS_MARKUP,
+    REPORT_DIALOG_MARKUP,
+    '<template data-lz-dlg="reports"></template>',
+    // 家长-4:补课录像弹窗在报告件里,装上时填回这个位置(shell/lazy.js)
     `
 <!-- contact update dialog removed (\u2464): online number change hidden until Twilio/OTP is wired. -->
 
 <!-- PAR-LEAVE-SUBMIT\uFF1A\u8BF7\u5047\u5F39\u5C42\u4E0D\u5728\u8FD9\u4EFD\u6A21\u677F\u91CC\uFF0C\u7531 render/leave.js \u5EFA\u3001\u8D70 submitLessonLeave\uFF08CT-063\uFF09\uFF1B\u5DE5\u5355\u8868\u5355\u7684 Leave \u7C7B\u522B\u4E0D\u52A8\u3002 -->
 
 `,
-    TIMETABLE_DIALOG_MARKUP,
+    FAMTT_DIALOG_MARKUP,
     `
 <!-- account menu \xB7 native <dialog>.showModal() \xB7 ADR-013 (identity + Account & login[\u6761\u4EF6] + Log out) -->
 <dialog class="pr2-dialog acct" id="acctDlg" aria-label="Account">
@@ -1407,236 +1181,6 @@ ${ICONS}
 
 `;
 
-  // src/parent-dashboard/sections/timetable/styles.js
-  var TIMETABLE_STYLE_MONTH = `/* \u2014\u2014\u2014 timetable month nav (\u2039 This month \u203A) \u2014 reuses the generic nav buttons \u2014\u2014\u2014 */
-.wknav{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
-.wkbtn{display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:30px;padding:0 6px;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);background:var(--pr2-card);color:var(--pr2-ink-700);font:500 12px var(--pr2-sans);cursor:pointer;transition:border-color .12s,background .12s}
-.wkbtn.lbl{padding:0 10px}
-.wkbtn:hover:not(:disabled){border-color:var(--pr2-ink-300)}
-.wkbtn:disabled{color:var(--pr2-ink-300);cursor:default}
-.wkbtn .pr2-icon{width:15px;height:15px}
-.wkbtn[data-mn="prev"] .pr2-icon{transform:scaleX(-1)}
-.ttload{padding:28px 16px;text-align:center;color:var(--pr2-ink-500);font-size:13px}
-.pr2-card-h .monthlabel{font:500 12.5px var(--pr2-sans);color:var(--pr2-ink-700);white-space:nowrap}
-.pr2-card-h .monthlabel .rel{color:var(--pr2-ink-500);font-weight:400}
-
-/* \u2014\u2014\u2014 timetable month calendar (desktop / tablet \u2265768) \u2014 7 cols Mon\u2013Sun, weekends muted not hidden \u2014\u2014\u2014 */
-.mcal{margin:12px var(--pr2-pad) 16px;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);overflow:hidden}
-.mcal-h{display:grid;grid-template-columns:repeat(7,1fr);background:var(--pr2-inset);border-bottom:1px solid var(--pr2-line)}
-.mcal-h span{padding:8px 10px;font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--pr2-ink-500)}
-.mcal-h span.we{color:var(--pr2-ink-400)}
-.mcal-b{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--pr2-line)}
-.mcell{background:var(--pr2-card);min-height:98px;padding:6px 7px 8px;display:flex;flex-direction:column;gap:4px}
-.mcell.we{background:var(--pr2-inset)}
-.mcell.oob{background:var(--pr2-inset)}
-.mcell .dn{font:500 12px var(--pr2-mono);color:var(--pr2-ink-500);align-self:flex-start;line-height:1.5}
-.mcell.oob .dn{color:var(--pr2-ink-300)}
-/* PAR-B1: month tag on spillover cells \u2014 the only thing that distinguishes "belongs to another month
-   (lessons not shown)" from "this day is free". Grey alone could not say that. */
-.mcell.oob .dn .mo{font:500 10px var(--pr2-sans);letter-spacing:.04em;text-transform:uppercase;color:var(--pr2-ink-300)}
-.mcell.today .dn{background:var(--pr2-brand);color:#fff;border-radius:6px;padding:0 6px}
-.mchip{background:var(--pr2-p50);border-left:2px solid var(--pr2-p400);border-radius:3px;padding:3px 6px}
-.mchip .mt{font:500 10.5px var(--pr2-mono);color:var(--pr2-p600)}
-.mchip .ms{font-size:11.5px;font-weight:500;color:var(--pr2-ink-900)}
-.mchip .mtu{font-size:10.5px;color:var(--pr2-ink-500)}
-.mcal-note{padding:10px var(--pr2-pad) 12px;font-size:12px;color:var(--pr2-ink-500)}
-
-/* \u2014\u2014\u2014 timetable agenda (mobile / narrow tablet <768) \u2014 only days with lessons \u2014\u2014\u2014 */
-.magenda{padding:6px var(--pr2-pad) 14px}
-.mag-day{padding:12px 0}
-.mag-day+.mag-day{border-top:1px solid var(--pr2-line-soft)}
-.mag-h{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--pr2-ink-900);margin-bottom:6px}
-.mag-h .dn{font:500 12px var(--pr2-mono);color:var(--pr2-ink-500)}
-.mag-h.today .dn{background:var(--pr2-brand);color:#fff;border-radius:6px;padding:1px 7px}
-.mag-empty{padding:26px 8px;text-align:center;color:var(--pr2-ink-500);font-size:13px}
-
-`;
-  var TIMETABLE_STYLE_GRID = `/* \u2014\u2014\u2014 schedule grid (desktop / tablet) \u2014 view-only, no join \u2014\u2014\u2014 */
-/* column count is data-driven: _renderTimetable sets --sg-days to the number of VISIBLE days
-   (weekdays always + weekend only when it has lessons). Never hardcode 5 \u2014 the backend returns 7. */
-.sgrid{display:grid;grid-template-columns:60px repeat(var(--sg-days,5),minmax(0,1fr));gap:1px;background:var(--pr2-line);
-  border-top:1px solid var(--pr2-line)}
-.sgrid>div{background:var(--pr2-card);min-width:0}
-.sg-h{padding:10px 12px;text-align:center;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--pr2-ink-500)}/* \xA79: functional label \u2192 ink-500 (ink-400 is decorative-only, \u22483:1 on cream) */
-.sg-h .pr2-mono{display:block;font-size:10.5px;color:var(--pr2-ink-300);letter-spacing:0;text-transform:none;margin-top:1px}
-.sg-h.today{color:var(--pr2-brand)}
-.sg-h.today .pr2-mono{color:var(--pr2-brand)}
-.sg-t{display:flex;justify-content:flex-end;padding:14px 12px;font:500 12px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-500)}
-.sg-c{padding:12px}
-.sg-c .s{font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
-.sg-c .t{font-size:11px;color:var(--pr2-ink-500);margin-top:2px}
-.sg-c.today{background:var(--pr2-inset)}
-.sg-c.empty{position:relative}
-.sg-c.empty::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:12px;height:1.5px;background:var(--pr2-line);border-radius:1px}
-.sg-c .pr2-status{margin-top:6px;font-size:11.5px}
-/* schedule list (mobile mirror) */
-.slist{display:none}
-.slist .sd{padding:12px var(--pr2-pad) 4px}
-.slist .sd+.sd{border-top:1px solid var(--pr2-line-soft)}
-.slist .sdh{display:flex;align-items:baseline;gap:8px;font-size:11px;font-weight:500;letter-spacing:.08em;
-  text-transform:uppercase;color:var(--pr2-ink-500);padding-bottom:2px}/* \xA79: functional label \u2192 ink-500 */
-.slist .sdh .pr2-mono{font-size:11px;letter-spacing:0;text-transform:none;color:var(--pr2-ink-300)}
-.slist .sdh.today{color:var(--pr2-brand)}
-.slist .sdh.today .pr2-mono{color:var(--pr2-brand)}
-.slist .none{font-size:12px;color:var(--pr2-ink-400);padding:8px 0 12px}
-@media (max-width:640px){ .sgrid{display:none} .slist{display:block} }
-
-`;
-
-  // src/parent-dashboard/sections/reports/styles.js
-  var REPORTS_STYLE_LESSONS = `/* \u2014\u2014\u2014 lesson reports (per-lesson \xB7 #102) \u2014 list rows + client-side 25/page pager \u2014\u2014\u2014 */
-.lreps{padding:2px var(--pr2-pad) 6px}
-/* PCU(LS-RECORDING-CATCHUP \u5355 PC):Catch-up \u5F55\u50CF\u884C\u4E0E\u64AD\u653E\u53F0\u3002
-   \u{1F534} \u8FD9\u91CC\u3010\u53EA\u653E\u5E03\u5C40\u3011\u2014\u2014 Watch \u94AE\u7684\u547D\u4E2D\u76D2\u8D70 .pr2-btn \u7C7B\u65CF(height:var(--pr2-tap)),\u4E0D\u5728\u672C\u9875\u53E6\u5199\u5C3A\u5BF8
-      (Architect 2026-11-05 21:21 \u5224\u8BCD \u2465 \u628A\u94AE\u5C3A\u5BF8\u5224\u6210 reuse;\u81EA\u5DF1\u5199\u4E00\u4EFD = \u7B2C\u4E8C\u4E2A\u771F\u6E90)\u3002 */
-.pcu-row{display:flex;gap:10px;align-items:center;padding:11px 0;flex-wrap:wrap}
-.pcu-row+.pcu-row{border-top:1px solid var(--pr2-line-soft)}
-.pcu-row .pm{flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--pr2-ink-900);overflow-wrap:anywhere}
-.pcu-row .pd{font-size:12px;font-weight:400;color:var(--pr2-ink-500);margin-top:3px}
-.pcu-stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
-.pcu-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-.lrep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;cursor:pointer;padding:11px 6px;border-radius:var(--pr2-r-ctl)}
-.lrep+.lrep{border-top:1px solid var(--pr2-line-soft)}
-.lrep:hover{background:var(--pr2-inset)}
-.lrep .lr-when{flex:none;width:92px;font:500 12px var(--pr2-mono);color:var(--pr2-ink-500);font-variant-numeric:tabular-nums}
-.lrep .lr-who{flex:1;min-width:0}
-.lrep .lr-who .s{font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
-.lrep .lr-who .t{font-size:11.5px;color:var(--pr2-ink-500)}
-.lrep .lr-st{flex:none;font-size:11px;font-weight:500;padding:2px 9px;border-radius:999px}
-.lrep .lr-st.att{background:var(--pr2-green-bg);color:var(--pr2-green)}
-.lrep .lr-st.miss{background:var(--pr2-red-bg);color:var(--pr2-red)}
-.lrep .lr-go{flex:none;width:14px;height:14px;color:var(--pr2-ink-300)}
-.pgfoot{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px var(--pr2-pad) 12px;border-top:1px solid var(--pr2-line-soft)}
-.pgfoot[hidden]{display:none}
-.pgbtn{min-width:32px;height:32px;padding:0 9px;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);background:var(--pr2-card);font:500 12px var(--pr2-sans);color:var(--pr2-ink-700);cursor:pointer}
-.pgbtn:hover:not(:disabled){border-color:var(--pr2-ink-300)}
-.pgbtn:disabled{color:var(--pr2-ink-300);cursor:default}
-.pgbtn.on{background:var(--pr2-brand);color:#fff;border-color:var(--pr2-brand)}
-.pgfoot .pg-info{font-size:12px;color:var(--pr2-ink-500);margin:0 6px}
-
-`;
-  var REPORTS_STYLE_ROWS = `/* \u2014\u2014\u2014 latest report / report rows \u2014\u2014\u2014 */
-.fb{padding:2px 0 4px}
-.fb .q{font:italic 400 14px/1.6 var(--pr2-serif);color:var(--pr2-ink-900);margin:8px 0 8px;
-  border-left:2px solid var(--pr2-p300);padding-left:12px}
-.fb .meta{font-size:11.5px;color:var(--pr2-ink-400);line-height:1.5}
-.rep-att{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--pr2-ink-700)}
-.rep-quote{font:italic 400 15px/1.6 var(--pr2-serif);color:var(--pr2-ink-900);margin:0;
-  border-left:2px solid var(--pr2-p300);padding-left:14px}
-.rep-sub h4{font-size:13px;font-weight:600;color:var(--pr2-ink-900);margin:0 0 3px;display:flex;align-items:baseline;gap:8px}
-.rep-sub h4 .pr2-mono{font-size:11px;color:var(--pr2-ink-400);font-weight:400}
-.rep-sub p{margin:0;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-700)}
-/* \u{1F534} PAR-RPTB-390-NOOVERFLOW(\u81EA\u67E5\u5355 \u7B2C24 \u6761\u7684\u683C\u5F53\u573A\u6293\u5230\u7684\u771F\u7F3A\u9677):
-   \u6B63\u6587\u662F\u540E\u7AEF\u81EA\u7531 HTML \u2014\u2014 \u5BCC\u6587\u672C\u91CC\u771F\u80FD\u6491\u5BBD\u5BB9\u5668\u7684\u5C31\u4E24\u6837:
-   \u4E00\u4E32\u4E0D\u53EF\u65AD\u7684\u5B57\u7B26\u3001\u4E00\u4E2A\u5217\u5F88\u591A\u7684\u8868\u683C\u3002\u5B9E\u6D4B 390px \u4E0B\u8FD9\u4E24\u6837\u628A
-   \u6B63\u6587\u53F3\u7F18\u6491\u5230 1352px(\u5361\u7247\u53EA\u6709 390)\u3002table-layout:fixed + width:100%
-   \u8BA9\u8868\u683C\u6309\u5BB9\u5668\u5BBD\u5206\u5217;overflow-wrap:anywhere \u8BA9\u957F\u4E32\u5728\u4EFB\u610F\u5904\u65AD\u3002
-   \u26A0\uFE0F \u5B66\u6821\u7AEF\u540C\u4E00\u7BC7\u6B63\u6587\u7684 #rptBody \u73B0\u8BFB\u6CA1\u6709\u8FD9\u4E24\u6761 \u21D2 \u5F88\u53EF\u80FD\u540C\u75C5,
-      \u5DF2\u62A5\u7F16\u6392\u8005(\u8DE8 lane \u4E0D\u8D8A\u754C\u6539)\u3002 */
-.rep-body{overflow-wrap:anywhere}
-.rep-body table{width:100%;table-layout:fixed;border-collapse:collapse}
-.rep-body td,.rep-body th{overflow-wrap:anywhere;text-align:left;vertical-align:top;padding:4px 6px}
-.rep-scroll{max-height:56vh;overflow:auto}
-/* lesson-report detail: "How <name> felt" Y/N + rating rows */
-.rep-fb{display:flex;flex-direction:column;gap:6px;margin-top:3px}
-.rep-fb .fb-q{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--pr2-ink-700)}
-.rep-fb .fb-a{font-weight:600;color:var(--pr2-ink-900);white-space:nowrap}
-.rep-fb .fb-a[data-yn="yes"]{color:var(--pr2-green)}
-.rep-fb .fb-a[data-yn="no"]{color:var(--pr2-ink-500)}
-/* lesson-report detail: quiz before/after understanding check (mirrors student's Pre/Post) */
-.rep-quiz{display:flex;gap:20px;margin-top:4px}
-.rep-quiz .qz{display:flex;flex-direction:column;gap:2px}
-.rep-quiz .qz .ql{font-size:11px;color:var(--pr2-ink-500)}
-.rep-quiz .qz b{font-size:15px;font-weight:600;color:var(--pr2-ink-900)}
-
-`;
-
-  // src/parent-dashboard/sections/advice/styles.js
-  var ADVICE_STYLE = `/* \u2014\u2014\u2014 advice: ticket hint + "Your updates" list with team-reply blocks (Updates portal reply) \u2014\u2014\u2014 */
-.adv-hint{display:flex;align-items:flex-start;gap:7px;margin:12px var(--pr2-pad) 0;padding:10px 12px;background:var(--pr2-inset);border:1px solid var(--pr2-line);border-radius:10px;font-size:12px;line-height:1.5;color:var(--pr2-ink-700)}
-.adv-hint .pr2-icon{width:14px;height:14px;color:var(--pr2-ink-500);flex:none;margin-top:1px}
-.adv-hint a{color:var(--pr2-brand);font-weight:500}
-.adv-ups{padding:6px var(--pr2-pad) 16px;display:flex;flex-direction:column;gap:14px}
-.adv-up{display:flex;flex-direction:column;gap:5px}
-.adv-up .au-h{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--pr2-ink-900);flex-wrap:wrap}
-.adv-up .au-t{font-weight:600}
-.adv-up .au-when{color:var(--pr2-ink-400)}
-.adv-up .au-dot{width:7px;height:7px;border-radius:50%;background:var(--pr2-red);flex:none}
-.adv-up .au-st{font-size:11.5px;color:var(--pr2-ink-500);line-height:1.5}
-/* status = human copy + colour tone (never the raw word); a small dot in the tone colour leads it */
-.adv-up .au-st[data-tone]{display:inline-flex;align-items:center;gap:6px;font-weight:600}
-.adv-up .au-st[data-tone]::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
-.adv-up .au-st[data-tone="pending"]{color:var(--pr2-amber)}
-.adv-up .au-st[data-tone="synced"]{color:var(--pr2-green)}
-.adv-up .au-st[data-tone="replied"]{color:var(--pr2-brand)}
-/* "confirm you've seen this" \u2014 closed-loop acknowledge; quiet, and its confirmed state reads green */
-.adv-up .au-ack{margin-top:4px}
-.adv-up .au-ack .pr2-btn{flex:none}
-.adv-up .au-ack.done{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;color:var(--pr2-green)}
-.adv-up .au-ack.done .pr2-icon{width:13px;height:13px}
-.adv-reply{margin-top:3px;padding:10px 12px;background:var(--pr2-inset);border-left:3px solid var(--pr2-brand);border-radius:0 8px 8px 0}
-.adv-reply .ar-h{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--pr2-brand);margin-bottom:5px}
-.adv-reply .ar-h .pr2-icon{width:13px;height:13px}
-.adv-reply .ar-when{color:var(--pr2-ink-400);font-weight:400}
-.adv-reply .ar-body{font-size:12.5px;line-height:1.6;color:var(--pr2-ink-800);white-space:pre-wrap;word-break:break-word}
-.confirm{display:none;padding:22px var(--pr2-pad) 22px}
-.confirm.on{display:block}
-.confirm .pr2-outcome{margin-bottom:12px}   /* layout only \u2014 the pip itself is the \xA712 .pr2-outcome component */
-.confirm h3{font-size:14.5px;font-weight:600;color:var(--pr2-ink-900);margin:0 0 5px}
-.confirm p{margin:0 0 10px;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-700);max-width:52ch}
-.confirm .secure{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--pr2-ink-400);margin-bottom:14px}
-.confirm .secure .pr2-icon{width:13px;height:13px;flex:none}
-.confirm .secure .pr2-mono{color:var(--pr2-ink-700)}
-
-/* inline error banner \u2014 amber (calm), retry inside; never lose form content */
-.sc-err{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--pr2-line);border-left:2px solid var(--pr2-amber);
-  background:var(--pr2-inset);border-radius:var(--pr2-r-ctl);padding:11px 12px;font-size:12.5px;color:var(--pr2-ink-700);line-height:1.55}
-.sc-err[hidden]{display:none}
-.sc-err .pr2-icon{color:var(--pr2-amber);flex:none;margin-top:2px;width:14px;height:14px}
-.sc-err .msg{flex:1;min-width:0}
-.sc-err .pr2-btn{flex:none}
-
-/* \u2014\u2014\u2014 attachment row (advice form) \u2014\u2014\u2014 */
-.attrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.attchip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);
-  background:var(--pr2-inset);padding:7px 10px;font-size:12px;color:var(--pr2-ink-700);max-width:100%}
-.attchip .pr2-icon{width:13px;height:13px;flex:none;color:var(--pr2-ink-400)}
-.attchip .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:32ch}
-.attchip .sz{font:400 11px var(--pr2-mono);color:var(--pr2-ink-400);flex:none}
-.attchip .x{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;color:var(--pr2-ink-400);cursor:pointer;flex:none}
-.attchip .x:hover{background:var(--pr2-card);color:var(--pr2-ink-900)}
-.att-note{font-size:11px;color:var(--pr2-ink-400)}
-
-`;
-
-  // src/parent-dashboard/sections/tickets/styles.js
-  var TICKETS_STYLE = `/* \u2014\u2014\u2014 ticket rows (loop: head + expandable completionSummary + Reopen \xB7 mirrors student #139) \u2014\u2014\u2014 */
-.tkrow{display:flex;flex-direction:column;gap:8px;padding:12px 0}
-.tkrow+.tkrow{border-top:1px solid var(--pr2-line-soft)}
-.tkhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.tkrow.hasreply .tkhead{cursor:pointer}
-.tkrow .id{font:500 11.5px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-400);flex:none}
-.tkrow .tb{flex:1;min-width:170px}
-.tkrow .tb .t1{font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
-.tkrow .tb .t2{font-size:11.5px;color:var(--pr2-ink-500);margin-top:1px}
-.tkrow .ago{font:400 11px var(--pr2-mono);color:var(--pr2-ink-400)}
-.tkchev{width:14px;height:14px;color:var(--pr2-ink-400);transition:transform .18s ease;flex:none}
-.tkrow.open .tkchev{transform:rotate(90deg)}
-.tkreply{display:none;padding:10px 12px;background:var(--pr2-inset);border-left:3px solid var(--pr2-brand);border-radius:0 8px 8px 0}
-.tkrow.open .tkreply{display:block}
-.tkreply .tkrtext{font-size:12.5px;color:var(--pr2-ink-800);line-height:1.6;margin:0;white-space:pre-wrap;word-break:break-word}
-.tkreply .tksig{font-size:11px;font-weight:600;color:var(--pr2-ink-500);margin-top:8px}
-.tkactions{display:flex;justify-content:flex-end}
-.tkactions .pr2-btn{flex:none}
-/* loop badge colours \u2014 the shared tokens live in pr-design-v2.css (single source, added by student #139).
-   This LOCAL mirror (identical values) keeps the parent badge coloured even if this PR lands before #139;
-   once #139's shared tokens are guaranteed present the shared rule wins (same declaration) \u2014 safe to dedupe. */
-.pr2-pill[data-st="tkloop-open"]{background:var(--pr2-amber-bg);color:var(--pr2-amber)}
-.pr2-pill[data-st="tkloop-closed"]{background:var(--pr2-green-bg);color:var(--pr2-green)}
-
-`;
-
   // src/parent-dashboard/shell/style-slots.js
   var MARK = /\/\*@lz-slot:([a-z][a-z-]*)\*\//g;
   var lzSlot = (name) => `/*@lz-slot:${name}*/`;
@@ -1736,8 +1280,8 @@ ${ICONS}
 .acct-item.danger,.acct-item.danger .pr2-icon,.acct-item.danger:hover .pr2-icon{color:var(--pr2-red)}
 
 `,
-    TIMETABLE_STYLE_MONTH,
-    REPORTS_STYLE_LESSONS,
+    lzSlot("timetable-month"),
+    lzSlot("reports-lessons"),
     `/* \u2014\u2014\u2014 lesson rows (overview preview + mobile list) \u2014\u2014\u2014 */
 .lrows{padding:6px var(--pr2-pad) 14px}
 .lrow{display:flex;align-items:center;gap:14px;padding:12px 0}
@@ -1749,9 +1293,30 @@ ${ICONS}
 .lrow .none-t{font-size:12.5px;color:var(--pr2-ink-400);padding:2px 0}
 
 `,
-    TIMETABLE_STYLE_GRID,
-    REPORTS_STYLE_ROWS,
+    lzSlot("timetable-grid"),
+    lzSlot("reports-rows"),
+    /* 2026-12-22 家长-4 gate r1(NO.9786):下面这几条原在 报告 件的样式段里,但画它们的还有主包(概览「Read it」开的报告弹窗 common/report);件没装上时页上没有规则 ⇒ 搬回外壳(逐字),放在原空位紧后;与件里剩下的规则次序有变,gate r2 逐对核过没有同一元素同权冲突。 */
+    `.rep-att{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--pr2-ink-700)}
+/* \u{1F534} PAR-RPTB-390-NOOVERFLOW(\u81EA\u67E5\u5355 \u7B2C24 \u6761\u7684\u683C\u5F53\u573A\u6293\u5230\u7684\u771F\u7F3A\u9677):
+   \u6B63\u6587\u662F\u540E\u7AEF\u81EA\u7531 HTML \u2014\u2014 \u5BCC\u6587\u672C\u91CC\u771F\u80FD\u6491\u5BBD\u5BB9\u5668\u7684\u5C31\u4E24\u6837:
+   \u4E00\u4E32\u4E0D\u53EF\u65AD\u7684\u5B57\u7B26\u3001\u4E00\u4E2A\u5217\u5F88\u591A\u7684\u8868\u683C\u3002\u5B9E\u6D4B 390px \u4E0B\u8FD9\u4E24\u6837\u628A
+   \u6B63\u6587\u53F3\u7F18\u6491\u5230 1352px(\u5361\u7247\u53EA\u6709 390)\u3002table-layout:fixed + width:100%
+   \u8BA9\u8868\u683C\u6309\u5BB9\u5668\u5BBD\u5206\u5217;overflow-wrap:anywhere \u8BA9\u957F\u4E32\u5728\u4EFB\u610F\u5904\u65AD\u3002
+   \u26A0\uFE0F \u5B66\u6821\u7AEF\u540C\u4E00\u7BC7\u6B63\u6587\u7684 #rptBody \u73B0\u8BFB\u6CA1\u6709\u8FD9\u4E24\u6761 \u21D2 \u5F88\u53EF\u80FD\u540C\u75C5,
+      \u5DF2\u62A5\u7F16\u6392\u8005(\u8DE8 lane \u4E0D\u8D8A\u754C\u6539)\u3002 */
+.rep-body{overflow-wrap:anywhere}
+.rep-body table{width:100%;table-layout:fixed;border-collapse:collapse}
+.rep-body td,.rep-body th{overflow-wrap:anywhere;text-align:left;vertical-align:top;padding:4px 6px}
+.rep-scroll{max-height:56vh;overflow:auto}
+
+`,
     lzSlot("progress"),
+    /* 2026-12-22 家长-4 gate r1(NO.9786):下面这几条原在 进展 件的样式段里,但画它们的还有报告、短信、工单三个件;件没装上时页上没有规则 ⇒ 搬回外壳(逐字),放在原空位紧后;与件里剩下的规则次序有变,gate r2 逐对核过没有同一元素同权冲突。 */
+    `.qa-note{display:flex;align-items:flex-start;gap:8px;padding:12px var(--pr2-pad) 14px;border-top:1px solid var(--pr2-line-soft);
+  font-size:11.5px;line-height:1.55;color:var(--pr2-ink-400)}
+.qa-note .pr2-icon{width:13px;height:13px;margin-top:1px;flex:none;color:var(--pr2-ink-400)}
+
+`,
     lzSlot("messages"),
     `/* \u2014\u2014\u2014 forms & confirmations \u2014\u2014\u2014 */
 .formbody{padding:14px var(--pr2-pad) 18px;display:grid;gap:16px}
@@ -1761,7 +1326,26 @@ ${ICONS}
 .formbody.hidden{display:none}
 .formbody.sending{opacity:.65;pointer-events:none}
 `,
-    ADVICE_STYLE,
+    lzSlot("advice"),
+    /* 2026-12-22 家长-4 gate r1(NO.9786):下面这几条原在 近况 件的样式段里,但画它们的还有工单件(.confirm / .secure)与主包、进展、报告、短信、工单(.sc-err 读失败卡);件没装上时页上没有规则 ⇒ 搬回外壳(逐字),放在原空位紧后;与件里剩下的规则次序有变,gate r2 逐对核过没有同一元素同权冲突。 */
+    `.confirm{display:none;padding:22px var(--pr2-pad) 22px}
+.confirm.on{display:block}
+.confirm .pr2-outcome{margin-bottom:12px}   /* layout only \u2014 the pip itself is the \xA712 .pr2-outcome component */
+.confirm h3{font-size:14.5px;font-weight:600;color:var(--pr2-ink-900);margin:0 0 5px}
+.confirm p{margin:0 0 10px;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-700);max-width:52ch}
+.confirm .secure{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--pr2-ink-400);margin-bottom:14px}
+.confirm .secure .pr2-icon{width:13px;height:13px;flex:none}
+.confirm .secure .pr2-mono{color:var(--pr2-ink-700)}
+
+/* inline error banner \u2014 amber (calm), retry inside; never lose form content */
+.sc-err{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--pr2-line);border-left:2px solid var(--pr2-amber);
+  background:var(--pr2-inset);border-radius:var(--pr2-r-ctl);padding:11px 12px;font-size:12.5px;color:var(--pr2-ink-700);line-height:1.55}
+.sc-err[hidden]{display:none}
+.sc-err .pr2-icon{color:var(--pr2-amber);flex:none;margin-top:2px;width:14px;height:14px}
+.sc-err .msg{flex:1;min-width:0}
+.sc-err .pr2-btn{flex:none}
+
+`,
     `/* \u2014\u2014\u2014 \u964D\u7EA7\u7559\u75D5\u6761 \u2014\u2014\u2014 \u7425\u73C0\u8272"\u6709\u95EE\u9898"\u800C\u975E\u7EA2\u8272"\u574F\u4E86":\u6570\u636E\u662F\u90E8\u5206\u4E22,\u9875\u9762\u5176\u4F59\u90E8\u5206\u4ECD\u53EF\u7528 \u2014\u2014\u2014
    \u{1F534} \u672C\u5757\u5728 STYLE \u6A21\u677F\u5B57\u7B26\u4E32\u3010\u5185\u90E8\u3011\u2014\u2014 \u6CE8\u91CA\u91CC\u4E00\u5F8B\u4E0D\u8BB8\u51FA\u73B0\u53CD\u5F15\u53F7(\u4F1A\u5F53\u573A\u7EC8\u6B62\u6A21\u677F\u5B57\u7B26\u4E32,
    \u6574\u4E2A CE \u53D8 SyntaxError\u3001\u4E00\u6761\u7528\u4F8B\u90FD\u8DD1\u4E0D\u8D77\u6765)\u30022026-09-14 \u6211\u7528 markdown \u53CD\u5F15\u53F7\u5199\u8FD9\u6BB5\u8BF4\u660E,
@@ -1774,7 +1358,7 @@ ${ICONS}
    \u300C notices \u5728\u7528\u300D\u5DF2\u4E0D\u6210\u7ACB \u2014\u2014 notices \u968F CT-016 v1.5 \u9000\u573A,.deg-banner \u81EA\u6B64\u96F6\u6D88\u8D39\u8005,
    \u4E94\u6761\u89C4\u5219\u5DF2\u5220\u3002RPTGATE-DEADCODE-GONE \u90A3\u4E00\u683C\u628A\u5B83\u7684\u96F6\u547D\u4E2D\u9489\u4F4F\u3002 */
 `,
-    TICKETS_STYLE,
+    lzSlot("tickets"),
     lzSlot("messages-otp"),
     `/* \u2014\u2014\u2014 top bar: crowded embed topbar must not squeeze the 44px touch target \u2014\u2014\u2014 */
 .pr2-menu-btn{flex:none}
@@ -2162,25 +1746,6 @@ ${ICONS}
     }
     return false;
   }
-  function reloadClick(t, ids) {
-    if (!ids.some((id) => t.closest("#" + id))) return false;
-    try {
-      location.reload();
-    } catch (_) {
-    }
-    return true;
-  }
-  function resetClick(el, t, own) {
-    const reset = t.closest("[data-reset]");
-    if (!reset || reset.getAttribute("data-reset") !== own) return false;
-    const form = el.$(own + "Form"), confirm = el.$(own + "Confirm");
-    confirm.classList.remove("on");
-    form.classList.remove("hidden");
-    form.reset();
-    if (own === "adv") el.S.att = null, el._renderAttChip(), el.$("advErr").hidden = true;
-    if (own === "tk") el.$("tkErr").hidden = true;
-    return true;
-  }
   function leaveClick(el, t) {
     if (el._leaveLzOn && el._leaveExtrasClick(t)) return true;
     const lv = t.closest("[data-leave-k]");
@@ -2205,137 +1770,40 @@ ${ICONS}
     }
   };
 
-  // src/parent-dashboard/sections/timetable/row.js
-  var TIMETABLE_ROW = {
-    visible: () => true,
-    render(el) {
-      el._renderTimetable();
-    },
-    enter(el) {
-      el._renderTimetable();
-    },
-    // active now → kick off the month fetch (was gated out on load)
-    click(el, t) {
-      const mn = t.closest("[data-mn]");
-      if (mn) {
-        const dir = mn.getAttribute("data-mn");
-        const cur = monthKeyOf(correctedNow());
-        if (dir === "this") {
-          el._loadMonth(cur);
-          return true;
-        }
-        if (dir === "retry") {
-          el._loadMonth(el.S.monthStart || cur);
-          return true;
-        }
-        const base = parseLocal(el.S.monthStart || cur, "00:00");
-        if (isNaN(base)) return true;
-        el._loadMonth(monthKeyOf(new Date(base.getFullYear(), base.getMonth() + (dir === "next" ? 1 : -1), 1)));
-        return true;
-      }
-      if (leaveClick(el, t)) return true;
-      return false;
-    }
-  };
-
-  // src/parent-dashboard/sections/reports/row.js
-  var REPORTS_ROW = {
-    visible: () => true,
-    render(el) {
-      el._renderReports();
-    },
-    click(el, t) {
-      const pcu = t.closest("[data-pcu]");
-      if (pcu) {
-        el._pcuPlay(pcu.getAttribute("data-pcu"));
-        return true;
-      }
-      if (t.closest("[data-pcu-close]")) {
-        const d = el.$("pcuDlg");
-        if (d && d.open) d.close();
-        el._pcuStop();
-        return true;
-      }
-      if (t.closest("#pcuReload")) {
-        el._pcuStop();
-        location.reload();
-        return true;
-      }
-      const lrep = t.closest("[data-lesson-report]");
-      if (lrep) {
-        el._openLessonReport(lrep.getAttribute("data-lesson-report"));
-        return true;
-      }
-      const lpg = t.closest("[data-lesson-page]");
-      if (lpg) {
-        el.S.lessonPage = Math.max(1, parseInt(lpg.getAttribute("data-lesson-page"), 10) || 1);
-        el._renderLessonReports();
-        return true;
-      }
-      if (reportClick(el, t)) return true;
-      return reloadClick(t, ["repReload", "lrReload"]);
-    }
-  };
-
-  // src/parent-dashboard/sections/advice/row.js
-  var ADVICE_ROW = {
-    visible: () => true,
-    render(el) {
-      el._renderAdvice();
-    },
-    enter(el) {
-      el._markUpdatesRead();
-      el._renderChrome();
-      el._renderAdvice();
-    },
-    // viewing clears the team-reply unread dot
-    click(el, t) {
-      const ack = t.closest("[data-ack]");
-      if (ack) {
-        el._acknowledgeUpdate(ack.getAttribute("data-ack"), ack);
-        return true;
-      }
-      return resetClick(el, t, "adv");
-    }
-  };
-
-  // src/parent-dashboard/sections/tickets/row.js
-  var TICKETS_ROW = {
-    visible: () => true,
-    render(el) {
-      el._renderTickets();
-    },
-    click(el, t) {
-      const ro = t.closest("[data-reopen]");
-      if (ro) {
-        el._reopenTicket(ro.getAttribute("data-reopen"), ro.getAttribute("data-subj") || "");
-        return true;
-      }
-      const tkExp = t.closest(".tkrow.hasreply");
-      if (tkExp) {
-        tkExp.classList.toggle("open");
-        return true;
-      }
-      return reloadClick(t, ["tkReload"]) || resetClick(el, t, "tk");
-    }
-  };
-
   // src/parent-dashboard/shell/registry.js
   var REGISTRY = [
     { id: "overview", first: true, visible: OVERVIEW_ROW.visible, render: OVERVIEW_ROW.render, click: OVERVIEW_ROW.click },
-    { id: "timetable", visible: TIMETABLE_ROW.visible, render: TIMETABLE_ROW.render, enter: TIMETABLE_ROW.enter, click: TIMETABLE_ROW.click },
-    { id: "progress", lazy: { url: pagesUrl("assets/pr-parent-dashboard-progress.v1.js"), export: "PROGRESS_LZ", need: ["_renderProgress"], slots: ["progress"] }, fail: "We couldn\u2019t load this part of the page just now. Open it again in a moment to retry." },
-    { id: "reports", visible: REPORTS_ROW.visible, render: REPORTS_ROW.render, click: REPORTS_ROW.click },
-    { id: "messages", lazy: { url: pagesUrl("assets/pr-parent-dashboard-messages.v1.js"), export: "MESSAGES_LZ", need: ["_renderMessages"], slots: ["messages", "messages-otp"] }, fail: "We couldn\u2019t load this part of the page just now. Open it again in a moment to retry." },
-    { id: "advice", visible: ADVICE_ROW.visible, render: ADVICE_ROW.render, enter: ADVICE_ROW.enter, click: ADVICE_ROW.click },
-    { id: "tickets", visible: TICKETS_ROW.visible, render: TICKETS_ROW.render, click: TICKETS_ROW.click }
+    { id: "timetable", lazy: { part: "timetable", failSay: LAZY_FAIL_SAY } },
+    { id: "progress", lazy: { part: "progress", failSay: LAZY_FAIL_SAY } },
+    { id: "reports", lazy: { part: "reports", failSay: LAZY_FAIL_SAY } },
+    { id: "messages", lazy: { part: "messages", failSay: LAZY_FAIL_SAY } },
+    { id: "advice", lazy: { part: "advice", failSay: LAZY_FAIL_SAY } },
+    { id: "tickets", lazy: { part: "tickets", failSay: LAZY_FAIL_SAY } }
   ];
   var secRow = (id) => REGISTRY.find((r) => r.id === id) || null;
 
-  // src/parent-dashboard/shell/lazy.js
+  // src/parent-dashboard/shell/lazy-parts.js
   var SELF2 = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
-  var LZ_TIMEOUT_MS = 15e3;
   var sameOrigin = (url) => SELF2 ? new URL("../assets/" + String(url).split("/").pop(), SELF2).href : url;
+  var PARTS = {
+    timetable: { url: pagesUrl("assets/pr-parent-dashboard-timetable.v1.js"), export: "TIMETABLE_LZ", need: ["_renderTimetable", "_loadMonth"], slots: ["timetable-month", "timetable-grid"] },
+    progress: { url: pagesUrl("assets/pr-parent-dashboard-progress.v1.js"), export: "PROGRESS_LZ", need: ["_renderProgress"], slots: ["progress"] },
+    reports: { url: pagesUrl("assets/pr-parent-dashboard-reports.v1.js"), export: "REPORTS_LZ", need: ["_renderReports", "_pcuStop", "_renderLessonReports"], slots: ["reports-lessons", "reports-rows"], dialogs: ["reports"] },
+    messages: { url: pagesUrl("assets/pr-parent-dashboard-messages.v1.js"), export: "MESSAGES_LZ", need: ["_renderMessages"], slots: ["messages", "messages-otp"] },
+    advice: { url: pagesUrl("assets/pr-parent-dashboard-advice.v1.js"), export: "ADVICE_LZ", need: ["_renderAdvice", "_wireAdviceForm", "_restoreReceipt"], slots: ["advice"] },
+    tickets: { url: pagesUrl("assets/pr-parent-dashboard-tickets.v1.js"), export: "TICKETS_LZ", need: ["_renderTickets", "_wireTicketForm", "_openAddSubjectTicket"], slots: ["tickets"] }
+  };
+  function fetchPart(host, key, tries, isDone, onLoad, onFail) {
+    const p = Object.prototype.hasOwnProperty.call(PARTS, key) ? PARTS[key] : null;
+    if (!p) return void onFail();
+    const url = sameOrigin(p.url);
+    importWithRetry(host, [tries === 1 ? url : url + "?r=" + tries], isDone, ([m]) => onLoad(m), onFail);
+  }
+
+  // src/parent-dashboard/shell/lazy.js
+  var LZ_SKELETON_ROW = '<div class="pr2-skrow"><span class="pr2-sk c"></span><div style="flex:1"><div class="pr2-sk l1"></div><div class="pr2-sk l2"></div></div></div>';
+  var LZ_SKELETON = '<div class="pr2-card" data-lz-skel aria-busy="true"><div class="pr2-skel">' + LZ_SKELETON_ROW.repeat(3) + "</div></div>";
+  var partOf = (row) => row.lazy && Object.prototype.hasOwnProperty.call(PARTS, row.lazy.part) ? PARTS[row.lazy.part] : null;
   function hooksOf(el, row) {
     if (!row.lazy) return row;
     const s = el._lz && el._lz[row.id];
@@ -2349,44 +1817,61 @@ ${ICONS}
       const n = (cur ? cur.tries : 0) + 1;
       const s = { state: "loading", tries: n, part: null };
       all[row.id] = s;
-      const url = sameOrigin(row.lazy.url);
-      const timer = setTimeout(() => this._lzFail(row, s), LZ_TIMEOUT_MS);
-      importWithRetry(
-        this,
-        [n === 1 ? url : url + "?r=" + n],
-        () => s.state !== "loading",
-        ([m]) => {
-          clearTimeout(timer);
-          this._lzMount(row, s, m);
-        },
-        () => {
-          clearTimeout(timer);
-          this._lzFail(row, s);
-        }
-      );
+      const slot = this.sr && this.sr.getElementById("sec-" + row.id);
+      if (slot) slot.innerHTML = LZ_SKELETON;
+      fetchPart(this, row.lazy.part, n, () => s.state !== "loading", (m) => this._lzMount(row, s, m), () => this._lzFail(row, s));
     }
     _lzMount(row, s, m) {
       if (!this._lz || this._lz[row.id] !== s || s.state !== "loading") return;
-      const P = m && m[row.lazy.export];
+      const spec = partOf(row);
+      const P = spec && m && m[spec.export];
       const slots = this._lzSlots || {};
       const css = P && P.style && typeof P.style === "object" && !Array.isArray(P.style) ? Object.entries(P.style) : [];
-      const want = Array.isArray(row.lazy.slots) ? row.lazy.slots : [];
+      const want = Array.isArray(spec && spec.slots) ? spec.slots : [];
       const exact = want.length > 0 && css.length === want.length && want.every((k) => Object.prototype.hasOwnProperty.call(P.style, k));
-      const ok = P && P.M && typeof P.markup === "string" && P.row && typeof P.row.render === "function" && row.lazy.need.every((k) => typeof P.M[k] === "function") && exact && css.every(([k, v]) => typeof v === "string" && slots[k] && !slots[k].textContent);
+      const ok = P && P.M && typeof P.markup === "string" && P.row && typeof P.row.render === "function" && spec.need.every((k) => typeof P.M[k] === "function") && exact && css.every(([k, v]) => typeof v === "string" && slots[k] && !slots[k].textContent);
+      const dlgs = P && P.dialogs && typeof P.dialogs === "object" && !Array.isArray(P.dialogs) ? Object.entries(P.dialogs) : [];
+      const wantD = Array.isArray(spec && spec.dialogs) ? spec.dialogs : [];
+      const dlgSlots = dlgs.map(([k]) => this.sr && this.sr.querySelector(`template[data-lz-dlg="${k}"]`));
+      const dlgOk = dlgs.length === wantD.length && wantD.every((k) => Object.prototype.hasOwnProperty.call(P.dialogs, k)) && dlgs.every(([, v]) => typeof v === "string") && dlgSlots.every(Boolean);
       const slot = this.sr && this.sr.getElementById("sec-" + row.id);
       const tpl = document.createElement("template");
       if (ok) tpl.innerHTML = P.markup;
       const sec = ok ? tpl.content.querySelector("#sec-" + row.id) : null;
-      if (!ok || !slot || !sec) return void this._lzFail(row, s);
+      if (!ok || !dlgOk || !slot || !sec) return void this._lzFail(row, s);
       Object.assign(this, P.M);
       for (const [k, v] of css) slots[k].textContent = v;
       if (slot.classList.contains("on")) sec.classList.add("on");
       slot.replaceWith(sec);
+      dlgs.forEach(([, v], i) => {
+        const t = document.createElement("template");
+        t.innerHTML = v;
+        t.content.querySelectorAll("dialog.pr2-dialog").forEach((d) => this._dialogBackdrop(d));
+        dlgSlots[i].replaceWith(t.content);
+      });
       s.state = "on";
       s.part = P;
+      if (P.row.wire) P.row.wire(this);
       this._renderChrome();
-      if (!(this._gated() || this._error() || this._loading() || this._unbound())) P.row.render(this);
-      if (this.S.sec === row.id && P.row.enter) P.row.enter(this);
+      const open = !(this._gated() || this._error() || this._loading() || this._unbound());
+      if (open) P.row.render(this);
+      if (open && this.S.sec === row.id && P.row.enter) P.row.enter(this);
+      const later = this._lzAfter && this._lzAfter[row.id] || [];
+      if (this._lzAfter) delete this._lzAfter[row.id];
+      later.forEach((fn) => fn());
+    }
+    /* 家长-4:要动某一段的东西时走这里 —— 那一段已在页上(主包的段、或件已装上)就当场做;件还没到就记下,装上后按记下的先后做。 */
+    _whenOn(id, fn) {
+      const row = secRow(id);
+      if (!row || hooksOf(this, row)) return void fn();
+      const q = this._lzAfter || (this._lzAfter = {});
+      (q[id] || (q[id] = [])).push(fn);
+    }
+    /* 家长-4:外壳 / 共用层要重画某一段时走这里 —— 只画已在页上的段;件没到就不画(装上时 _lzMount 会画一遍)。 */
+    _secRender(id) {
+      const row = secRow(id);
+      const hk = row && hooksOf(this, row);
+      if (hk) hk.render(this);
     }
     _lzFail(row, s) {
       if (!this._lz || this._lz[row.id] !== s || s.state !== "loading") return;
@@ -2396,7 +1881,7 @@ ${ICONS}
       const p = document.createElement("p");
       p.className = "pr2-msg";
       p.setAttribute("data-lz-fail", row.id);
-      p.textContent = row.fail;
+      p.textContent = row.lazy.failSay;
       slot.replaceChildren(p);
     }
   });
@@ -2453,10 +1938,12 @@ ${ICONS}
         this.S.staleChild = null;
         this._switchGen = (this._switchGen || 0) + 1;
         clearTimeout(this._switchTimer);
-        try {
-          this._restoreReceipt();
-        } catch (_) {
-        }
+        this._whenOn("advice", () => {
+          try {
+            this._restoreReceipt();
+          } catch (_) {
+          }
+        });
         this.S.error = null;
         this.S.monthStart = null;
         this._monthCache = {};
@@ -2657,6 +2144,7 @@ ${ICONS}
       this._renderClockNote();
       this._renderKids();
       if (this._gated() || this._error() || this._loading() || this._unbound()) return;
+      this._renderNavCount();
       for (const row of REGISTRY) {
         const hk = hooksOf(this, row);
         if (hk) hk.render(this);
@@ -2664,7 +2152,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/sections/timetable/urls.js
+  // src/parent-dashboard/common/urls.js
   var PR_FAMTT_URL = pagesUrl("assets/pr-family-timetable.v1.js");
   var FAMTT_FAIL = "We couldn't load this timetable just now. Please try again in a moment.";
   var FAMTT_TRACE = "famtt:read-failed";
@@ -2673,7 +2161,7 @@ ${ICONS}
   var LEAVE_BASE = "pr-parent-dashboard-leave.v1.js";
   var PR_LEAVE_URL = SELF3 ? new URL("../assets/pr-parent-dashboard-leave.v1.js", SELF3).href : pagesUrl("assets/pr-parent-dashboard-leave.v1.js");
 
-  // src/parent-dashboard/sections/timetable/famtt.js
+  // src/parent-dashboard/sections/overview/famtt.js
   var M_wire_famtt = methodsOf(class {
     /* O4 接线(规格 §三 3.4 / §九 单 5;契约 §四 键面 · §五 D1–D8)。判定全在 assets/pr-family-timetable.v1.js、
        本页零判据副本;两条承重理由(不先判键 / 取不到件为什么出 D8)在该件头注「宿主接线」段。 */
@@ -2938,6 +2426,14 @@ ${ICONS}
       note.hidden = false;
       note.innerHTML = (this.S.switchErr ? `We couldn&rsquo;t switch to <b>${esc(nameOf(id))}</b> just now &mdash; you are <b>still showing ${esc(nameOf(s.activeChildId))}</b>&rsquo;s information.` : `This <b>may not be up to date</b> &mdash; we showed you <b>${esc(nameOf(id))}</b>&rsquo;s saved information because we couldn&rsquo;t reach the server just now.`) + `<br><button type="button" id="kidRetry" data-kid-retry="${esc(id)}">Try again</button>`;
     }
+    /* 家长-4:导航上的工单待办数。原来写在 _renderTickets 里;工单段改按需后开机那一刻没有它,算法逐字搬来(同一份 tkMerge / tkClosed)。 */
+    _renderNavCount() {
+      const s = this.S.snap;
+      const base = Array.isArray(s.tickets) ? s.tickets : null;
+      const open = tkMerge(this.S.localTickets, base).filter((t) => !tkClosed(t.statusKey)).length;
+      this.$("navCount").hidden = !open;
+      this.$("navCount").textContent = String(open);
+    }
   });
 
   // src/parent-dashboard/common/badges.js
@@ -3107,542 +2603,8 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/sections/timetable/timetable.js
-  var MON_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  var M_render_timetable = methodsOf(class {
-    _renderTimetable() {
-      const now = correctedNow();
-      const todayK = dKey(now);
-      const host = this.$("ttGrid");
-      this._leaveLzOn ? this._renderLeaveExtras() : this._leaveLzLoad();
-      const curKey = monthKeyOf(now);
-      const dispKey = this.S.monthStart || curKey;
-      const isCurrent = dispKey === curKey;
-      let sessions = this._monthCache[dispKey], loading = false;
-      const errored = this._monthErr === dispKey;
-      if (!sessions && !errored) {
-        if (this._monthLoading === dispKey) loading = true;
-        else if (this.S.sec === "timetable") {
-          this._fetchMonth(dispKey);
-          loading = true;
-        } else loading = true;
-      }
-      const first = parseLocal(dispKey, "00:00");
-      const rel = isCurrent ? "" : dispKey < curKey ? ' &middot; <span class="rel">past</span>' : ' &middot; <span class="rel">upcoming</span>';
-      this.$("ttMeta").innerHTML = `<svg class="pr2-icon"><use href="#i-lock"/></svg>View only`;
-      this.$("monthMeta").innerHTML = `${MON_FULL[first.getMonth()]} ${first.getFullYear()}${rel}`;
-      const mnThis = this.$("mnThis");
-      if (mnThis) mnThis.disabled = isCurrent;
-      this.$("ttSub").innerHTML = `Lesson times and tutors &middot; parents view, pupils join`;
-      if (loading) {
-        host.innerHTML = `<div class="ttload">Loading ${isCurrent ? "this month" : esc(MON_FULL[first.getMonth()])}&hellip;</div>`;
-        return;
-      }
-      if (errored) {
-        host.innerHTML = `<div class="ttload">Couldn&rsquo;t load this month. <button type="button" class="pr2-btn ghost sm" data-mn="retry">Try again</button></div>`;
-        return;
-      }
-      sessions = Array.isArray(sessions) ? sessions : [];
-      const total = sessions.length;
-      const on = (ds) => sessions.filter((l) => l && l.dateStr === ds).sort((a, b) => String(a.startTimeStr || "").localeCompare(String(b.startTimeStr || "")));
-      const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-      const wide = (this._mqMonth || (this._mqMonth = window.matchMedia("(min-width:768px)"))).matches;
-      if (wide) {
-        const firstWd = (first.getDay() + 6) % 7;
-        const gridStart = new Date(first);
-        gridStart.setDate(1 - firstWd);
-        const cellCount = Math.ceil((firstWd + daysInMonth) / 7) * 7;
-        let cal = `<div class="mcal"><div class="mcal-h">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w, i) => `<span class="${i > 4 ? "we" : ""}">${w}</span>`).join("")}</div><div class="mcal-b">`;
-        for (let i = 0; i < cellCount; i++) {
-          const d = new Date(gridStart);
-          d.setDate(gridStart.getDate() + i);
-          const ds = dKey(d);
-          const inMonth = d.getMonth() === first.getMonth();
-          const we = d.getDay() === 0 || d.getDay() === 6;
-          const today = ds === todayK;
-          const ls = inMonth ? on(ds) : [];
-          const oobMon = inMonth ? "" : MON_ABBR[d.getMonth()];
-          cal += `<div class="mcell${we ? " we" : ""}${inMonth ? "" : " oob"}${today ? " today" : ""}"${inMonth ? "" : ` title="${esc(oobMon)} \u2014 not part of this month" aria-label="${d.getDate()} ${esc(oobMon)}, outside this month; lessons are not shown"`}><span class="dn">${d.getDate()}${inMonth ? "" : ` <span class="mo">${esc(oobMon)}</span>`}</span>` + ls.map((l) => `<div class="mchip"><span class="mt">${esc(l.startTimeStr || "")}</span> <span class="ms">${esc(l.subject)}</span>${l.tutor ? `<div class="mtu">${esc(l.tutor)}</div>` : ""}${this._leaveSlot(l, "tt:" + dispKey, sessions.indexOf(l), true)}</div>`).join("") + `</div>`;
-        }
-        cal += `</div>${total === 0 ? '<div class="mcal-note">No lessons scheduled this month.</div>' : ""}</div>`;
-        host.innerHTML = cal;
-        return;
-      }
-      const rows = [];
-      for (let day = 1; day <= daysInMonth; day++) {
-        const d = new Date(first.getFullYear(), first.getMonth(), day);
-        const ds = dKey(d);
-        const ls = on(ds);
-        if (!ls.length) continue;
-        const today = ds === todayK;
-        rows.push(`<div class="mag-day"><div class="mag-h${today ? " today" : ""}">${DAY_SHORT[d.getDay()]} <span class="dn">${d.getDate()} ${MON_ABBR[d.getMonth()]}</span>${today ? " &middot; today" : ""}</div>` + ls.map((l) => `<div class="lrow"><span class="tm">${esc(l.startTimeStr || "")}</span><div class="who"><div class="s">${esc(l.subject)}${l.tutor ? ` &middot; ${esc(l.tutor)}` : ""}</div></div>${this._leaveSlot(l, "tt:" + dispKey, sessions.indexOf(l), true)}</div>`).join("") + `</div>`);
-      }
-      host.innerHTML = `<div class="magenda">${rows.length ? rows.join("") : '<div class="mag-empty">No lessons scheduled this month.</div>'}</div>`;
-    }
-    /* Timetable month nav. `target` = a 'YYYY-MM-01' key (or the current month). A month not yet
-       cached is fetched over the bridge (getParentSchedule({childId, monthStart})) and cached by
-       'YYYY-MM-01'. NOTE: there is deliberately NO prefetch on load — the fetch fires only while the
-       timetable tab is active (see the guard in _renderTimetable). The old comment here claimed a
-       first-render prefetch that the code never did (#1363 §八). */
-    _loadMonth(target) {
-      const cur = monthKeyOf(correctedNow());
-      const key = target || cur;
-      this.S.monthStart = key === cur ? null : key;
-      if (this._monthErr === key) {
-        this._monthErr = null;
-        delete this._monthCache[key];
-      }
-      this._renderTimetable();
-    }
-    _fetchMonth(target) {
-      this._monthLoading = target;
-      const g = this._dataGen, m = this.IS_MOCK, stale = () => g !== this._dataGen || m !== this.IS_MOCK;
-      this._api.getParentSchedule({ childId: this.S.snap.activeChildId, monthStart: target }).then((res) => {
-        if (stale()) return;
-        if (!res || !Array.isArray(res.sessions)) {
-          this._monthErr = target;
-          if (this._monthLoading === target) this._monthLoading = null;
-          this._renderTimetable();
-          return;
-        }
-        const arr = res.sessions;
-        this._monthCache[target] = arr;
-        const rs = res && res.rangeStartDateStr ? parseLocal(res.rangeStartDateStr, "00:00") : null;
-        if (rs && !isNaN(rs)) this._monthCache[monthKeyOf(rs)] = arr;
-        if (this._monthLoading === target) this._monthLoading = null;
-        this._renderTimetable();
-      }).catch(() => {
-        if (stale()) return;
-        this._monthErr = target;
-        if (this._monthLoading === target) this._monthLoading = null;
-        this._renderTimetable();
-      });
-    }
-  });
-
-  // src/parent-dashboard/sections/reports/catchup.js
-  var recFail = (rf) => rfHit(rf, "RECORDINGS_READ_FAILED");
-  var recView = (rec, rf) => {
-    if (recFail(rf)) return "fail";
-    if (rec === null) return "fail";
-    if (rec === void 0) return "none";
-    if (rec.items.length > 0) return "rows";
-    return "none";
-  };
-  var recPlayUrl = (data) => {
-    if (!data) return null;
-    if (typeof data.url !== "string") return null;
-    if (data.url === "") return null;
-    return data.url;
-  };
-  var REC_COPY = {
-    title: "Catch-up lesson recordings",
-    /* 🔴 这两段拼起来逐字 = r0 §4.1 冻结的 REC_COPY.fail(errCard 的既有两段结构:标题 + 正文);
-       gate r1 nit(copy-drift)点名要对齐,语义不变:说的是「取不到」,不是「你没有录像」。 */
-    failTitle: "We couldn&rsquo;t load catch-up recordings just now",
-    failBody: "This is a loading problem, not an empty list.",
-    partial: "This list may be incomplete.",
-    play: {
-      NOT_LOGGED_IN: "Please sign in again to watch this recording.",
-      VALIDATION_FAILED: "We couldn&rsquo;t open this recording &mdash; the link looks wrong.",
-      FORBIDDEN: "This recording isn&rsquo;t available to your account.",
-      EXPIRED: "This recording is no longer available (recordings are kept for 90 days).",
-      INTERNAL: "Something went wrong on our side. Please try again shortly."
-    }
-  };
-  var recPlayCopy = (code) => Object.prototype.hasOwnProperty.call(REC_COPY.play, code) ? REC_COPY.play[code] : REC_COPY.play.INTERNAL;
-  var M_render_catchup = methodsOf(class {
-    /* LS-RECORDING-CATCHUP 单 PC:Reports 区内的 Catch-up 组(编排者 2026-11-05 21:13 ① 裁落位)。 */
-    _renderCatchup() {
-      const card = this.$("pcuCard");
-      const host = this.$("pcuRows");
-      const title = this.$("pcuTitle");
-      if (!card) return;
-      const view = recView(this.S.snap.child.recordings, this.S.snap.readFailures);
-      if (title) title.textContent = view === "none" ? "" : REC_COPY.title;
-      if (view === "fail") {
-        card.hidden = false;
-        card.setAttribute("data-rec-st", "err");
-        host.innerHTML = errCard(REC_COPY.failTitle, REC_COPY.failBody, "pcuReload");
-        return;
-      }
-      card.removeAttribute("data-rec-st");
-      if (view === "none") {
-        card.hidden = true;
-        host.innerHTML = "";
-        return;
-      }
-      const rec = this.S.snap.child.recordings;
-      card.hidden = false;
-      host.innerHTML = rec.items.map((r) => `
-        <div class="pcu-row" data-pcu-row="${esc(r.sessionUuid)}">
-          <div class="pm">${esc(r.subject)}<div class="pd">${esc(r.lessonDateStr)} &middot; ${esc(r.timeStr)}</div></div>
-          <button type="button" class="pr2-btn quiet" data-pcu="${esc(r.sessionUuid)}"><svg class="pr2-icon" style="width:13px;height:13px"><use href="#i-eye"/></svg>Watch</button>
-        </div>`).join("") + (rec.truncated ? `<div class="qa-note" id="pcuPartial"><svg class="pr2-icon"><use href="#i-info"/></svg><span>${REC_COPY.partial}</span></div>` : "");
-    }
-    /* 取链 → 页内播。失败一律出句,技术码不上屏;码从 catch 取(真桥已拆信封)。 */
-    _pcuPlay(sessionUuid) {
-      this._api.getChildRecordingUrl({ childId: this.S.snap.activeChildId, sessionUuid }).then((data) => {
-        const url = recPlayUrl(data);
-        if (url === null) {
-          this._pcuErr("INTERNAL");
-          return;
-        }
-        if (!this._pcuMount(url)) {
-          this._pcuErr("INTERNAL");
-          return;
-        }
-        const stale = this.$("pcuMsg");
-        if (stale) stale.remove();
-        const d = this.$("pcuDlg");
-        if (d && !d.open) d.showModal();
-      }).catch((e) => this._pcuErr(e && e.message ? e.message : "INTERNAL"));
-    }
-    /* 装配点 = 载体的唯一出处。用 DOM API 不用 innerHTML:URL 是外部数据,不进 HTML 解析器就没有属性逃逸。
-       🔴 刻意不把 url 存实例 —— 它唯一该待的地方是下面那个 iframe 的 src。 */
-    _pcuMount(url) {
-      const stage = this.$("pcuStage");
-      if (!stage) return false;
-      stage.textContent = "";
-      const f = document.createElement("iframe");
-      f.id = "pcuFrame";
-      f.title = "Catch-up lesson recording player";
-      f.setAttribute("allowfullscreen", "");
-      f.setAttribute("allow", "fullscreen; autoplay; encrypted-media");
-      f.src = url;
-      stage.appendChild(f);
-      return true;
-    }
-    /* 关闭 = 停播:拆节点,不是清 src。节点一拆,那条 URL 在本页再无副本。 */
-    _pcuStop() {
-      const stage = this.$("pcuStage");
-      if (stage) stage.textContent = "";
-    }
-    _pcuErr(code) {
-      const host = this.$("pcuRows");
-      const card = this.$("pcuCard");
-      if (!host) return;
-      if (card) card.hidden = false;
-      const old = this.$("pcuMsg");
-      if (old) old.remove();
-      const p = document.createElement("p");
-      p.className = "pr2-msg";
-      p.id = "pcuMsg";
-      p.setAttribute("data-st", "err");
-      p.setAttribute("data-play-st", "err");
-      p.innerHTML = recPlayCopy(code);
-      host.appendChild(p);
-    }
-  });
-
-  // src/parent-dashboard/sections/reports/reports.js
-  function catOf(label) {
-    const p = String(label || "").toLowerCase();
-    if (p.includes("academy")) return "a";
-    if (p.includes("blueprint")) return "b";
-    if (p.includes("distinction")) return "d";
-    if (p.includes("evolve")) return "e";
-    if (p.includes("compass")) return "c";
-    return "";
-  }
-  var M_render_reports = methodsOf(class {
-    _renderReports() {
-      this._renderCatchup();
-      this._renderLessonReports();
-      const rep = this.S.snap.child.reports;
-      const items = rep.items;
-      const host = this.$("repTable");
-      if (rfHit(this.S.snap.readFailures, "REPORTS_READ_FAILED")) {
-        host.innerHTML = rfCard("REPORTS_READ_FAILED", "margin:8px 0");
-        return;
-      }
-      if (!items.length) {
-        host.innerHTML = typeof rep.totalCount === "number" && rep.totalCount > 0 ? errCard(
-          "We couldn&rsquo;t show your reports just now.",
-          `There ${rep.totalCount === 1 ? "is" : "are"} <span class="pr2-mono">${rep.totalCount}</span> on record, but none could be loaded. Try again in a moment.`,
-          "repReload"
-        ) : emptyCard("file", "No reports yet", "The first half-termly report lands after a few weeks of lessons &mdash; we&rsquo;ll email it to you, with a link by text.", { pad: "28px 16px" });
-        return;
-      }
-      host.innerHTML = `<div class="pr2-twrap"><table class="pr2-table">
-        <thead><tr><th>Half term</th><th>Programme</th><th>Attendance</th><th>Overall</th><th></th></tr></thead>
-        <tbody>${items.map((r) => `
-          <tr>
-            <td><span style="font-weight:500;color:var(--pr2-ink-900)">${esc(r.halfTermLabel)}</span>${r.isNew ? ' <span class="pr2-pill" data-st="new" style="margin-left:6px">New</span>' : ""}</td>
-            <td>${r.programmeLabel ? (() => {
-        const rc = catOf(r.programmeLabel);
-        return `<span class="pr2-prog">${rc ? `<span class="pr2-cat sm ${esc(rc)}">${esc(rc.toUpperCase())}</span>` : ""}<span class="pn">${esc(r.programmeLabel)}</span></span>`;
-      })() : "\u2014"}</td>
-            <td>${r.attendancePct != null ? `<span class="pr2-att" data-st="${esc(attBand(r.attendancePct))}"><i></i>${esc(r.attendancePct)}%</span>` : "\u2014"}</td>
-            <td>${bandPill(r.overallBand)}</td>
-            <td><div class="pr2-rowacts"><button class="pr2-btn quiet" data-report="${esc(r.reportId)}"><svg class="pr2-icon" style="width:13px;height:13px"><use href="#i-eye"/></svg>View</button></div></td>
-          </tr>`).join("")}</tbody></table></div>`;
-    }
-  });
-
-  // src/parent-dashboard/sections/advice/advice.js
-  var ADV_STATUS = Object.assign(/* @__PURE__ */ Object.create(null), {
-    pending: { label: "Delivered \u2014 waiting for the team to review", tone: "pending" },
-    // amber
-    synced: { label: "Received by the team", tone: "synced" },
-    // green
-    received: { label: "Received and applied by the teaching team", tone: "synced" }
-    // legacy green
-  });
-  var advStatus = (u) => {
-    if (u && typeof u.teamReply === "string" && u.teamReply.trim()) return { label: "Replied", tone: "replied" };
-    return ADV_STATUS[String(u && u.status || "").toLowerCase()] || { label: "Delivered \u2014 with the team", tone: "pending" };
-  };
-  var M_render_advice = methodsOf(class {
-    _renderAdvice() {
-      this.$("advKid").innerHTML = this.S.snap.children.map((k) => `
-        <button type="button" class="pr2-chip" aria-pressed="${String(k.childId === this.S.advChild)}" data-kid-chip="${esc(k.childId)}">${esc(k.firstName || k.displayName)}</button>`).join("");
-      const acks = this.S.snap.child.adviceUpdates;
-      const a0 = acks[0];
-      this.$("advNext").innerHTML = rfHit(this.S.snap.readFailures, "ADVICE_READ_FAILED") ? ADV_FAIL_MSG : a0 ? `Updates go to the tutors and the support team &mdash; not into a void. You&rsquo;ll see them acknowledged
-           here, like your <b style="font-weight:600">${esc(UPDATE_TYPE_LABEL[a0.updateType] || "update")}</b> shared
-           <span class="pr2-mono">${esc(a0.submittedAtStr || "")}</span>: ${esc(advStatus(a0).label)}.` : `Updates go to the tutors and the support team &mdash; not into a void. You&rsquo;ll see them acknowledged here once they&rsquo;re picked up.`;
-      const read = this._getReadSet();
-      this._ackedIds = this._ackedIds || /* @__PURE__ */ new Set();
-      const canAck = !!(this._api && typeof this._api.acknowledgeAdviceUpdate === "function");
-      if (rfHit(this.S.snap.readFailures, "ADVICE_READ_FAILED")) {
-        this.$("advUpdatesList").innerHTML = rfCard("ADVICE_READ_FAILED");
-        return;
-      }
-      this.$("advUpdatesList").innerHTML = acks.length ? acks.map((u) => {
-        const label = UPDATE_TYPE_LABEL[u.updateType] || "Update";
-        const hasReply = !!(u && typeof u.teamReply === "string" && u.teamReply.trim());
-        const reply = hasReply ? `<div class="adv-reply"><div class="ar-h">${this._isReplyUnread(u, read) ? '<span class="au-dot"></span>' : ""}<svg class="pr2-icon"><use href="#i-shield"/></svg>Purple Ruler team replied${u.repliedAt ? ` <span class="ar-when">&middot; <span class="pr2-mono">${esc(u.repliedAt)}</span></span>` : ""}</div><div class="ar-body">${esc(u.teamReply)}</div></div>` : "";
-        const st = advStatus(u);
-        const rid = u && u.receiptId || "";
-        const acked = !!(rid && (this._ackedIds.has(rid) || u && u.acknowledgedAt));
-        const ack = hasReply ? acked ? `<div class="au-ack done"><svg class="pr2-icon"><use href="#i-check"/></svg>You confirmed you&rsquo;ve seen this${u.acknowledgedAt ? ` <span class="pr2-mono">&middot; ${esc(u.acknowledgedAt)}</span>` : ""}</div>` : canAck && rid ? `<div class="au-ack"><button type="button" class="pr2-btn quiet sm" data-ack="${esc(rid)}">Confirm you&rsquo;ve seen this</button></div>` : "" : "";
-        return `<div class="adv-up"><div class="au-h"><span class="au-t">${esc(label)}</span><span class="au-when pr2-mono">${esc(u.submittedAtStr || "")}</span></div><div class="au-st" data-tone="${st.tone}">${esc(st.label)}</div>${reply}${ack}</div>`;
-      }).join("") : `<div class="meta" style="padding:2px 0 6px;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-500)">Nothing yet &mdash; anything you share is acknowledged here, and any reply from the team shows up on the update.</div>`;
-    }
-  });
-
-  // src/parent-dashboard/sections/tickets/tickets.js
-  var M_render_tickets = methodsOf(class {
-    _renderTickets() {
-      const s = this.S.snap;
-      this.$("tkKid").innerHTML = s.children.map((k) => `
-        <button type="button" class="pr2-chip" aria-pressed="${String(k.childId === this.S.tkChild)}" data-kid-chip="${esc(k.childId)}">${esc(k.firstName || k.displayName)}</button>`).join("") + `<button type="button" class="pr2-chip" aria-pressed="${String(this.S.tkChild == null)}" data-kid-chip="">Something general</button>`;
-      const host = this.$("ticketList");
-      const base = Array.isArray(s.tickets) ? s.tickets : null;
-      const all = tkMerge(this.S.localTickets, base);
-      const open = all.filter((t) => !tkClosed(t.statusKey)).length;
-      const tkCut = !!(base && base.truncated);
-      const tkTotal = base && typeof base.totalCount === "number" && Number.isFinite(base.totalCount) ? base.totalCount : null;
-      this.$("tkMeta").innerHTML = all.length ? `<span class="pr2-mono">${open}</span> open &middot; <span class="pr2-mono">${all.length - open}</span> resolved` + (tkCut ? ` &middot; showing <span class="pr2-mono">${all.length}</span>${tkTotal == null ? "" : ` of <span class="pr2-mono">${tkTotal}</span>`}` : "") : "";
-      this.$("navCount").hidden = !open;
-      this.$("navCount").textContent = String(open);
-      if (!all.length) {
-        host.innerHTML = base === null ? errCard("We couldn&rsquo;t load your tickets just now.", "This is a problem on our side &mdash; it does not mean you have none. Anything you have raised is safe. Try again in a moment.", "tkReload") : tkCut ? errCard("We couldn&rsquo;t show your tickets just now.", `You have ${tkTotal == null ? "tickets" : `<span class="pr2-mono">${tkTotal}</span>`} on record, but none could be loaded. Try again in a moment.`, "tkReload") : emptyCard("ticket", "No tickets yet", "You haven&rsquo;t raised anything &mdash; when you do, it shows up here with its status.", { pad: "24px 8px" });
-        return;
-      }
-      host.innerHTML = all.map((t) => {
-        const ref = t.ref || t.ticketId || "";
-        const closed = tkClosed(t.statusKey);
-        const loopSt = closed ? "tkloop-closed" : t.statusKey === "pending_close" ? "ticket-pending-close" : t.statusKey ? "tkloop-open" : "ticket-open";
-        const summary = t && typeof t.completionSummary === "string" && t.completionSummary.trim() ? t.completionSummary.trim() : "";
-        const hasReply = !!summary;
-        const chev = hasReply ? '<svg class="pr2-icon tkchev"><use href="#i-arrow"/></svg>' : "";
-        const reply = hasReply ? `<div class="tkreply"><p class="tkrtext">${esc(summary)}</p><div class="tksig">&mdash; Purple Ruler team</div></div>` : "";
-        const reopen = closed ? `<div class="tkactions"><button type="button" class="pr2-btn quiet sm" data-reopen="${esc(ref)}" data-subj="${esc(t.subject || "")}">Reopen</button></div>` : "";
-        return `<div class="tkrow${hasReply ? " hasreply" : ""}">
-          <div class="tkhead">
-            <span class="id">${esc(ref)}</span>
-            <div class="tb"><div class="t1">${esc(t.subject)}</div>
-              <div class="t2">${esc([t.categoryLabel, t.aboutLabel].filter(Boolean).join(" \xB7 "))}</div></div>
-            <span class="pr2-pill" data-st="${loopSt}">${esc(tkLabel(t))}</span><span class="ago">${esc(t.ageLabel || "")}</span>${chev}
-          </div>${reply}${reopen}
-        </div>`;
-      }).join("");
-    }
-  });
-
-  // src/parent-dashboard/sections/tickets/ticket-actions.js
-  var M_wire_tickets = methodsOf(class {
-    /* PAR-ADDSUBJ CTA — one preselected topic, no new mechanism.
-       Note what is deliberately NOT done here: the child is not set. `tkChild` already tracks the
-       switcher (set on snapshot feed and on every child switch), so the ticket opens about the child
-       the parent is currently looking at — which is what "add a subject" means. Forcing it here would
-       duplicate that logic and could fight the "Something general" chip. */
-    /* PAR-CONV1:下面两个入口原本是【逐字相同】的两份,只差 cat.value 一个字面量。差异是一个参数、
-       不是两条路径 —— 分开写时,只改一处的修复会把另一个入口静默留在旧行为上。两个方法名都保留:
-       它们是 _wire 里两个不同按钮的入口,合并的是实现不是契约。 */
-    _openTicketWith(topic) {
-      this.show("tickets", { scroll: true });
-      const confirm = this.$("tkConfirm");
-      if (confirm) confirm.classList.remove("on");
-      const form = this.$("tkForm");
-      if (form) form.classList.remove("hidden");
-      const cat = this.$("tkCat");
-      if (cat) {
-        cat.value = topic;
-        cat.dispatchEvent(new Event("change"));
-      }
-      const msg = this.$("tkMsg");
-      if (msg) {
-        try {
-          msg.focus({ preventScroll: true });
-        } catch (_) {
-          msg.focus();
-        }
-      }
-    }
-    _openAddSubjectTicket() {
-      this._openTicketWith("add-subject");
-    }
-    /* ③ Reopen a closed ticket = a NEW request pre-linked to the old one (pure front-end, zero backend
-       change): reveal the New request form, default the topic to "Something else", and fold both the
-       original subject and reference into the message body (the "What's it about?" field is now a topic
-       dropdown, not free text). The auto-subject then derives from this "Re: …" first line. */
-    _reopenTicket(ref, subj) {
-      const form = this.$("tkForm"), confirm = this.$("tkConfirm");
-      if (confirm) confirm.classList.remove("on");
-      if (form) form.classList.remove("hidden");
-      const cat = this.$("tkCat"), msg = this.$("tkMsg");
-      if (cat) cat.value = "other";
-      if (msg) msg.value = `Re: ${String(subj || "")} (ticket ${String(ref || "")}): `;
-      if (form) {
-        try {
-          form.scrollIntoView({ behavior: "smooth", block: "start" });
-        } catch (_) {
-        }
-      }
-      if (msg) {
-        try {
-          msg.focus({ preventScroll: true });
-        } catch (_) {
-          msg.focus();
-        }
-        try {
-          const v = msg.value;
-          msg.setSelectionRange(v.length, v.length);
-        } catch (_) {
-        }
-      }
-    }
-    /* ── PAR-22 · 提交后状态(gate r1 ③ / r2 ③)──────────────────────────────────────
-           提交成功与刷新恢复**共用本函数**,这是刻意的:gate 的变异判据是「删掉它,两条用例都红」,
-           而两条路径若各写一份,删一份另一份还绿 —— 那种覆盖是假的。
-    
-           🔴 **storage 里只存后端签发的 `receiptId`(不透明串),不存「提交成功」这个结论。**
-           恢复时必须先在 `snapshot.child.adviceUpdates`(= 后端切片)里找到这个 id 才显示;
-           找不到就清掉指针、什么都不显示。⇒ 后端失败或回滚时,那张「已收到」**不会**复活 ——
-           这正是「自愈会吃掉降级留痕」同族要防的形状:一个与后端脱钩的成功声明比没有更坏。
-           ⇒ 结论仍由后端背书,storage 只是指路。 */
-    _receiptKey() {
-      return "pr-parent:last-receipt";
-    }
-    /* 🔴 **按 childId 分片**(gate r3 ③):家长可以在不切换当前孩子的情况下,用 advKid 芯片
-       给【另一个孩子】提交(`S.advChild` ≠ `snap.activeChildId`)。并进当前孩子的切片 =
-       把记录挂到错的孩子名下,而屏幕上看着像成功。所以两处都要带 childId 并比对。
-       `persist:false` 是恢复路径专用 —— 不带它,`_restoreReceipt` 刚删的指针会被这里写回去,
-       于是「恢复一次」变成「每次硬刷新都恢复」(gate r3 nit,与本注释自相矛盾过)。 */
-    _absorbReceipt(rid, data, updateType, childId, persist) {
-      const id = typeof rid === "string" && rid.trim() ? rid.trim() : "";
-      const cid = typeof childId === "string" && childId ? childId : "";
-      const snap = this.S.snap;
-      if (!id || !cid || !snap || !snap.child || !Array.isArray(snap.child.adviceUpdates)) return false;
-      if (cid !== snap.activeChildId) {
-        if (persist !== false) {
-          try {
-            window.sessionStorage.setItem(this._receiptKey(), JSON.stringify({ r: id, c: cid }));
-          } catch (_) {
-          }
-        }
-        return false;
-      }
-      const known = snap.child.adviceUpdates.some((u) => u && u.receiptId === id);
-      if (!known) {
-        if (!data) return false;
-        snap.child.adviceUpdates.unshift({
-          receiptId: id,
-          updateType: updateType || "other",
-          submittedAtStr: data && data.submittedAtStr || "",
-          status: data && data.status || "pending",
-          teamReply: "",
-          repliedAt: null
-        });
-      }
-      if (persist !== false) {
-        try {
-          window.sessionStorage.setItem(this._receiptKey(), JSON.stringify({ r: id, c: cid }));
-        } catch (_) {
-        }
-      }
-      this._renderAdvice();
-      this._renderChrome();
-      return true;
-    }
-    _restoreReceipt() {
-      let raw = "";
-      try {
-        raw = window.sessionStorage.getItem(this._receiptKey()) || "";
-      } catch (_) {
-        return;
-      }
-      if (!raw) return;
-      try {
-        window.sessionStorage.removeItem(this._receiptKey());
-      } catch (_) {
-      }
-      let ptr = null;
-      try {
-        ptr = JSON.parse(raw);
-      } catch (_) {
-        return;
-      }
-      if (!ptr || typeof ptr.r !== "string" || typeof ptr.c !== "string") return;
-      if (!this._absorbReceipt(ptr.r, null, null, ptr.c, false)) return;
-      const c = this.$("advConfirm");
-      const f = this.$("advForm");
-      const r = this.$("advReceipt");
-      if (r) r.textContent = ptr.r;
-      if (f) f.classList.add("hidden");
-      if (c) c.classList.add("on");
-    }
-  });
-
-  // src/parent-dashboard/sections/advice/updates.js
-  var M_wire_updates = methodsOf(class {
-    /* Acknowledge a team reply ("Confirm you've seen this"). Contract: acknowledgeAdviceUpdate({receiptId})
-       → { ok:true }. DEFENSIVE / non-blocking: the back-end is queued at Parent-Velo, so the method may be
-       absent (→ button never rendered) or reject (→ friendly toast, button re-enabled). Never crashes,
-       never blocks the CE. On success we mark it acknowledged locally. The server's acknowledgedAt is NOT
-       read here — it is honoured by the render path when the NEXT snapshot arrives (_renderAdvice reads
-       u.acknowledgedAt off snapshot.child.adviceUpdates). #1388 Q2: the old wording credited this
-       method with honouring it, which sent two lanes hunting the wrong line. */
-    _acknowledgeUpdate(receiptId, btn) {
-      const fn = this._api && this._api.acknowledgeAdviceUpdate;
-      if (!receiptId || typeof fn !== "function") return;
-      this._ackedIds = this._ackedIds || /* @__PURE__ */ new Set();
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = "Confirming\u2026";
-      }
-      let p;
-      try {
-        p = fn({ receiptId });
-      } catch (_) {
-        p = Promise.reject(new Error("INTERNAL"));
-      }
-      Promise.resolve(p).then((r) => {
-        if (r && r.ok === false) throw new Error(r.error && r.error.code || "INTERNAL");
-        this._ackedIds.add(receiptId);
-        this._renderAdvice();
-        this._toast("Thanks \u2014 we\u2019ve noted you\u2019ve seen this");
-      }).catch(() => {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = "Confirm you\u2019ve seen this";
-        }
-        this._toast("Couldn\u2019t confirm just now \u2014 please try again", "err");
-      });
-    }
+  // src/parent-dashboard/shell/toast.js
+  var M_shell_toast = methodsOf(class {
     /* ═════════ interactions ═════════ */
     /* PAR-SILENT B7(2026-08-25):原来失败与成功【共用】`ok` 类 + `#i-check` ——
        一句「Couldn't confirm just now」配一个绿色对钩,而且 4 秒后连那句话都没了。
@@ -3660,122 +2622,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/sections/reports/lesson-report.js
-  var FOOT_LESSON = "Written by your child\u2019s tutor after every lesson \xB7 reviewed by the Purple Ruler team";
-  var M_render_lesson_report = methodsOf(class {
-    _renderLessonReports() {
-      const card = this.$("lessonCard");
-      const lr = this.S.snap.child.lessonReports;
-      if (rfHit(this.S.snap.readFailures, "LESSON_REPORTS_READ_FAILED")) {
-        card.hidden = false;
-        this.$("lessonMeta").textContent = "";
-        this.$("lessonRows").innerHTML = rfCard("LESSON_REPORTS_READ_FAILED");
-        this.$("lessonPager").hidden = true;
-        return;
-      }
-      if (!lr) {
-        card.hidden = true;
-        return;
-      }
-      card.hidden = false;
-      if (lr.bad) {
-        this.$("lessonMeta").textContent = "";
-        this.$("lessonRows").innerHTML = errCard(
-          "We couldn&rsquo;t show your lesson reports just now.",
-          "This is a problem on our side &mdash; it does not mean there are none. Try again in a moment.",
-          "lrReload"
-        );
-        this.$("lessonPager").hidden = true;
-        return;
-      }
-      const all = lr.items.slice().sort((a, b) => (String(b.dateStr) + (b.timeStr || "")).localeCompare(String(a.dateStr) + (a.timeStr || "")));
-      const shown = lr.totalCount != null ? lr.totalCount : all.length;
-      const rowsEl = this.$("lessonRows"), pagerEl = this.$("lessonPager"), metaEl = this.$("lessonMeta");
-      if (!all.length) {
-        metaEl.textContent = "";
-        rowsEl.innerHTML = emptyCard("file", "No lesson reports yet", "After each lesson your child&rsquo;s tutor writes a short report &mdash; they&rsquo;ll appear here.", { pad: "24px 8px" });
-        pagerEl.hidden = true;
-        return;
-      }
-      const missed = all.filter((r) => /missed/i.test(r.status || "")).length;
-      const attended = all.length - missed;
-      metaEl.innerHTML = `<span class="pr2-mono">${shown}</span> lesson${shown === 1 ? "" : "s"} &middot; <span class="pr2-mono">${attended}</span> attended${missed ? ` &middot; <span class="pr2-mono">${missed}</span> missed` : ""}`;
-      const PAGE = 25;
-      const pages = Math.max(1, Math.ceil(all.length / PAGE));
-      if (this.S.lessonPage > pages) this.S.lessonPage = pages;
-      const page = this.S.lessonPage || 1;
-      rowsEl.innerHTML = all.slice((page - 1) * PAGE, page * PAGE).map((r) => {
-        const miss = /missed/i.test(r.status || "");
-        const dd = parseLocal(r.dateStr, "00:00");
-        const dlabel = isNaN(dd) ? esc(r.dateStr) : `${dd.getDate()} ${MON_ABBR[dd.getMonth()]}`;
-        const sub = [esc(r.teacher || ""), esc(r.timeStr || "")].filter(Boolean).join(" &middot; ");
-        return `<button class="lrep" data-lesson-report="${esc(r.reportId)}">
-          <span class="lr-when">${dlabel}</span>
-          <span class="lr-who"><span class="s">${esc(r.subject || "Lesson")}</span>${sub ? `<span class="t"> &middot; ${sub}</span>` : ""}</span>
-          <span class="lr-st ${miss ? "miss" : "att"}">${miss ? "Missed" : "Attended"}</span>
-          <svg class="pr2-icon lr-go"><use href="#i-arrow"/></svg></button>`;
-      }).join("");
-      pagerEl.hidden = pages <= 1;
-      if (pages > 1) {
-        pagerEl.innerHTML = `<button class="pgbtn" data-lesson-page="${Math.max(1, page - 1)}"${page === 1 ? " disabled" : ""} aria-label="Previous page"><svg class="pr2-icon" style="width:14px;height:14px;transform:scaleX(-1)"><use href="#i-arrow"/></svg></button><span class="pg-info">Page <span class="pr2-mono">${page}</span> of <span class="pr2-mono">${pages}</span></span><button class="pgbtn" data-lesson-page="${Math.min(pages, page + 1)}"${page === pages ? " disabled" : ""} aria-label="Next page"><svg class="pr2-icon" style="width:14px;height:14px"><use href="#i-arrow"/></svg></button>`;
-      }
-    }
-    /* per-lesson report detail — the item is self-contained (the backend deliberately ships no detail
-       method), so render LOCALLY into the shared repDlg shell — no bridge fetch. */
-    _openLessonReport(reportId) {
-      const lr = this.S.snap.child.lessonReports;
-      const r = lr && lr.items.find((x) => x.reportId === reportId);
-      if (!r) return;
-      const dlg = this.$("repDlg");
-      const kid = this._kid();
-      const miss = /missed/i.test(r.status || "");
-      const dd = parseLocal(r.dateStr, "00:00");
-      const dlabel = isNaN(dd) ? r.dateStr || "" : `${dd.getDate()} ${MON_ABBR[dd.getMonth()]}`;
-      this.$("repDlgTitle").textContent = `${r.subject || "Lesson"} report \u2014 ${dlabel}${r.timeStr ? ` \xB7 ${r.timeStr}` : ""}`;
-      this.$("repDlgAtt").textContent = [kid && kid.displayName, r.teacher, miss ? "Missed" : "Attended"].filter(Boolean).join(" \xB7 ");
-      let html = "";
-      if (r.lessonContent) html += `<div class="rep-sub"><h4>In this lesson</h4><p>${esc(r.lessonContent)}</p></div>`;
-      if (miss) {
-        html += `<div class="rep-sub"><p>${esc(r.studentNote || "This lesson was missed.")}</p>
-          <div class="meta" style="margin-top:8px">No assessment for this lesson &mdash; it was missed.</div></div>`;
-      } else {
-        if (r.tutorFeedback && String(r.tutorFeedback).trim()) html += `<div class="rep-sub"><h4>Tutor&rsquo;s note</h4><p>${esc(r.tutorFeedback)}</p></div>`;
-        const qpct = (v) => {
-          let n;
-          if (typeof v === "number") n = v;
-          else if (typeof v === "string" && v.trim() !== "") n = Number(v.trim());
-          else return null;
-          return Number.isFinite(n) && n >= 0 && n <= 1 ? Math.round(n * 100) + "%" : null;
-        };
-        const et = String(r.examType == null ? "" : r.examType).trim();
-        const qs = qpct(r.quizStart), qe = qpct(r.quizEnd);
-        const hasScore = r.examScore != null && String(r.examScore).trim() !== "";
-        if (qs || qe || hasScore) {
-          const cells = [];
-          if (qs) cells.push(`<span class="qz"><span class="ql">Started</span><b class="pr2-mono">${esc(qs)}</b></span>`);
-          if (qe) cells.push(`<span class="qz"><span class="ql">Ended</span><b class="pr2-mono">${esc(qe)}</b></span>`);
-          html += `<div class="rep-sub"><h4>${esc(et || (qs || qe ? "Quiz" : "Assessment"))}</h4>` + (cells.length ? `<div class="rep-quiz">${cells.join("")}</div>` : "") + (hasScore ? `<p>Score: <b style="font-weight:600">${esc(String(r.examScore).trim())}</b></p>` : "") + "</div>";
-        }
-        const cf = r.childFeedback;
-        if (rfHit(this.S.snap.readFailures, "CHILD_FEEDBACK_READ_FAILED")) {
-          html += `<div class="rep-sub">${rfCard("CHILD_FEEDBACK_READ_FAILED")}</div>`;
-        } else if (cf && typeof cf === "object") {
-          const fbRow = (label, v) => {
-            const s = String(v == null ? "" : v).trim();
-            if (s !== "Yes" && s !== "No") return "";
-            return `<span class="fb-q"><span>${label}</span><span class="fb-a" data-yn="${s === "Yes" ? "yes" : "no"}">${s}</span></span>`;
-          };
-          const rows = [fbRow("Enjoyed the lesson", cf.enjoyedLesson), fbRow("Any tech issues", cf.technicalIssue), fbRow("Learning needs met", cf.learningNeedsMet)].filter(Boolean);
-          if (rows.length) html += `<div class="rep-sub"><h4>How ${esc(kid && kid.firstName || "they")} felt</h4><div class="rep-fb">${rows.join("")}</div></div>`;
-        }
-      }
-      this.$("repDlgBody").innerHTML = html || `<p style="font-size:12.5px;color:var(--pr2-ink-500)">This report has no content yet.</p>`;
-      this.$("repDlgFoot").textContent = FOOT_LESSON;
-      if (!dlg.open) dlg.showModal();
-    }
-  });
-
-  // src/parent-dashboard/sections/reports/report-sanitize.js
+  // src/parent-dashboard/common/report/report-sanitize.js
   var RPT_TAGS = /* @__PURE__ */ new Set([
     "p",
     "br",
@@ -3853,7 +2700,7 @@ ${ICONS}
   ]);
   var RPT_MAX_DEPTH = 64;
 
-  // src/parent-dashboard/sections/reports/report-body.js
+  // src/parent-dashboard/common/report/report-body.js
   var M_render_report_body = methodsOf(class {
     /** 正文的 CE 二道门：白名单之外一律丢,判不出 ⇒ 空(fail-closed)。
         与学校端 \`src/school-home/state/helpers-02.js\` 的 \`_rptGate\` 同形同名。 */
@@ -3946,7 +2793,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/sections/reports/report-modal.js
+  // src/parent-dashboard/common/report/report-modal.js
   var FOOT_HALFTERM = "Written automatically from every lesson \xB7 checked by the Purple Ruler team";
   var M_render_report_modal = methodsOf(class {
     _openReport(reportId) {
@@ -4097,277 +2944,41 @@ ${ICONS}
         }
       });
       this._mqMonth = this._mqMonth || window.matchMedia("(min-width:768px)");
-      this._mqMonth.addEventListener("change", () => this._renderTimetable());
+      this._mqMonth.addEventListener("change", () => this._secRender("timetable"));
       this.$("menuBtn").addEventListener("click", () => this.$("app").classList.add("nav-open"));
       this.$("scrim").addEventListener("click", () => this.$("app").classList.remove("nav-open"));
-      this.sr.querySelectorAll("dialog.pr2-dialog").forEach((d) => {
-        d.addEventListener("click", (e) => {
-          if (e.target === d) d.close("cancel");
-        });
+      this.sr.querySelectorAll("dialog.pr2-dialog").forEach((d) => this._dialogBackdrop(d));
+    }
+    /* 家长-4:原来是 _wire 里的局部函数 chipGroup;近况 / 工单两组芯片改由各段件装上时挂,所以提成方法。函数体逐字未改。 */
+    _chipGroup(id, onPick) {
+      this.$(id).addEventListener("click", (e) => {
+        const ch = e.target instanceof Element ? e.target.closest(".pr2-chip") : null;
+        if (!ch) return;
+        this.sr.querySelectorAll(`#${id} .pr2-chip`).forEach((x) => x.setAttribute("aria-pressed", "false"));
+        ch.setAttribute("aria-pressed", "true");
+        if (onPick) onPick(ch);
       });
-      this.$("pcuDlg").addEventListener("close", () => this._pcuStop());
-      const chipGroup = (id, onPick) => {
-        this.$(id).addEventListener("click", (e) => {
-          const ch = e.target instanceof Element ? e.target.closest(".pr2-chip") : null;
-          if (!ch) return;
-          this.sr.querySelectorAll(`#${id} .pr2-chip`).forEach((x) => x.setAttribute("aria-pressed", "false"));
-          ch.setAttribute("aria-pressed", "true");
-          if (onPick) onPick(ch);
-        });
-      };
-      chipGroup("advKid", (ch) => {
-        this.S.advChild = ch.getAttribute("data-kid-chip") || null;
-      });
-      chipGroup("advType");
-      chipGroup("tkKid", (ch) => {
-        this.S.tkChild = ch.getAttribute("data-kid-chip") || null;
+    }
+    /* 家长-4:原来是 _wire 里对每个 dialog.pr2-dialog 的匿名回调;按需件带来的弹窗装上时也要挂同一个,所以提成方法。 */
+    _dialogBackdrop(d) {
+      d.addEventListener("click", (e) => {
+        if (e.target === d) d.close("cancel");
       });
     }
   });
-
-  // src/parent-dashboard/sections/advice/attach-chip.js
-  var fmtSize = (b) => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
-  var M_wire_attach = methodsOf(class {
-    _chipVal(id) {
-      const on = this.sr.querySelector(`#${id} .pr2-chip[aria-pressed="true"]`);
-      return on ? on.getAttribute("data-val") || on.getAttribute("data-kid-chip") || "" : "";
-    }
-    /* ── advice attachment (contract §C: signed-URL direct upload) ── */
-    _renderAttChip() {
-      const row = this.$("attRow");
-      const a = this.S.att;
-      if (!a) {
-        row.innerHTML = `<button type="button" class="pr2-btn ghost sm" id="attBtn2"><svg class="pr2-icon" style="width:13px;height:13px"><use href="#i-file"/></svg>Attach a document</button>
-          <span class="att-note">PDF, Word or image &middot; up to 10 MB</span>`;
-        this.sr.getElementById("attBtn2").addEventListener("click", () => this.$("attInput").click());
-        return;
-      }
-      row.innerHTML = `<span class="attchip"><svg class="pr2-icon"><use href="#i-file"/></svg>
-        <span class="fn">${esc(a.file.name)}</span><span class="sz">${esc(fmtSize(a.file.size))}</span>
-        <span class="x" role="button" tabindex="0" aria-label="Remove attachment" id="attRemove"><svg class="pr2-icon" style="width:12px;height:12px"><use href="#i-x"/></svg></span></span>
-        ${a.status === "uploading" ? '<span class="att-note">Uploading&hellip;</span>' : ""}`;
-      this.sr.getElementById("attRemove").addEventListener("click", () => {
-        this.S.att = null;
-        this._renderAttChip();
-      });
-    }
-  });
-
-  // src/parent-dashboard/sections/advice/upload.js
-  var HANDLE_RE = /^ph_[0-9a-f]{32}$/;
-  var EXT_MIME = Object.assign(/* @__PURE__ */ Object.create(null), {
-    pdf: "application/pdf",
-    doc: "application/msword",
-    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    png: "image/png"
-  });
-  var GENERIC_MIME = /* @__PURE__ */ new Set(["", "application/octet-stream", "binary/octet-stream", "application/download"]);
-  var mimeFor = (name, browserType) => {
-    const t = String(browserType || "").trim().toLowerCase();
-    if (t && !GENERIC_MIME.has(t)) return browserType;
-    const m = /\.([a-z0-9]+)$/i.exec(String(name || ""));
-    const ext = m ? m[1].toLowerCase() : "";
-    return EXT_MIME[ext] || (browserType || "application/octet-stream");
-  };
-  var M_wire_upload = methodsOf(class {
-    /* Upload the picked file for REAL, then hand OUR OWN handle to submitAdviceUpdate.
-       Flow(CT-PAR13 冻结件 **v1.1** · 主仓 `origin/main` commit `ec405d69`,#859 已合入
-       —— **以那份文件为准,不以任何转述为准**;v1 只活在一条 docs 分支上、从未进 main,别再引它):
-         requestAttachmentUploadUrl { childId, fileName, mimeType, sizeBytes }   ← 键白名单,多送一个键整体 VALIDATION_FAILED
-           → { uploadUrl, uploadHandle }    uploadHandle = 我方签发的文件身份
-           → 浏览器把字节 PUT 到 uploadUrl(一次性签名凭据;CE 从不直连我方后端)
-           → 提交时 attachment 送**四个键**:`uploadHandle` + `fileName` / `mimeType` / `sizeBytes`。
-       🔴 **四键是「必须带」不是「能带」**(v1.1 §3):`parentValidation.js:143-147` 三键无条件必填,
-          **少送任何一个都会整体 `VALIDATION_FAILED`**。`uploadHandle` 替代的是 `fileId` **这一个键**,
-          不是替代整个 attachment 对象。⚠️ 这行原本写「只回送 uploadHandle」—— 照那句改代码会当场
-          `VALIDATION_FAILED`(v1 §6 同样的歧义烧掉了 #782 两轮 gate,见 v1.1 §8)。
-       🔴 回执**只用来判断传成功了没有**,不解析任何字段(契约 §2 红线 + 上面那块墓碑注释)。
-       🔴 句柄**原样回送**:不 trim、不改大小写、不做任何归一(契约 §3)——「顺手清洗」会把合法句柄洗成畸形。
-       ✅ 动词已定谳(v1.1 §2,生产实测):**PUT 与 POST 都收** —— 同一真实家长号各传一次,
-          两次都 200、回执形状一致、`file_size` 都等于真实字节数。**CE 用哪个都行,不需要为契约改动词。**
-          (v1 只写「照旧 POST」,是因为契约作者那次真验用的就是 POST —— 从一次成功的观测
-          推出了一条比观测更宽的规则。这一跳保持 PUT 不动。)
-       ⚠️ 句柄是**一次性消费**(契约 §4.2)⇒ 本函数**不再缓存 done 态**,每次提交都重新签发 + 重传字节。
-          旧腿缓存 fileId 是安全的(可反复用),新腿缓存 = 第二次提交必吃 `handle-replayed`:
-          家长点 "Try again" 会永远失败,而屏幕上还是同一句「could not be verified」。
-          重传的代价 ≤10MB;「按几次都失败」的代价是这个功能不能用。
-       FAIL CLOSED:拿不到 url / 拿不到句柄 / 句柄形状不对 / 网络失败 / 非 2xx —— 一律 THROW,绝不伪造。 */
-    async _uploadAttachment() {
-      const a = this.S.att;
-      if (!a) return null;
-      a.status = "uploading";
-      this._renderAttChip();
-      const payload = { childId: this.S.advChild, fileName: a.file.name, mimeType: mimeFor(a.file.name, a.file.type), sizeBytes: a.file.size };
-      const res = await this._api.requestAttachmentUploadUrl(payload);
-      if (res && res.ok === false) throw new Error(res.error && res.error.code || "ATTACHMENT_REJECTED");
-      const uploadUrl = res && (res.uploadUrl || res.data && res.data.uploadUrl);
-      const uploadHandle = res && (res.uploadHandle || res.data && res.data.uploadHandle);
-      if (!uploadUrl) throw new Error("ATTACHMENT_REJECTED");
-      if (typeof uploadHandle !== "string" || !HANDLE_RE.test(uploadHandle)) {
-        try {
-          console.warn("[parent-dashboard] attachment: upload handle missing or malformed", "type=" + typeof uploadHandle);
-        } catch (_) {
-        }
-        throw new Error("ATTACHMENT_REJECTED");
-      }
-      if (!this.IS_MOCK) {
-        const u = uploadUrl + (uploadUrl.indexOf("?") >= 0 ? "&" : "?") + "filename=" + encodeURIComponent(a.file.name);
-        let resp;
-        try {
-          resp = await fetch(u, { method: "PUT", headers: { "Content-Type": payload.mimeType }, body: a.file });
-        } catch (_) {
-          throw new Error("WRITE_FAILED");
-        }
-        if (!resp.ok) throw new Error("ATTACHMENT_REJECTED");
-      }
-      a.status = "done";
-      a.meta = { uploadHandle, fileName: a.file.name, mimeType: payload.mimeType, sizeBytes: a.file.size };
-      this._renderAttChip();
-      return a.meta;
-    }
-  });
-
-  // src/parent-dashboard/common/attach.js
-  var ATT_MAX = 10 * 1048576;
-  var ATT_TYPES = [
-    "application/pdf",
-    "application/msword",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "image/jpeg",
-    "image/png"
-  ];
-  var ATT_EXT = /\.(pdf|docx?|jpe?g|png)$/i;
 
   // src/parent-dashboard/shell/forms.js
   var M_wire_forms = methodsOf(class {
     _initForms() {
       const $ = (id) => this.$(id);
-      $("attBtn").addEventListener("click", () => $("attInput").click());
-      $("attInput").addEventListener("change", () => {
-        const f = $("attInput").files && $("attInput").files[0];
-        $("attInput").value = "";
-        if (!f) return;
-        const typeOk = ATT_TYPES.includes(f.type) || ATT_EXT.test(f.name);
-        if (!typeOk) {
-          $("advErrMsg").textContent = "That file type isn\u2019t supported \u2014 please upload a PDF, Word document or an image.";
-          $("advErr").hidden = false;
-          return;
-        }
-        if (f.size > ATT_MAX) {
-          $("advErrMsg").textContent = "That file is over 10 MB \u2014 please attach a smaller one.";
-          $("advErr").hidden = false;
-          return;
-        }
-        $("advErr").hidden = true;
-        this.S.att = { file: f, status: "picked", meta: null };
-        this._renderAttChip();
+      $("addSubjBtn").addEventListener("click", () => {
+        this.show("tickets", { scroll: true });
+        this._whenOn("tickets", () => this._openAddSubjectTicket());
       });
-      $("advRetry").addEventListener("click", () => {
-        $("advErr").hidden = true;
-        $("advForm").requestSubmit();
-      });
-      $("advForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const note = $("advNote").value.trim();
-        if (note.length < 5) {
-          $("advErrMsg").textContent = "Please write a sentence or two so the tutors know what\u2019s changed.";
-          $("advErr").hidden = false;
-          return;
-        }
-        if (!this.S.advChild) {
-          $("advErrMsg").textContent = "Please choose which child this is about.";
-          $("advErr").hidden = false;
-          return;
-        }
-        $("advErr").hidden = true;
-        const form = $("advForm");
-        form.classList.add("sending");
-        try {
-          const attachment = this.S.att ? await this._uploadAttachment() : null;
-          const payload = { childId: this.S.advChild, updateType: this._chipVal("advType") || "other", message: note };
-          if (attachment) payload.attachment = attachment;
-          const data = await this._api.submitAdviceUpdate(payload);
-          $("advReceipt").textContent = data && data.receiptId || "";
-          form.classList.add("hidden");
-          form.classList.remove("sending");
-          $("advConfirm").classList.add("on");
-          $("advConfirm").scrollIntoView({ behavior: "smooth", block: "center" });
-          $("advNote").value = "";
-          this.S.att = null;
-          this._renderAttChip();
-          this._absorbReceipt(data && data.receiptId, data, payload.updateType, payload.childId);
-        } catch (err) {
-          form.classList.remove("sending");
-          if (this.S.att && this.S.att.status === "uploading") this.S.att.status = "picked";
-          this._renderAttChip();
-          $("advErrMsg").textContent = errCopy(err);
-          $("advErr").hidden = false;
-        }
-      });
-      fillTopics($("tkCat"));
-      $("tkRetry").addEventListener("click", () => {
-        $("tkErr").hidden = true;
-        $("tkForm").requestSubmit();
-      });
-      $("tkCat").addEventListener("change", () => {
-        const leave = $("tkCat").value === "Leave";
-        $("tkMsg").placeholder = leave ? "Which dates will your child be away, and why? e.g. Away 12\u201314 May for a family event." : "A sentence or two is plenty.";
-      });
-      $("tkForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const cat = $("tkCat").value;
-        const message = $("tkMsg").value.trim();
-        if (!cat) {
-          $("tkErrMsg").textContent = "Please choose what it\u2019s about.";
-          $("tkErr").hidden = false;
-          return;
-        }
-        if (message.length < 5) {
-          $("tkErrMsg").textContent = "Please tell us a little more so we can help.";
-          $("tkErr").hidden = false;
-          return;
-        }
-        $("tkErr").hidden = true;
-        const catLabel = (TK_TOPIC[cat] || [])[0] || "General question";
-        const firstLine = message.split(/[.!?\n]/)[0].trim().slice(0, 120);
-        const subject = firstLine || catLabel;
-        const form = $("tkForm");
-        form.classList.add("sending");
-        try {
-          const data = await this._api.submitTicket({ childId: this.S.tkChild || null, category: cat, subject, message: message.slice(0, 2e3) });
-          const ref = data && (data.ticketId || data.receiptId) || "";
-          $("tkReceipt").textContent = ref;
-          const kid = this.S.snap.children.find((k) => k.childId === this.S.tkChild);
-          this.S.localTickets.unshift({
-            ticketId: ref,
-            ref,
-            subject,
-            categoryLabel: catLabel,
-            aboutLabel: kid ? `about ${kid.firstName}` : "General",
-            statusKey: "open",
-            statusLabel: "Open",
-            ageLabel: "now"
-          });
-          form.classList.add("hidden");
-          form.classList.remove("sending");
-          $("tkConfirm").classList.add("on");
-          this._renderTickets();
-          $("tkConfirm").scrollIntoView({ behavior: "smooth", block: "center" });
-          $("tkCat").value = "";
-          $("tkMsg").value = "";
-        } catch (err) {
-          form.classList.remove("sending");
-          $("tkErrMsg").textContent = errCopy(err);
-          $("tkErr").hidden = false;
-        }
-      });
-      $("addSubjBtn").addEventListener("click", () => this._openAddSubjectTicket());
     }
   });
 
-  // src/parent-dashboard/sections/timetable/leave-copy.js
+  // src/parent-dashboard/common/leave/leave-copy.js
   var LEAVE_SENT = "Request sent \u2014 we\u2019ll let you know once it\u2019s confirmed.";
   var LEAVE_REPLAY = "No need to send again \u2014 your request for this lesson is already in.";
   var LEAVE_TICKETED = "We\u2019ve received your request. Our team will check a few details and confirm it with you \u2014 no need to send it again.";
@@ -4402,7 +3013,7 @@ ${ICONS}
     return Object.prototype.hasOwnProperty.call(ERR_COPY2, k) ? ERR_COPY2[k] : LEAVE_ERR_FALLBACK;
   }
 
-  // src/parent-dashboard/sections/timetable/leave-dialog.js
+  // src/parent-dashboard/common/leave/leave-dialog.js
   var REASON_CAP = 2e3;
   var LEAVE_CSS = ".leave-dlg .leave-form{padding:20px 22px}.leave-dlg .leave-ta{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--pr2-ink-300);border-radius:8px}.leave-dlg .leave-cnt{font-size:11.5px;color:var(--pr2-ink-500);margin-top:4px}.leave-dlg .leave-msg{font-size:13px;margin:10px 0 0;color:var(--pr2-ink-700)}.leave-dlg .leave-act{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}@media (max-width:640px){.leave-go{min-height:var(--pr2-tap,44px)}}";
   var line = (r) => {
@@ -4502,7 +3113,7 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/sections/timetable/leave-submit.js
+  // src/parent-dashboard/common/leave/leave-submit.js
   var M_wire_leave = methodsOf(class {
     /* 课行上那颗入口 ⇒ 那一节课。
        🔴 元素上只带【来源 + 下标】,不带标识本身 —— 标识要逐字发出去,而它进一趟 HTML 属性再取回来就不再有人能担保逼字节一样
@@ -4556,12 +3167,12 @@ ${ICONS}
         this._leaveBusy = false;
         if (gen === this._leaveGen) this._leaveShowErr(e && e.message);
         this._leaveCount();
-        if (this._leaveLzOn && this.sr) this._renderTimetable();
+        if (this._leaveLzOn && this.sr) this._secRender("timetable");
       });
     }
   });
 
-  // src/parent-dashboard/sections/timetable/leave-gate.js
+  // src/parent-dashboard/common/leave/leave-gate.js
   var NEED = "_leaveSlot _renderLeaveExtras _leaveExtrasClick _leavesRetry _leaveSelState _leaveOpenMulti _leaveRowsPaint _leaveMultiClosed _leaveBatchRun _leaveMultiOff _leaveMultiBlocked _leaveMultiSend _leaveOverviewPatch _leaveNowMs".split(" ");
   var M_wire_leavegate = methodsOf(class {
     _leaveSlot(l, k, i, sel) {
@@ -4584,7 +3195,7 @@ ${ICONS}
       this._leaveLzOn = true;
       if (this.sr) {
         this._leaveOverviewPatch();
-        this._renderTimetable();
+        this._secRender("timetable");
       }
     }
   });
@@ -4595,7 +3206,7 @@ ${ICONS}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error"];
     }
   };
-  Object.assign(ParentDashboard.prototype, M_state_lifecycle, M_state_consume, M_state_kid, M_wire_famtt, M_render_chrome, M_render_overview, M_render_timetable, M_render_catchup, M_render_reports, M_render_advice, M_render_tickets, M_wire_tickets, M_wire_updates, M_render_lesson_report, M_render_report_body, M_render_report_modal, M_wire_index, M_wire_attach, M_wire_upload, M_wire_forms, M_render_leave, M_wire_leave, M_wire_leavegate, M_shell_lazy);
+  Object.assign(ParentDashboard.prototype, M_state_lifecycle, M_state_consume, M_state_kid, M_wire_famtt, M_render_chrome, M_render_overview, M_shell_toast, M_render_report_body, M_render_report_modal, M_wire_index, M_wire_forms, M_render_leave, M_wire_leave, M_wire_leavegate, M_shell_lazy);
   if (!customElements.get("parent-dashboard")) {
     customElements.define("parent-dashboard", ParentDashboard);
   }

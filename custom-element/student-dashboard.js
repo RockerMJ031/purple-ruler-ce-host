@@ -296,6 +296,10 @@ ${ICONS}
 `;
   var FRAME_TAIL = `</div><!-- /sh-root -->
 `;
+  var SEC_SKEL = '<div class="colw"><div class="pr2-skel" aria-hidden="true"><div class="pr2-skrow"><div style="flex:1"><div class="pr2-sk l1"></div><div class="pr2-sk l2"></div></div></div><div class="pr2-skrow"><div style="flex:1"><div class="pr2-sk l1"></div><div class="pr2-sk l2"></div></div></div></div></div>';
+  var LESSONS_SLOT = `<section class="app-sec" id="sec-lessons" data-slot="lessons-markup" aria-busy="true">${SEC_SKEL}</section>`;
+  var REPORTS_SLOT = `<section class="app-sec" id="sec-reports" data-slot="reports-markup" aria-busy="true">${SEC_SKEL}</section>`;
+  var REPORT_DIALOG_SLOT = `<template data-slot="reports-dialog"></template>`;
 
   // src/student-dashboard/sections/home/markup.js
   var HOME_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 HOME \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
@@ -367,43 +371,6 @@ ${ICONS}
 
 `;
 
-  // src/student-dashboard/sections/lessons/markup.js
-  var LESSONS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 MY LESSONS (timetable on top \xB7 course cards below \xB7 FT-032) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
-      <section class="app-sec" id="sec-lessons" aria-label="My lessons">
-        <div class="pr2-masthead ctr">
-          <div class="eyebrow" id="lessonsEyebrow">My learning</div>
-          <h1 class="pr2-greeting">My <em>lessons</em></h1>
-          <div class="sub" id="lessonsSub"></div>
-          <div class="pr2-ticks ctr" aria-hidden="true"></div>
-        </div>
-
-        <div class="colw">
-          <div class="pr2-card">
-            <div class="pr2-card-h"><h2>This week</h2><span class="meta" id="weekMeta"></span>
-              <div class="wknav" id="wkNav" role="group" aria-label="Change week">
-                <button type="button" class="wkbtn" data-wk="prev" aria-label="Previous week"><svg class="pr2-icon"><use href="#i-arrow"/></svg></button>
-                <button type="button" class="wkbtn lbl" data-wk="this" id="wkThis" aria-describedby="wkWhy">This week</button>
-                <button type="button" class="wkbtn nxt" data-wk="next" aria-label="Next week"><svg class="pr2-icon"><use href="#i-arrow"/></svg></button>
-              </div>
-              <span class="pr2-why" id="wkWhy" hidden>Already showing this week &mdash; pick a different week with the arrows</span>
-            </div>
-            <div class="sgrid" id="sgrid"></div>
-            <div class="slist" id="slist"></div>
-            <div class="week-empty" id="weekEmpty" hidden></div>
-            <div class="pr2-legend" id="weekLegend">
-              <span class="li"><span class="pr2-status" data-st="lesson-live" style="font-size:11.5px"><i></i>Live now</span> &mdash; join from here</span>
-            </div>
-          </div>
-
-          <section class="blk" id="coursesWrap" aria-label="My courses">
-            <div class="pr2-caps">My courses</div>
-            <div class="courses" id="courses"></div>
-          </section>
-        </div>
-      </section>
-
-`;
-
   // src/student-dashboard/sections/resources/markup.js
   var RESOURCES_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 RESOURCES (subject groups + anchors \xB7 FT-023) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
       <section class="app-sec" id="sec-resources" aria-label="Resources">
@@ -415,55 +382,6 @@ ${ICONS}
         </div>
         <div class="colw rgroups" id="resGroups"></div>
       </section>
-
-`;
-
-  // src/student-dashboard/sections/reports/markup.js
-  var REPORTS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 MY REPORTS (per-lesson reports \xB7 FT-027, MJ 2026-07-03) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
-      <section class="app-sec" id="sec-reports" aria-label="My reports">
-        <div class="pr2-masthead ctr">
-          <div class="eyebrow" id="repEyebrow">My learning</div>
-          <h1 class="pr2-greeting">My <em>reports</em></h1>
-          <div class="sub">A short report after every lesson, written by your tutor</div>
-          <div class="pr2-ticks ctr" aria-hidden="true"></div>
-        </div>
-
-        <div class="colw">
-          <div class="pr2-kpis rep3" id="repStats" hidden></div>
-          <div class="pr2-card spot" id="repSpot" hidden></div>
-
-          <div class="pr2-card">
-            <div class="pr2-card-h"><h2>Lesson reports</h2><span class="meta" id="repMeta"></span>
-              <button type="button" class="repfiltbtn" id="repFiltBtn" aria-expanded="false">Filter <svg class="pr2-icon"><use href="#i-arrow"/></svg></button></div>
-            <div class="repfilter" id="repFilter" hidden>
-              <div class="pr2-field"><label for="rfSubject">Subject</label><select class="pr2-input" id="rfSubject"></select></div>
-              <div class="pr2-field"><label for="rfStatus">Status</label><select class="pr2-input" id="rfStatus"></select></div>
-              <div class="pr2-field"><label for="rfFrom">From</label><input class="pr2-input" type="date" id="rfFrom"></div>
-              <div class="pr2-field"><label for="rfTo">To</label><input class="pr2-input" type="date" id="rfTo"></div>
-              <button type="button" class="pr2-btn ghost sm rfclear" id="rfClear" hidden>Clear filters</button>
-            </div>
-            <div class="rrows" id="repRows"></div>
-            <div class="pgfoot" id="repPager" hidden></div>
-          </div>
-        </div>
-      </section>
-
-`;
-  var REPORT_DIALOG = `<!-- report viewer \xB7 native <dialog>.showModal() \xB7 ADR-013 -->
-<dialog class="pr2-dialog" id="repDlg">
-  <form method="dialog" class="pr2-sheet">
-    <div class="pr2-sheet-h">
-      <div><h3 id="repTitle">Lesson report</h3>
-      <div class="ctx" id="repCtx"></div></div>
-      <button type="submit" value="cancel" class="x" aria-label="Close"><svg class="pr2-icon"><use href="#i-x"/></svg></button>
-    </div>
-    <div class="pr2-sheet-b rep-scroll" style="grid-template-columns:1fr;gap:16px" id="repBody"></div>
-    <div class="pr2-sheet-f">
-      <div class="est"><div class="e1" id="repFootA"></div><div class="e2">Lesson report</div></div>
-      <button type="submit" value="cancel" class="pr2-btn quiet">Close</button>
-    </div>
-  </form>
-</dialog>
 
 `;
 
@@ -862,7 +780,7 @@ ${ICONS}
 `;
 
   // src/student-dashboard/shell/markup.js
-  var MARKUP = FRAME_HEAD + HOME_MARKUP + LESSONS_MARKUP + RESOURCES_MARKUP + REPORTS_MARKUP + WELLBEING_MARKUP + SAFEGUARDING_MARKUP + SUPPORT_MARKUP + FRAME_MID + REPORT_DIALOG + FEEDBACK_DIALOG + ENROLMENT_CHECK_DIALOG + RECORDING_DIALOG + FRAME_TAIL;
+  var MARKUP = FRAME_HEAD + HOME_MARKUP + LESSONS_SLOT + RESOURCES_MARKUP + REPORTS_SLOT + WELLBEING_MARKUP + SAFEGUARDING_MARKUP + SUPPORT_MARKUP + FRAME_MID + REPORT_DIALOG_SLOT + FEEDBACK_DIALOG + ENROLMENT_CHECK_DIALOG + RECORDING_DIALOG + FRAME_TAIL;
 
   // src/student-dashboard/shell/style-parts.js
   var SHELL_CSS_A = `
@@ -1105,6 +1023,11 @@ ${ICONS}
 .pr2-msg[data-clock-skew][hidden] { display:none; }
 
 `;
+  var LESSONS_CSS_A_SLOT = `</style><style data-slot="lessons-css-a"></style><style>`;
+  var REPORTS_CSS_A_SLOT = `</style><style data-slot="reports-css-a"></style><style>`;
+  var REPORTS_CSS_B_SLOT = `</style><style data-slot="reports-css-b"></style><style>`;
+  var REPORTS_CSS_C_SLOT = `</style><style data-slot="reports-css-c"></style><style>`;
+  var REPORTS_CSS_D_SLOT = `</style><style data-slot="reports-css-d"></style><style>`;
 
   // src/student-dashboard/sections/resources/styles.js
   var RESOURCES_CSS_A = `/* \u5F62\u6001 A:\u5F55\u50CF\u7B5B\u9009\u680F \u2014\u2014 \u7A84\u5C4F\u81EA\u52A8\u6362\u884C,\u89E6\u6478\u76EE\u6807 \u226544px\u3002
@@ -1570,118 +1493,6 @@ ${ICONS}
 }
 `;
 
-  // src/student-dashboard/sections/lessons/styles.js
-  var LESSONS_CSS_A = `/* \u2014\u2014\u2014 course cards (v2.5 \xA73) \u2014\u2014\u2014 */
-.courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.crs{display:flex;flex-direction:column;gap:9px;padding:16px var(--pr2-pad) 16px}
-.crs .crs-h{display:flex;align-items:center;gap:10px}
-.crs .crs-h .nm{font:500 21px/1.1 var(--pr2-serif);color:var(--pr2-ink-900);letter-spacing:-.005em}
-.crs .crs-h .pr2-pill{margin-left:auto}
-.crs .crs-tut{font-size:12.5px;color:var(--pr2-ink-500)}
-.crs .crs-tut b{font-weight:500;color:var(--pr2-ink-700)}
-.crs .crs-cid{font-size:11px;color:var(--pr2-ink-400);letter-spacing:.03em;text-transform:uppercase;margin-top:1px}
-.crs .crs-cid .pr2-mono{color:var(--pr2-ink-700);text-transform:none;letter-spacing:0;margin-left:5px;font-weight:500}
-.crs .crs-prog .pl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
-.crs .crs-prog .pl .pr2-mono{font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--pr2-ink-700)}
-.crs .crs-now{font-size:12.5px;color:var(--pr2-ink-500)}
-.crs .crs-now b{font-weight:500;color:var(--pr2-ink-900)}
-.crs .crs-ft{display:flex;align-items:center;gap:10px;padding-top:11px;margin-top:auto;border-top:1px solid var(--pr2-line-soft);font-size:12.5px;color:var(--pr2-ink-700)}
-.crs .crs-ft .nx{flex:1;min-width:0}
-.crs .crs-ft .pr2-att{margin-left:auto;flex:none}
-@media (max-width:640px){ .courses{grid-template-columns:1fr} }
-
-/* \u2014\u2014\u2014 This week: 5 day columns (v2.5 \xA73, desktop/tablet) \u2014\u2014\u2014 */
-.sgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--pr2-line);
-  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);overflow:hidden;margin:12px var(--pr2-pad) 6px}
-.sgcol{background:var(--pr2-card);display:flex;flex-direction:column;min-width:0}
-.sgcol.today{background:var(--pr2-inset,#f3f0e9)}
-.sgh{padding:9px 8px;text-align:center;font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--pr2-ink-400);border-bottom:1px solid var(--pr2-line-soft)}
-.sgh .pr2-mono{color:var(--pr2-ink-300);letter-spacing:0}
-.sgcol.today .sgh,.sgcol.today .sgh .pr2-mono{color:var(--pr2-brand)}
-.sgc{padding:10px 9px;min-width:0}
-.sgc+.sgc{border-top:1px solid var(--pr2-line-soft)}
-.sgc .ct{font:500 11px var(--pr2-mono);color:var(--pr2-ink-400);font-variant-numeric:tabular-nums}
-.sgc .cs{font-size:13px;font-weight:500;color:var(--pr2-ink-900);margin-top:2px;overflow-wrap:anywhere}
-.sgc .cn{font-size:11px;color:var(--pr2-ink-500);margin-top:1px}
-.sgc .cx{margin-top:7px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.sgc .cx .pr2-btn{width:max-content}
-.sgc.empty{display:flex;align-items:center;justify-content:center;min-height:52px}
-.sgc.empty .dash{width:12px;height:1.5px;background:var(--pr2-line);border-radius:1px}
-/* schedule list (mobile mirror) */
-.slist{display:none}
-.slist .sd{padding:12px var(--pr2-pad) 4px}
-.slist .sd+.sd{border-top:1px solid var(--pr2-line-soft)}
-.slist .sdh{display:flex;align-items:baseline;gap:8px;font-size:11px;font-weight:500;letter-spacing:.08em;
-  text-transform:uppercase;color:var(--pr2-ink-400);padding-bottom:2px}
-.slist .sdh .pr2-mono{font-size:11px;letter-spacing:0;text-transform:none;color:var(--pr2-ink-300)}
-.slist .sdh.today{color:var(--pr2-brand)}
-.slist .sdh.today .pr2-mono{color:var(--pr2-brand)}
-.slist .none{font-size:12px;color:var(--pr2-ink-400);padding:8px 0 12px}
-.week-empty{padding:8px var(--pr2-pad) 18px;font-size:12.5px;color:var(--pr2-ink-400)}
-/* My Lessons \u2014 week nav (v2.3) */
-.wknav{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
-.wkbtn{display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:30px;padding:0 6px;
-  border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);background:var(--pr2-card);
-  color:var(--pr2-ink-700);font:500 12px var(--pr2-sans);cursor:pointer;transition:border-color .12s,background .12s}
-.wkbtn.lbl{padding:0 10px}
-.wkbtn:hover:not(:disabled){border-color:var(--pr2-ink-300)}
-.wkbtn:disabled{color:var(--pr2-ink-300);cursor:default}
-.wkbtn .pr2-icon{width:15px;height:15px}
-.wkbtn[data-wk="prev"] .pr2-icon{transform:scaleX(-1)}
-`;
-
-  // src/student-dashboard/sections/reports/styles.js
-  var REPORTS_CSS_A = `/* My Reports \u2014 filter bar (v2.3) */
-.repfilter{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;padding:12px var(--pr2-pad) 4px}
-.repfilter[hidden]{display:none}
-.repfilter .pr2-field{flex:1 1 150px;min-width:120px}
-.repfilter .rfclear{flex:0 0 auto;margin-bottom:1px}
-@media (max-width:640px){ .repfilter .pr2-field{flex:1 1 45%} }
-`;
-  var REPORTS_CSS_B = `/* \u2014\u2014\u2014 My Reports (v2.2.1: term stats + latest spotlight + quiet month-grouped log) \u2014\u2014\u2014 */
-/* \xA75 stats strip = .pr2-kpis 3-col; Attended green / Missed red */
-.pr2-kpis.rep3{grid-template-columns:repeat(3,1fr)}
-.pr2-kpis.rep3 .pr2-kpi .val b.g{color:var(--pr2-green)}
-.pr2-kpis.rep3 .pr2-kpi .val b.r{color:var(--pr2-red)}
-@media (max-width:640px){ .pr2-kpis.rep3{grid-template-columns:1fr} }
-/* \xA75 latest-report spotlight */
-.spot{padding:24px var(--pr2-pad) 22px;display:flex;flex-direction:column;gap:8px}
-.spot .sp-cap{display:flex;align-items:center;gap:8px}
-.spot .sp-h{font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--pr2-ink-900)}
-.spot .sp-m{font:400 11.5px var(--pr2-mono);color:var(--pr2-ink-400)}
-.spot .rep-quote{margin:4px 0 2px;max-width:70ch}
-.spot .sp-a{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap}
-@media (max-width:640px){ .spot .sp-a .pr2-btn{flex:1;min-height:44px} }
-/* \xA75 Filter \u2193 toggle */
-.repfiltbtn{margin-left:auto;display:inline-flex;align-items:center;gap:4px;background:none;border:0;cursor:pointer;
-  font-size:12.5px;font-weight:500;color:var(--pr2-brand);padding:2px 4px}
-.repfiltbtn .pr2-icon{width:12px;height:12px;transform:rotate(90deg);transition:transform .14s}
-.repfiltbtn[aria-expanded="true"] .pr2-icon{transform:rotate(-90deg)}
-`;
-  var REPORTS_CSS_C = `/* pre/post-lesson quiz \u2014 two compact columns (raw 0\u20131 \u2192 %; "\u2014" when absent). SD-V2 lesson-reports.
-   .rb is flex:1 so it pushes quiz + pill + chev to the right; the row's gap:12px spaces them. */
-.reprow>.rquiz{flex:none;display:flex;gap:14px}
-.rquiz .qz{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;min-width:34px}
-.rquiz .qz .ql{font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--pr2-ink-400)}
-.rquiz .qz b{font-size:13px;font-weight:500;color:var(--pr2-ink-800)}
-@media (max-width:640px){ .reprow>.rquiz{gap:10px} .rquiz .qz{min-width:30px} }
-.reprow .rb .r3{font-size:12px;color:var(--pr2-ink-500);margin-top:3px;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap;max-width:72ch}
-.reprow .chev{flex:none;width:14px;height:14px;color:var(--pr2-ink-300);transition:transform .14s ease-out,color .12s}
-.reprow:hover .rb .r1{color:var(--pr2-brand)}
-.reprow:hover .chev{color:var(--pr2-brand);transform:translateX(2px)}
-`;
-  var REPORTS_CSS_D = `/* \u2014\u2014\u2014 report viewer dialog body \u2014\u2014\u2014 */
-.rep-att{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--pr2-ink-700)}
-.rep-quote{font:italic 400 15px/1.6 var(--pr2-serif);color:var(--pr2-ink-900);margin:0;
-  border-left:2px solid var(--pr2-p300);padding-left:14px}
-.rep-sub h4{font-size:13px;font-weight:600;color:var(--pr2-ink-900);margin:0 0 3px;display:flex;align-items:baseline;gap:8px}
-.rep-sub h4 .pr2-mono{font-size:11px;color:var(--pr2-ink-400);font-weight:400}
-.rep-sub p{margin:0;font-size:12.5px;line-height:1.6;color:var(--pr2-ink-700)}
-.rep-scroll{max-height:56vh;overflow:auto}
-
-`;
-
   // src/student-dashboard/sections/wellbeing/styles.js
   var WELLBEING_CSS_A = `/* wellbeing moods */
 .moods { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
@@ -1706,17 +1517,20 @@ ${ICONS}
 `;
 
   // src/student-dashboard/shell/styles.js
-  var STYLE = SHELL_CSS_A + RESOURCES_CSS_A + SHELL_CSS_B + HOME_CSS_A + SHELL_CSS_C + SUPPORT_CSS_A + HOME_CSS_B + COMMON_CSS_A + HOME_CSS_C + LESSONS_CSS_A + REPORTS_CSS_A + SHELL_CSS_D + RESOURCES_CSS_B + REPORTS_CSS_B + COMMON_CSS_B + REPORTS_CSS_C + COMMON_CSS_C + REPORTS_CSS_D + SHELL_CSS_E + COMMON_CSS_D + WELLBEING_CSS_A + COMMON_CSS_E + SHELL_CSS_F + COMMON_CSS_F + RESOURCES_CSS_C + SAFEGUARDING_CSS_A + SUPPORT_CSS_B + COMMON_CSS_G;
+  var STYLE = SHELL_CSS_A + RESOURCES_CSS_A + SHELL_CSS_B + HOME_CSS_A + SHELL_CSS_C + SUPPORT_CSS_A + HOME_CSS_B + COMMON_CSS_A + HOME_CSS_C + LESSONS_CSS_A_SLOT + REPORTS_CSS_A_SLOT + SHELL_CSS_D + RESOURCES_CSS_B + REPORTS_CSS_B_SLOT + COMMON_CSS_B + REPORTS_CSS_C_SLOT + COMMON_CSS_C + REPORTS_CSS_D_SLOT + SHELL_CSS_E + COMMON_CSS_D + WELLBEING_CSS_A + COMMON_CSS_E + SHELL_CSS_F + COMMON_CSS_F + RESOURCES_CSS_C + SAFEGUARDING_CSS_A + SUPPORT_CSS_B + COMMON_CSS_G;
+
+  // src/student-dashboard/shell/fail-copy.js
+  var SECTION_FAIL_SAY = "We couldn\u2019t load this section just now \u2014 please try again.";
 
   // src/student-dashboard/shell/registry.js
   var REGISTRY = [
-    { id: "home", first: true, roots: ["sec-home"], visible: () => true, enter: null, anchor: null, render: "_renderHome", click: "_clkHome", change: null, keydown: null, piece: null },
-    { id: "lessons", roots: ["sec-lessons"], visible: () => true, enter: null, anchor: null, render: "_renderLessons", click: "_clkLessons", change: null, keydown: null, piece: null },
-    { id: "resources", roots: ["sec-resources"], visible: () => true, enter: null, anchor: null, render: "_renderResources", click: "_clkResources", change: "_chgResources", keydown: null, piece: null },
-    { id: "reports", roots: ["sec-reports"], visible: () => true, enter: null, anchor: null, render: "_renderReports", click: "_clkReports", change: "_chgReports", keydown: "_keyReports", piece: null },
-    { id: "wellbeing", roots: ["sec-wellbeing"], visible: () => true, enter: "_careKick", anchor: null, render: null, click: null, change: null, keydown: null, piece: null },
-    { id: "safeguarding", roots: ["sec-safeguarding"], visible: () => true, enter: "_careKick", anchor: null, render: null, click: null, change: null, keydown: null, piece: null },
-    { id: "support", roots: ["sec-support"], visible: () => true, enter: "_careKick", anchor: "_supportAnchor", render: "_renderTickets", click: "_clkSupport", change: null, keydown: null, piece: null }
+    { id: "home", first: true, roots: ["sec-home"], visible: () => true, enter: null, anchor: null, render: "_renderHome", click: "_clkHome", change: null, keydown: null, lazy: null },
+    { id: "lessons", roots: ["sec-lessons"], visible: () => true, enter: null, anchor: null, render: "_renderLessons", click: "_clkLessons", change: null, keydown: null, lazy: { part: "lessons", failSay: SECTION_FAIL_SAY } },
+    { id: "resources", roots: ["sec-resources"], visible: () => true, enter: null, anchor: null, render: "_renderResources", click: "_clkResources", change: "_chgResources", keydown: null, lazy: null },
+    { id: "reports", roots: ["sec-reports"], visible: () => true, enter: null, anchor: null, render: "_renderReports", click: "_clkReports", change: "_chgReports", keydown: "_keyReports", lazy: { part: "reports", failSay: SECTION_FAIL_SAY } },
+    { id: "wellbeing", roots: ["sec-wellbeing"], visible: () => true, enter: "_careKick", anchor: null, render: null, click: null, change: null, keydown: null, lazy: null },
+    { id: "safeguarding", roots: ["sec-safeguarding"], visible: () => true, enter: "_careKick", anchor: null, render: null, click: null, change: null, keydown: null, lazy: null },
+    { id: "support", roots: ["sec-support"], visible: () => true, enter: "_careKick", anchor: "_supportAnchor", render: "_renderTickets", click: "_clkSupport", change: null, keydown: null, lazy: null }
   ];
   var FIRST = REGISTRY.find((r) => r.first === true).id;
   function rowOf(id) {
@@ -2046,12 +1860,6 @@ ${ICONS}
     const t = /^(\d{1,2}):(\d{2})/.exec(String(timeStr || "00:00")) || [0, 0, 0];
     return new Date(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]);
   }
-  var addDays = (ymd, n) => {
-    const d = parseLocal(ymd, "00:00");
-    if (!d) return ymd;
-    d.setDate(d.getDate() + n);
-    return dKey(d);
-  };
   function lessonStart(l) {
     return parseLocal(l.dateStr, l.timeStr);
   }
@@ -2081,10 +1889,6 @@ ${ICONS}
   function dMon(dateStr) {
     const d = parseLocal(dateStr, "00:00");
     return d ? `${d.getDate()} ${MMM[d.getMonth()]}` : String(dateStr || "");
-  }
-  function monthLabel(dateStr) {
-    const d = parseLocal(dateStr, "00:00");
-    return d ? `${MMMM[d.getMonth()]} ${d.getFullYear()}` : "Earlier";
   }
   function rel(iso2, now) {
     const t = Date.parse(iso2 || "");
@@ -3124,6 +2928,12 @@ ${ICONS}
       return correctedNowMs();
     }
     // JOIN-SERVER-CLOCK U1:判时一律走它,纯展示串不动
+    /* 🔴 学生-4(NO.9780):时钟样本是 common/clock.js 的模块级状态,只许主包这一份写。课程段成了按需件后,件里再 import clock.js
+       就是另一个模块实例 —— 翻周回包的样本写进件自己那份,主包的 _nowMs 永远读不到(JSC-BRIDGE-SAMPLE-TAKEN 当场抓到)。
+       ⇒ 件里的取样一律调这个方法,经主包那一份写。 */
+    _takeClockSample(p) {
+      takeClockSample(p);
+    }
     _renderClockSkew() {
       const el = this.sr.querySelector("[data-clock-skew]");
       if (!el) return;
@@ -3153,6 +2963,9 @@ ${ICONS}
       if (!row || !row.visible(this)) return false;
       this.S.sec = sec;
       if (row.enter) this[row.enter]();
+      if (!this._secReady(sec)) this._secPart(sec).then((ok) => {
+        if (ok && this.S.sec === sec) this.show(sec, anchor, { scroll: o.scroll, push: false });
+      });
       this.sr.querySelectorAll(".app-sec").forEach((s) => s.classList.toggle("on", s.id === "sec-" + sec));
       this.sr.querySelectorAll(".pr2-nav[data-sec]").forEach((n) => {
         if (n.getAttribute("data-sec") === sec) n.setAttribute("aria-current", "page");
@@ -3192,14 +3005,14 @@ ${ICONS}
         if (!t) return;
         for (const [, at, m] of GLOBAL_CLICKS) if (at === "pre" && this[m](e, t)) return;
         const s = sectionAt(this, t);
-        if (s && s.click ? this[s.click](e, t) : this._clkShared(e, t)) return;
+        if (s && s.click && this[s.click] ? this[s.click](e, t) : this._clkShared(e, t)) return;
         for (const [, at, m] of GLOBAL_CLICKS) if (at === "post" && this[m](e, t)) return;
       });
       this.sr.addEventListener("change", (e) => {
         const t = e.target instanceof Element ? e.target : null;
         if (!t || !t.id) return;
         const s = sectionAt(this, t);
-        if (s && s.change) this[s.change](t);
+        if (s && s.change && this[s.change]) this[s.change](t);
       });
       this.sr.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
@@ -3211,14 +3024,10 @@ ${ICONS}
           return;
         }
         const s = e.target instanceof Element ? sectionAt(this, e.target) : null;
-        if (s && s.keydown) this[s.keydown](e);
+        if (s && s.keydown && this[s.keydown]) this[s.keydown](e);
       });
       this.sr.addEventListener("keydown", (e) => {
         if (e.key === "Escape") this.$("app").classList.remove("nav-open");
-      });
-      const dlg = this.$("repDlg");
-      dlg.addEventListener("click", (e) => {
-        if (e.target === dlg) dlg.close("cancel");
       });
       const rdlg = this.$("recDlg");
       if (rdlg) {
@@ -3409,7 +3218,7 @@ ${ICONS}
       const n = this.S.data.notifications.find((x) => String(x.notifId) === String(id));
       if (!n) return;
       const a = n.action || {};
-      const nav = a.type === "openReport" ? () => this._openReport(a.reportId) : a.type === "goSection" ? () => this.show(a.section, a.anchor || null, { scroll: true }) : null;
+      const nav = a.type === "openReport" ? () => this._secWith("reports", () => this._openReport(a.reportId)) : a.type === "goSection" ? () => this.show(a.section, a.anchor || null, { scroll: true }) : null;
       if (!nav || nav() === false) {
         this.show("home", "notifRows", { scroll: true });
         this._recNote("We couldn\u2019t open that notification \u2014 it\u2019s still in your list.");
@@ -3425,40 +3234,6 @@ ${ICONS}
     /* ── report viewer (native dialog · ADR-013) ───────────────── */
   });
 
-  // src/student-dashboard/sections/reports/report-open.js
-  var M_wire_report = methodsOf(class {
-    _openReport(reportId) {
-      const r = this.S.data.reports.items.find((x) => String(x.reportId) === String(reportId));
-      if (!r) {
-        this._recNote("We couldn\u2019t find that report \u2014 it may be in an older batch.");
-        this.show("reports", null, { scroll: true });
-        return;
-      }
-      const p = this.S.data.profile || {};
-      this.$("repTitle").textContent = `Lesson report \u2014 ${r.subject || "Lesson"}`;
-      this.$("repCtx").textContent = [
-        [p.firstName, p.lastName].map(strOrEmpty).filter(Boolean).join(" "),
-        strOrEmpty(p.yearGroup),
-        strOrEmpty(p.productLabel)
-      ].filter(Boolean).join(" \xB7 ");
-      const missed = r.status === "Missed";
-      let html = `<div class="rep-att"><span class="pr2-pill" data-st="${missed ? "missed" : "attended"}">${esc(r.status || "Attended")}</span><span class="pr2-mono">${esc(dayShort(r.dateStr))} \xB7 ${esc(r.timeStr || "")}</span>` + (r.teacher ? `<span>with ${esc(r.teacher)}</span>` : "") + `</div>`;
-      if (r.lessonContent) html += `<p class="rep-quote">${esc(r.lessonContent)}</p>`;
-      else html += `<div class="rep-sub"><p>No written summary was added for this lesson.</p></div>`;
-      if (r.studentNote) html += `<div class="rep-sub"><h4>Absence note</h4><p>${esc(r.studentNote)}</p></div>`;
-      const hasScore = r.examScore != null && String(r.examScore).trim() !== "";
-      if (!missed && (r.examType || hasScore)) {
-        html += `<div class="rep-sub"><h4>Assessment${r.examType ? ` <span class="pr2-mono">${esc(r.examType)}</span>` : ""}</h4><p>${hasScore ? `Score: ${esc(String(r.examScore))}` : "Completed in this lesson."}</p></div>`;
-      }
-      if (r.overallGrade) html += `<div class="rep-sub"><h4>Overall</h4><p>${esc(r.overallGrade)}</p></div>`;
-      this.$("repBody").innerHTML = html;
-      this.$("repFootA").textContent = `${r.subject || "Lesson"} \xB7 ${dayShort(r.dateStr)}`;
-      this.$("repDlg").showModal();
-      this._call("reportViewed", { reportId: r.reportId });
-    }
-    /* ── renders ───────────────────────────────────────────────── */
-  });
-
   // src/student-dashboard/shell/render-all.js
   var M_render_all = methodsOf(class {
     _renderAll() {
@@ -3466,7 +3241,7 @@ ${ICONS}
       this._renderClockSkew();
       this._renderGate();
       this._renderChrome();
-      if (this._gated() || this._error() || this._timedOut() || this._loading() || this._mockWait()) return;
+      if (this._drawBlocked()) return;
       this._secDraw("home");
       this._secDraw("lessons");
       this._secDraw("resources");
@@ -3474,13 +3249,18 @@ ${ICONS}
       this._renderIdentity();
       this._secDraw("support");
     }
-    /* 画一段只经这里按登记表那一行调(学生-3 补;规格 §2.2,同呼叫-3 gate r2 编排者定的 A):visible 真、render 是本实例上的函数才调;
-       任何一项不成立 ⇒ 不画、不抛(fail-closed,不拿别的方法顶)。整页重画、段内重画、别处要重画这一段都走它。 */
+    /* 画一段只经这里按登记表那一行调(学生-3 补;规格 §2.2,同呼叫-3 gate r2 编排者定的 A):visible 真、件已装好(学生-4:按需件没装 ⇒ 不画,
+       进段装好时由 _secPart 补画)、render 是本实例上的函数才调;任何一项不成立 ⇒ 不画、不抛(fail-closed,不拿别的方法顶)。
+       整页重画、段内重画、别处要重画这一段、件装好后的补画都走它。 */
     _secDraw(id) {
       const row = rowOf(id);
-      if (!row || !row.render || !row.visible(this)) return;
+      if (!row || !row.render || !row.visible(this) || !this._secReady(id)) return;
       const f = this[row.render];
       if (typeof f === "function") f.call(this);
+    }
+    /* 各段画不画由 gate 独占整屏的这几态决定 —— 整页重画与按需件装好后的补画(shell/pieces.js)共用这一个判据(学生-4 抽出,条件原文不动)。 */
+    _drawBlocked() {
+      return this._gated() || this._error() || this._timedOut() || this._loading() || this._mockWait();
     }
     /* STU-SYNC-RETRY(E5):判据是「message 是不是非空字符串」,不是「等不等于 undefined」——
        只判 undefined 会放过空串与非字符串(屏上出空白文案或 "[object Object]");
@@ -3598,10 +3378,24 @@ ${ICONS}
 
   // src/student-dashboard/shell/chrome.js
   var M_render_chrome = methodsOf(class {
-    _renderChrome() {
+    /* 学生-4 r1(pages#3050):外框与按需段补段眉共用的「这一刻该不该显示身份」判据,条件原文不动(抽自 _renderChrome) */
+    _chromeView() {
       const ub = this._unbound();
       const blank = this._gated() || this._error() || this._timedOut() || this._loading() || this._mockWait() || ub;
       const p = !blank && this.S.data.profile || {};
+      return { ub, blank, p };
+    }
+    /* 一段的段眉(学生-4 r1:按需件装好时只补那一段的,外框画的时候它还不在);段眉节点不在 ⇒ 不写 */
+    _secEyebrow(id, v) {
+      const at = { home: ["homeEyebrow", "Student home"], lessons: ["lessonsEyebrow", "My learning"], resources: ["resEyebrow", "My learning"], reports: ["repEyebrow", "My learning"] }[id];
+      const el = at && this.$(at[0]);
+      if (!el) return;
+      const schoolName = strOrEmpty(v.p.schoolName);
+      el.textContent = at[1] + (schoolName ? ` \xB7 ${schoolName}` : "");
+    }
+    _renderChrome() {
+      const v = this._chromeView();
+      const { ub, blank, p } = v;
       this.$("topSchool").textContent = p.schoolName || "Purple Ruler";
       const firstName = strOrEmpty(p.firstName);
       this.$("topName").textContent = firstName ? `${firstName}\u2019s learning space` : ub ? "Student space" : "Student learning space";
@@ -3622,12 +3416,7 @@ ${ICONS}
       const repNew = !blank && this.S.data.notifications.some((n) => n.unread && n.kind === "report");
       this.$("repDot").hidden = !repNew;
       this.$("navReports").setAttribute("aria-label", repNew ? "My Reports \u2014 new report ready" : "My Reports");
-      const schoolName = strOrEmpty(p.schoolName);
-      const eyebrow = schoolName ? ` \xB7 ${schoolName}` : "";
-      this.$("homeEyebrow").textContent = "Student home" + eyebrow;
-      this.$("lessonsEyebrow").textContent = "My learning" + eyebrow;
-      this.$("resEyebrow").textContent = "My learning" + eyebrow;
-      this.$("repEyebrow").textContent = "My learning" + eyebrow;
+      for (const id of ["home", "lessons", "resources", "reports"]) this._secEyebrow(id, v);
       ["lessons", "resources", "reports"].forEach((s) => {
         const n = this.sr.querySelector(`.pr2-nav[data-sec="${s}"]`);
         if (n) n.classList.toggle("nav-locked", ub);
@@ -3939,79 +3728,6 @@ ${ICONS}
        returns — subsequent ±7 paging keys off that, so it can't drift. */
   });
 
-  // src/student-dashboard/sections/lessons/week.js
-  var M_state_week = methodsOf(class {
-    _loadWeek(target) {
-      const snap = this.S.data.schedule.weekStart;
-      if (!target || target === snap) {
-        this.S.weekStart = null;
-        this._renderWeekViews();
-        return;
-      }
-      this.S.weekStart = target;
-      if (this._weekErr === target) this._weekErr = null;
-      if (this._weekCache[target]) {
-        this._renderWeekViews();
-        return;
-      }
-      this._weekLoading = target;
-      this._renderWeekViews();
-      this._api.getStudentSchedule({ weekStart: target }).then((res) => {
-        const canon = res && typeof res.weekStart === "string" ? res.weekStart : target;
-        takeClockSample(res);
-        this._weekCache[canon] = res && Array.isArray(res.lessons) ? res.lessons : [];
-        if (this._weekLoading === target) this._weekLoading = null;
-        if (this.S.weekStart === target) this.S.weekStart = canon === snap ? null : canon;
-        this._renderWeekViews();
-      }).catch(() => {
-        this._weekErr = target;
-        if (this._weekLoading === target) this._weekLoading = null;
-        this._renderWeekViews();
-      });
-    }
-    /* 当前【正在显示】的那一周 —— 周网格与 Resources 录像块的**唯一**数据源。
-       STU-REC1(MJ 报障「Resources 里录像块消失」):此前 _renderResources 直接读 D.schedule.lessons,
-       那是 getStudentSnapshot 的【固定本周】;而周网格读的是 _weekCache(getStudentSchedule 翻周结果)。
-       两者不同源 → 翻到别的周,周网格换了、Resources 还在看本周,本周恰好没录像就整块消失。
-       cached 【故意保留 undefined】:undefined = 该周还没取到(loading/error 要靠它区分),[] = 取到了但没课。
-       两种返回形状在此收敛:快照给的是 lessons 数组,getStudentSchedule 给的是 {weekStart, weekEnd, lessons},
-       _loadWeek 存进 _weekCache 的已经是它的 .lessons —— 所以到这里两边都已是 lesson 数组,不会混用形状。 */
-    /* 2026-09-17 L1-5(pages#1247 spec · pages#1254 实施):当前显示周的 canonical 键 —— **恒非 null**,三级回落。
-       第三级(本地推导本周一)是为「整校静默」存在的:后端一条腿都没回时 `schedule.weekStart`
-       是 null(normalize 对非字符串一律给 null),前两级都取不到值。 */
-    _weekKey() {
-      const sch = this.S.data && this.S.data.schedule || {};
-      return this.S.weekStart || sch.weekStart || dKey(mondayOf(new Date(this._nowMs())));
-    }
-    _weekView() {
-      const D = this.S.data;
-      const snapWeek = D.schedule.weekStart;
-      const isCurrent = !this.S.weekStart || this.S.weekStart === snapWeek;
-      const v = {
-        isCurrent,
-        weekStart: isCurrent ? snapWeek : this.S.weekStart,
-        cached: isCurrent ? D.schedule.lessons : this._weekCache[this.S.weekStart]
-      };
-      this._fbSeen = {};
-      if (Array.isArray(v.cached)) {
-        v.cached.forEach((l) => {
-          if (l && l.lessonId != null) this._fbSeen[String(l.lessonId)] = l;
-        });
-      }
-      return v;
-    }
-    /* 周相关的两块要一起重画 —— 少画一块就是 STU-REC1 那个 bug 本身。
-       (录像块已改为全量 getMyRecordings、不再跟周走,但周网格与 Resources 的其余部分仍共用 _weekView。) */
-    _renderWeekViews() {
-      this._secDraw("lessons");
-      this._secDraw("resources");
-    }
-    /* 形态 A:全量录像。懒加载 —— 只有真的看 Resources 时才发一次请求,失败不重试(用户可点重试)。
-       _recState:'idle' 未取 | 'loading' | 'ok' | 'error' 取失败 | 'unavailable' 后端还没这个方法。
-       ⚠️ 'error' 与 'unavailable' 必须与「真的没有录像」分开表达(07-27 规约:用户看到"什么都没有"时,
-       必须能区分【本来就没有】和【取失败了】)。 */
-  });
-
   // src/student-dashboard/sections/resources/recordings-queue.js
   var M_state_recordings_queue = methodsOf(class {
     _ensureRecordings() {
@@ -4074,122 +3790,6 @@ ${ICONS}
         this._recState = /UNROUTED_METHOD|NOT_IMPLEMENTED|not a function/i.test(code) ? "unavailable" : "error";
         this._secDraw("resources");
       });
-    }
-  });
-
-  // src/student-dashboard/common/badges.js
-  function attBand(pct) {
-    return pct >= 90 ? "att-high" : pct >= 80 ? "att-watch" : "att-risk";
-  }
-  function pctFromUnit(v) {
-    let n;
-    if (typeof v === "number") n = v;
-    else if (typeof v === "string" && v.trim() !== "") n = Number(v.trim());
-    else return "\u2014";
-    return typeof n === "number" && isFinite(n) && n >= 0 && n <= 1 ? `${Math.round(n * 100)}%` : "\u2014";
-  }
-
-  // src/student-dashboard/sections/lessons/lessons.js
-  var M_render_lessons = methodsOf(class {
-    _renderLessons() {
-      const now = new Date(this._nowMs());
-      const D = this.S.data;
-      const p = D.profile || {};
-      const todayK = dKey(now);
-      const lessons = D.schedule.lessons.slice().sort((a, b) => sortKey(a) - sortKey(b));
-      const { isCurrent, weekStart: dispWeek, cached } = this._weekView();
-      const monday = parseLocal(dispWeek, "00:00") || mondayOf(now);
-      const wkKey = this._weekKey();
-      const loading = this._weekLoading === wkKey;
-      const errored = !isCurrent && !cached && this._weekErr === this.S.weekStart;
-      const weekLessons = (cached || []).slice().sort((a, b) => sortKey(a) - sortKey(b));
-      const days = [];
-      for (let i = 0; i < 5; i++) {
-        const d = new Date(monday);
-        d.setDate(d.getDate() + i);
-        days.push({ key: dKey(d), wd: WDS[d.getDay()], num: d.getDate(), mon: MMM[d.getMonth()], isToday: dKey(d) === todayK });
-      }
-      const weekKeys = new Set(days.map((d) => d.key));
-      const week = weekLessons.filter((l) => weekKeys.has(l.dateStr));
-      const subjects = [...new Set(D.courses.map((c) => c.subject).filter(Boolean))];
-      this.$("lessonsSub").innerHTML = `Week of <span class="pr2-mono">${dMon(days[0].key)} &ndash; ${dMon(days[4].key)}</span> &middot; Join links appear <span class="pr2-mono">30</span> min before start` + (p.productLabel ? ` &middot; ${esc(p.productLabel)}${subjects.length ? `, <span class="pr2-mono">${subjects.length}</span> subject${subjects.length > 1 ? "s" : ""}` : ""}` : "");
-      this.$("weekMeta").textContent = isCurrent ? `w/c ${dMon(days[0].key)}` : `w/c ${dMon(days[0].key)} \xB7 ${String(this.S.weekStart) < String(D.schedule.weekStart) ? "past" : "upcoming"}`;
-      const wkThis = this.$("wkThis");
-      if (wkThis) wkThis.disabled = isCurrent;
-      const wkWhy = this.$("wkWhy");
-      if (wkWhy) wkWhy.hidden = !isCurrent;
-      const grid = this.$("sgrid"), list = this.$("slist"), empty = this.$("weekEmpty"), legend = this.$("weekLegend");
-      if (loading || errored) {
-        grid.innerHTML = "";
-        list.innerHTML = "";
-        grid.style.display = "none";
-        list.style.display = "none";
-        legend.style.display = "none";
-        empty.hidden = false;
-        empty.textContent = loading ? "Loading this week\u2026" : "Couldn\u2019t load this week. Please try again.";
-      } else if (!week.length) {
-        grid.innerHTML = "";
-        list.innerHTML = "";
-        grid.style.display = "none";
-        list.style.display = "none";
-        empty.hidden = false;
-        legend.style.display = "none";
-        empty.innerHTML = `<span class="we-t">${isCurrent ? "No lessons scheduled this week." : "No lessons scheduled for this week."}</span>` + (isCurrent ? ` <button type="button" class="pr2-btn ghost sm" id="weekEmptyAsk"><span class="lbl">Ask us to check</span></button>` : "") + (isCurrent ? classChangeLines(this._snapshot).map((t) => `<div class="sdr-why" style="margin-top:6px;overflow-wrap:anywhere">${esc(t)}</div>`).join("") : "");
-      } else {
-        grid.style.display = "";
-        list.style.display = "";
-        empty.hidden = true;
-        legend.style.display = "";
-        grid.innerHTML = days.map((d) => {
-          const dl = week.filter((x) => x.dateStr === d.key).sort((a, b) => sortKey(a) - sortKey(b));
-          const cells = dl.length ? dl.map((l) => {
-            const st = lessonState(l, now);
-            let extra = "";
-            if (st === "live") extra = `<div class="cx"><span class="pr2-status" data-st="lesson-live"><i></i>Live</span>${l.canJoin === true ? `<button class="pr2-btn primary sm" data-join="${esc(l.lessonId)}">Join</button>` : ""}</div>`;
-            else if (st === "cancelled") extra = `<div class="cx"><span class="pr2-status" data-st="lesson-cancelled"><i></i>Cancelled</span></div>`;
-            else {
-              const rico = recordingButton(l, now, "icon");
-              if (rico) extra = `<div class="cx">${rico}</div>`;
-            }
-            return `<div class="sgc${st === "live" ? " live" : ""}"><div class="ct">${esc(l.timeStr || "")}</div><div class="cs">${esc(l.subject)}</div><div class="cn">${esc(l.teacherName || "")}</div>${extra}</div>`;
-          }).join("") : `<div class="sgc empty"><span class="dash" aria-hidden="true"></span></div>`;
-          return `<div class="sgcol${d.isToday ? " today" : ""}"><div class="sgh">${d.wd} <span class="pr2-mono">${d.num}</span></div>${cells}</div>`;
-        }).join("");
-        list.innerHTML = days.map((d) => {
-          const dl = week.filter((x) => x.dateStr === d.key);
-          const rows = dl.length ? dl.map((l) => this._lessonRowHTML(l, now, { recStyle: "icon" })).join("") : `<div class="none">No lessons</div>`;
-          return `<div class="sd"><div class="sdh${d.isToday ? " today" : ""}">${d.wd} <span class="pr2-mono">${d.num} ${d.mon}${d.isToday ? " &middot; today" : ""}</span></div>${rows}</div>`;
-        }).join("");
-      }
-      const findLesson = (id) => lessons.find((l) => String(l.lessonId) === String(id));
-      let cards = D.courses.map((c) => {
-        const nl = c.nextLessonId ? findLesson(c.nextLessonId) : null;
-        const st = nl ? lessonState(nl, now) : null;
-        const pDone = numOrNull(c.progress && c.progress.done);
-        const pTotal = numOrNull(c.progress && c.progress.total);
-        const pct = pDone != null && pTotal ? Math.round(pDone / pTotal * 100) : null;
-        const nextTxt = nl && (st === "live" || st === "next") ? `Next: ${nl.dateStr === todayK ? "Today" : esc(dayShort(nl.dateStr))} <span class="pr2-mono">${esc(nl.timeStr || "")}</span>` : "";
-        const attPill = typeof c.attendancePct === "number" ? `<span class="pr2-att" data-st="${attBand(c.attendancePct)}"><i></i>${c.attendancePct}%</span>` : "";
-        const classId = typeof c.classId === "string" && c.classId.trim() ? esc(c.classId.trim()) : "\u2014";
-        return `<div class="pr2-card crs">
-          <div class="crs-h"><span class="nm">${esc(c.subject || "Course")}</span>${c.productLabel ? `<span class="pr2-pill ghost">${esc(c.productLabel)}</span>` : ""}</div>
-          <div class="crs-tut">with <b>${esc(c.teacherName || "your tutor")}</b>${c.productLabel ? ` &middot; ${esc(c.productLabel)}` : ""}</div>
-          <div class="crs-cid">Class ID <span class="pr2-mono">${classId}</span></div>
-          ${Number.isFinite(pct) ? `<div class="crs-prog"><div class="pl"><span class="pr2-caps">This half-term</span><span class="pr2-mono">wk ${esc(pDone)} of ${esc(pTotal)}</span></div><div class="pr2-meter"><span class="fill" style="width:${Math.max(0, Math.min(100, pct))}%"></span></div></div>` : ""}
-          ${c.nowStudying ? `<div class="crs-now">Now: <b>${esc(c.nowStudying)}</b></div>` : ""}
-          ${nextTxt || attPill ? `<div class="crs-ft"><span class="nx">${nextTxt}</span>${attPill}</div>` : ""}
-        </div>`;
-      }).join("");
-      const courseWhy = D.courses.length ? [] : classChangeLines(this._snapshot);
-      cards += D.courses.length ? `<div class="pr2-card" style="grid-column:1/-1"><div class="pr2-empty">
-            <div class="disc"><svg class="pr2-icon"><use href="#i-book"/></svg></div>
-            <h3>That&rsquo;s everything for this term</h3>
-            <p>Want to add another subject? Your school can arrange it &mdash; ask your key adult, or raise a ticket and we&rsquo;ll help.</p>
-            <a data-goto="support" data-anchor="add-subject" href="#support/add-subject">Go to Support &rarr;</a></div></div>` : `<div class="pr2-card" style="grid-column:1/-1"><div class="pr2-empty">
-            <div class="disc"><svg class="pr2-icon"><use href="#i-book"/></svg></div>
-            <h3>No courses yet</h3>
-            ${courseWhy.length ? courseWhy.map((t) => `<p class="sdr-why" style="overflow-wrap:anywhere">${esc(t)}</p>`).join("") : "<p>Your school is setting things up. Your courses and timetable will appear here as soon as they&rsquo;re confirmed.</p>"}</div></div>`;
-      this.$("courses").innerHTML = cards;
     }
   });
 
@@ -4276,160 +3876,6 @@ ${ICONS}
     }
     /* fill the Subject/Status dropdowns from the full report history, sync control values
        to state, drop stale selections, and toggle the Clear button + reveal the bar. */
-  });
-
-  // src/student-dashboard/common/sections.js
-  var PAGE_SIZE = 25;
-
-  // src/student-dashboard/sections/reports/reports.js
-  var M_render_reports = methodsOf(class {
-    _syncRepFilter(allItems) {
-      const subjEl = this.$("rfSubject"), statEl = this.$("rfStatus"), fromEl = this.$("rfFrom"), toEl = this.$("rfTo"), clearEl = this.$("rfClear"), barEl = this.$("repFilter");
-      if (!subjEl) return;
-      const f = this.S.repFilter;
-      const subjects = [...new Set(allItems.map((r) => r.subject).filter(Boolean))].sort();
-      const statuses = [...new Set(allItems.map((r) => r.status).filter(Boolean))].sort();
-      if (f.subject && !subjects.includes(f.subject)) f.subject = "";
-      if (f.status && !statuses.includes(f.status)) f.status = "";
-      const opts = (arr, all) => `<option value="">${all}</option>` + arr.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
-      subjEl.innerHTML = opts(subjects, "All subjects");
-      subjEl.value = f.subject;
-      statEl.innerHTML = opts(statuses, "All statuses");
-      statEl.value = f.status;
-      fromEl.value = f.from || "";
-      toEl.value = f.to || "";
-      if (clearEl) clearEl.hidden = !(f.subject || f.status || f.from || f.to);
-      if (barEl) barEl.hidden = !this.S.repFilterOpen;
-      const btn = this.$("repFiltBtn");
-      if (btn) btn.setAttribute("aria-expanded", this.S.repFilterOpen ? "true" : "false");
-    }
-    _renderReports() {
-      const D = this.S.data;
-      const allItems = D.reports.items.slice().sort((a, b) => (String(b.dateStr) + (b.timeStr || "")).localeCompare(String(a.dateStr) + (a.timeStr || "")));
-      const total = allItems.length;
-      const shownTotal = D.reports.totalCount != null ? D.reports.totalCount : total;
-      const rowsEl = this.$("repRows"), pagerEl = this.$("repPager");
-      const statsEl = this.$("repStats"), spotEl = this.$("repSpot"), filterEl = this.$("repFilter");
-      if (!total) {
-        statsEl.hidden = true;
-        spotEl.hidden = true;
-        if (filterEl) filterEl.hidden = true;
-        this.$("repMeta").textContent = "";
-        rowsEl.innerHTML = `<div class="pr2-empty">
-          <div class="disc"><svg class="pr2-icon"><use href="#i-file"/></svg></div>
-          <h3>No lesson reports yet</h3>
-          <p>After each lesson your tutor writes a short report &mdash; they&rsquo;ll appear here.</p></div>`;
-        pagerEl.hidden = true;
-        return;
-      }
-      this._syncRepFilter(allItems);
-      const f = this.S.repFilter;
-      const active = !!(f.subject || f.status || f.from || f.to);
-      const items2 = allItems.filter((r) => (!f.subject || r.subject === f.subject) && (!f.status || r.status === f.status) && (!f.from || String(r.dateStr) >= f.from) && (!f.to || String(r.dateStr) <= f.to));
-      const total2 = items2.length;
-      this.$("repMeta").textContent = active ? `${total2} of ${shownTotal} lesson${shownTotal === 1 ? "" : "s"} match` : `${shownTotal} lesson${shownTotal === 1 ? "" : "s"}${D.reports.termlyComingSoon ? " \xB7 termly summaries arrive next term" : ""}`;
-      const missedN = allItems.filter((r) => r.status === "Missed").length;
-      const attendedN = allItems.filter((r) => r.status === "Attended").length;
-      statsEl.hidden = false;
-      statsEl.innerHTML = `
-        <div class="pr2-kpi"><div class="lab">Reports &middot; term</div><div class="val"><b>${shownTotal}</b></div></div>
-        <div class="pr2-kpi"><div class="lab">Attended</div><div class="val"><b class="g">${attendedN}</b></div></div>
-        <div class="pr2-kpi"><div class="lab">Missed</div><div class="val"><b class="${missedN ? "r" : ""}">${missedN}</b></div></div>`;
-      const trunc = (s, n) => {
-        s = String(s || "").trim();
-        return s.length > n ? `${s.slice(0, n - 1).trimEnd()}\u2026` : s;
-      };
-      const top = allItems[0];
-      const repNew = D.notifications.some((n) => n.unread && n.kind === "report");
-      spotEl.hidden = false;
-      spotEl.innerHTML = `
-        <div class="pr2-caps sp-cap">Latest report${repNew ? ` <span class="pr2-pill" data-st="new">New</span>` : ""}</div>
-        <div class="sp-h">${esc(top.subject || "Lesson")}${top.teacher ? ` with ${esc(top.teacher)}` : ""}</div>
-        <div class="sp-m"><span class="pr2-mono">${esc(dayShort(top.dateStr))}${top.timeStr ? ` &middot; ${esc(top.timeStr)}` : ""}</span></div>
-        ${top.lessonContent ? `<p class="rep-quote">${esc(trunc(top.lessonContent, 240))}</p>` : ""}
-        <div class="sp-a"><button class="pr2-btn primary sm" data-report="${esc(top.reportId)}"><svg class="pr2-icon" style="width:13px;height:13px"><use href="#i-eye"/></svg>Read the full report</button>
-          <button class="pr2-btn ghost sm" data-repsubj="${esc(top.subject || "")}">All ${esc(top.subject || "reports")} reports</button></div>`;
-      if (!total2) {
-        rowsEl.innerHTML = `<div class="pr2-empty">
-          <div class="disc"><svg class="pr2-icon"><use href="#i-file"/></svg></div>
-          <h3>No reports match your filters</h3>
-          <p>Try widening the dates or clearing a filter.</p></div>`;
-        pagerEl.hidden = true;
-        return;
-      }
-      const serverMode = D.reports.hasMore !== void 0;
-      const pages = serverMode ? 1 : Math.max(1, Math.ceil(total2 / PAGE_SIZE));
-      if (this.S.repPage > pages) this.S.repPage = pages;
-      const page = this.S.repPage;
-      const slice = serverMode ? items2 : items2.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-      const mStats = {};
-      for (const r of items2) {
-        const m = monthLabel(r.dateStr);
-        (mStats[m] = mStats[m] || { n: 0, miss: 0 }).n++;
-        if (r.status === "Missed") mStats[m].miss++;
-      }
-      let html = "", lastMonth = "";
-      for (let i = 0; i < slice.length; i++) {
-        const r = slice[i];
-        const gi = (page - 1) * PAGE_SIZE + i;
-        const m = monthLabel(r.dateStr);
-        if (m !== lastMonth) {
-          const ms = mStats[m] || { n: 0, miss: 0 };
-          html += `<div class="rmonth">${esc(m)} <span class="mstat">&middot; ${ms.n} lesson${ms.n === 1 ? "" : "s"}${ms.miss ? ` &middot; <span class="mmiss">${ms.miss} missed</span>` : ""}</span></div>`;
-          lastMonth = m;
-        }
-        const missed = /missed/i.test(String(r.status || ""));
-        html += `<div class="reprow" data-report="${esc(r.reportId)}" role="button" tabindex="0"
-            aria-label="Open lesson report: ${esc(r.subject)} ${esc(dayShort(r.dateStr))}">
-          <div class="rb">
-            <div class="r1">${esc(r.subject || "Lesson")}</div>
-            <div class="r2">${esc(dayShort(r.dateStr))}${r.teacher ? ` &middot; ${esc(r.teacher)}` : ` &middot; <span class="pr2-mono">${esc(r.timeStr || "")}</span>`}</div>
-          </div>
-          ${missed ? "" : `<div class="rquiz" role="group" aria-label="Lesson quiz: pre ${pctFromUnit(r.quizStart)}, post ${pctFromUnit(r.quizEnd)}">
-            <span class="qz"><span class="ql">Pre</span><b class="pr2-mono">${pctFromUnit(r.quizStart)}</b></span>
-            <span class="qz"><span class="ql">Post</span><b class="pr2-mono">${pctFromUnit(r.quizEnd)}</b></span>
-          </div>`}
-          <span class="pr2-att" data-st="${missed ? "att-risk" : "att-high"}"><i></i>${esc(r.status || "Attended")}</span>
-          <svg class="pr2-icon chev"><use href="#i-arrow"/></svg>
-        </div>`;
-      }
-      rowsEl.innerHTML = html;
-      if (serverMode) {
-        if (D.reports.hasMore) {
-          pagerEl.hidden = false;
-          pagerEl.innerHTML = `<span class="pgsum">${total2} shown</span>` + (this._repErr ? `<span class="sc-err pr2-msg" data-st="err" id="repErr"><span class="msg">${this._repErr === "binding" ? "We couldn&rsquo;t identify your student record." : "Couldn&rsquo;t load more just now."}</span></span>` : "") + (this._repErr === "binding" ? `<button type="button" class="pr2-btn ghost sm" id="repAskCheck"><span class="lbl">Ask us to check</span></button>` : `<button type="button" class="pr2-btn ghost sm" data-loadmore ${this._repLoading ? 'disabled aria-busy="true"' : ""}>${this._repLoading ? "Loading&hellip;" : this._repErr ? "Try again" : "Load more"}</button>`);
-        } else {
-          pagerEl.hidden = true;
-        }
-        return;
-      }
-      if (total2 <= PAGE_SIZE) {
-        pagerEl.hidden = true;
-        return;
-      }
-      const from = (page - 1) * PAGE_SIZE + 1, to = Math.min(total2, page * PAGE_SIZE);
-      const nums = [];
-      for (let i = 1; i <= pages; i++) {
-        if (i === 1 || i === pages || Math.abs(i - page) <= 1) nums.push(i);
-        else if (nums[nums.length - 1] !== "\u2026") nums.push("\u2026");
-      }
-      pagerEl.hidden = false;
-      pagerEl.innerHTML = `<span class="pgsum">${from}&ndash;${to} of ${total2}</span>
-        <nav class="pr2-pager" aria-label="Report pages">
-          <button type="button" aria-label="Previous" data-page="${page - 1}" ${page === 1 ? "disabled" : ""}>&lsaquo;</button>
-          ${nums.map((n) => n === "\u2026" ? `<span class="gap">&hellip;</span>` : `<button type="button" data-page="${n}" ${n === page ? 'aria-current="page"' : ""}>${n}</button>`).join("")}
-          <button type="button" aria-label="Next" data-page="${page + 1}" ${page === pages ? "disabled" : ""}>&rsaquo;</button>
-        </nav>`;
-    }
-    /* ═══════════════ CARE (ported from student-care.js) ═══════════════ */
-    /* STU-SYNC-RETRY · CT-041(d / v1.1.1 d′ / v1.1.2 §九 d″):工单那一路读不到时画【读不出态】,
-       **不许画「No tickets yet」**(那句与「真的没有工单」逐字同形,§78 点名要根除)。三件事分开判,别压成一句:
-         · `tickets` 是数组 ⇒ 照它渲染(**空数组是合法答案**「你还没有工单」,该画空就画空);
-         · 不是数组(缺键 / 字符串 / 对象 / 数字同归此类,v1.1.1 §89-90)⇒ **读不出态**,首屏与重取同一条规则;
-         · 读失败态下提交工单成功 ⇒ 态**不解除**(v1.1.2 §九 d″);整段理由在 spec 侧 TK-* 头注,页内不占额度。
-       🔴 `_tkReal` 当年不能省(gate #1431 r1 blocking①,Architect 实跑;留旧腿收掉后它已无读者,退役另单):内置样例也是走本函数进来的
-       (见 `_sample = true` 那一行),无条件留旧会把**样例工单留在真快照之后** —— 一个 authed 学生
-       看到编造的工单,比工单区空着坏得多,而且那正是 MOCK-NEVER-OVERWRITES-LIVE 守的那一族。 */
   });
 
   // src/student-dashboard/shell/apply.js
@@ -4740,26 +4186,6 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/sections/lessons/events.js
-  var M_click_lessons = methodsOf(class {
-    _hitWeek(e, t) {
-      const D = this.S.data;
-      const wk = t.closest("[data-wk]");
-      if (wk) {
-        const dir = wk.getAttribute("data-wk");
-        const snap = D.schedule.weekStart;
-        const cur = this.S.weekStart || snap;
-        if (dir === "this" || !cur) this._loadWeek(snap);
-        else this._loadWeek(addDays(cur, dir === "next" ? 7 : -7));
-        return true;
-      }
-      return false;
-    }
-    _clkLessons(e, t) {
-      return this._hitWeek(e, t) || this._hitJhOpen(e, t) || this._hitJoin(e, t) || this._hitRecRetry(e, t) || this._hitRec(e, t) || this._hitHw(e, t);
-    }
-  });
-
   // src/student-dashboard/sections/resources/events.js
   var M_click_resources = methodsOf(class {
     _hitRecClear(e, t) {
@@ -4807,115 +4233,6 @@ ${ICONS}
         return true;
       }
       return false;
-    }
-  });
-
-  // src/student-dashboard/common/reports-error-pure.js
-  var classifyReportsError = (e) => {
-    const c = e && (e.code || e.message) || "";
-    return c === "BINDING_UNRESOLVED" || c === "NOT_LOGGED_IN" ? "binding" : true;
-  };
-
-  // src/student-dashboard/sections/reports/events.js
-  var M_click_reports = methodsOf(class {
-    _hitPage(e, t) {
-      const pg = t.closest("[data-page]");
-      if (pg) {
-        this.S.repPage = Math.max(1, parseInt(pg.getAttribute("data-page"), 10) || 1);
-        this._secDraw("reports");
-        return true;
-      }
-      return false;
-    }
-    _hitLoadMore(e, t) {
-      if (t.closest("[data-loadmore]")) {
-        if (this._repLoading) return true;
-        this._repLoading = true;
-        this._secDraw("reports");
-        const offset = this.S.data.reports.items.length;
-        this._api.getStudentLessonReports({ offset, limit: 20 }).then((res) => {
-          this._repLoading = false;
-          this._repErr = false;
-          if (res && res.bound === false) {
-            this._repErr = "binding";
-            this._secDraw("reports");
-            return;
-          }
-          const more = res && Array.isArray(res.items) ? res.items : null;
-          if (more === null) {
-            this._repErr = true;
-            this._secDraw("reports");
-            return;
-          }
-          this.S.data.reports.items = this.S.data.reports.items.concat(more);
-          this.S.data.reports.hasMore = !!(res && res.hasMore) && more.length > 0;
-          this._secDraw("reports");
-        }).catch((e2) => {
-          this._repLoading = false;
-          this._repErr = classifyReportsError(e2);
-          this._secDraw("reports");
-        });
-        return true;
-      }
-      return false;
-    }
-    _hitRepClear(e, t) {
-      if (t.closest("#rfClear")) {
-        this.S.repFilter = { subject: "", from: "", to: "", status: "" };
-        this.S.repPage = 1;
-        this._secDraw("reports");
-        return true;
-      }
-      return false;
-    }
-    _hitRepFilter(e, t) {
-      if (t.closest("#repFiltBtn")) {
-        this.S.repFilterOpen = !this.S.repFilterOpen;
-        this._secDraw("reports");
-        return true;
-      }
-      return false;
-    }
-    _hitRepSubject(e, t) {
-      const rsubj = t.closest("[data-repsubj]");
-      if (rsubj) {
-        this.S.repFilter = { subject: rsubj.getAttribute("data-repsubj") || "", from: "", to: "", status: "" };
-        this.S.repFilterOpen = true;
-        this.S.repPage = 1;
-        this._secDraw("reports");
-        return true;
-      }
-      return false;
-    }
-    _hitReport(e, t) {
-      const rep = t.closest("[data-report]");
-      if (rep) {
-        this._openReport(rep.getAttribute("data-report"));
-        return true;
-      }
-      return false;
-    }
-    _clkReports(e, t) {
-      return this._hitPage(e, t) || this._hitLoadMore(e, t) || this._hitRepClear(e, t) || this._hitRepFilter(e, t) || this._hitRepSubject(e, t) || this._hitJhOpen(e, t) || this._hitJoin(e, t) || this._hitRecRetry(e, t) || this._hitRec(e, t) || this._hitHw(e, t) || this._hitReport(e, t);
-    }
-    _chgReports(t) {
-      const f = this.S.repFilter;
-      if (t.id === "rfSubject") f.subject = t.value;
-      else if (t.id === "rfStatus") f.status = t.value;
-      else if (t.id === "rfFrom") f.from = t.value;
-      else if (t.id === "rfTo") f.to = t.value;
-      else return false;
-      this.S.repPage = 1;
-      this._secDraw("reports");
-      return true;
-    }
-    // keyboard activation for report rows (role=button)
-    _keyReports(e) {
-      const t = e.target instanceof Element ? e.target.closest(".reprow[data-report]") : null;
-      if (t) {
-        e.preventDefault();
-        this._openReport(t.getAttribute("data-report"));
-      }
     }
   });
 
@@ -5028,6 +4345,105 @@ ${ICONS}
     }
   });
 
+  // src/student-dashboard/shell/pieces.js
+  var M_shell_pieces = methodsOf(class {
+    /* 这一段能不能画:不带 lazy 的行与件已装好的行 ⇒ true;不在表里 ⇒ false */
+    _secReady(id) {
+      const row = this._lazyRow(id);
+      return !!row && (!row.lazy || !!(this._partOk && this._partOk.has(id)));
+    }
+    /* 取 / 等这一段的件;已装好 ⇒ 立刻 true。按 id 收参,测试也走这一条预先装件(不另开测试口) */
+    _secPart(id) {
+      const row = this._lazyRow(id);
+      if (!row) return Promise.resolve(false);
+      if (!row.lazy) return Promise.resolve(true);
+      this._partOk = this._partOk || /* @__PURE__ */ new Set();
+      this._partP = this._partP || /* @__PURE__ */ new Map();
+      this._partN = this._partN || /* @__PURE__ */ new Map();
+      if (this._partOk.has(id)) return Promise.resolve(true);
+      if (this._partP.has(id)) return this._partP.get(id);
+      const n = this._partN.get(id) || 0;
+      const p = new Promise((resolve) => {
+        this._lazyLoad(row.lazy.part, {
+          attempt: n,
+          installed: () => this._partOk.has(id),
+          onReady: () => {
+            this._partP.delete(id);
+            this._partOk.add(id);
+            resolve(true);
+            this._lazyRedraw(id);
+          },
+          onFail: () => {
+            this._partP.delete(id);
+            this._partN.set(id, n + 1);
+            this._secFail(id, row.lazy.failSay);
+            resolve(false);
+          }
+        });
+      });
+      this._partP.set(id, p);
+      return p;
+    }
+    /* 取不到:这一段的占位里出登记的失败句(占位还在 = 件没装过;骨架一并换掉) */
+    _secFail(id, say) {
+      const at = this.sr.querySelector(`section[data-slot][id="sec-${id}"]`);
+      if (at) {
+        at.removeAttribute("aria-busy");
+        at.innerHTML = '<div class="colw"><div class="pr2-card"><div class="pr2-empty"><p class="sec-fail"></p></div></div></div>';
+        at.querySelector(".sec-fail").textContent = say;
+      }
+    }
+  });
+
+  // src/student-dashboard/shell/parts.js
+  var PARTS = {
+    lessons: { url: pagesUrl("assets/pr-student-dashboard-lessons.v1.js"), export: "lessonsPart", need: ["_loadWeek", "_weekKey", "_weekView", "_renderWeekViews", "_renderLessons", "_hitWeek", "_clkLessons"], slots: ["lessons-markup", "lessons-css-a"] },
+    reports: { url: pagesUrl("assets/pr-student-dashboard-reports.v1.js"), export: "reportsPart", need: ["_openReport", "_syncRepFilter", "_renderReports", "_hitPage", "_hitLoadMore", "_hitRepClear", "_hitRepFilter", "_hitRepSubject", "_hitReport", "_clkReports", "_chgReports", "_keyReports", "_repDlgWire"], slots: ["reports-markup", "reports-dialog", "reports-css-a", "reports-css-b", "reports-css-c", "reports-css-d"] }
+  };
+  var M_shell_parts = methodsOf(class {
+    _lazyRow(id) {
+      return rowOf(id);
+    }
+    _lazyLoad(key, spec) {
+      const pt = PARTS[key];
+      this._loadShared({
+        url: spec.attempt ? pt.url + "?n=" + spec.attempt : pt.url,
+        exportName: pt.export,
+        installed: spec.installed,
+        onReady: (m) => {
+          const part = m[pt.export]();
+          const ms = part && part.methods, sl = part && part.slots;
+          if (!ms || !pt.need.every((k) => typeof ms[k] === "function")) throw new Error("bad part " + key);
+          if (!sl || !pt.slots.every((k) => typeof sl[k] === "string" && this.sr.querySelector(`[data-slot="${k}"]`))) throw new Error("bad part " + key);
+          for (const k of pt.need) Object.getPrototypeOf(this)[k] = ms[k];
+          for (const k of pt.slots) this._secFill(k, sl[k]);
+          if (part.init) this[part.init]();
+          spec.onReady();
+        },
+        onFail: spec.onFail
+      });
+    }
+    _lazyRedraw(id) {
+      this._secEyebrow(id, this._chromeView());
+      if (!this._drawBlocked()) this._secDraw(id);
+    }
+    /* 原位换进:样式占位填文字;模板 / 弹窗占位换成件里那一段(骨架随占位一起换掉) */
+    _secFill(k, text) {
+      const at = this.sr.querySelector(`[data-slot="${k}"]`);
+      if (at.tagName === "STYLE") {
+        at.textContent = text;
+        return;
+      }
+      at.insertAdjacentHTML("beforebegin", text);
+      at.remove();
+    }
+    /* 先确保这一段的件在,再做 then(通知点开报告这类从别段进来的动作);取不到 ⇒ 只切过去让那一段出失败句 */
+    _secWith(id, then) {
+      if (this._secReady(id)) return then();
+      return this._secPart(id).then((ok) => ok ? then() : this.show(id, null, { scroll: true }));
+    }
+  });
+
   // src/student-dashboard/index.js
   var StudentDashboard2 = class extends HTMLElement {
     /* 'pr-host-ready' —— 宿主就绪信号(REC-BRIDGE1,契约名固定、不带载荷)。
@@ -5043,7 +4459,7 @@ ${ICONS}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "pr-host-ready", "loading-timeout-ms"];
     }
   };
-  Object.assign(StudentDashboard2.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_wire_report, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_week, M_state_recordings_queue, M_render_lessons, M_render_resources, M_render_reports, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup, M_state_mock_port, M_click_shared, M_click_home, M_click_lessons, M_click_resources, M_click_reports, M_click_support);
+  Object.assign(StudentDashboard2.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_recordings_queue, M_render_resources, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup, M_state_mock_port, M_click_shared, M_click_home, M_click_resources, M_click_support, M_shell_pieces, M_shell_parts);
   bindCareHost(StudentDashboard2);
   if (!customElements.get("student-dashboard")) {
     customElements.define("student-dashboard", StudentDashboard2);

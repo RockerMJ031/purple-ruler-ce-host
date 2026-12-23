@@ -147,9 +147,6 @@ var PROGRESS_STYLE = `/* \u2014\u2014\u2014 progress (ARE) \u2014\u2014\u2014 */
 .subjrow .helps{margin-top:9px;font-size:12px;color:var(--pr2-ink-500)}
 .subjrow .helps b{font-weight:500;color:var(--pr2-ink-700)}
 .subjrows{padding:2px var(--pr2-pad) 12px}
-.qa-note{display:flex;align-items:flex-start;gap:8px;padding:12px var(--pr2-pad) 14px;border-top:1px solid var(--pr2-line-soft);
-  font-size:11.5px;line-height:1.55;color:var(--pr2-ink-400)}
-.qa-note .pr2-icon{width:13px;height:13px;margin-top:1px;flex:none;color:var(--pr2-ink-400)}
 
 `;
 
