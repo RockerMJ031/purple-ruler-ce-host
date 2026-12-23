@@ -507,9 +507,9 @@ function renderCard(c, top, conf, fb) {
     if (i === at) li.setAttribute('aria-current', 'step');
   });
   const rows = [];
-  const planned = fmtPlanned(c.plannedStartDate);
-  if (planned) rows.push(`Planned start: ${planned}`);
   const tf = timetableFace(c), ts = tf && tf !== 'too_many' ? cardSummary(c, tf) : null;
+  const start = fmtPlanned(ts ? ts.first : c.plannedStartDate);   // 有合法课表摘要 ⇒ 写第一节课那天,计划日不再出(SPEC-ENR-PROGRESS-FIRST-LESSON)
+  if (start) rows.push(`${ts ? 'First lesson' : 'Planned start'}: ${start}`);
   if (ts) rows.push([`Timetable: ${fmtDayMonth(ts.first)} – ${fmtDayMonth(ts.last)}`, 'epc-ok']);
   else if (c.timetable === 'sent' || c.timetable === 'confirmed') rows.push(['Timetable: being prepared', 'epc-todo']);
   else if (c.phase === 'craft') ol.after(prelimBlock());   // 2026-11-30 MJ 第 137 条甲:提示块紧跟阶段条,清单里不再有这一行
