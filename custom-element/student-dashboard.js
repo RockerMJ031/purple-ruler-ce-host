@@ -300,6 +300,7 @@ ${ICONS}
   var LESSONS_SLOT = `<section class="app-sec" id="sec-lessons" data-slot="lessons-markup" aria-busy="true">${SEC_SKEL}</section>`;
   var REPORTS_SLOT = `<section class="app-sec" id="sec-reports" data-slot="reports-markup" aria-busy="true">${SEC_SKEL}</section>`;
   var REPORT_DIALOG_SLOT = `<template data-slot="reports-dialog"></template>`;
+  var RESOURCES_SLOT = `<section class="app-sec" id="sec-resources" data-slot="resources-markup" aria-busy="true">${SEC_SKEL}</section>`;
 
   // src/student-dashboard/sections/home/markup.js
   var HOME_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 HOME \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
@@ -371,23 +372,7 @@ ${ICONS}
 
 `;
 
-  // src/student-dashboard/sections/resources/markup.js
-  var RESOURCES_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 RESOURCES (subject groups + anchors \xB7 FT-023) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 -->
-      <section class="app-sec" id="sec-resources" aria-label="Resources">
-        <div class="pr2-masthead ctr">
-          <div class="eyebrow" id="resEyebrow">My learning</div>
-          <h1 class="pr2-greeting"><em>Resources</em></h1>
-          <div class="sub" id="resSub"></div>
-          <div class="pr2-ticks ctr" aria-hidden="true"></div>
-        </div>
-        <div class="colw rgroups" id="resGroups"></div>
-      </section>
-
-`;
-
   // src/student-dashboard/common/copy.js
-  var resStr = (v) => typeof v === "string" && v.trim() ? v.trim() : "";
-  var resUrlOf = (it, mode) => resStr(it && (mode === "download" ? it.downloadUrl : it.url));
   var MSG = {
     generic: "We couldn\u2019t send this just now \u2014 nothing you\u2019ve written has been lost. Please try again.",
     offline: "You look offline \u2014 check your connection and try again. Nothing you\u2019ve written has been lost.",
@@ -780,7 +765,7 @@ ${ICONS}
 `;
 
   // src/student-dashboard/shell/markup.js
-  var MARKUP = FRAME_HEAD + HOME_MARKUP + LESSONS_SLOT + RESOURCES_MARKUP + REPORTS_SLOT + WELLBEING_MARKUP + SAFEGUARDING_MARKUP + SUPPORT_MARKUP + FRAME_MID + REPORT_DIALOG_SLOT + FEEDBACK_DIALOG + ENROLMENT_CHECK_DIALOG + RECORDING_DIALOG + FRAME_TAIL;
+  var MARKUP = FRAME_HEAD + HOME_MARKUP + LESSONS_SLOT + RESOURCES_SLOT + REPORTS_SLOT + WELLBEING_MARKUP + SAFEGUARDING_MARKUP + SUPPORT_MARKUP + FRAME_MID + REPORT_DIALOG_SLOT + FEEDBACK_DIALOG + ENROLMENT_CHECK_DIALOG + RECORDING_DIALOG + FRAME_TAIL;
 
   // src/student-dashboard/shell/style-parts.js
   var SHELL_CSS_A = `
@@ -1028,44 +1013,10 @@ ${ICONS}
   var REPORTS_CSS_B_SLOT = `</style><style data-slot="reports-css-b"></style><style>`;
   var REPORTS_CSS_C_SLOT = `</style><style data-slot="reports-css-c"></style><style>`;
   var REPORTS_CSS_D_SLOT = `</style><style data-slot="reports-css-d"></style><style>`;
-
-  // src/student-dashboard/sections/resources/styles.js
-  var RESOURCES_CSS_A = `/* \u5F62\u6001 A:\u5F55\u50CF\u7B5B\u9009\u680F \u2014\u2014 \u7A84\u5C4F\u81EA\u52A8\u6362\u884C,\u89E6\u6478\u76EE\u6807 \u226544px\u3002
-   align-items:center + \u4E09\u4E2A\u63A7\u4EF6\u540C\u4E00 min-height:\u540C\u884C\u7684 select \u4E0E Clear \u6309\u94AE\u57FA\u7EBF\u5FC5\u987B\u9F50(MJ 07-29 \u6807\u7684\u5BF9\u9F50\u5EA6)\u3002 */
-/* REC-UI\u2461:\u5F55\u50CF\u4F55\u65F6\u51FA\u73B0\u7684\u5E38\u9A7B\u9884\u671F\u3002\u5B89\u9759\u4E00\u6863 \u2014\u2014 \u5B83\u662F\u80CC\u666F\u77E5\u8BC6,\u4E0D\u662F\u8B66\u544A,\u522B\u62A2\u8D70 Watch \u7684\u6CE8\u610F\u529B\u3002 */
-.rec-when{font-size:12px;line-height:1.5;color:var(--pr2-ink-500);margin:0 0 10px}
-.resfilt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
-.resfilt select,.resfilt .pr2-btn{min-height:44px;box-sizing:border-box}
-.resfilt .pr2-btn{display:inline-flex;align-items:center}
-
-`;
-  var RESOURCES_CSS_B = `/* \u2014\u2014\u2014 resource rows \u2014\u2014\u2014 */
-/* \u{1F534} 2026-11-05 \u5355 SC:Catch-up \u7EC4\u6807\u9898 + \u4E24\u7EC4\u4E4B\u95F4\u90A3\u6761\u7EBF\u3002
-   rrows+rrows \u8FD9\u6761\u76F8\u90BB\u9009\u62E9\u5668\u5FC5\u987B\u6709 \u2014\u2014 rrow+rrow \u7684\u5206\u9694\u7EBF\u8DE8\u4E0D\u8FC7\u5BB9\u5668\u8FB9\u754C,\u6CA1\u5B83\u4E24\u7EC4\u4F1A\u8D34\u5728\u4E00\u8D77\u3001
-   \u770B\u8D77\u6765\u50CF\u6F0F\u4E86\u4E00\u6761\u7EBF;\u800C Q1 \u88C1 A \u4E0B\u53E6\u4E00\u7EC4\u4E0D\u51FA\u6807\u9898,\u7EC4\u8FB9\u754C\u53EA\u5269\u8FD9\u6761\u7EBF\u53EF\u7528\u3002
-   \u6807\u9898\u523B\u610F\u4E0D\u5199 white-space:nowrap \u2014\u2014 320 \u6863\u88C5\u4E0D\u4E0B\u8FD9 26 \u4E2A\u5B57\u7B26\u65F6\u8981\u8BA9\u5B83\u6298\u884C,
-   \u4E0D\u6298\u5C31\u662F\u628A\u9876\u680F\u90A3\u6761 7px \u6A2A\u6EA2(#1891)\u5728\u5F55\u50CF\u5757\u91CC\u91CD\u72AF\u4E00\u6B21\u3002
-   \u26A0\uFE0F \u672C\u6BB5\u6CE8\u91CA\u5185**\u4E0D\u8BB8\u51FA\u73B0\u53CD\u5F15\u53F7**:\u8FD9\u6574\u7247 CSS \u4F4F\u5728\u6A21\u677F\u4E32\u91CC,\u53CD\u5F15\u53F7\u4F1A\u628A\u6A21\u677F\u5B57\u9762\u91CF\u5F53\u573A\u622A\u65AD
-   (#1891 \u90A3\u6761\u75A4\u6CE8\u91CA\u8E29\u8FC7\u4E00\u6B21,\u4ECA\u5929\u540C\u4E00\u5904\u7B2C\u4E8C\u6B21 \u2014\u2014 node --check \u6293\u5F97\u5230,npm run build:ce \u6293\u4E0D\u5230)\u3002 */
-.rgrp{margin:0;padding:12px var(--pr2-pad) 0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--pr2-ink-700)}
-.rrows+.rrows{border-top:1px solid var(--pr2-line-soft)}
-.rrows{padding:4px var(--pr2-pad) 10px}
-.rrow{display:flex;align-items:center;gap:12px;padding:12px 0;flex-wrap:wrap}
-.rrow+.rrow{border-top:1px solid var(--pr2-line-soft)}
-.rrow .pr2-icon{color:var(--pr2-ink-400)}
-.rrow .rb{flex:1;min-width:180px}
-.rrow .rb .r1{font-size:13px;font-weight:500;color:var(--pr2-ink-900)}
-.rrow .rb .r2{font:400 11px var(--pr2-mono);font-variant-numeric:tabular-nums;color:var(--pr2-ink-400);margin-top:2px}
-.rrow .acts{display:flex;gap:2px;margin-left:auto}
-.rgroups{display:grid;gap:20px}
-.res-none{border:1px dashed var(--pr2-line);border-radius:var(--pr2-r-card);padding:26px 20px;text-align:center;font-size:12.5px;color:var(--pr2-ink-500)}
-.rrow .rt{width:16px;height:16px;flex:none}
-
-`;
-  var RESOURCES_CSS_C = `/* STU-SILENT:\u8D44\u6E90\u6CA1\u6709\u53EF\u6253\u5F00\u7684\u94FE\u63A5\u65F6,\u66FF\u4EE3\u90A3\u4E2A\u300C\u70B9\u4E86\u6CA1\u53CD\u5E94\u300D\u7684 Open \u6309\u94AE\u3002 */
-.res-nolink{flex:none;font-size:11.5px;color:var(--pr2-ink-700);opacity:.85}
-
-`;
+  var RESOURCES_CSS_A_SLOT = `</style><style data-slot="resources-css-a"></style><style>`;
+  var RESOURCES_CSS_B_SLOT = `</style><style data-slot="resources-css-b"></style><style>`;
+  var RESOURCES_CSS_C_SLOT = `</style><style data-slot="resources-css-c"></style><style>`;
+  var RESOURCES_CSS_D_SLOT = `</style><style data-slot="resources-css-d"></style><style>`;
 
   // src/student-dashboard/sections/home/styles.js
   var HOME_CSS_A = `/* \u2014\u2014\u2014 home composition \u2014\u2014\u2014 */
@@ -1492,6 +1443,9 @@ ${ICONS}
   .sc-err .pr2-btn { flex:1 1 100%; }
 }
 `;
+  var COMMON_CSS_ROWS = `.rrows+.rrows{border-top:1px solid var(--pr2-line-soft)}
+.rrows{padding:4px var(--pr2-pad) 10px}
+`;
 
   // src/student-dashboard/sections/wellbeing/styles.js
   var WELLBEING_CSS_A = `/* wellbeing moods */
@@ -1517,7 +1471,7 @@ ${ICONS}
 `;
 
   // src/student-dashboard/shell/styles.js
-  var STYLE = SHELL_CSS_A + RESOURCES_CSS_A + SHELL_CSS_B + HOME_CSS_A + SHELL_CSS_C + SUPPORT_CSS_A + HOME_CSS_B + COMMON_CSS_A + HOME_CSS_C + LESSONS_CSS_A_SLOT + REPORTS_CSS_A_SLOT + SHELL_CSS_D + RESOURCES_CSS_B + REPORTS_CSS_B_SLOT + COMMON_CSS_B + REPORTS_CSS_C_SLOT + COMMON_CSS_C + REPORTS_CSS_D_SLOT + SHELL_CSS_E + COMMON_CSS_D + WELLBEING_CSS_A + COMMON_CSS_E + SHELL_CSS_F + COMMON_CSS_F + RESOURCES_CSS_C + SAFEGUARDING_CSS_A + SUPPORT_CSS_B + COMMON_CSS_G;
+  var STYLE = SHELL_CSS_A + RESOURCES_CSS_A_SLOT + SHELL_CSS_B + HOME_CSS_A + SHELL_CSS_C + SUPPORT_CSS_A + HOME_CSS_B + COMMON_CSS_A + HOME_CSS_C + LESSONS_CSS_A_SLOT + REPORTS_CSS_A_SLOT + SHELL_CSS_D + RESOURCES_CSS_B_SLOT + COMMON_CSS_ROWS + RESOURCES_CSS_C_SLOT + REPORTS_CSS_B_SLOT + COMMON_CSS_B + REPORTS_CSS_C_SLOT + COMMON_CSS_C + REPORTS_CSS_D_SLOT + SHELL_CSS_E + COMMON_CSS_D + WELLBEING_CSS_A + COMMON_CSS_E + SHELL_CSS_F + COMMON_CSS_F + RESOURCES_CSS_D_SLOT + SAFEGUARDING_CSS_A + SUPPORT_CSS_B + COMMON_CSS_G;
 
   // src/student-dashboard/shell/fail-copy.js
   var SECTION_FAIL_SAY = "We couldn\u2019t load this section just now \u2014 please try again.";
@@ -1526,7 +1480,7 @@ ${ICONS}
   var REGISTRY = [
     { id: "home", first: true, roots: ["sec-home"], visible: () => true, enter: null, anchor: null, render: "_renderHome", click: "_clkHome", change: null, keydown: null, lazy: null },
     { id: "lessons", roots: ["sec-lessons"], visible: () => true, enter: null, anchor: null, render: "_renderLessons", click: "_clkLessons", change: null, keydown: null, lazy: { part: "lessons", failSay: SECTION_FAIL_SAY } },
-    { id: "resources", roots: ["sec-resources"], visible: () => true, enter: null, anchor: null, render: "_renderResources", click: "_clkResources", change: "_chgResources", keydown: null, lazy: null },
+    { id: "resources", roots: ["sec-resources"], visible: () => true, enter: null, anchor: null, render: "_renderResources", click: "_clkResources", change: "_chgResources", keydown: null, lazy: { part: "resources", failSay: SECTION_FAIL_SAY } },
     { id: "reports", roots: ["sec-reports"], visible: () => true, enter: null, anchor: null, render: "_renderReports", click: "_clkReports", change: "_chgReports", keydown: "_keyReports", lazy: { part: "reports", failSay: SECTION_FAIL_SAY } },
     { id: "wellbeing", roots: ["sec-wellbeing"], visible: () => true, enter: "_careKick", anchor: null, render: null, click: null, change: null, keydown: null, lazy: null },
     { id: "safeguarding", roots: ["sec-safeguarding"], visible: () => true, enter: "_careKick", anchor: null, render: null, click: null, change: null, keydown: null, lazy: null },
@@ -1885,10 +1839,6 @@ ${ICONS}
   function dayShort(dateStr) {
     const d = parseLocal(dateStr, "00:00");
     return d ? `${WDS[d.getDay()]} ${d.getDate()} ${MMM[d.getMonth()]}` : String(dateStr || "");
-  }
-  function dMon(dateStr) {
-    const d = parseLocal(dateStr, "00:00");
-    return d ? `${d.getDate()} ${MMM[d.getMonth()]}` : String(dateStr || "");
   }
   function rel(iso2, now) {
     const t = Date.parse(iso2 || "");
@@ -2338,7 +2288,10 @@ ${ICONS}
           this._recQueued = false;
           this._hostSilent = false;
           this._recGen = this._recGen + 1;
-          if (this.sr) this._secDraw("resources");
+          if (this.sr) {
+            if (!this._secReady("resources")) this._ensureRecordings();
+            this._secDraw("resources");
+          }
         }
         if (this.sr) {
           this._renderAll();
@@ -2406,8 +2359,6 @@ ${ICONS}
   var REC_WINDOW_DAYS = Math.round(REC_WINDOW_MS / 864e5);
   var REC_WINDOW_LABEL = `${REC_WINDOW_DAYS} day${REC_WINDOW_DAYS === 1 ? "" : "s"}`;
   var REC_GROUPS = /* @__PURE__ */ new Set(["catd", "catchup"]);
-  var REC_CATCHUP_TITLE = "Catch-up lesson recordings";
-  var REC_FAIL_HTML = 'We couldn&rsquo;t load your recordings just now &mdash; this is a loading problem, not an empty list. <button class="pr2-btn ghost sm" data-recretry="1">Try again</button>';
   function recordingSid(l, now) {
     if (!l || l.hasRecording !== true) return "";
     const sid = typeof l.sessionUuid === "string" ? l.sessionUuid.trim() : "";
@@ -3244,6 +3195,7 @@ ${ICONS}
       if (this._drawBlocked()) return;
       this._secDraw("home");
       this._secDraw("lessons");
+      if (!this._secReady("resources")) this._ensureRecordings();
       this._secDraw("resources");
       this._secDraw("reports");
       this._renderIdentity();
@@ -3728,7 +3680,7 @@ ${ICONS}
        returns — subsequent ±7 paging keys off that, so it can't drift. */
   });
 
-  // src/student-dashboard/sections/resources/recordings-queue.js
+  // src/student-dashboard/common/recordings-queue.js
   var M_state_recordings_queue = methodsOf(class {
     _ensureRecordings() {
       if (this._recState && this._recState !== "idle") return;
@@ -3791,91 +3743,6 @@ ${ICONS}
         this._secDraw("resources");
       });
     }
-  });
-
-  // src/student-dashboard/sections/resources/resources.js
-  var M_render_resources = methodsOf(class {
-    _renderResources() {
-      const D = this.S.data;
-      const groups = D.resources.filter((g) => (g.items || []).length);
-      const total = groups.reduce((n, g) => n + g.items.length, 0);
-      this.$("resSub").innerHTML = total ? `<span class="pr2-mono">${total}</span> guide${total > 1 ? "s" : ""} &amp; pack${total > 1 ? "s" : ""} from your tutors` : "Guides &amp; packs from your tutors";
-      const iconOf = (k) => k === "video" ? "i-video" : k === "link" ? "i-open" : "i-file";
-      const now = new Date(this._nowMs());
-      this._ensureRecordings();
-      const all = this._recs || [];
-      const f = this._recFilter || (this._recFilter = { subject: "", days: "" });
-      const cutoff = f.days ? now.getTime() - Number(f.days) * 864e5 : null;
-      const recDate = (r) => {
-        const d = parseLocal(r.dateStr, r.timeStr || "00:00");
-        return d ? d.getTime() : NaN;
-      };
-      const recs = all.filter((r) => !f.subject || r.subject === f.subject).filter((r) => {
-        if (!cutoff) return true;
-        const t = recDate(r);
-        return !Number.isFinite(t) || t >= cutoff;
-      }).sort((a, b) => (recDate(b) || 0) - (recDate(a) || 0));
-      const subjects = [...new Set(all.map((r) => r.subject).filter(Boolean))].sort();
-      const st = this._hostSilent === true ? "error" : this._recState || "idle";
-      const filtering = !!(f.subject || f.days);
-      const rrow = (r) => {
-        const when = [r.dateStr ? dMon(r.dateStr) : "", r.timeStr].filter(Boolean).join(" \xB7 ");
-        return `<div class="rrow">
-              <svg class="pr2-icon rt"><use href="#i-video"/></svg>
-              <div class="rb"><div class="r1">${esc(r.subject)}</div>${when ? `<div class="r2 pr2-mono">${esc(when)}</div>` : ""}</div>
-              <div class="acts"><button class="pr2-btn primary sm" data-rec="${esc(r.sid)}">Watch recording</button></div>
-            </div>`;
-      };
-      const rrows = (ls) => `<div class="rrows">${ls.map(rrow).join("")}</div>`;
-      const cu = recs.filter((r) => r.group === "catchup");
-      const cd = recs.filter((r) => r.group !== "catchup");
-      const note = (html) => `<div class="pr2-card"><div class="res-none" style="padding:14px 16px"><p>${html}</p></div></div>`;
-      let recBody = "";
-      if (st === "loading" || st === "idle") recBody = note("Loading your recordings&hellip;");
-      else if (st === "error") recBody = note(REC_FAIL_HTML);
-      else if (st === "unavailable") recBody = note("Lesson recordings aren&rsquo;t switched on for your account yet. Nothing is missing &mdash; there&rsquo;s just nothing to show here so far.");
-      else if (!all.length && this._recDropped > 0) recBody = note(REC_FAIL_HTML);
-      else if (!all.length) recBody = note(`Lesson recordings are included with certain course packages only. If your course includes them, a recording appears here the morning after each lesson and stays for ${REC_WINDOW_LABEL}.`);
-      else if (!recs.length) recBody = note('No recordings match this filter. <button class="pr2-btn ghost sm" data-recclear="1">Clear filters</button>');
-      else if (!cu.length) recBody = `<div class="pr2-card">${rrows(cd)}</div>`;
-      else recBody = `<div class="pr2-card"><h4 class="rgrp">${esc(REC_CATCHUP_TITLE)}</h4>${rrows(cu)}${cd.length ? rrows(cd) : ""}</div>`;
-      const truncNote = st === "ok" && (this._recTrunc || this._recDropped > 0) ? note("Showing the most recent recordings &mdash; <strong>this list may not be complete</strong>. If an older lesson is missing, ask us and we&rsquo;ll pull it up.") : "";
-      const filterBar = st === "ok" && all.length ? `
-          <div class="resfilt">
-            <select id="recSubj" aria-label="Filter recordings by subject">
-              <option value=""${f.subject ? "" : " selected"}>All subjects</option>
-              ${subjects.map((x) => `<option value="${esc(x)}"${f.subject === x ? " selected" : ""}>${esc(x)}</option>`).join("")}
-            </select>
-            <select id="recDays" aria-label="Filter recordings by date">
-              <option value=""${f.days ? "" : " selected"}>All dates</option>
-              <option value="7"${f.days === "7" ? " selected" : ""}>Last 7 days</option>
-              <option value="30"${f.days === "30" ? " selected" : ""}>Last 30 days</option>
-              <option value="${REC_WINDOW_DAYS}"${f.days === String(REC_WINDOW_DAYS) ? " selected" : ""}>Last ${REC_WINDOW_LABEL}</option>
-            </select>
-            ${filtering ? `<button class="pr2-btn ghost sm" data-recclear="1">Clear</button>` : ""}
-          </div>` : "";
-      const whenNote = st === "ok" ? '<div class="rec-when">Recordings appear the next morning &mdash; lessons are added to this list overnight.</div>' : "";
-      const recHtml = `
-        <section class="blk">
-          <div class="pr2-caps">Lesson recordings${st === "ok" && recs.length ? ` &middot; <span class="pr2-mono">${recs.length}</span>` : ""}</div>
-          ${whenNote}${filterBar}${truncNote}${recBody}
-        </section>`;
-      this.$("resGroups").innerHTML = recHtml + (groups.length ? groups.map((g) => `
-        <section class="blk">
-          <div class="pr2-caps">${esc(g.subject || "Resources")} &middot; <span class="pr2-mono">${g.items.length}</span></div>
-          <div class="pr2-card"><div class="rrows">${g.items.map((it) => `
-            <div class="rrow">
-              <svg class="pr2-icon rt"><use href="#${iconOf(it.kind)}"/></svg>
-              <div class="rb"><div class="r1">${esc(it.title)}</div>${it.metaLabel ? `<div class="r2 pr2-mono">${esc(it.metaLabel)}</div>` : ""}</div>
-              <div class="acts">
-                ${resUrlOf(it) ? `<button class="pr2-btn ghost sm" data-res="${esc(it.resourceId)}" data-mode="open">Open</button>` : `<span class="res-nolink">Link missing &mdash; ask us</span>`}
-                ${resUrlOf(it, "download") ? `<button class="pr2-btn ghost sm" data-res="${esc(it.resourceId)}" data-mode="download"><svg class="pr2-icon" style="width:13px;height:13px"><use href="#i-download"/></svg>Download</button>` : ""}
-              </div>
-            </div>`).join("")}</div></div>
-        </section>`).join("") : `<div class="res-none"><p>No resources yet &mdash; your tutors add guides here as your course moves along.</p></div>`);
-    }
-    /* fill the Subject/Status dropdowns from the full report history, sync control values
-       to state, drop stale selections, and toggle the Clear button + reveal the bar. */
   });
 
   // src/student-dashboard/shell/apply.js
@@ -4142,7 +4009,6 @@ ${ICONS}
       if (t.closest("[data-recretry]")) {
         this._hostSilent = false;
         this._recState = "idle";
-        this._ensureRecordings();
         this._secDraw("resources");
         return true;
       }
@@ -4183,56 +4049,6 @@ ${ICONS}
     }
     _clkHome(e, t) {
       return this._hitJhOpen(e, t) || this._hitJoin(e, t) || this._hitRecRetry(e, t) || this._hitRec(e, t) || this._hitHw(e, t) || this._hitNotif(e, t);
-    }
-  });
-
-  // src/student-dashboard/sections/resources/events.js
-  var M_click_resources = methodsOf(class {
-    _hitRecClear(e, t) {
-      if (t.closest("[data-recclear]")) {
-        this._recFilter = { subject: "", days: "" };
-        this._secDraw("resources");
-        return true;
-      }
-      return false;
-    }
-    _hitRes(e, t) {
-      const D = this.S.data;
-      const res = t.closest("[data-res]");
-      if (res) {
-        const id = res.getAttribute("data-res"), mode = res.getAttribute("data-mode") || "open";
-        for (const g of D.resources) {
-          const it = (g.items || []).find((x) => String(x.resourceId) === id);
-          if (it) {
-            const url = resUrlOf(it, mode);
-            if (!url) {
-              this._recNote("We don\u2019t have a working link for \u201C" + (it.title || "this resource") + "\u201D yet \u2014 please ask us and we\u2019ll send it.");
-              break;
-            }
-            if (!this._openExternal(url)) {
-              this._recNote("Your browser blocked that window. Use the link below to open it.", { label: "Open " + (it.title || "resource"), href: url });
-              break;
-            }
-            this._call("openResource", { resourceId: it.resourceId, subject: g.subject, title: it.title, mode });
-            break;
-          }
-        }
-        return true;
-      }
-      return false;
-    }
-    _clkResources(e, t) {
-      return this._hitJhOpen(e, t) || this._hitJoin(e, t) || this._hitRecClear(e, t) || this._hitRecRetry(e, t) || this._hitRec(e, t) || this._hitHw(e, t) || this._hitRes(e, t);
-    }
-    _chgResources(t) {
-      if (t.id === "recSubj" || t.id === "recDays") {
-        const rf = this._recFilter || (this._recFilter = { subject: "", days: "" });
-        if (t.id === "recSubj") rf.subject = t.value;
-        else rf.days = t.value;
-        this._secDraw("resources");
-        return true;
-      }
-      return false;
     }
   });
 
@@ -4398,6 +4214,7 @@ ${ICONS}
   // src/student-dashboard/shell/parts.js
   var PARTS = {
     lessons: { url: pagesUrl("assets/pr-student-dashboard-lessons.v1.js"), export: "lessonsPart", need: ["_loadWeek", "_weekKey", "_weekView", "_renderWeekViews", "_renderLessons", "_hitWeek", "_clkLessons"], slots: ["lessons-markup", "lessons-css-a"] },
+    resources: { url: pagesUrl("assets/pr-student-dashboard-resources.v1.js"), export: "resourcesPart", need: ["_renderResources", "_hitRecClear", "_hitRes", "_clkResources", "_chgResources"], slots: ["resources-markup", "resources-css-a", "resources-css-b", "resources-css-c", "resources-css-d"] },
     reports: { url: pagesUrl("assets/pr-student-dashboard-reports.v1.js"), export: "reportsPart", need: ["_openReport", "_syncRepFilter", "_renderReports", "_hitPage", "_hitLoadMore", "_hitRepClear", "_hitRepFilter", "_hitRepSubject", "_hitReport", "_clkReports", "_chgReports", "_keyReports", "_repDlgWire"], slots: ["reports-markup", "reports-dialog", "reports-css-a", "reports-css-b", "reports-css-c", "reports-css-d"] }
   };
   var M_shell_parts = methodsOf(class {
@@ -4459,7 +4276,7 @@ ${ICONS}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "pr-host-ready", "loading-timeout-ms"];
     }
   };
-  Object.assign(StudentDashboard2.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_recordings_queue, M_render_resources, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup, M_state_mock_port, M_click_shared, M_click_home, M_click_resources, M_click_support, M_shell_pieces, M_shell_parts);
+  Object.assign(StudentDashboard2.prototype, M_state_lifecycle, M_lib_loader, M_lib_shell_loader, M_wire_care, M_wire_joinhelp, M_state_teardown, M_state_fit, M_wire_prdiag, M_state_attrs, M_state_consume, M_state_call, M_wire_recordings, M_wire_external, M_wire_lesson, M_state_flags, M_state_resync, M_state_loadwatch, M_state_route, M_wire_index, M_wire_notif, M_render_all, M_render_gate, M_render_chrome, M_render_lesson_row, M_render_home, M_state_recordings_queue, M_state_apply, M_render_identity, M_render_tickets, M_state_tickets_read, M_wire_tickets, M_lib_lookup, M_state_mock_port, M_click_shared, M_click_home, M_click_support, M_shell_pieces, M_shell_parts);
   bindCareHost(StudentDashboard2);
   if (!customElements.get("student-dashboard")) {
     customElements.define("student-dashboard", StudentDashboard2);

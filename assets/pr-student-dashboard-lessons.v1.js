@@ -133,6 +133,7 @@ var M_state_week = methodsOf(class {
     this._secDraw("lessons");
     this._secDraw("resources");
   }
+  // 学生-5:资源段是按需件,经登记表画(件没装就不画)
   /* 形态 A:全量录像。懒加载 —— 只有真的看 Resources 时才发一次请求,失败不重试(用户可点重试)。
      _recState:'idle' 未取 | 'loading' | 'ok' | 'error' 取失败 | 'unavailable' 后端还没这个方法。
      ⚠️ 'error' 与 'unavailable' 必须与「真的没有录像」分开表达(07-27 规约:用户看到"什么都没有"时,
