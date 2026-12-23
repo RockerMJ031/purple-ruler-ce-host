@@ -10,9 +10,6 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/student-dashboard/common/text.js
-var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-
 // src/student-dashboard/common/coerce.js
 var strOrEmpty = (v) => typeof v === "string" ? v : "";
 
@@ -32,10 +29,9 @@ function dayShort(dateStr) {
   const d = parseLocal(dateStr, "00:00");
   return d ? `${WDS[d.getDay()]} ${d.getDate()} ${MMM[d.getMonth()]}` : String(dateStr || "");
 }
-function monthLabel(dateStr) {
-  const d = parseLocal(dateStr, "00:00");
-  return d ? `${MMMM[d.getMonth()]} ${d.getFullYear()}` : "Earlier";
-}
+
+// src/student-dashboard/common/text.js
+var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 // src/student-dashboard/sections/reports/report-open.js
 var M_wire_report = methodsOf(class {
@@ -71,7 +67,12 @@ var M_wire_report = methodsOf(class {
   /* ── renders ───────────────────────────────────────────────── */
 });
 
-// src/student-dashboard/common/badges.js
+// src/student-dashboard/sections/reports/pure.js
+var PAGE_SIZE = 25;
+function monthLabel(dateStr) {
+  const d = parseLocal(dateStr, "00:00");
+  return d ? `${MMMM[d.getMonth()]} ${d.getFullYear()}` : "Earlier";
+}
 function pctFromUnit(v) {
   let n;
   if (typeof v === "number") n = v;
@@ -79,9 +80,6 @@ function pctFromUnit(v) {
   else return "\u2014";
   return typeof n === "number" && isFinite(n) && n >= 0 && n <= 1 ? `${Math.round(n * 100)}%` : "\u2014";
 }
-
-// src/student-dashboard/common/sections.js
-var PAGE_SIZE = 25;
 
 // src/student-dashboard/sections/reports/reports.js
 var M_render_reports = methodsOf(class {
@@ -234,7 +232,7 @@ var M_render_reports = methodsOf(class {
      看到编造的工单,比工单区空着坏得多,而且那正是 MOCK-NEVER-OVERWRITES-LIVE 守的那一族。 */
 });
 
-// src/student-dashboard/common/reports-error-pure.js
+// src/student-dashboard/sections/reports/reports-error-pure.js
 var classifyReportsError = (e) => {
   const c = e && (e.code || e.message) || "";
   return c === "BINDING_UNRESOLVED" || c === "NOT_LOGGED_IN" ? "binding" : true;
@@ -439,6 +437,11 @@ var REPORTS_CSS_C = `/* pre/post-lesson quiz \u2014 two compact columns (raw 0\u
 .reprow .chev{flex:none;width:14px;height:14px;color:var(--pr2-ink-300);transition:transform .14s ease-out,color .12s}
 .reprow:hover .rb .r1{color:var(--pr2-brand)}
 .reprow:hover .chev{color:var(--pr2-brand);transform:translateX(2px)}
+/* pager footer */
+.pgfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px var(--pr2-pad) 14px;border-top:1px solid var(--pr2-line-soft)}
+.pgfoot .pgsum{font:400 11.5px var(--pr2-mono);color:var(--pr2-ink-400)}
+
 `;
 var REPORTS_CSS_D = `/* \u2014\u2014\u2014 report viewer dialog body \u2014\u2014\u2014 */
 .rep-att{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--pr2-ink-700)}

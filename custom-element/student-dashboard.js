@@ -99,12 +99,8 @@
   };
   var RETRY_FALLBACK_COPY = "Your class list is still syncing \u2014 please try again in a moment";
 
-  // src/student-dashboard/common/text.js
-  var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-
   // src/student-dashboard/common/coerce.js
   var strOrEmpty = (v) => typeof v === "string" ? v : "";
-  var estr = (v) => esc(strOrEmpty(v));
   var numOrNull = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 
   // src/student-dashboard/common/normalize.js
@@ -1350,12 +1346,6 @@ ${ICONS}
 .reprow .rb .r2{font-size:11.5px;color:var(--pr2-ink-500);margin-top:2px}
 .reprow>.pr2-att{flex:none}
 `;
-  var COMMON_CSS_C = `/* pager footer */
-.pgfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  padding:12px var(--pr2-pad) 14px;border-top:1px solid var(--pr2-line-soft)}
-.pgfoot .pgsum{font:400 11.5px var(--pr2-mono);color:var(--pr2-ink-400)}
-
-`;
   var COMMON_CSS_D = `/* REC-01 recording error toast \u2014 absolute inside .sh-root (never fixed: Wix host transform). */
 /* \u{1F534} \u7559\u75D5\u5FC5\u987B\u5728\u3010\u5F53\u524D\u89C6\u53E3\u3011\u91CC\u3002\u539F\u6765\u662F absolute \u76F8\u5BF9 .sh-root \u21D2 \u843D\u5728\u6574\u9875\u6700\u4E0B\u9762,\u5B9E\u6D4B\u4E09\u89C6\u53E3\u53EF\u89C1\u9762\u79EF**\u5168\u662F 0**
    (mobile top 1789 / \u89C6\u53E3\u9AD8 664)= \u7B49\u4E8E\u6CA1\u7559\u75D5\u3002\u89E3\u6CD5\u7167 :616 \u4FA7\u8FB9\u680F\u90A3\u4E2A\u5B9E\u6218\u9A8C\u8BC1\u8FC7\u7684\u6A21\u5F0F(absolute \u5916\u58F3 +
@@ -1471,7 +1461,7 @@ ${ICONS}
 `;
 
   // src/student-dashboard/shell/styles.js
-  var STYLE = SHELL_CSS_A + RESOURCES_CSS_A_SLOT + SHELL_CSS_B + HOME_CSS_A + SHELL_CSS_C + SUPPORT_CSS_A + HOME_CSS_B + COMMON_CSS_A + HOME_CSS_C + LESSONS_CSS_A_SLOT + REPORTS_CSS_A_SLOT + SHELL_CSS_D + RESOURCES_CSS_B_SLOT + COMMON_CSS_ROWS + RESOURCES_CSS_C_SLOT + REPORTS_CSS_B_SLOT + COMMON_CSS_B + REPORTS_CSS_C_SLOT + COMMON_CSS_C + REPORTS_CSS_D_SLOT + SHELL_CSS_E + COMMON_CSS_D + WELLBEING_CSS_A + COMMON_CSS_E + SHELL_CSS_F + COMMON_CSS_F + RESOURCES_CSS_D_SLOT + SAFEGUARDING_CSS_A + SUPPORT_CSS_B + COMMON_CSS_G;
+  var STYLE = SHELL_CSS_A + RESOURCES_CSS_A_SLOT + SHELL_CSS_B + HOME_CSS_A + SHELL_CSS_C + SUPPORT_CSS_A + HOME_CSS_B + COMMON_CSS_A + HOME_CSS_C + LESSONS_CSS_A_SLOT + REPORTS_CSS_A_SLOT + SHELL_CSS_D + RESOURCES_CSS_B_SLOT + COMMON_CSS_ROWS + RESOURCES_CSS_C_SLOT + REPORTS_CSS_B_SLOT + COMMON_CSS_B + REPORTS_CSS_C_SLOT + REPORTS_CSS_D_SLOT + SHELL_CSS_E + COMMON_CSS_D + WELLBEING_CSS_A + COMMON_CSS_E + SHELL_CSS_F + COMMON_CSS_F + RESOURCES_CSS_D_SLOT + SAFEGUARDING_CSS_A + SUPPORT_CSS_B + COMMON_CSS_G;
 
   // src/student-dashboard/shell/fail-copy.js
   var SECTION_FAIL_SAY = "We couldn\u2019t load this section just now \u2014 please try again.";
@@ -1768,38 +1758,6 @@ ${ICONS}
        把原型上的壳遮住,所以正常路径根本走不到壳;真走到了,只能是件没挂这个方法,停在这里不转圈。 */
   });
 
-  // src/student-dashboard/common/tickets-pure.js
-  var str = (v, fallback) => typeof v === "string" ? v : fallback || "";
-  var iso = (v) => typeof v === "string" && isFinite(Date.parse(v)) ? v : "";
-  var lgcy = (v) => {
-    const z = (typeof v === "string" ? v : "").trim();
-    if (!isFinite(Date.parse(z))) return null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(z)) return { day: z };
-    return /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(z) ? { at: z } : null;
-  };
-  var dayText = (v, withYear) => new Date(Date.parse(v)).toLocaleDateString("en-GB", withYear ? { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" } : { day: "numeric", month: "short", timeZone: "UTC" });
-  var normTicket = (t) => {
-    if (!t || typeof t !== "object") return null;
-    const status = str(t.status, "open").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "open";
-    const response = str(t.response).trim();
-    return {
-      // contract TicketItem field names, tolerant of the submitTicket-return shape (id/createdAt/updatedAt)
-      id: str(t.ticketId) || str(t.id),
-      title: str(t.title),
-      category: str(t.category),
-      priority: str(t.priority),
-      status,
-      subIso: iso(t.submittedAtIso) || null,
-      updIso: iso(t.updatedAtIso) || null,
-      // SD-TICKET-AGO:绝对时刻,与下面两个【旧】键分开带
-      submittedAt: str(t.submittedDateStr) || str(t.createdAt) || null,
-      updatedAt: str(t.updatedAtStr) || str(t.updatedAt) || str(t.createdAt) || null,
-      // a reply only "exists" if there is real text to show — a junk response must not promise one
-      response,
-      hasReply: t.hasReply === true && !!response
-    };
-  };
-
   // src/student-dashboard/common/time.js
   var pad2 = (n) => String(n).padStart(2, "0");
   var dKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -1840,21 +1798,40 @@ ${ICONS}
     const d = parseLocal(dateStr, "00:00");
     return d ? `${WDS[d.getDay()]} ${d.getDate()} ${MMM[d.getMonth()]}` : String(dateStr || "");
   }
-  function rel(iso2, now) {
-    const t = Date.parse(iso2 || "");
-    if (isNaN(t)) return "";
-    const s = Math.max(0, (now.getTime() - t) / 1e3);
-    if (s < 90) return "now";
-    if (s < 3600) return `${Math.round(s / 60)}m`;
-    if (s < 86400) return `${Math.round(s / 3600)}h`;
-    return `${Math.round(s / 86400)}d`;
-  }
   function mondayOf(d) {
     const m = new Date(d);
     m.setHours(0, 0, 0, 0);
     m.setDate(m.getDate() - (m.getDay() + 6) % 7);
     return m;
   }
+
+  // src/student-dashboard/common/text.js
+  var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+  // src/student-dashboard/common/tickets-pure.js
+  var str = (v, fallback) => typeof v === "string" ? v : fallback || "";
+  var iso = (v) => typeof v === "string" && isFinite(Date.parse(v)) ? v : "";
+  var normTicket = (t) => {
+    if (!t || typeof t !== "object") return null;
+    const status = str(t.status, "open").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "open";
+    const response = str(t.response).trim();
+    return {
+      // contract TicketItem field names, tolerant of the submitTicket-return shape (id/createdAt/updatedAt)
+      id: str(t.ticketId) || str(t.id),
+      title: str(t.title),
+      category: str(t.category),
+      priority: str(t.priority),
+      status,
+      subIso: iso(t.submittedAtIso) || null,
+      updIso: iso(t.updatedAtIso) || null,
+      // SD-TICKET-AGO:绝对时刻,与下面两个【旧】键分开带
+      submittedAt: str(t.submittedDateStr) || str(t.createdAt) || null,
+      updatedAt: str(t.updatedAtStr) || str(t.updatedAt) || str(t.createdAt) || null,
+      // a reply only "exists" if there is real text to show — a junk response must not promise one
+      response,
+      hasReply: t.hasReply === true && !!response
+    };
+  };
 
   // src/student-dashboard/common/care.js
   var StudentDashboard = null;
@@ -3457,6 +3434,18 @@ ${ICONS}
     }
   });
 
+  // src/student-dashboard/sections/home/pure.js
+  function rel(iso2, now) {
+    const t = Date.parse(iso2 || "");
+    if (isNaN(t)) return "";
+    const s = Math.max(0, (now.getTime() - t) / 1e3);
+    if (s < 90) return "now";
+    if (s < 3600) return `${Math.round(s / 60)}m`;
+    if (s < 86400) return `${Math.round(s / 3600)}h`;
+    return `${Math.round(s / 86400)}d`;
+  }
+  var estr = (v) => esc(strOrEmpty(v));
+
   // src/student-dashboard/common/class-changes.js
   var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   var plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
@@ -3801,7 +3790,14 @@ ${ICONS}
   var DEG_TK_READ = "tickets-read:failed";
   var TK_READFAIL = '<div class="pr2-empty"><div class="disc"><svg class="pr2-icon"><use href="#i-ticket"/></svg></div><h3>We couldn\u2019t load your tickets</h3><p>This is a problem on our side, not yours \u2014 please try again in a moment.</p></div>';
 
-  // src/student-dashboard/common/format.js
+  // src/student-dashboard/sections/support/ticket-when.js
+  var lgcy = (v) => {
+    const z = (typeof v === "string" ? v : "").trim();
+    if (!isFinite(Date.parse(z))) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(z)) return { day: z };
+    return /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(z) ? { at: z } : null;
+  };
+  var dayText = (v, withYear) => new Date(Date.parse(v)).toLocaleDateString("en-GB", withYear ? { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" } : { day: "numeric", month: "short", timeZone: "UTC" });
   var ago = (iso2) => {
     const t = Date.parse(iso2 || "");
     if (!isFinite(t)) return "";

@@ -23,12 +23,6 @@ function parseLocal(dateStr, timeStr) {
   const t = /^(\d{1,2}):(\d{2})/.exec(String(timeStr || "00:00")) || [0, 0, 0];
   return new Date(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]);
 }
-var addDays = (ymd, n) => {
-  const d = parseLocal(ymd, "00:00");
-  if (!d) return ymd;
-  d.setDate(d.getDate() + n);
-  return dKey(d);
-};
 function lessonStart(l) {
   return parseLocal(l.dateStr, l.timeStr);
 }
@@ -140,13 +134,16 @@ var M_state_week = methodsOf(class {
      必须能区分【本来就没有】和【取失败了】)。 */
 });
 
-// src/student-dashboard/common/badges.js
+// src/student-dashboard/sections/lessons/pure.js
 function attBand(pct) {
   return pct >= 90 ? "att-high" : pct >= 80 ? "att-watch" : "att-risk";
 }
-
-// src/student-dashboard/common/text.js
-var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+var addDays = (ymd, n) => {
+  const d = parseLocal(ymd, "00:00");
+  if (!d) return ymd;
+  d.setDate(d.getDate() + n);
+  return dKey(d);
+};
 
 // src/student-dashboard/common/coerce.js
 var numOrNull = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
@@ -168,6 +165,9 @@ function sortKey(l) {
   const s = lessonStart(l);
   return s ? s.getTime() : 0;
 }
+
+// src/student-dashboard/common/text.js
+var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 // src/student-dashboard/common/recordings.js
 var REC_WINDOW_MS = 90 * 864e5;

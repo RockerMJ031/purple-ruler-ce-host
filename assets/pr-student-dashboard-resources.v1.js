@@ -10,7 +10,9 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/student-dashboard/common/copy.js
+// src/student-dashboard/sections/resources/copy.js
+var REC_CATCHUP_TITLE = "Catch-up lesson recordings";
+var REC_FAIL_HTML = 'We couldn&rsquo;t load your recordings just now &mdash; this is a loading problem, not an empty list. <button class="pr2-btn ghost sm" data-recretry="1">Try again</button>';
 var resStr = (v) => typeof v === "string" && v.trim() ? v.trim() : "";
 var resUrlOf = (it, mode) => resStr(it && (mode === "download" ? it.downloadUrl : it.url));
 
@@ -36,8 +38,6 @@ var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g,
 var REC_WINDOW_MS = 90 * 864e5;
 var REC_WINDOW_DAYS = Math.round(REC_WINDOW_MS / 864e5);
 var REC_WINDOW_LABEL = `${REC_WINDOW_DAYS} day${REC_WINDOW_DAYS === 1 ? "" : "s"}`;
-var REC_CATCHUP_TITLE = "Catch-up lesson recordings";
-var REC_FAIL_HTML = 'We couldn&rsquo;t load your recordings just now &mdash; this is a loading problem, not an empty list. <button class="pr2-btn ghost sm" data-recretry="1">Try again</button>';
 
 // src/student-dashboard/sections/resources/resources.js
 var M_render_resources = methodsOf(class {
