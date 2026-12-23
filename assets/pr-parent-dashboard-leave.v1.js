@@ -335,7 +335,7 @@ var M_render_leave_list = methodsOf(class {
     if (act) {
       act.hidden = !s.on;
       const n = s.picked.size;
-      act.innerHTML = s.on ? `<span class="n" data-leave-count>${n >= LEAVE_MULTI_MAX ? `${LEAVE_MULTI_MAX} selected (maximum)` : `${n} selected`}</span><button type="button" class="pr2-btn" data-leave-sel="go"${n ? "" : " disabled"}>Request leave</button><button type="button" class="pr2-btn ghost" data-leave-sel="off">Cancel</button>` : "";
+      act.innerHTML = s.on ? `<span class="n" data-leave-count>${n >= LEAVE_MULTI_MAX ? `${LEAVE_MULTI_MAX} selected (maximum)` : `${n} selected`}</span><button type="button" class="pr2-btn primary" data-leave-sel="go"${n ? "" : " disabled"}>Request leave</button><button type="button" class="pr2-btn ghost" data-leave-sel="off">Cancel</button>` : "";
     }
     if (list) list.innerHTML = this._leaveListHtml();
   }
