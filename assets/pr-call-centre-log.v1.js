@@ -141,7 +141,6 @@ var COPY = {
   reviewWhy: "Why it\u2019s here: ",
   reqOpen: "Add a call",
   reqAddBtn: "Add to today\u2019s list",
-  nameNotOnRecord: "Name not on record",
   tkBtn: ["Raise ticket", "Remove ticket", "Save & raise ticket"],
   tkForm: ["Ticket type", "Choose a type", "Safeguarding concern (urgent)", "Summary"],
   tkWhy: "Choose a ticket type and write a summary, or press Remove ticket.",

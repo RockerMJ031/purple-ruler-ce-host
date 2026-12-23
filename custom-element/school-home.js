@@ -153,7 +153,7 @@
   var PRICING_MAX_TRIES = 1;
   var PRICING_BACKOFF_MS = [];
   var SEC_SLICE = { pupils: "pupils", are: "are", aireports: "aiReports", calendar: "calendar", attendance: "attendance", feedback: "feedback", groups: "groups", credit: "finance", tickets: "tickets", safeguarding: "safeguarding", enrol: "enrolment", team: "team", behaviour: "behaviour", teacherscr: "teacherScr" };
-  var SEC_TITLE = { groups: "Groups \xB7 Blueprint and Distinction" };
+  var SEC_TITLE = { groups: "Groups \xB7 Blueprint and Distinction", attendance: "Attendance &amp; welfare" };
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   var ic = (id, w) => `<svg class="pr2-icon"${w ? ` style="width:${w}px;height:${w}px"` : ""}><use href="#${id}"/></svg>`;
   var slice = (s, k) => s && s[k] || {};
@@ -1143,6 +1143,657 @@ Subject: ${cut(x.subject, 300)}
   var ADMIN_DATA_CODES = ["ADMIN_ROW_CONFLICT", "ADMIN_ROW_PROBE_SATURATED"];
   var gateErrorCopy = (code) => ADMIN_DATA_CODES.indexOf(code) !== -1 ? { title: "Account setup problem", msg: "There's a problem with how your account is set up, so we can't open your dashboard. Please contact " + SUPPORT_EMAIL + " and we'll sort it out.", refresh: false } : { title: "Something went wrong", msg: "We couldn't load your dashboard just now. This isn't a problem with your account \u2014 please refresh, and contact " + SUPPORT_EMAIL + " if it keeps happening.", refresh: true };
 
+  // src/school-home/common/billing-key.js
+  function hasBillingPage(slice2) {
+    const data = slice2 && typeof slice2 === "object" ? slice2 : null;
+    return !!data && typeof data === "object" && Object.prototype.hasOwnProperty.call(data, "billingPage");
+  }
+  var SBP_FAIL_SAY = "We couldn&rsquo;t load your billing data just now. Please try again shortly &mdash; if it keeps happening, contact the Purple Ruler support team.";
+
+  // src/school-home/common/attendance.js
+  var CSV_MARK = Object.assign(/* @__PURE__ */ Object.create(null), { attended: "\u2713", absent: "\u2717", none: "\u2014" });
+  var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
+  var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
+  var wfWhen = (v, d = wfDate(v)) => d && Number.isFinite(d.getTime()) ? ((p) => `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`)(Object.fromEntries(WF_FMT.formatToParts(d).map((x) => [x.type, x.value]))) : "\u2014";
+
+  // src/shared/wf-call-copy.js
+  var WF_CALL_DESC = "From time to time we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
+  var WF_ADDON_DESC = "Every week we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
+  var DESC_STYLE = "display:block;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--pr2-ink-500);font-family:inherit";
+  var wfCallDescHtml = (tag = "span", pad = "", text = WF_CALL_DESC) => text ? `<${tag} data-wfdesc style="${DESC_STYLE}${pad}">${text}</${tag}>` : "";
+
+  // src/school-home/common/subjects.js
+  var catLabel = (v) => {
+    const t = String(v == null ? "" : v).trim();
+    if (!t) return "";
+    return t.replace(/\S+/g, (w) => /[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1));
+  };
+  var catHue = (v) => {
+    const k = catLabel(v).toLowerCase();
+    let h = 0;
+    for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 360;
+    return h;
+  };
+  var SUBJ_DEPT = {
+    english: [
+      "english",
+      "english language",
+      "english lang",
+      "english literature",
+      "english lit",
+      "literacy",
+      "media studies",
+      "media",
+      "journalism",
+      "creative writing",
+      // ↓ 2026-08-06 生产实测(Import74)补入,不是猜的
+      "english combined",
+      "english literacy",
+      "esol"
+    ],
+    maths: [
+      "maths",
+      "math",
+      "mathematics",
+      "further maths",
+      "further mathematics",
+      "numeracy",
+      "statistics",
+      "stats"
+    ],
+    science: [
+      "science",
+      "combined science",
+      "science combined",
+      "triple science",
+      "biology",
+      "chemistry",
+      "physics",
+      "computing",
+      "computer science",
+      "ict",
+      "information technology",
+      "engineering"
+    ],
+    humanities: [
+      "history",
+      "geography",
+      "religious studies",
+      "religious education",
+      "re",
+      "rs",
+      "sociology",
+      "psychology",
+      "citizenship",
+      "politics",
+      "government and politics",
+      "economics",
+      "business studies",
+      "business",
+      "law",
+      "philosophy",
+      "classics",
+      "french",
+      "spanish",
+      "german",
+      "italian",
+      "latin",
+      "mandarin",
+      "mfl",
+      "modern foreign languages"
+    ],
+    "arts-pe": [
+      "art",
+      "art and design",
+      "fine art",
+      "photography",
+      "music",
+      "drama",
+      "theatre studies",
+      "performing arts",
+      "dance",
+      "pe",
+      "physical education",
+      "sport",
+      "design technology",
+      "dt",
+      "food technology",
+      "food preparation and nutrition",
+      "textiles",
+      "graphics",
+      "product design"
+    ]
+  };
+  var subjNorm = (v) => String(v == null ? "" : v).trim().toLowerCase().replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ");
+  var SUBJ_LOOKUP = (() => {
+    const m = /* @__PURE__ */ new Map();
+    Object.keys(SUBJ_DEPT).forEach((dept) => SUBJ_DEPT[dept].forEach((s) => m.set(subjNorm(s), dept)));
+    return m;
+  })();
+
+  // src/school-home/common/welfare-recent.js
+  var WF_SUBJECT = "welfare call";
+  var WF_RECENT_MAX = 10;
+  var WF_FOLD = 5;
+  var WF_FOLD_W = 640;
+  var WF_ROW_STYLE = "width:100%;min-height:var(--pr2-tap);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer";
+  var WF_SPAN_STYLE = "display:block";
+  var WF_COPY = { empty: "No welfare calls yet", fail: "We couldn\u2019t load recent welfare calls." };
+  var subjOf = (it) => it && typeof it.subject === "string" ? it.subject.trim().toLowerCase() : "";
+  var isWelfareRow = (it) => subjOf(it) === WF_SUBJECT;
+  var wfRecentOf = (att) => {
+    if (!att || att.visible !== true) return null;
+    const r = att.recentWelfareCalls;
+    if (r === null) return { fail: true, items: [] };
+    if (!r || typeof r !== "object" || !Array.isArray(r.items)) return null;
+    return { fail: false, items: r.items.filter((c) => !!c && typeof c === "object").slice(0, WF_RECENT_MAX) };
+  };
+  var wfCallId = (c) => typeof c.callId === "string" && c.callId !== "" ? c.callId : "";
+  var wfFolded = (w) => typeof w === "number" && Number.isFinite(w) && w > 0 && w <= WF_FOLD_W;
+  var wfRowInner = (c, t, st = t === "span" ? ` style="${WF_SPAN_STYLE}"` : "") => `<${t} class="tb"><${t} class="t1"${st}>${esc(typeof c.pupilDisplayName === "string" && c.pupilDisplayName.trim() ? c.pupilDisplayName.trim() : "\u2014")}</${t}><${t} class="t2"${st}>${esc(wfWhen(c.callDate))}</${t}></${t}>${WF_OUTCOMES.has(c.outcome) ? `<span class="pr2-pill${c.outcome === "Answered" ? "" : " ghost"}">${esc(c.outcome)}</span>` : ""}`;
+  var wfRecentRow = (c, canOpen) => canOpen ? `<button type="button" class="tkmini wfrow" data-wfrow data-wfcall="${esc(wfCallId(c))}" aria-haspopup="dialog" style="${WF_ROW_STYLE}">${wfRowInner(c, "span")}</button>` : `<div class="tkmini" data-wfrow>${wfRowInner(c, "div")}</div>`;
+  var wfRows = (items) => items.map((c, i) => wfRecentRow(c, wfCallId(c) !== "" && items.findIndex((x) => wfCallId(x) === wfCallId(c)) === i));
+  var wfRecentCard = (w, folded, rows = w && !w.fail ? wfRows(w.items) : [], cut2 = folded === true && rows.length > WF_FOLD) => !w ? "" : `<section class="pr2-card" id="ovWelfare"${w.fail ? ' data-fail="wf:recent-unavailable"' : ""}><div class="pr2-card-h"><h2>Latest welfare calls</h2></div>${wfCallDescHtml("p", ";padding:8px var(--pr2-pad) 0")}
+  <div style="padding:6px var(--pr2-pad) 8px">${w.fail ? `<div class="pr2-msg" data-st="err">${WF_COPY.fail}</div>` : (cut2 ? rows.slice(0, WF_FOLD) : rows).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${WF_COPY.empty}</div></div></div>`}${cut2 ? `<button type="button" class="pr2-btn quiet" data-wfall>Show all ${rows.length}</button>` : ""}</div><div class="pr2-card-f"><a data-goto="attendance">All welfare calls \u2192</a></div></section>`;
+  var lrCardOf = (fb, lessons) => fb.connected && Array.isArray(fb.recent) ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Latest lesson reports</h2><span class="meta">last 7 days</span></div>
+              <div style="padding:6px var(--pr2-pad) 8px">${lessons.map((it) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(it.pupilDisplayName || "")} \u2014 ${esc(it.subject || "")}</div><div class="t2">${esc(it.lessonTime || "")}</div></div>${lessonStatusPill(it.status)}</div>`).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No lesson reports in the last 7 days</div></div></div>`}</div><div class="pr2-card-f"><a data-goto="feedback">All lesson reports \u2192</a></div></section>` : "";
+
+  // src/school-home/common/add-support-face.js
+  var ADDSUP_GENERIC = "Support can\u2019t be added right now.";
+  var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
+  function wfRecentFor(snap, att, folded) {
+    return ukSchool(snap) ? wfRecentCard(wfRecentOf(att), folded) : "";
+  }
+
+  // src/school-home/common/scr-say.js
+  var SCR_READ_FAIL_T = "We couldn\u2019t read the teacher records";
+  var SCR_READ_FAIL_SAY = "Please try again in a moment. This is a problem on our side, not a statement about any teacher\u2019s checks.";
+
+  // src/school-home/common/leg-state.js
+  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var MODULE_KEYS = {
+    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
+    roster: ["pupilsPreview"],
+    attendance: ["attendanceOverview", "attendance"],
+    provisions: ["pupils", "provisions", "groups"],
+    recentlyEnded: ["recentlyEnded"],
+    // 2026-12-06 规格勘误 e1(velo 增补 A1):近期结束拆成第十个模块
+    feedback: ["feedback"],
+    tickets: ["tickets"],
+    finance: ["finance", "credits"],
+    safeguarding: ["safeguarding"],
+    familyTimetables: ["familyTimetables"]
+  };
+  var ACCESS_ITEMS = ["pupilsPreview", "attendanceOverview", "attendance", "pupils", "provisions", "groups", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+  var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+  function snapModeOf(snap) {
+    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
+    return isObj(snap.moduleAccess) ? "thin" : "bad";
+  }
+  var legRetryable = (access, kind) => access === "call" && kind === "failed";
+  function moduleAccessOf(access, mod) {
+    const keys = (MODULE_KEYS[mod] || []).filter((x) => ACCESS_ITEMS.includes(x));
+    if (!keys.length || mod === "shell" || !isObj(access)) return "shape";
+    let vis = false;
+    for (const k of keys) {
+      const a = own(access, k) ? access[k] : void 0;
+      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
+      if (a.visible) vis = true;
+    }
+    return vis ? "call" : "hidden";
+  }
+  function legInit() {
+    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
+  }
+  function legReset() {
+    return legInit();
+  }
+  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
+  function legOk(st) {
+    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
+    const s = st.settled;
+    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
+    if (new Set(s).size !== s.length) return false;
+    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
+    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
+    if (st.phase === "loading" && s.includes(st.sent)) return false;
+    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
+    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
+  }
+  function legBegin(st) {
+    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
+    const seq = cur.sent + 1;
+    const phase = cur.phase === "ok" ? "ok" : "loading";
+    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
+  }
+  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
+
+  // src/school-home/shell/legs.js
+  var SEC_MOD = { pupils: ["roster", "pupilsPreview", "Pupils"], groups: ["provisions", "groups", "Groups"], attendance: ["attendance", "attendance", "Attendance"], feedback: ["feedback", "feedback", "Lesson reports"], tickets: ["tickets", "tickets", "Tickets"], credit: ["finance", "finance", "Billing"], safeguarding: ["safeguarding", "safeguarding", "Safeguarding"] };
+  var SEC_FN = { pupils: "_secPupils", groups: "_secGroups", attendance: "_secAttendance", feedback: "_secFeedback", tickets: "_secTickets", credit: "_secCredit", safeguarding: "_secSafeguarding" };
+  function wrapLegSecs(proto, ms) {
+    Object.keys(SEC_FN).forEach((sec) => {
+      if (ms && !Object.prototype.hasOwnProperty.call(ms, SEC_FN[sec])) return;
+      const orig = proto[SEC_FN[sec]];
+      proto[SEC_FN[sec]] = function(s) {
+        const h = this._legSecHtml(sec);
+        return h === null ? orig.call(this, s) : h;
+      };
+    });
+  }
+  function installLegs(proto) {
+    wrapLegSecs(proto);
+    const vis = proto._sectionVisible, ld = proto._loadAttOverview, ra = proto._retryAttOv, rd = proto._render, rc = proto._pxrRecent;
+    proto._pxrRecent = function() {
+      const k = this._legKind("recentlyEnded", "recentlyEnded");
+      const h = !k ? rc.call(this) : k !== "loading" && this._legRecentHtml ? this._legRecentHtml(rc.call(this), k) : null;
+      if (h !== null) return h;
+      return k === "loading" ? '<p role="status" data-leg-wait="recentlyEnded" style="margin-top:16px">Loading recently ended provisions\u2026</p>' : loadFail("recently ended provisions", legRetryable((this._legAccess || {}).recentlyEnded, k) ? '<p><button type="button" class="pr2-btn quiet" data-leg-retry="recentlyEnded">Try again</button></p>' : "");
+    };
+    proto._sectionVisible = function(s, sec) {
+      const v = this._legSecVisible(s, sec);
+      return v === null ? vis.call(this, s, sec) : v;
+    };
+    proto._loadAttOverview = function() {
+      return snapModeOf(this.S.snap) === "thin" ? void 0 : ld.call(this);
+    };
+    proto._retryAttOv = function() {
+      return snapModeOf(this.S.snap) === "thin" ? this._legRetry("attendance") : ra.call(this);
+    };
+    proto._render = function() {
+      if (this.S && snapModeOf(this.S.snap) === "bad" && !this.S.error) this.S.error = "MODULE_ACCESS_SHAPE";
+      return rd.call(this);
+    };
+    ["_render", "_calBodyNoData", "_renderCalendar", "_sendPricing", "_pricingGaveUp", "_renderPoPrompt", "_eppPaint", "_loadPupilStats"].forEach((fn) => {
+      const o = proto[fn];
+      proto[fn] = function(...a) {
+        const r = o.apply(this, a);
+        if (this._legMark) this._legMark();
+        return r;
+      };
+    });
+  }
+  var M_wire_legs = methodsOf(class {
+    _legInflight(mod) {
+      const st = (this._legs || {})[mod];
+      return !!st && st.sent > 0 && !st.settled.includes(st.sent);
+    }
+    _legsReset() {
+      const old = this._legs || {};
+      this._legs = {};
+      LEG_MODULES.forEach((m) => {
+        this._legs[m] = legReset(old[m]);
+      });
+      this._legAccess = {}, this._ovShown = false, clearTimeout(this._ovT), this._ovT = null, clearTimeout(this._pupHoldT), this._pupHoldT = null, this._pupHold = false;
+      this._legPartBad = false, (this._pending || /* @__PURE__ */ new Map()).forEach((p) => p.m === "getSchoolHomeModule" && (p.rs.forEach(clearTimeout), p.rs = []));
+    }
+    _legsStart() {
+      if (!this._legClick && this.sr) {
+        this._legClick = true;
+        this.sr.addEventListener("click", (e) => {
+          const b = e.target.closest && e.target.closest("[data-leg-retry]");
+          if (b) this._legRetry(b.getAttribute("data-leg-retry"));
+        });
+      }
+      this._legsReset();
+      const s = this.S.snap;
+      if (snapModeOf(s) === "thin") {
+        for (const mod of LEG_MODULES) {
+          const a = moduleAccessOf(s.moduleAccess, mod);
+          this._legAccess[mod] = a;
+          if (a === "call" && mod !== "recentlyEnded") this._legSend(mod);
+        }
+        this._lazyPart("legs").then((ok) => ok && (!this._legAsk && this._legAccess.recentlyEnded === "call" && this._legSend("recentlyEnded"), this._legMark()));
+      }
+      if (this._legMark) this._legMark();
+    }
+    _legSend(mod) {
+      if (this._legInflight(mod)) return;
+      const b = legBegin(this._legs[mod]);
+      this._legs[mod] = b.st;
+      const sid = ((this.S.snap || {}).school || {}).schoolId || "";
+      const done = (res) => this._lazyPart("legs").then((ok) => {
+        if (ok) return this._legGot(mod, b.req, res, sid);
+        this._legPartBad = true, this._legRetrying && this._legRetrying.delete(mod);
+        this._markDegraded("legs:load-failed");
+        if (this.sr) this._render();
+      });
+      setTimeout(() => this.isConnected && (this._legs[mod] || {}).gen === b.req.gen && this._bridgeCall("getSchoolHomeModule", { name: mod }).then(
+        (data) => done({ ok: true, data }),
+        (e) => done({ ok: false, error: { code: e && (e.code || e.message) || "INTERNAL" } })
+      ), 0);
+      if (this._legMark) this._legMark();
+    }
+    _legRetry(mod) {
+      if (!(MODULE_KEYS[mod] || []).some((k) => legRetryable((this._legAccess || {})[mod], this._legKind(mod, k)))) return;
+      this._legs[mod] = legReset();
+      (this._legRetrying = this._legRetrying || /* @__PURE__ */ new Set()).add(mod);
+      this._legSend(mod);
+      if (this.sr) this._render();
+    }
+    _legSecHtml(sec) {
+      const m = SEC_MOD[sec];
+      if (!m || snapModeOf(this.S.snap) !== "thin") return null;
+      const k = this._legKind(m[0], m[1]);
+      if ((!k || k === "ok") && !(sec === "pupils" && (this._pupHold || k === "ok" && this._pupFontWait()))) return null;
+      const head = this._mast(sec, "School", SEC_TITLE[sec] || m[2], "");
+      if (k === "failed" || k === "gate") return head + loadFail(m[2].toLowerCase(), legRetryable((this._legAccess || {})[m[0]], k) ? `<p><button type="button" class="pr2-btn quiet" data-leg-retry="${m[0]}">Try again</button></p>` : "") + "</section>";
+      return head + `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true"></div><p role="status" data-leg-wait="${m[0]}">Loading\u2026</p></section>`;
+    }
+    _legKind(mod, sub) {
+      const a = snapModeOf(this.S.snap) === "thin" ? (this._legAccess || {})[mod] : null;
+      if (!a || a === "hidden") return null;
+      return a === "shape" ? "failed" : this._legRetrying && this._legRetrying.has(mod) && this._legInflight(mod) ? "loading" : this._legViewOf ? this._legViewOf(mod, sub).kind.replace("unloaded", "loading") : this._legPartBad ? "failed" : "loading";
+    }
+    _legKpi(mod, sub, alt) {
+      const k = alt && this._legKind(alt[0], alt[1]) === "ok" ? "ok" : this._legKind(mod, sub);
+      if (!k || k === "ok") return null;
+      return k === "loading" ? '<span data-kpi="loading" role="status" aria-label="Loading">\u2026</span>' : legRetryable((this._legAccess || {})[mod], k) ? `<button type="button" class="pr2-btn quiet" data-leg-retry="${mod}" data-kpi="failed">Try again</button>` : '<span data-kpi="failed" role="status" aria-label="Couldn\u2019t load">\u2014</span>';
+    }
+    _legSecVisible(s, sec) {
+      const key = SEC_SLICE[sec];
+      if (!key || snapModeOf(s) !== "thin" || Object.prototype.hasOwnProperty.call(s, key)) return null;
+      return [key, sec === "pupils" ? "pupilsPreview" : ""].some((k) => !!s.moduleAccess[k] && s.moduleAccess[k].visible === true);
+    }
+  });
+
+  // src/school-home/shell/lazyparts.js
+  var PR_SCRCARDS_URL = pagesUrl("assets/pr-scrcards.v1.js");
+  var LAZY_TIMEOUT_MS = 8e3;
+  var LAZY_FAIL_SAY = "This form couldn\u2019t load. Please check your connection and try again.";
+  var PARTS = {
+    tkraise: {
+      url: pagesUrl("assets/pr-school-home-tkraise.v1.js"),
+      exp: "M_wire_tkraise",
+      need: ["_tkRenderTriage", "_prepTicketDlg", "_tkFooter", "_tkShowTriage", "_tkShowForm", "_tkWire", "_tkSyncCatNotes", "_tkSubmit"]
+    },
+    assign: {
+      url: pagesUrl("assets/pr-school-home-assign.v1.js"),
+      exp: "M_wire_assign",
+      need: ["_assignOpen", "_assignPaint", "_assignSave", "_assignFail"]
+    },
+    grpadd: {
+      url: pagesUrl("assets/pr-school-home-grpadd.v1.js"),
+      exp: "M_wire_grpadd",
+      need: ["_grpAddedPut", "_prepGrpAddNew", "_grpAddShowNew", "_grpPickNew", "_grpAddRetryOff", "_wireGrpAdd", "_grpAddRequest", "_submitGrpAdd", "_grpAddProg", "_grpAddUnlock", "_grpAddFinish", "_loadGrpCands", "_grpGoSay", "_grpGoSync"]
+    },
+    addsup: {
+      url: pagesUrl("assets/pr-school-home-addsup.v1.js"),
+      exp: "M_wire_addsup",
+      need: ["_addsupRun", "_addsupMark", "_addsupOpen"]
+    },
+    billing: {
+      url: pagesUrl("assets/pr-school-home-billing.v1.js"),
+      exp: "M_wire_billing",
+      need: ["_sbpSection"]
+    },
+    detail: {
+      url: pagesUrl("assets/pr-school-home-detail.v1.js"),
+      exp: "M_wire_detail",
+      need: ["_openCalDay", "_openHalfTermReport", "_openSafeguardingReport", "_openLessonReport", "_openAdvice", "_wfOpen"]
+    },
+    grprm: {
+      url: pagesUrl("assets/pr-school-home-grprm.v1.js"),
+      exp: "M_wire_grprm",
+      need: ["_grmPaint", "_grmDlg", "_grmMenuOpen", "_grmItem", "_grmName", "_grmAsk", "_grmSend", "_grmReread"]
+    },
+    teacherscr: {
+      url: pagesUrl("assets/pr-school-home-teacherscr.v1.js"),
+      exp: "M_wire_scrpart",
+      need: ["_loadTeacherScr", "_scrPaint", "_scrWhy", "_scrCard", "_scrDegraded"]
+    },
+    opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
+    rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
+    login: { url: pagesUrl("assets/pr-school-home-login.v1.js"), exp: "M_wire_login", need: ["_loginOpen", "_loginRead", "_loginSend", "_loginLine", "_loginSay"] },
+    leave: { url: pagesUrl("assets/pr-school-home-leave.v1.js"), exp: "M_wire_leave", need: ["_lvStart", "_lvHere", "_lvAsk", "_lvLoad", "_lvMark", "_lvPaint", "_lvOpen", "_lvSend"] },
+    legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legRecentHtml", "_legMark"] },
+    pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] },
+    lessonreports: {
+      url: pagesUrl("assets/pr-school-home-lessonreports.v1.js"),
+      exp: "M_wire_lrpart",
+      need: ["_loadLessonReports", "_renderLessonBody", "_fillLrOptions", "_syncLrControls", "_filterLessonReports", "_lsnPager", "_lessonCard", "_lessonTable", "_lessonRow"]
+    },
+    attendance: {
+      url: pagesUrl("assets/pr-school-home-attendance.v1.js"),
+      exp: "M_wire_attpart",
+      // 学校-6(NO.9765):段的渲染、进段与点击分支也在件里
+      need: ["_secAttendance", "_attEnter", "_attendanceClick", "_loadAttendance", "_renderAttBody", "_syncAttWeekNav", "_paintAttSuggest", "_attRow", "_attWelfarePanel", "_attSuggested", "_emailAttendanceWeek", "_attMailSay", "_attMailUnsure", "_downloadAttendanceCsv"]
+    }
+  };
+  var OG_FAIL_SAY = "Open groups couldn\u2019t load. Please refresh the page to try again.";
+  var LR_FAIL_SAY = "Lesson reports couldn\u2019t load. Please refresh the page to try again.";
+  var LR_IDLE_SAY = "Lesson reports will show here once the filters above are valid.";
+  var ATT_FAIL_SAY = "Attendance couldn\u2019t load. Please refresh the page to try again.";
+  var M_wire_lazyparts = methodsOf(class {
+    _lazyPart(key) {
+      const got = this._lazyGot || (this._lazyGot = {}), n = got[key] || 0, P = Object.prototype.hasOwnProperty.call(PARTS, key) ? PARTS[key] : null;
+      const p = P && { ...P, url: n ? `${P.url}?n=${n}` : P.url };
+      if (!p) return Promise.resolve(false);
+      if (n === true) return Promise.resolve(true);
+      return new Promise((resolve) => {
+        let settled = false;
+        const done = (ok) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            got[key] = ok ? (this._dropDegraded([key + ":load-failed"]), true) : n + 1;
+            resolve(ok);
+          }
+        };
+        const timer = setTimeout(() => done(false), LAZY_TIMEOUT_MS);
+        importWithRetry(this, [p.url], () => settled, ([m]) => {
+          const ms = m && m[p.exp];
+          if (!ms) throw new Error("bad part " + key);
+          if (!p.need.every((n2) => typeof ms[n2] === "function")) throw new Error("bad part " + key);
+          Object.assign(Object.getPrototypeOf(this), ms);
+          wrapLegSecs(Object.getPrototypeOf(this), ms);
+          if (key === "grpadd") this._wireGrpAdd();
+          done(true);
+        }, () => done(false));
+      });
+    }
+    _openLazy(key, open) {
+      if (this._lazyWant) return;
+      if ((this._lazyGot || {})[key] === true) return void open();
+      this._lazyWant = key;
+      this._lazyPart(key).then((ok) => {
+        this._lazyWant = null;
+        if (ok) open();
+        else this._toast(LAZY_FAIL_SAY, true);
+      });
+    }
+    /* ADD-SUPPORT-CE AD3:建议卡画出来就取件逐行预估;取件失败 ⇒ 按钮保持不可点、留痕。 */
+    _addsupKick() {
+      const rows = this._addsupRows || [];
+      if (rows.length) this._lazyPart("addsup").then((ok) => ok ? this._addsupRun(rows) : (this._markDegraded("addsup:load-failed"), this.sr.querySelectorAll("[data-addsup]").forEach((b) => {
+        const w = b.closest(".r") && b.closest(".r").querySelector(".addsup-why");
+        b.disabled = false;
+        if (w) w.textContent = ADDSUP_GENERIC;
+      })));
+    }
+    // 2026-12-21 NO.9850:失败态 Try again(data-part-retry)⇒ 清不掉失败位,带一个没用过的 attempt 号单发换 URL 重取;到了由各自取件口清失败位再画。
+    _partRetry(k, b) {
+      const m = { acct: "_acctLoadMod", epp: "_eppLoadMod", pxr: "_pxrLoad", po: "_loadPoMod" }[k];
+      if (!m || typeof this[m] !== "function") return;
+      if (k === "po" && this._poMod) return void this._renderPo();
+      if (b) b.disabled = true;
+      this._partRetryN = (this._partRetryN || 3) + 1;
+      if (k === "pxr") this._pxrLoad(null, this._partRetryN);
+      else this[m](this._partRetryN);
+    }
+    /* SLIM4（规格 docs/SPEC-SCHOOL-HOME-SLIM4-r0.md · S1–S6）· 账单段新版三块：进段才取件。
+       🔴 取件只在 `_sbpKick` 里发，`_sbpBody` 纯画不发请求 —— 因为段 HTML 只在
+          `_render()` 里生成，而【进段】走的是 `_show()`，它不重建 HTML。
+          把发请求写在 `_sbpBody` 里，「下次进段换 URL 重取」这条行为就永远不会发生
+          （2026-11-21 实测：再进段零请求）。挂点照 `_acctPaint` 先例，在 _show 的 credit 分支。 */
+    _sbpKick() {
+      const fin = sliceVis(this.S.snap, "finance");
+      if (!hasBillingPage(fin)) return;
+      const n = (this._lazyGot || {}).billing;
+      if (n === true || this._sbpWant) return;
+      this._sbpWant = true;
+      if (n && this.S.sec === "credit") this._render();
+      this._lazyPart("billing").then((ok) => {
+        if (!ok) this._markDegraded("billing:load-failed");
+        if (this.S.sec === "credit") this._render();
+        this._sbpWant = false;
+      });
+    }
+    /* 回 `null` = 这所学校没有 `billingPage`，宿主落到旧版路径、**一字不改**。
+       🔴 取不到件时只退中性句，**不落回旧版三块** —— 回包里有新键却画旧版
+          = 两套读法混着出（SLIM4-SBP-FAIL-NOT-OLD 铉它）。 */
+    _sbpBody(fin) {
+      if (!hasBillingPage(fin)) return null;
+      const n = (this._lazyGot || {}).billing;
+      if (n === true) return this._sbpSection(fin);
+      return n ? `<div class="pr2-msg" data-st="err" style="margin-top:16px">${SBP_FAIL_SAY}</div>` : '<section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>';
+    }
+    _scrKick() {
+      if (sliceVis(this.S.snap, "teacherScr").connected !== true) return;
+      if ((this._lazyGot || {}).teacherscr === true) return void this._loadTeacherScr();
+      if (this._scrWant) return;
+      this._scrWant = true;
+      this._lazyPart("teacherscr").then((ok) => {
+        this._scrWant = false;
+        if (ok) {
+          if (this.S.sec === "teacherscr" && sliceVis(this.S.snap, "teacherScr").connected === true) this._loadTeacherScr();
+          return;
+        }
+        this._markDegraded("teacherscr:load-failed");
+        const b = this.$("scrBody");
+        if (b && this.S.sec === "teacherscr") {
+          b.dataset.scrWhy = "renderer-unavailable";
+          b.innerHTML = degradedState(SCR_READ_FAIL_T, SCR_READ_FAIL_SAY + " [renderer-unavailable]");
+        }
+      });
+    }
+    _scrLoadMod() {
+      if (this._scrMod) return Promise.resolve(this._scrMod);
+      const n = this._scrModN || 0, got = (m) => {
+        this._scrMod = m;
+        return m;
+      };
+      if (!n) return importShared(PR_SCRCARDS_URL).then(got, (e) => {
+        this._scrModN = 4;
+        throw e;
+      });
+      return new Promise((ok, no) => importWithRetry({ isConnected: true }, [PR_SCRCARDS_URL], () => false, ([m]) => ok(got(m)), () => {
+        this._scrModN = n + 1;
+        no(new Error("PART_LOAD"));
+      }, n));
+    }
+    _openDetail(fn, ...a) {
+      this._openLazy("detail", () => this[fn](...a));
+    }
+    /* SCHOOL-HOME-SLIM6 甲之二:课时报告列表的读腿、渲染、筛选、翻页都在课时报告件里,页壳一律经这里调(规格甲 3–10、15、16):
+       列表容器不在 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7;它对筛选的改动已由页壳写进状态,甲 16 ①);
+       件到、仍在本段、元素仍在页上 ⇒ 不看排队的是哪一次动作,一律走 _lrEnter(甲 16 ②);取不到 ⇒ 失败句 + 机器痕,不去取学生搜索件,下次再调换 URL 重取(甲 8、甲 15)。
+       2026-12-12 SLIM6 勘误 e2(pages#2846 四轮审查,每轮一族「件到那一拍按哪份状态、执行哪个动作」):各处补丁换成这一条规则,见规格第二节状态表。 */
+    _lrCall(fn, ...a) {
+      if (!this.$("lsnListBody")) return;
+      const n = (this._lazyGot || {}).lessonreports, b = this.$("lsnListBody");
+      if (n === true) return void this[fn](...a);
+      if (this._lrWant) return;
+      this._lrWant = true;
+      if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
+      this._lazyPart("lessonreports").then((ok) => {
+        this._lrWant = false;
+        const here = this.isConnected && this.S.sec === "feedback" && this.$("lsnListBody");
+        if (ok) {
+          this._dropDegraded(["lessonreports:load-failed"]);
+          if (here) this._lrEnter();
+          return;
+        }
+        this._markDegraded("lessonreports:load-failed");
+        if (here) here.innerHTML = `<div class="pr2-msg" data-st="err" data-lr-say="load-failed">${LR_FAIL_SAY}</div>`;
+      });
+    }
+    /* 勘误 e2 甲 16 ③:重挂时本段列表停在骨架、没有读腿也没有取件在途 ⇒ 走同一个入口(件未装就先取件)。 */
+    _lrResume() {
+      const lb = this.$("lsnListBody");
+      if (lb && lb.querySelector(".pr2-skel") && !this._lsnLoading && !this._lrWant) this._lrCall("_lrEnter");
+    }
+    /* 勘误 e2 甲 16 ②:从状态出发 —— 起始日晚于截止日 ⇒ 读筛选先从状态回写控件、出区间错误句、不发读腿,列表位置换固定说明;否则按状态读第 1 页(读腿开头自己回写控件)。 */
+    _lrEnter() {
+      const f = this.S.lrFilter || {};
+      if (!(f.fromDate && f.toDate && f.fromDate > f.toDate)) return void this._loadLessonReports(1);
+      this._syncLrControls();
+      this._filterLessonReports();
+      const lb = this.$("lsnListBody");
+      if (lb) lb.innerHTML = `<div class="pr2-msg" data-lr-say="idle">${LR_IDLE_SAY}</div>`;
+    }
+    /* SCHOOL-HOME-SLIM6 甲之一:出勤段的读腿、渲染、换周 / 翻页 / CSV / 发邮件都在出勤件里,页壳一律经这里调(规格甲 3–9):
+       没接通 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7、甲 9);
+       件到 ⇒ 按【当下】快照与当前段重判再执行(甲 5、甲 6,不比代次,理由同 _scrKick);取不到 ⇒ 失败句 + 机器痕,下次再调换 URL 重取(甲 8)。 */
+    _attCall(fn, ...a) {
+      if (sliceVis(this.S.snap, "attendance").connected !== true) return;
+      const n = (this._lazyGot || {}).attendance, b = this.$("attBody");
+      if (n === true) return void this[fn](...a);
+      if (this._attWant) return;
+      this._attWant = true;
+      const snap0 = this.S.snap;
+      if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
+      this._lazyPart("attendance").then((ok) => {
+        this._attWant = false;
+        const here = this.isConnected && this.S.sec === "attendance" && sliceVis(this.S.snap, "attendance").connected === true, body = this.$("attBody");
+        if (ok) {
+          this._dropDegraded(["attendance:load-failed"]);
+          if (!here) return;
+          if (fn === "_loadAttendance") return void this[fn](...a);
+          this._loadAttendance();
+          if (fn !== "_renderAttBody" && this.S.snap === snap0 && !(a[0] && a[0].isConnected === false)) this[fn](...a);
+          return;
+        }
+        this._markDegraded("attendance:load-failed");
+        if (here && body) body.innerHTML = `<div class="pr2-msg" data-st="err" data-att-say="load-failed">${ATT_FAIL_SAY}</div>`;
+      });
+    }
+    /* SCH-OPEN-GROUP-CATALOGUE-CE(G6-1):Groups 页下段开放小组目录。取件照 _sbpKick 的规矩(在途闸、失败那一代当场换中性句、
+       件到后 _render() 重画、闸在重画之后才清 —— 为什么见 _sbpKick 那段注释);Groups 切片没有 openGroups 自有键、或它不是普通对象
+       ⇒ 不画、不取件(契约 CT-062 第一节「整键不出 ⇒ 下段不画」)。 */
+    _ogOf(g) {
+      return g && Object.prototype.hasOwnProperty.call(g, "openGroups") && g.openGroups && typeof g.openGroups === "object" && !Array.isArray(g.openGroups) && this._usUnit() !== "credit" ? g.openGroups : null;
+    }
+    _ogKick(prev) {
+      const n = (this._lazyGot || {}).opengrp, rs = prev !== "groups" && !!this._ogSel && !(this._ogSel = null);
+      if (!this._ogOf(sliceVis(this.S.snap, "groups")) || n === true || this._ogWant) return void (rs && n === true && this._render());
+      this._ogWant = true;
+      if (n && /^(groups|enrol)$/.test(this.S.sec)) this._render();
+      this._lazyPart("opengrp").then((ok) => {
+        this[ok ? "_dropDegraded" : "_markDegraded"](ok ? ["opengrp:load-failed"] : "opengrp:load-failed");
+        if (/^(groups|enrol)$/.test(this.S.sec)) this._render();
+        this._ogWant = false;
+      });
+    }
+    _ogBody(g) {
+      const og = this._ogOf(g), n = (this._lazyGot || {}).opengrp;
+      return !og ? "" : n === true ? this._ogSection(og) : n ? `<section class="pr2-card" data-og-section style="margin-top:16px"><div class="pr2-msg" data-st="err" data-og-say="load-failed">${OG_FAIL_SAY}</div></section>` : '<section class="pr2-card" data-og-section data-og-skel style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>';
+    }
+  });
+
+  // src/school-home/shell/registry.js
+  var REGISTRY = Object.freeze([
+    { id: "overview", first: true, pre: "_lvKick", enter: "_ovEnter", late: "_famttPaint", render: "_secOverview", on: { click: ["sec-overview", "_overviewClick"] } },
+    { id: "pupils", key: "pupils", enter: "_loadPupilStats", render: "_secPupils", on: { click: ["sec-pupils", "_pupilsClick"], change: ["sec-pupils", "_pupilsChange"], input: ["sec-pupils", "_pupilsInput"] } },
+    { id: "are", key: "are", render: "_secAre" },
+    { id: "calendar", key: "calendar", enter: "_calEnter", render: "_secCalendar", on: { click: ["sec-calendar", "_calendarClick"] } },
+    { id: "attendance", key: "attendance", enter: "_attEnter", render: "_secAttendance", on: { click: ["sec-attendance", "_attendanceClick"] }, lazy: { part: "attendance", failSay: ATT_FAIL_SAY } },
+    { id: "feedback", key: "feedback", late: "_feedbackLate", away: "_lrxDrop", render: "_secFeedback", on: { click: ["sec-feedback", "_feedbackClick"], change: ["sec-feedback", "_feedbackChange"] } },
+    { id: "safeguarding", key: "safeguarding", render: "_secSafeguarding", on: { click: ["sec-safeguarding", "_safeguardingClick"] } },
+    { id: "groups", key: "groups", enter: "_ogEnter", render: "_secGroups" },
+    { id: "enrol", key: "enrolment", allow: "_newCourseAllowed", enter: "_ogEnter", render: "_secEnrol" },
+    { id: "credit", key: "finance", enter: "_creditEnter", render: "_secCredit" },
+    { id: "tickets", key: "tickets", late: "_loadTickets", render: "_secTickets", on: { click: ["sec-tickets", "_ticketsClick"] } },
+    { id: "team", key: "team", enter: "_teamEnter", render: "_secTeam", on: { click: ["sec-team", "_teamClick"] } },
+    { id: "teacherscr", key: "teacherScr", allow: "_scrAllowed", enter: "_scrKick", render: "_secTeacherScr" }
+  ].map(Object.freeze));
+  var SECTION_BY_ID = /* @__PURE__ */ Object.create(null);
+  REGISTRY.forEach((row) => {
+    SECTION_BY_ID[row.id] = row;
+  });
+
   // src/shared/us-face.js
   var CARDS_GBP = ["a", "b", "c", "d", "e", "g"];
   var CARDS_CREDIT = ["b", "c", "d", "e"];
@@ -1323,8 +1974,8 @@ Subject: ${cut(x.subject, 300)}
        entry stays disabled coming-soon — an unwired live host keeps today's exact UI. Slice
        writable!==false is enforced separately ([data-write] hidden by the .readonly rule). */
     _sectionVisible(s, sec) {
-      const key = SEC_SLICE[sec];
-      if (sec === "enrol" && !this._newCourseAllowed() || sec === "teacherscr" && !!s && s.usClient === true && this._drillState() === "off") return false;
+      const row = SECTION_BY_ID[sec], key = row ? row.key : SEC_SLICE[sec];
+      if (row && row.allow && !this[row.allow](s)) return false;
       if (key) return slice(s, key).visible === true;
       return true;
     }
@@ -1351,229 +2002,12 @@ Subject: ${cut(x.subject, 300)}
     };
   };
 
-  // src/school-home/common/leg-state.js
-  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  var MODULE_KEYS = {
-    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
-    roster: ["pupilsPreview"],
-    attendance: ["attendanceOverview", "attendance"],
-    provisions: ["pupils", "provisions", "groups"],
-    recentlyEnded: ["recentlyEnded"],
-    // 2026-12-06 规格勘误 e1(velo 增补 A1):近期结束拆成第十个模块
-    feedback: ["feedback"],
-    tickets: ["tickets"],
-    finance: ["finance", "credits"],
-    safeguarding: ["safeguarding"],
-    familyTimetables: ["familyTimetables"]
-  };
-  var ACCESS_ITEMS = ["pupilsPreview", "attendanceOverview", "attendance", "pupils", "provisions", "groups", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
-  var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
-  function snapModeOf(snap) {
-    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
-    return isObj(snap.moduleAccess) ? "thin" : "bad";
-  }
-  var legRetryable = (access, kind) => access === "call" && kind === "failed";
-  function moduleAccessOf(access, mod) {
-    const keys = (MODULE_KEYS[mod] || []).filter((x) => ACCESS_ITEMS.includes(x));
-    if (!keys.length || mod === "shell" || !isObj(access)) return "shape";
-    let vis = false;
-    for (const k of keys) {
-      const a = own(access, k) ? access[k] : void 0;
-      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
-      if (a.visible) vis = true;
-    }
-    return vis ? "call" : "hidden";
-  }
-  function legInit() {
-    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
-  }
-  function legReset() {
-    return legInit();
-  }
-  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
-  function legOk(st) {
-    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
-    const s = st.settled;
-    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
-    if (new Set(s).size !== s.length) return false;
-    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
-    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
-    if (st.phase === "loading" && s.includes(st.sent)) return false;
-    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
-    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
-  }
-  function legBegin(st) {
-    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
-    const seq = cur.sent + 1;
-    const phase = cur.phase === "ok" ? "ok" : "loading";
-    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
-  }
-  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
-
   // src/school-home/common/behav.js
   var behavDate = (v) => {
     if (typeof v !== "string") return "";
     const s = v.trim();
     return /^\d{4}\/\d{2}\/\d{2}$/.test(s) ? s.replace(/\//g, "-") : "";
   };
-
-  // src/school-home/common/attendance.js
-  var ATT_WEEK_MAX = 104;
-  var CSV_MARK = Object.assign(/* @__PURE__ */ Object.create(null), { attended: "\u2713", absent: "\u2717", none: "\u2014" });
-  var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
-  var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
-  var wfWhen = (v, d = wfDate(v)) => d && Number.isFinite(d.getTime()) ? ((p) => `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`)(Object.fromEntries(WF_FMT.formatToParts(d).map((x) => [x.type, x.value]))) : "\u2014";
-
-  // src/shared/wf-call-copy.js
-  var WF_CALL_DESC = "From time to time we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
-  var WF_ADDON_DESC = "Every week we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
-  var DESC_STYLE = "display:block;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--pr2-ink-500);font-family:inherit";
-  var wfCallDescHtml = (tag = "span", pad = "", text = WF_CALL_DESC) => text ? `<${tag} data-wfdesc style="${DESC_STYLE}${pad}">${text}</${tag}>` : "";
-
-  // src/school-home/common/subjects.js
-  var catLabel = (v) => {
-    const t = String(v == null ? "" : v).trim();
-    if (!t) return "";
-    return t.replace(/\S+/g, (w) => /[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1));
-  };
-  var catHue = (v) => {
-    const k = catLabel(v).toLowerCase();
-    let h = 0;
-    for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 360;
-    return h;
-  };
-  var SUBJ_DEPT = {
-    english: [
-      "english",
-      "english language",
-      "english lang",
-      "english literature",
-      "english lit",
-      "literacy",
-      "media studies",
-      "media",
-      "journalism",
-      "creative writing",
-      // ↓ 2026-08-06 生产实测(Import74)补入,不是猜的
-      "english combined",
-      "english literacy",
-      "esol"
-    ],
-    maths: [
-      "maths",
-      "math",
-      "mathematics",
-      "further maths",
-      "further mathematics",
-      "numeracy",
-      "statistics",
-      "stats"
-    ],
-    science: [
-      "science",
-      "combined science",
-      "science combined",
-      "triple science",
-      "biology",
-      "chemistry",
-      "physics",
-      "computing",
-      "computer science",
-      "ict",
-      "information technology",
-      "engineering"
-    ],
-    humanities: [
-      "history",
-      "geography",
-      "religious studies",
-      "religious education",
-      "re",
-      "rs",
-      "sociology",
-      "psychology",
-      "citizenship",
-      "politics",
-      "government and politics",
-      "economics",
-      "business studies",
-      "business",
-      "law",
-      "philosophy",
-      "classics",
-      "french",
-      "spanish",
-      "german",
-      "italian",
-      "latin",
-      "mandarin",
-      "mfl",
-      "modern foreign languages"
-    ],
-    "arts-pe": [
-      "art",
-      "art and design",
-      "fine art",
-      "photography",
-      "music",
-      "drama",
-      "theatre studies",
-      "performing arts",
-      "dance",
-      "pe",
-      "physical education",
-      "sport",
-      "design technology",
-      "dt",
-      "food technology",
-      "food preparation and nutrition",
-      "textiles",
-      "graphics",
-      "product design"
-    ]
-  };
-  var subjNorm = (v) => String(v == null ? "" : v).trim().toLowerCase().replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ");
-  var SUBJ_LOOKUP = (() => {
-    const m = /* @__PURE__ */ new Map();
-    Object.keys(SUBJ_DEPT).forEach((dept) => SUBJ_DEPT[dept].forEach((s) => m.set(subjNorm(s), dept)));
-    return m;
-  })();
-
-  // src/school-home/common/welfare-recent.js
-  var WF_SUBJECT = "welfare call";
-  var WF_RECENT_MAX = 10;
-  var WF_FOLD = 5;
-  var WF_FOLD_W = 640;
-  var WF_ROW_STYLE = "width:100%;min-height:var(--pr2-tap);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer";
-  var WF_SPAN_STYLE = "display:block";
-  var WF_COPY = { empty: "No welfare calls yet", fail: "We couldn\u2019t load recent welfare calls." };
-  var subjOf = (it) => it && typeof it.subject === "string" ? it.subject.trim().toLowerCase() : "";
-  var isWelfareRow = (it) => subjOf(it) === WF_SUBJECT;
-  var wfRecentOf = (att) => {
-    if (!att || att.visible !== true) return null;
-    const r = att.recentWelfareCalls;
-    if (r === null) return { fail: true, items: [] };
-    if (!r || typeof r !== "object" || !Array.isArray(r.items)) return null;
-    return { fail: false, items: r.items.filter((c) => !!c && typeof c === "object").slice(0, WF_RECENT_MAX) };
-  };
-  var wfCallId = (c) => typeof c.callId === "string" && c.callId !== "" ? c.callId : "";
-  var wfFolded = (w) => typeof w === "number" && Number.isFinite(w) && w > 0 && w <= WF_FOLD_W;
-  var wfRowInner = (c, t, st = t === "span" ? ` style="${WF_SPAN_STYLE}"` : "") => `<${t} class="tb"><${t} class="t1"${st}>${esc(typeof c.pupilDisplayName === "string" && c.pupilDisplayName.trim() ? c.pupilDisplayName.trim() : "\u2014")}</${t}><${t} class="t2"${st}>${esc(wfWhen(c.callDate))}</${t}></${t}>${WF_OUTCOMES.has(c.outcome) ? `<span class="pr2-pill${c.outcome === "Answered" ? "" : " ghost"}">${esc(c.outcome)}</span>` : ""}`;
-  var wfRecentRow = (c, canOpen) => canOpen ? `<button type="button" class="tkmini wfrow" data-wfrow data-wfcall="${esc(wfCallId(c))}" aria-haspopup="dialog" style="${WF_ROW_STYLE}">${wfRowInner(c, "span")}</button>` : `<div class="tkmini" data-wfrow>${wfRowInner(c, "div")}</div>`;
-  var wfRows = (items) => items.map((c, i) => wfRecentRow(c, wfCallId(c) !== "" && items.findIndex((x) => wfCallId(x) === wfCallId(c)) === i));
-  var wfRecentCard = (w, folded, rows = w && !w.fail ? wfRows(w.items) : [], cut2 = folded === true && rows.length > WF_FOLD) => !w ? "" : `<section class="pr2-card" id="ovWelfare"${w.fail ? ' data-fail="wf:recent-unavailable"' : ""}><div class="pr2-card-h"><h2>Latest welfare calls</h2></div>${wfCallDescHtml("p", ";padding:8px var(--pr2-pad) 0")}
-  <div style="padding:6px var(--pr2-pad) 8px">${w.fail ? `<div class="pr2-msg" data-st="err">${WF_COPY.fail}</div>` : (cut2 ? rows.slice(0, WF_FOLD) : rows).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${WF_COPY.empty}</div></div></div>`}${cut2 ? `<button type="button" class="pr2-btn quiet" data-wfall>Show all ${rows.length}</button>` : ""}</div><div class="pr2-card-f"><a data-goto="attendance">All welfare calls \u2192</a></div></section>`;
-  var lrCardOf = (fb, lessons) => fb.connected && Array.isArray(fb.recent) ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Latest lesson reports</h2><span class="meta">last 7 days</span></div>
-              <div style="padding:6px var(--pr2-pad) 8px">${lessons.map((it) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(it.pupilDisplayName || "")} \u2014 ${esc(it.subject || "")}</div><div class="t2">${esc(it.lessonTime || "")}</div></div>${lessonStatusPill(it.status)}</div>`).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No lesson reports in the last 7 days</div></div></div>`}</div><div class="pr2-card-f"><a data-goto="feedback">All lesson reports \u2192</a></div></section>` : "";
-
-  // src/school-home/common/add-support-face.js
-  var ADDSUP_GENERIC = "Support can\u2019t be added right now.";
-  var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
-  function wfRecentFor(snap, att, folded) {
-    return ukSchool(snap) ? wfRecentCard(wfRecentOf(att), folded) : "";
-  }
 
   // src/school-home/sections/overview/overview-sec.js
   var M_overview_sec = methodsOf(class {
@@ -1917,20 +2351,6 @@ Subject: ${cut(x.subject, 300)}
        DOM 就位 + 浏览器完成一次布局就是「能看能点」。 */
   });
 
-  // src/school-home/sections/attendance/attendance-sec.js
-  var M_attendance_sec = methodsOf(class {
-    _secAttendance(s) {
-      const a = sliceVis(s, "attendance");
-      const nav = `<span class="pr2-rowacts" id="attWeekNav" style="margin-left:auto"><button class="pr2-btn quiet" data-attweek="-1" aria-label="Previous week">${ic("i-chev-l", 14)}Previous week</button><button class="pr2-btn quiet" data-attweek="1" aria-label="Next week">Next week${ic("i-chev-r", 14)}</button></span>`;
-      const csvOff = !a.connected;
-      const csvWhy = "Nothing to export \u2014 the weekly register isn\u2019t connected yet.";
-      const actions = `<button class="pr2-btn ghost" id="attCsv"${csvOff ? ` disabled title="${esc(csvWhy)}"` : ""}>${ic("i-download", 14)}Download CSV</button>` + (a.connected ? `<button type="button" data-write class="pr2-btn ghost" id="attEmail" title="Emails the week currently shown, to your own email address" aria-label="Email me the register for the week currently shown">${ic("i-mail", 14)}Email register</button>` : "");
-      const head = this._mast("attendance", "School \xB7 attendance", "Attendance &amp; welfare", `<span id="attSub">Weekly AM / PM attendance and welfare notes</span>`, actions);
-      if (!a.connected) return head + placeholder("The weekly AM/PM register is being connected \u2014 attendance and welfare notes for every pupil will appear here.") + `</section>`;
-      return head + `<div id="attNote" role="status"></div><div id="attStale" role="status"></div><section class="pr2-card" data-att="signal" style="margin-top:16px" aria-label="AM/PM register"><div class="pr2-card-h"><h2>Weekly register</h2><span class="meta">left AM &middot; right PM</span>${nav}</div><div id="attBody"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></div></section><div id="attSuggest"></div></section>`;
-    }
-  });
-
   // src/school-home/sections/safeguarding/safeguarding-sec.js
   var M_safeguarding_sec = methodsOf(class {
     _secSafeguarding(s) {
@@ -2181,13 +2601,6 @@ Subject: ${cut(x.subject, 300)}
     const v = ok ? `<div style="font:600 20px var(--pr2-sans);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900)">${u.credits.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:400;color:var(--pr2-ink-500)">credits</span></div>` : `<p style="margin:0;font-size:13px;color:var(--pr2-ink-500)">${ms ? "This month&rsquo;s usage will be available after 05:30 UTC" : pend ? "We update credit usage once a day. Check back tomorrow." : "Billing data is being connected"}</p>`;
     return `<section class="pr2-card" aria-label="${t}" style="margin-top:16px"><div class="pr2-card-h"><h2>${t}</h2></div><div style="padding:8px var(--pr2-pad) 16px">${v}</div></section>`;
   }
-
-  // src/school-home/common/billing-key.js
-  function hasBillingPage(slice2) {
-    const data = slice2 && typeof slice2 === "object" ? slice2 : null;
-    return !!data && typeof data === "object" && Object.prototype.hasOwnProperty.call(data, "billingPage");
-  }
-  var SBP_FAIL_SAY = "We couldn&rsquo;t load your billing data just now. Please try again shortly &mdash; if it keeps happening, contact the Purple Ruler support team.";
 
   // src/school-home/sections/credit/credit-sec.js
   var M_credit_sec = methodsOf(class {
@@ -3104,6 +3517,38 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
+  // src/shared/lazy-section.js
+  function installLazySecs(proto, rows) {
+    rows.forEach((r) => {
+      if (r.lazy && typeof proto[r.render] !== "function") proto[r.render] = function() {
+        return this._lazySecHtml(r);
+      };
+    });
+  }
+  function lazySecReady(host, row) {
+    return !row.lazy || (host._lazySecSt || {})[row.lazy.part] === "ok";
+  }
+  var M_shared_lazysec = methodsOf(class {
+    /* 件没装好之前的段:上一次取件失败(不在途)⇒ 登记的失败句;否则骨架。 */
+    _lazySecHtml(row) {
+      const k = row.lazy.part, st = (this._lazySecSt || {})[k];
+      return this._lazySecFrame(row, st === "fail" ? `<div class="pr2-msg" data-st="err" data-lazy-say="${k}" style="margin-top:16px">${row.lazy.failSay}</div>` : `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true" data-lazy-wait="${k}"></div>`);
+    }
+    /* 进段(外壳在进段动作的位置调,prev = 上一段的 id):在途 ⇒ 不重复取;停在失败态上的重画(上一段就是本段)不重取,再进段才取。
+       件到 / 取不到都只重画本段:到了 ⇒ 真段替掉段壳(进段动作由看板的重画接缝按登记表再走一次);取不到 ⇒ 段壳出失败句(机器痕由各页的取件函数留)。 */
+    _lazySecEnter(row, prev) {
+      const st = this._lazySecSt || (this._lazySecSt = {}), k = row.lazy.part;
+      if (st[k] === "wait" || st[k] === "ok" || st[k] === "fail" && prev === row.id) return;
+      const was = st[k];
+      st[k] = "wait";
+      if (was === "fail") this._lazySecRepaint(row);
+      this._lazyTake(k).then((ok) => {
+        st[k] = ok ? "ok" : "fail";
+        if (this.isConnected) this._lazySecRepaint(row);
+      });
+    }
+  });
+
   // src/school-home/shell/ui.js
   var NOTICE_SAY = (min, d) => `Earliest date is ${dNice(min)} \u2014 provision winds down with ${d} days' notice.`;
   var SAME_DAY_SAY = (min) => `Earliest date is today (${dNice(min)}).`;
@@ -3160,37 +3605,20 @@ Subject: ${cut(x.subject, 300)}
         else n.removeAttribute("aria-current");
       });
       this.$("app").classList.remove("nav-open");
-      if (sec === "overview") this._lvKick();
+      const can = (r) => lazySecReady(this, r), row = SECTION_BY_ID[sec];
+      if (row && row.pre && can(row)) this[row.pre]();
       if (this._drillState() !== "off" && !(DRILL_SECS.has(sec) && drillSid(this.S.snap))) {
         this._drillBlank(sec);
         return;
       }
-      if (sec === "team" && sliceVis(this.S.snap, "team").connected === true) {
-        this._loadTeam();
-        this._loadAdmins();
-      }
-      if (sec === "calendar" && this.$("calBody")) this._loadCalendar(this._calMonth || null);
-      if (sec === "attendance") this._attCall("_loadAttendance");
-      if (sec === "teacherscr") this._scrKick();
-      if (sec === "credit") this._renderPo();
-      if (sec === "credit") this._acctPaint();
-      if (sec === "credit") this._sbpKick();
-      if (sec === "groups" || sec === "enrol") this._ogKick(this.__ogPrev);
-      if (sec === "pupils") this._loadPupilStats();
-      if (sec === "overview") this._loadAttOverview();
-      if (sec === "overview") this._renderPoPrompt();
-      if (sec === "overview") this._loadEnrProg();
-      if (sec === "overview") this._pxrPaint();
+      if (row && !can(row)) this._lazySecEnter(row, this.__ogPrev);
+      else if (row && row.enter) this[row.enter]();
       this._pxrSentMark();
-      if (sec === "overview") this._famttPaint();
-      if (sec !== "feedback") this._lrxDrop();
-      if (sec === "feedback") this._lrCall("_loadLessonReports", 1);
-      if (sec === "tickets") this._loadTickets();
-      if (sec === "behaviour") this._loadBehaviour();
-      if (sec === "behaviour") {
-        this._wireBehavFu();
-        this._loadBehavFu();
-      }
+      if (row && row.late && can(row)) this[row.late]();
+      REGISTRY.forEach((r) => {
+        if (r !== row && r.away && can(r)) this[r.away]();
+      });
+      if (!row && this._dormantEnter) this._dormantEnter(sec);
     }
     _toast(msg, isErr) {
       const host = this.$("toastHost");
@@ -3199,6 +3627,27 @@ Subject: ${cut(x.subject, 300)}
       t.innerHTML = ic(isErr ? "i-x" : "i-check") + esc(msg);
       host.appendChild(t);
       setTimeout(() => t.remove(), 4e3);
+    }
+    /* 学校-6 接缝(共享段口 src/shared/lazy-section.js 要的三样,NO.9773):取件函数 _lazyTake(本页 _lazyPart 查 PARTS,机器痕 <键>:load-failed 留在这里);
+       段壳 _lazySecFrame(头与 legs 段壳同源 SEC_TITLE);只重画本段 _lazySecRepaint(重画后若还在本段,按登记表进段)。 */
+    _lazyTake(k) {
+      return this._lazyPart(k).then((ok) => {
+        if (ok) this._dropDegraded([k + ":load-failed"]);
+        else this._markDegraded(k + ":load-failed");
+        return ok;
+      });
+    }
+    _lazySecFrame(row, body) {
+      return this._mast(row.id, "School", SEC_TITLE[row.id] || row.id, "") + body + "</section>";
+    }
+    _lazySecRepaint(row) {
+      const el = this.sr && this.sr.querySelector("#sec-" + row.id), s = this.S.snap;
+      if (!el || !s) return;
+      const t = document.createElement("template");
+      t.innerHTML = this[row.render](s);
+      el.replaceWith(t.content);
+      this._applyVisibility(s);
+      if (this.S.sec === row.id) this._show(row.id);
     }
     _mast(sec, eyebrow, title, sub, actions) {
       return `<section class="app-sec" id="sec-${sec}" data-sec="${sec}" aria-label="${esc(title)}">
@@ -3372,6 +3821,24 @@ Subject: ${cut(x.subject, 300)}
       this.S.wfAll = true;
       if (c) c.outerHTML = wfRecentFor(this.S.snap, slice(this.S.snap, "attendance"), false);
       (_a = this.sr.querySelectorAll("#ovWelfare [data-wfrow]")[5]) == null ? void 0 : _a.focus();
+    }
+    /* 学校-4 登记表 overview.enter:进 Overview 的四件,次序同搬之前。 */
+    _ovEnter() {
+      this._loadAttOverview();
+      this._renderPoPrompt();
+      this._loadEnrProg();
+      this._pxrPaint();
+    }
+    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
+    _overviewClick(e) {
+      const wfb = e.target.closest("#ovWelfare [data-wfcall]");
+      if (wfb) return this._openDetail("_wfOpen", wfb.getAttribute("data-wfcall")), true;
+      if (e.target.closest("#ovWelfare [data-wfall]")) return this._wfShowAll(), true;
+      if (e.target.closest("[data-attov-retry]")) {
+        e.preventDefault();
+        this._retryAttOv();
+        return true;
+      }
     }
   });
 
@@ -3622,6 +4089,49 @@ Subject: ${cut(x.subject, 300)}
        后端 SCH-ATT2 负责把它翻成 Europe/London 的周窗口(lib/schoolPortal/attendanceQuery.js)。
        ⚠️ 缓存键必须**带上周次**:原来只按 schoolId 缓存,换周会命中上一周那份直接返回,
           屏幕纹丝不动而用户以为点坏了。 */
+    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
+    _pupilsClick(e) {
+      const psx = e.target.closest("#pupilSearchClear");
+      if (psx) {
+        e.preventDefault();
+        const sb = this.sr.querySelector("#pupilSearch");
+        if (sb) {
+          sb.value = "";
+          sb.focus();
+        }
+        this._filterPupils();
+        return true;
+      }
+      const pp = e.target.closest("#pupPager [data-puppage]");
+      if (pp && !pp.disabled) {
+        this.S.pupPage = parseInt(pp.getAttribute("data-puppage"), 10) || 1;
+        this._renderPupilBody();
+        return true;
+      }
+      const lrp = e.target.closest("[data-lrpupil]");
+      if (lrp && !lrp.disabled) {
+        e.preventDefault();
+        this.S.lrFilter = { studentId: lrp.getAttribute("data-lrpupil") || "", fromDate: "", toDate: "" };
+        this._show("feedback");
+        return true;
+      }
+      const adv = e.target.closest("[data-advice]");
+      if (adv && !adv.disabled) {
+        e.preventDefault();
+        this._openDetail("_openAdvice", adv.getAttribute("data-advice") || "", adv.getAttribute("data-advname") || "");
+        return true;
+      }
+    }
+    /* 学校-5(NO.9764):#content 整页 change / input 委托里 Pupils 的分支,原样搬来。 */
+    _pupilsChange(e) {
+      if (e.target.id === "pupilFilter" || e.target.id === "pupilSubjFilter" || e.target.id === "pupilStatusFilter") {
+        this._filterPupils();
+        return true;
+      }
+    }
+    _pupilsInput(e) {
+      if (e.target.id === "pupilSearch") return this._filterPupils(), true;
+    }
   });
 
   // src/school-home/sections/feedback/feedback-state.js
@@ -3759,6 +4269,59 @@ Subject: ${cut(x.subject, 300)}
           ${missed ? "" : row("Academic performance", it.academicPerformanceText)}
           ${row("Lesson content", it.lessonContent)}</div>`;
     }
+    /* 学校-4 登记表 feedback.late(不叫 _lrEnter:那个名字是 shell/lazyparts.js 里「课时报告件到了那一拍」的既有方法,同名会互相覆盖):列表进段取第 1 页(重进回到第 1 页),读腿在课时报告件里。 */
+    // SCH-LR1:列表本体是独立端点(服务端分页),进段取第 1 页;重进回到第 1 页,不留上次的翻页位置
+    _feedbackLate() {
+      this._lrCall("_loadLessonReports", 1);
+    }
+    // SLIM6 甲之二:读腿在课时报告件里,经 _lrCall 先取件(wire/lazyparts.js)
+    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
+    _feedbackClick(e) {
+      const lp = e.target.closest("#lsnPager [data-lsnpage]");
+      if (lp && !lp.disabled) {
+        this._lrCall("_loadLessonReports", parseInt(lp.getAttribute("data-lsnpage"), 10) || 1);
+        return true;
+      }
+      const lrcp = e.target.closest("#lrClearPupil");
+      if (lrcp) {
+        e.preventDefault();
+        const f = this.S.lrFilter || {};
+        this.S.lrFilter = { studentId: "", fromDate: f.fromDate || "", toDate: f.toDate || "" };
+        this._lrCall("_loadLessonReports", 1);
+        return true;
+      }
+      const lrc = e.target.closest("#lrClear");
+      if (lrc) {
+        e.preventDefault();
+        this.S.lrFilter = { studentId: "", fromDate: "", toDate: "", subject: "", status: "" };
+        const err = this.$("lrRangeErr");
+        if (err) {
+          err.hidden = true;
+          err.textContent = "";
+        }
+        this._lrCall("_loadLessonReports", 1);
+        return true;
+      }
+      if (e.target.closest("#lrPrintAll")) {
+        this._lrxPrint(false);
+        return true;
+      }
+      const lsn = e.target.closest("[data-lesson]");
+      if (lsn) {
+        e.preventDefault();
+        this._openDetail("_openLessonReport", +lsn.getAttribute("data-lesson"));
+        return true;
+      }
+    }
+    /* 学校-5(NO.9764):#content 整页 change 委托里课报筛选的分支,原样搬来。 */
+    _feedbackChange(e) {
+      if (e.target.id === "lrPupil" || e.target.id === "lrFrom" || e.target.id === "lrTo" || e.target.id === "lrSubject" || e.target.id === "lrStatus") {
+        const v = String(e.target.value || ""), k = { lrPupil: "studentId", lrFrom: "fromDate", lrTo: "toDate", lrSubject: "subject", lrStatus: "status" }[e.target.id];
+        this.S.lrFilter = Object.assign({}, this.S.lrFilter, { [k]: v === "all" ? "" : v });
+        this._lrCall("_filterLessonReports");
+        return true;
+      }
+    }
   });
 
   // src/school-home/sections/calendar/calendar-state.js
@@ -3822,6 +4385,19 @@ Subject: ${cut(x.subject, 300)}
     /* TRU-CAL(2026-09-06)· 这里**原来**是 `_calPerCell()` 的说明书(每格几条 + 「≤820px 不渲网格」)。
        那个函数与那个断点都已随本单退役:cap 与视图档现由共享件的 `GRID_CAP` / `viewOf` 接管
        (量**容器**宽,>1024 → 网格;cap 收成单值 3,为什么不再分两档写在共享件头注)。 */
+    /* 学校-4 登记表 calendar.enter:有日历挂点才取(缓存让再进段即时)。 */
+    _calEnter() {
+      if (this.$("calBody")) this._loadCalendar(this._calMonth || null);
+    }
+    // lazy; cache makes re-entry instant
+    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
+    _calendarClick(e) {
+      if (e.target.closest("[data-cal-retry]")) {
+        e.preventDefault();
+        this._retryCal();
+        return true;
+      }
+    }
   });
 
   // src/school-home/sections/safeguarding/safeguarding-state.js
@@ -3919,6 +4495,20 @@ Subject: ${cut(x.subject, 300)}
       wrap.appendChild(tx);
       return wrap;
     }
+    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
+    _safeguardingClick(e) {
+      const sgv = e.target.closest("[data-sgview]");
+      if (sgv) {
+        e.preventDefault();
+        this._openDetail("_openSafeguardingReport", sgv.getAttribute("data-sgview"));
+        return true;
+      }
+      const sgRow = e.target.closest("[data-sgrow]");
+      if (sgRow) {
+        this._openDetail("_openSafeguardingReport", sgRow.getAttribute("data-sgrow"));
+        return true;
+      }
+    }
   });
 
   // src/school-home/sections/groups/groups-state.js
@@ -3982,6 +4572,11 @@ Subject: ${cut(x.subject, 300)}
       }
       this._loadGrpCands(kind);
     }
+    /* 学校-4 登记表 groups / enrol.enter:开放小组目录件按上一段判要不要取(_ogKick 的入参是切段前的段)。 */
+    _ogEnter() {
+      this._ogKick(this.__ogPrev);
+    }
+    // SCH-OPEN-GROUP-CATALOGUE-CE:openGroups 键在才取开放小组目录件(wire/lazyparts.js)
   });
 
   // src/school-home/sections/enrol/enrol-state.js
@@ -4036,6 +4631,12 @@ Subject: ${cut(x.subject, 300)}
             ${stale}
           </div>
         </div>`;
+    }
+    /* 学校-4 登记表 credit.enter:PO 区块、账户卡、账单三块件,次序同搬之前;各自的能力闸在各自方法里。 */
+    _creditEnter() {
+      this._renderPo();
+      this._acctPaint();
+      this._sbpKick();
     }
   });
 
@@ -4245,6 +4846,20 @@ Subject: ${cut(x.subject, 300)}
         }
       });
     }
+    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
+    _ticketsClick(e) {
+      if (e.target.closest("[data-tk-retry]")) {
+        e.preventDefault();
+        this._retryTickets();
+        return true;
+      }
+      const tkv = e.target.closest("[data-ticket]");
+      if (tkv) {
+        e.preventDefault();
+        this._openTicket(+tkv.getAttribute("data-ticket"));
+        return true;
+      }
+    }
   });
 
   // src/school-home/sections/team/team-state.js
@@ -4329,6 +4944,27 @@ Subject: ${cut(x.subject, 300)}
         this.S.teamLoadedFor = null;
       });
     }
+    /* 学校-4 登记表 team.enter:未连接时一次调用都不发(发了必失败,会把「未开通」说成「出错了」)。 */
+    _teamEnter() {
+      if (sliceVis(this.S.snap, "team").connected === true) {
+        this._loadTeam();
+        this._loadAdmins();
+      }
+    }
+    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
+    _teamClick(e) {
+      const call = e.target.closest("[data-call]");
+      if (call && !call.disabled) {
+        e.preventDefault();
+        const ok = call.getAttribute("data-ok") || "Done";
+        const rid = call.getAttribute("data-arg-request-id") || "";
+        if (!rid) {
+          this._toast("Could not send the invitation \u2014 please try again", true);
+          return true;
+        }
+        this._bridgeCall(call.getAttribute("data-call"), { requestId: rid }).then(() => this._toast(ok)).catch((err) => this._toast(resendFailMsg(err), true));
+      }
+    }
   });
 
   // src/school-home/sections/groups/helpers-grp.js
@@ -4367,282 +5003,6 @@ Subject: ${cut(x.subject, 300)}
         const it = items.find((x) => x.groupId != null && String(x.groupId) === b.value);
         return it ? { key: it.groupId, name: it.name || "Group" } : null;
       }).filter(Boolean);
-    }
-  });
-
-  // src/school-home/common/scr-say.js
-  var SCR_READ_FAIL_T = "We couldn\u2019t read the teacher records";
-  var SCR_READ_FAIL_SAY = "Please try again in a moment. This is a problem on our side, not a statement about any teacher\u2019s checks.";
-
-  // src/school-home/shell/lazyparts.js
-  var PR_SCRCARDS_URL = pagesUrl("assets/pr-scrcards.v1.js");
-  var LAZY_TIMEOUT_MS = 8e3;
-  var LAZY_FAIL_SAY = "This form couldn\u2019t load. Please check your connection and try again.";
-  var PARTS = {
-    tkraise: {
-      url: pagesUrl("assets/pr-school-home-tkraise.v1.js"),
-      exp: "M_wire_tkraise",
-      need: ["_tkRenderTriage", "_prepTicketDlg", "_tkFooter", "_tkShowTriage", "_tkShowForm", "_tkWire", "_tkSyncCatNotes", "_tkSubmit"]
-    },
-    assign: {
-      url: pagesUrl("assets/pr-school-home-assign.v1.js"),
-      exp: "M_wire_assign",
-      need: ["_assignOpen", "_assignPaint", "_assignSave", "_assignFail"]
-    },
-    grpadd: {
-      url: pagesUrl("assets/pr-school-home-grpadd.v1.js"),
-      exp: "M_wire_grpadd",
-      need: ["_grpAddedPut", "_prepGrpAddNew", "_grpAddShowNew", "_grpPickNew", "_grpAddRetryOff", "_wireGrpAdd", "_grpAddRequest", "_submitGrpAdd", "_grpAddProg", "_grpAddUnlock", "_grpAddFinish", "_loadGrpCands", "_grpGoSay", "_grpGoSync"]
-    },
-    addsup: {
-      url: pagesUrl("assets/pr-school-home-addsup.v1.js"),
-      exp: "M_wire_addsup",
-      need: ["_addsupRun", "_addsupMark", "_addsupOpen"]
-    },
-    billing: {
-      url: pagesUrl("assets/pr-school-home-billing.v1.js"),
-      exp: "M_wire_billing",
-      need: ["_sbpSection"]
-    },
-    detail: {
-      url: pagesUrl("assets/pr-school-home-detail.v1.js"),
-      exp: "M_wire_detail",
-      need: ["_openCalDay", "_openHalfTermReport", "_openSafeguardingReport", "_openLessonReport", "_openAdvice", "_wfOpen"]
-    },
-    grprm: {
-      url: pagesUrl("assets/pr-school-home-grprm.v1.js"),
-      exp: "M_wire_grprm",
-      need: ["_grmPaint", "_grmDlg", "_grmMenuOpen", "_grmItem", "_grmName", "_grmAsk", "_grmSend", "_grmReread"]
-    },
-    teacherscr: {
-      url: pagesUrl("assets/pr-school-home-teacherscr.v1.js"),
-      exp: "M_wire_scrpart",
-      need: ["_loadTeacherScr", "_scrPaint", "_scrWhy", "_scrCard", "_scrDegraded"]
-    },
-    opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
-    rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
-    login: { url: pagesUrl("assets/pr-school-home-login.v1.js"), exp: "M_wire_login", need: ["_loginOpen", "_loginRead", "_loginSend", "_loginLine", "_loginSay"] },
-    leave: { url: pagesUrl("assets/pr-school-home-leave.v1.js"), exp: "M_wire_leave", need: ["_lvStart", "_lvHere", "_lvAsk", "_lvLoad", "_lvMark", "_lvPaint", "_lvOpen", "_lvSend"] },
-    legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legRecentHtml", "_legMark"] },
-    pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] },
-    lessonreports: {
-      url: pagesUrl("assets/pr-school-home-lessonreports.v1.js"),
-      exp: "M_wire_lrpart",
-      need: ["_loadLessonReports", "_renderLessonBody", "_fillLrOptions", "_syncLrControls", "_filterLessonReports", "_lsnPager", "_lessonCard", "_lessonTable", "_lessonRow"]
-    },
-    attendance: {
-      url: pagesUrl("assets/pr-school-home-attendance.v1.js"),
-      exp: "M_wire_attpart",
-      need: ["_loadAttendance", "_renderAttBody", "_syncAttWeekNav", "_paintAttSuggest", "_attRow", "_attWelfarePanel", "_attSuggested", "_emailAttendanceWeek", "_attMailSay", "_attMailUnsure", "_downloadAttendanceCsv"]
-    }
-  };
-  var OG_FAIL_SAY = "Open groups couldn\u2019t load. Please refresh the page to try again.";
-  var LR_FAIL_SAY = "Lesson reports couldn\u2019t load. Please refresh the page to try again.";
-  var LR_IDLE_SAY = "Lesson reports will show here once the filters above are valid.";
-  var ATT_FAIL_SAY = "Attendance couldn\u2019t load. Please refresh the page to try again.";
-  var M_wire_lazyparts = methodsOf(class {
-    _lazyPart(key) {
-      const got = this._lazyGot || (this._lazyGot = {}), n = got[key] || 0, P = Object.prototype.hasOwnProperty.call(PARTS, key) ? PARTS[key] : null;
-      const p = P && { ...P, url: n ? `${P.url}?n=${n}` : P.url };
-      if (!p) return Promise.resolve(false);
-      if (n === true) return Promise.resolve(true);
-      return new Promise((resolve) => {
-        let settled = false;
-        const done = (ok) => {
-          if (!settled) {
-            settled = true;
-            clearTimeout(timer);
-            got[key] = ok ? (this._dropDegraded([key + ":load-failed"]), true) : n + 1;
-            resolve(ok);
-          }
-        };
-        const timer = setTimeout(() => done(false), LAZY_TIMEOUT_MS);
-        importWithRetry(this, [p.url], () => settled, ([m]) => {
-          const ms = m && m[p.exp];
-          if (!ms) throw new Error("bad part " + key);
-          if (!p.need.every((n2) => typeof ms[n2] === "function")) throw new Error("bad part " + key);
-          Object.assign(Object.getPrototypeOf(this), ms);
-          if (key === "grpadd") this._wireGrpAdd();
-          done(true);
-        }, () => done(false));
-      });
-    }
-    _openLazy(key, open) {
-      if (this._lazyWant) return;
-      if ((this._lazyGot || {})[key] === true) return void open();
-      this._lazyWant = key;
-      this._lazyPart(key).then((ok) => {
-        this._lazyWant = null;
-        if (ok) open();
-        else this._toast(LAZY_FAIL_SAY, true);
-      });
-    }
-    /* ADD-SUPPORT-CE AD3:建议卡画出来就取件逐行预估;取件失败 ⇒ 按钮保持不可点、留痕。 */
-    _addsupKick() {
-      const rows = this._addsupRows || [];
-      if (rows.length) this._lazyPart("addsup").then((ok) => ok ? this._addsupRun(rows) : (this._markDegraded("addsup:load-failed"), this.sr.querySelectorAll("[data-addsup]").forEach((b) => {
-        const w = b.closest(".r") && b.closest(".r").querySelector(".addsup-why");
-        b.disabled = false;
-        if (w) w.textContent = ADDSUP_GENERIC;
-      })));
-    }
-    // 2026-12-21 NO.9850:失败态 Try again(data-part-retry)⇒ 清不掉失败位,带一个没用过的 attempt 号单发换 URL 重取;到了由各自取件口清失败位再画。
-    _partRetry(k, b) {
-      const m = { acct: "_acctLoadMod", epp: "_eppLoadMod", pxr: "_pxrLoad", po: "_loadPoMod" }[k];
-      if (!m || typeof this[m] !== "function") return;
-      if (k === "po" && this._poMod) return void this._renderPo();
-      if (b) b.disabled = true;
-      this._partRetryN = (this._partRetryN || 3) + 1;
-      if (k === "pxr") this._pxrLoad(null, this._partRetryN);
-      else this[m](this._partRetryN);
-    }
-    /* SLIM4（规格 docs/SPEC-SCHOOL-HOME-SLIM4-r0.md · S1–S6）· 账单段新版三块：进段才取件。
-       🔴 取件只在 `_sbpKick` 里发，`_sbpBody` 纯画不发请求 —— 因为段 HTML 只在
-          `_render()` 里生成，而【进段】走的是 `_show()`，它不重建 HTML。
-          把发请求写在 `_sbpBody` 里，「下次进段换 URL 重取」这条行为就永远不会发生
-          （2026-11-21 实测：再进段零请求）。挂点照 `_acctPaint` 先例，在 _show 的 credit 分支。 */
-    _sbpKick() {
-      const fin = sliceVis(this.S.snap, "finance");
-      if (!hasBillingPage(fin)) return;
-      const n = (this._lazyGot || {}).billing;
-      if (n === true || this._sbpWant) return;
-      this._sbpWant = true;
-      if (n && this.S.sec === "credit") this._render();
-      this._lazyPart("billing").then((ok) => {
-        if (!ok) this._markDegraded("billing:load-failed");
-        if (this.S.sec === "credit") this._render();
-        this._sbpWant = false;
-      });
-    }
-    /* 回 `null` = 这所学校没有 `billingPage`，宿主落到旧版路径、**一字不改**。
-       🔴 取不到件时只退中性句，**不落回旧版三块** —— 回包里有新键却画旧版
-          = 两套读法混着出（SLIM4-SBP-FAIL-NOT-OLD 铉它）。 */
-    _sbpBody(fin) {
-      if (!hasBillingPage(fin)) return null;
-      const n = (this._lazyGot || {}).billing;
-      if (n === true) return this._sbpSection(fin);
-      return n ? `<div class="pr2-msg" data-st="err" style="margin-top:16px">${SBP_FAIL_SAY}</div>` : '<section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>';
-    }
-    _scrKick() {
-      if (sliceVis(this.S.snap, "teacherScr").connected !== true) return;
-      if ((this._lazyGot || {}).teacherscr === true) return void this._loadTeacherScr();
-      if (this._scrWant) return;
-      this._scrWant = true;
-      this._lazyPart("teacherscr").then((ok) => {
-        this._scrWant = false;
-        if (ok) {
-          if (this.S.sec === "teacherscr" && sliceVis(this.S.snap, "teacherScr").connected === true) this._loadTeacherScr();
-          return;
-        }
-        this._markDegraded("teacherscr:load-failed");
-        const b = this.$("scrBody");
-        if (b && this.S.sec === "teacherscr") {
-          b.dataset.scrWhy = "renderer-unavailable";
-          b.innerHTML = degradedState(SCR_READ_FAIL_T, SCR_READ_FAIL_SAY + " [renderer-unavailable]");
-        }
-      });
-    }
-    _scrLoadMod() {
-      if (this._scrMod) return Promise.resolve(this._scrMod);
-      const n = this._scrModN || 0, got = (m) => {
-        this._scrMod = m;
-        return m;
-      };
-      if (!n) return importShared(PR_SCRCARDS_URL).then(got, (e) => {
-        this._scrModN = 4;
-        throw e;
-      });
-      return new Promise((ok, no) => importWithRetry({ isConnected: true }, [PR_SCRCARDS_URL], () => false, ([m]) => ok(got(m)), () => {
-        this._scrModN = n + 1;
-        no(new Error("PART_LOAD"));
-      }, n));
-    }
-    _openDetail(fn, ...a) {
-      this._openLazy("detail", () => this[fn](...a));
-    }
-    /* SCHOOL-HOME-SLIM6 甲之二:课时报告列表的读腿、渲染、筛选、翻页都在课时报告件里,页壳一律经这里调(规格甲 3–10、15、16):
-       列表容器不在 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7;它对筛选的改动已由页壳写进状态,甲 16 ①);
-       件到、仍在本段、元素仍在页上 ⇒ 不看排队的是哪一次动作,一律走 _lrEnter(甲 16 ②);取不到 ⇒ 失败句 + 机器痕,不去取学生搜索件,下次再调换 URL 重取(甲 8、甲 15)。
-       2026-12-12 SLIM6 勘误 e2(pages#2846 四轮审查,每轮一族「件到那一拍按哪份状态、执行哪个动作」):各处补丁换成这一条规则,见规格第二节状态表。 */
-    _lrCall(fn, ...a) {
-      if (!this.$("lsnListBody")) return;
-      const n = (this._lazyGot || {}).lessonreports, b = this.$("lsnListBody");
-      if (n === true) return void this[fn](...a);
-      if (this._lrWant) return;
-      this._lrWant = true;
-      if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
-      this._lazyPart("lessonreports").then((ok) => {
-        this._lrWant = false;
-        const here = this.isConnected && this.S.sec === "feedback" && this.$("lsnListBody");
-        if (ok) {
-          this._dropDegraded(["lessonreports:load-failed"]);
-          if (here) this._lrEnter();
-          return;
-        }
-        this._markDegraded("lessonreports:load-failed");
-        if (here) here.innerHTML = `<div class="pr2-msg" data-st="err" data-lr-say="load-failed">${LR_FAIL_SAY}</div>`;
-      });
-    }
-    /* 勘误 e2 甲 16 ③:重挂时本段列表停在骨架、没有读腿也没有取件在途 ⇒ 走同一个入口(件未装就先取件)。 */
-    _lrResume() {
-      const lb = this.$("lsnListBody");
-      if (lb && lb.querySelector(".pr2-skel") && !this._lsnLoading && !this._lrWant) this._lrCall("_lrEnter");
-    }
-    /* 勘误 e2 甲 16 ②:从状态出发 —— 起始日晚于截止日 ⇒ 读筛选先从状态回写控件、出区间错误句、不发读腿,列表位置换固定说明;否则按状态读第 1 页(读腿开头自己回写控件)。 */
-    _lrEnter() {
-      const f = this.S.lrFilter || {};
-      if (!(f.fromDate && f.toDate && f.fromDate > f.toDate)) return void this._loadLessonReports(1);
-      this._syncLrControls();
-      this._filterLessonReports();
-      const lb = this.$("lsnListBody");
-      if (lb) lb.innerHTML = `<div class="pr2-msg" data-lr-say="idle">${LR_IDLE_SAY}</div>`;
-    }
-    /* SCHOOL-HOME-SLIM6 甲之一:出勤段的读腿、渲染、换周 / 翻页 / CSV / 发邮件都在出勤件里,页壳一律经这里调(规格甲 3–9):
-       没接通 ⇒ 不取件(甲 4);已装 ⇒ 同一拍执行;在途 ⇒ 不重复取、这一次不执行(甲 7、甲 9);
-       件到 ⇒ 按【当下】快照与当前段重判再执行(甲 5、甲 6,不比代次,理由同 _scrKick);取不到 ⇒ 失败句 + 机器痕,下次再调换 URL 重取(甲 8)。 */
-    _attCall(fn, ...a) {
-      if (sliceVis(this.S.snap, "attendance").connected !== true) return;
-      const n = (this._lazyGot || {}).attendance, b = this.$("attBody");
-      if (n === true) return void this[fn](...a);
-      if (this._attWant) return;
-      this._attWant = true;
-      const snap0 = this.S.snap;
-      if (n && b) b.innerHTML = '<div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>';
-      this._lazyPart("attendance").then((ok) => {
-        this._attWant = false;
-        const here = this.isConnected && this.S.sec === "attendance" && sliceVis(this.S.snap, "attendance").connected === true, body = this.$("attBody");
-        if (ok) {
-          this._dropDegraded(["attendance:load-failed"]);
-          if (!here) return;
-          if (fn === "_loadAttendance") return void this[fn](...a);
-          this._loadAttendance();
-          if (fn !== "_renderAttBody" && this.S.snap === snap0 && !(a[0] && a[0].isConnected === false)) this[fn](...a);
-          return;
-        }
-        this._markDegraded("attendance:load-failed");
-        if (here && body) body.innerHTML = `<div class="pr2-msg" data-st="err" data-att-say="load-failed">${ATT_FAIL_SAY}</div>`;
-      });
-    }
-    /* SCH-OPEN-GROUP-CATALOGUE-CE(G6-1):Groups 页下段开放小组目录。取件照 _sbpKick 的规矩(在途闸、失败那一代当场换中性句、
-       件到后 _render() 重画、闸在重画之后才清 —— 为什么见 _sbpKick 那段注释);Groups 切片没有 openGroups 自有键、或它不是普通对象
-       ⇒ 不画、不取件(契约 CT-062 第一节「整键不出 ⇒ 下段不画」)。 */
-    _ogOf(g) {
-      return g && Object.prototype.hasOwnProperty.call(g, "openGroups") && g.openGroups && typeof g.openGroups === "object" && !Array.isArray(g.openGroups) && this._usUnit() !== "credit" ? g.openGroups : null;
-    }
-    _ogKick(prev) {
-      const n = (this._lazyGot || {}).opengrp, rs = prev !== "groups" && !!this._ogSel && !(this._ogSel = null);
-      if (!this._ogOf(sliceVis(this.S.snap, "groups")) || n === true || this._ogWant) return void (rs && n === true && this._render());
-      this._ogWant = true;
-      if (n && /^(groups|enrol)$/.test(this.S.sec)) this._render();
-      this._lazyPart("opengrp").then((ok) => {
-        this[ok ? "_dropDegraded" : "_markDegraded"](ok ? ["opengrp:load-failed"] : "opengrp:load-failed");
-        if (/^(groups|enrol)$/.test(this.S.sec)) this._render();
-        this._ogWant = false;
-      });
-    }
-    _ogBody(g) {
-      const og = this._ogOf(g), n = (this._lazyGot || {}).opengrp;
-      return !og ? "" : n === true ? this._ogSection(og) : n ? `<section class="pr2-card" data-og-section style="margin-top:16px"><div class="pr2-msg" data-st="err" data-og-say="load-failed">${OG_FAIL_SAY}</div></section>` : '<section class="pr2-card" data-og-section data-og-skel style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>';
     }
   });
 
@@ -5140,131 +5500,6 @@ Subject: ${cut(x.subject, 300)}
     }
   });
 
-  // src/school-home/shell/legs.js
-  var SEC_MOD = { pupils: ["roster", "pupilsPreview", "Pupils"], groups: ["provisions", "groups", "Groups"], attendance: ["attendance", "attendance", "Attendance"], feedback: ["feedback", "feedback", "Lesson reports"], tickets: ["tickets", "tickets", "Tickets"], credit: ["finance", "finance", "Billing"], safeguarding: ["safeguarding", "safeguarding", "Safeguarding"] };
-  var SEC_FN = { pupils: "_secPupils", groups: "_secGroups", attendance: "_secAttendance", feedback: "_secFeedback", tickets: "_secTickets", credit: "_secCredit", safeguarding: "_secSafeguarding" };
-  function installLegs(proto) {
-    Object.keys(SEC_FN).forEach((sec) => {
-      const orig = proto[SEC_FN[sec]];
-      proto[SEC_FN[sec]] = function(s) {
-        const h = this._legSecHtml(sec);
-        return h === null ? orig.call(this, s) : h;
-      };
-    });
-    const vis = proto._sectionVisible, ld = proto._loadAttOverview, ra = proto._retryAttOv, rd = proto._render, rc = proto._pxrRecent;
-    proto._pxrRecent = function() {
-      const k = this._legKind("recentlyEnded", "recentlyEnded");
-      const h = !k ? rc.call(this) : k !== "loading" && this._legRecentHtml ? this._legRecentHtml(rc.call(this), k) : null;
-      if (h !== null) return h;
-      return k === "loading" ? '<p role="status" data-leg-wait="recentlyEnded" style="margin-top:16px">Loading recently ended provisions\u2026</p>' : loadFail("recently ended provisions", legRetryable((this._legAccess || {}).recentlyEnded, k) ? '<p><button type="button" class="pr2-btn quiet" data-leg-retry="recentlyEnded">Try again</button></p>' : "");
-    };
-    proto._sectionVisible = function(s, sec) {
-      const v = this._legSecVisible(s, sec);
-      return v === null ? vis.call(this, s, sec) : v;
-    };
-    proto._loadAttOverview = function() {
-      return snapModeOf(this.S.snap) === "thin" ? void 0 : ld.call(this);
-    };
-    proto._retryAttOv = function() {
-      return snapModeOf(this.S.snap) === "thin" ? this._legRetry("attendance") : ra.call(this);
-    };
-    proto._render = function() {
-      if (this.S && snapModeOf(this.S.snap) === "bad" && !this.S.error) this.S.error = "MODULE_ACCESS_SHAPE";
-      return rd.call(this);
-    };
-    ["_render", "_calBodyNoData", "_renderCalendar", "_sendPricing", "_pricingGaveUp", "_renderPoPrompt", "_eppPaint", "_loadPupilStats"].forEach((fn) => {
-      const o = proto[fn];
-      proto[fn] = function(...a) {
-        const r = o.apply(this, a);
-        if (this._legMark) this._legMark();
-        return r;
-      };
-    });
-  }
-  var M_wire_legs = methodsOf(class {
-    _legInflight(mod) {
-      const st = (this._legs || {})[mod];
-      return !!st && st.sent > 0 && !st.settled.includes(st.sent);
-    }
-    _legsReset() {
-      const old = this._legs || {};
-      this._legs = {};
-      LEG_MODULES.forEach((m) => {
-        this._legs[m] = legReset(old[m]);
-      });
-      this._legAccess = {}, this._ovShown = false, clearTimeout(this._ovT), this._ovT = null, clearTimeout(this._pupHoldT), this._pupHoldT = null, this._pupHold = false;
-      this._legPartBad = false, (this._pending || /* @__PURE__ */ new Map()).forEach((p) => p.m === "getSchoolHomeModule" && (p.rs.forEach(clearTimeout), p.rs = []));
-    }
-    _legsStart() {
-      if (!this._legClick && this.sr) {
-        this._legClick = true;
-        this.sr.addEventListener("click", (e) => {
-          const b = e.target.closest && e.target.closest("[data-leg-retry]");
-          if (b) this._legRetry(b.getAttribute("data-leg-retry"));
-        });
-      }
-      this._legsReset();
-      const s = this.S.snap;
-      if (snapModeOf(s) === "thin") {
-        for (const mod of LEG_MODULES) {
-          const a = moduleAccessOf(s.moduleAccess, mod);
-          this._legAccess[mod] = a;
-          if (a === "call" && mod !== "recentlyEnded") this._legSend(mod);
-        }
-        this._lazyPart("legs").then((ok) => ok && (!this._legAsk && this._legAccess.recentlyEnded === "call" && this._legSend("recentlyEnded"), this._legMark()));
-      }
-      if (this._legMark) this._legMark();
-    }
-    _legSend(mod) {
-      if (this._legInflight(mod)) return;
-      const b = legBegin(this._legs[mod]);
-      this._legs[mod] = b.st;
-      const sid = ((this.S.snap || {}).school || {}).schoolId || "";
-      const done = (res) => this._lazyPart("legs").then((ok) => {
-        if (ok) return this._legGot(mod, b.req, res, sid);
-        this._legPartBad = true, this._legRetrying && this._legRetrying.delete(mod);
-        this._markDegraded("legs:load-failed");
-        if (this.sr) this._render();
-      });
-      setTimeout(() => this.isConnected && (this._legs[mod] || {}).gen === b.req.gen && this._bridgeCall("getSchoolHomeModule", { name: mod }).then(
-        (data) => done({ ok: true, data }),
-        (e) => done({ ok: false, error: { code: e && (e.code || e.message) || "INTERNAL" } })
-      ), 0);
-      if (this._legMark) this._legMark();
-    }
-    _legRetry(mod) {
-      if (!(MODULE_KEYS[mod] || []).some((k) => legRetryable((this._legAccess || {})[mod], this._legKind(mod, k)))) return;
-      this._legs[mod] = legReset();
-      (this._legRetrying = this._legRetrying || /* @__PURE__ */ new Set()).add(mod);
-      this._legSend(mod);
-      if (this.sr) this._render();
-    }
-    _legSecHtml(sec) {
-      const m = SEC_MOD[sec];
-      if (!m || snapModeOf(this.S.snap) !== "thin") return null;
-      const k = this._legKind(m[0], m[1]);
-      if ((!k || k === "ok") && !(sec === "pupils" && (this._pupHold || k === "ok" && this._pupFontWait()))) return null;
-      const head = this._mast(sec, "School", SEC_TITLE[sec] || m[2], "");
-      if (k === "failed" || k === "gate") return head + loadFail(m[2].toLowerCase(), legRetryable((this._legAccess || {})[m[0]], k) ? `<p><button type="button" class="pr2-btn quiet" data-leg-retry="${m[0]}">Try again</button></p>` : "") + "</section>";
-      return head + `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true"></div><p role="status" data-leg-wait="${m[0]}">Loading\u2026</p></section>`;
-    }
-    _legKind(mod, sub) {
-      const a = snapModeOf(this.S.snap) === "thin" ? (this._legAccess || {})[mod] : null;
-      if (!a || a === "hidden") return null;
-      return a === "shape" ? "failed" : this._legRetrying && this._legRetrying.has(mod) && this._legInflight(mod) ? "loading" : this._legViewOf ? this._legViewOf(mod, sub).kind.replace("unloaded", "loading") : this._legPartBad ? "failed" : "loading";
-    }
-    _legKpi(mod, sub, alt) {
-      const k = alt && this._legKind(alt[0], alt[1]) === "ok" ? "ok" : this._legKind(mod, sub);
-      if (!k || k === "ok") return null;
-      return k === "loading" ? '<span data-kpi="loading" role="status" aria-label="Loading">\u2026</span>' : legRetryable((this._legAccess || {})[mod], k) ? `<button type="button" class="pr2-btn quiet" data-leg-retry="${mod}" data-kpi="failed">Try again</button>` : '<span data-kpi="failed" role="status" aria-label="Couldn\u2019t load">\u2014</span>';
-    }
-    _legSecVisible(s, sec) {
-      const key = SEC_SLICE[sec];
-      if (!key || snapModeOf(s) !== "thin" || Object.prototype.hasOwnProperty.call(s, key)) return null;
-      return [key, sec === "pupils" ? "pupilsPreview" : ""].some((k) => !!s.moduleAccess[k] && s.moduleAccess[k].visible === true);
-    }
-  });
-
   // src/school-home/sections/teacherscr/teacherscr-render.js
   var M_render_teacherscr = methodsOf(class {
     _secTeacherScr(s) {
@@ -5305,6 +5540,10 @@ Subject: ${cut(x.subject, 300)}
        分诊阶段我们不知道他要看谁,猜一个比不猜更坏(同 SCH-TKT-RAISE 的判据)。 */
     _scrPupilLink() {
       return `<button type="button" class="pr2-btn quiet" data-goto="teacherscr" style="min-height:44px">${ic("i-shield", 14)}Teachers</button>`;
+    }
+    /* 学校-4 登记表 teacherscr.allow(NO.8871):美国校(快照 usClient 严格 === true)、学校自己看(非信托代查)⇒ 本段不可见。 */
+    _scrAllowed(s) {
+      return !(!!s && s.usClient === true && this._drillState() === "off");
     }
   });
 
@@ -5652,19 +5891,10 @@ Subject: ${cut(x.subject, 300)}
       });
       this.$("content").addEventListener("change", (e) => {
         if (!e.target) return;
-        if (e.target.id === "pupilFilter" || e.target.id === "pupilSubjFilter" || e.target.id === "pupilStatusFilter") {
-          this._filterPupils();
-          return;
-        }
-        if (e.target.id === "lrPupil" || e.target.id === "lrFrom" || e.target.id === "lrTo" || e.target.id === "lrSubject" || e.target.id === "lrStatus") {
-          const v = String(e.target.value || ""), k = { lrPupil: "studentId", lrFrom: "fromDate", lrTo: "toDate", lrSubject: "subject", lrStatus: "status" }[e.target.id];
-          this.S.lrFilter = Object.assign({}, this.S.lrFilter, { [k]: v === "all" ? "" : v });
-          this._lrCall("_filterLessonReports");
-          return;
-        }
+        this._secEvent("change", e);
       });
       this.$("content").addEventListener("input", (e) => {
-        if (e.target && e.target.id === "pupilSearch") this._filterPupils();
+        if (e.target) this._secEvent("input", e);
       });
       this._wireContentClick();
     }
@@ -5674,241 +5904,98 @@ Subject: ${cut(x.subject, 300)}
   var M_wire_actions__wireClick = methodsOf(class {
     _wireContentClick() {
       this.$("content").addEventListener("click", (e) => {
-        const psx = e.target.closest("#pupilSearchClear");
-        if (psx) {
-          e.preventDefault();
-          const sb = this.sr.querySelector("#pupilSearch");
-          if (sb) {
-            sb.value = "";
-            sb.focus();
-          }
-          this._filterPupils();
-          return;
-        }
-        const goto = e.target.closest("[data-goto]");
-        if (goto) {
-          e.preventDefault();
-          this._show(goto.getAttribute("data-goto"));
-          return;
-        }
-        const wfb = e.target.closest("#ovWelfare [data-wfcall]");
-        if (wfb) return void this._openDetail("_wfOpen", wfb.getAttribute("data-wfcall"));
-        if (e.target.closest("#ovWelfare [data-wfall]")) return void this._wfShowAll();
-        if (e.target.closest('[data-act="provisionExtend"][data-pk], [data-pk] [data-act="provisionExtend"]')) return void this._pxrOpenKey(e.target.closest("[data-pk]").getAttribute("data-pk"), e.target.closest('[data-act="provisionExtend"]'));
-        const nav = e.target.closest("[data-goto-url]");
-        if (nav && !nav.disabled) {
-          e.preventDefault();
-          const u = nav.getAttribute("data-goto-url");
-          if (u) window.open(u, "_top");
-          return;
-        }
-        const wpill = e.target.closest(".pr2-wpill");
-        if (wpill) {
-          const panel = this.sr.getElementById("welfare-" + wpill.getAttribute("data-welfare"));
-          if (panel) {
-            const open2 = panel.classList.toggle("hidden");
-            wpill.setAttribute("aria-expanded", String(!open2));
-          }
-          return;
-        }
-        const ap = e.target.closest("#attPager [data-attpage]");
-        if (ap) {
-          this.S.attPage = parseInt(ap.getAttribute("data-attpage"), 10) || 1;
-          this._attCall("_renderAttBody");
-          return;
-        }
-        const aw = e.target.closest("#attWeekNav [data-attweek]");
-        if (aw && !aw.disabled) {
-          const step = parseInt(aw.getAttribute("data-attweek"), 10) || 0;
-          const next = (this.S.attWeek || 0) + step;
-          if (Math.abs(next) > ATT_WEEK_MAX) return;
-          this._attCall("_loadAttendance", next);
-          return;
-        }
-        const pp = e.target.closest("#pupPager [data-puppage]");
-        if (pp && !pp.disabled) {
-          this.S.pupPage = parseInt(pp.getAttribute("data-puppage"), 10) || 1;
-          this._renderPupilBody();
-          return;
-        }
-        const lp = e.target.closest("#lsnPager [data-lsnpage]");
-        if (lp && !lp.disabled) {
-          this._lrCall("_loadLessonReports", parseInt(lp.getAttribute("data-lsnpage"), 10) || 1);
-          return;
-        }
-        const csv = e.target.closest("#attCsv");
-        if (csv) {
-          e.preventDefault();
-          this._attCall("_downloadAttendanceCsv");
-          return;
-        }
-        const aem = e.target.closest("#attEmail");
-        if (aem && !aem.disabled) {
-          e.preventDefault();
-          this._attCall("_emailAttendanceWeek", aem);
-          return;
-        }
-        if (e.target.closest("[data-attov-retry]")) {
-          e.preventDefault();
-          this._retryAttOv();
-          return;
-        }
-        if (e.target.closest("[data-cal-retry]")) {
-          e.preventDefault();
-          this._retryCal();
-          return;
-        }
-        const prt = e.target.closest("[data-part-retry]");
-        if (prt && !prt.disabled) {
-          e.preventDefault();
-          this._partRetry(prt.getAttribute("data-part-retry"), prt);
-          return;
-        }
-        if (e.target.closest("[data-tk-retry]")) {
-          e.preventDefault();
-          this._retryTickets();
-          return;
-        }
-        const open = e.target.closest("[data-open]");
-        if (open && !open.disabled) {
-          if (e.preventDefault(), this._lazyWant) return;
-          const kind = open.getAttribute("data-open");
-          this._dlgPupilId = open.getAttribute("data-pupil-sid") || null;
-          this._grpPreRow = open.getAttribute("data-sturow") || null;
-          const p = open.getAttribute("data-pupil-name");
-          if (kind === "register") this._regWipe();
-          if (kind === "reset") {
-            this.$("resetCtx").textContent = p || "Pupil";
-            this.$("resetUser").textContent = open.getAttribute("data-pupil-email") || LOGIN_NONE;
-          }
-          if (kind === "cancel") {
-            this.$("cancelCtx").textContent = p || "Pupil";
-            this._prepDateField("cancelDate", "cancelDateNote", this._rmvNoticeDays(this._dlgPupilId)), this._rmvLastSay(this._dlgPupilId, p);
-          }
-          if (kind === "ticket") return this._openLazy("tkraise", () => {
-            this._prepTicketDlg();
-            const d = this.$("ticketDlg");
-            if (d) d.showModal();
-          });
-          else if (kind === "groupPupilRemove") return this._openGrpPupilRmv(open.getAttribute("data-group"));
-          else if (kind === "groupRemoveFrom" || kind === "groupNowExtend") return kind === "groupNowExtend" ? this._pxrOpenGroup(open.getAttribute("data-group"), open) : this._openLazy("grprm", () => this._grmMenuOpen(open.getAttribute("data-group")));
-          if (kind === "assign") return this._openLazy("assign", () => this._assignOpen());
-          if (kind === "groupAdd") {
-            if (!this._grpAddGate()) return;
-            const rawGi = open.getAttribute("data-group"), np = open.hasAttribute("data-newpupil");
-            return this._openLazy("grpadd", () => {
-              this._prepGrpAddDlg(kind, rawGi != null && /^\d+$/.test(rawGi) ? parseInt(rawGi, 10) : null, np);
-              const gd = this.$(kind + "Dlg");
-              if (gd) gd.showModal();
-            });
-          }
-          if (kind === "groupRemove") {
-            const gi = parseInt(open.getAttribute("data-group"), 10) || 0;
-            const it = (sliceVis(this.S.snap, "groups").items || [])[gi] || {};
-            this._dlgGroup = { key: it.groupId != null ? it.groupId : String(gi), name: it.name || "Group" };
-            this.$(kind + "Ctx").textContent = this._dlgGroup.name;
-            this._prepDateField("groupRemoveDate", "groupRemoveDateNote", 14);
-          }
-          const dlg = this.$(kind + "Dlg"), rr = kind === "cancel" ? "cancel" : kind === "groupRemove" && "group";
-          if (dlg) rr ? this._openLazy("rmvreason", () => (this._rrOpen(rr), dlg.showModal())) : kind === "reset" ? this._openLazy("login", () => (this._loginOpen(effTz((this.S.snap || {}).school)), dlg.showModal())) : dlg.showModal();
-          return;
-        }
-        const pd = e.target.closest(".pd-open");
-        if (pd) {
-          e.preventDefault();
-          this._openProd(pd.getAttribute("data-prod") || "a");
-          return;
-        }
-        const asb = e.target.closest("[data-addsup]");
-        if (asb) {
-          e.preventDefault();
-          this._openLazy("addsup", () => this._addsupOpen(asb));
-          return;
-        }
-        const lrcp = e.target.closest("#lrClearPupil");
-        if (lrcp) {
-          e.preventDefault();
-          const f = this.S.lrFilter || {};
-          this.S.lrFilter = { studentId: "", fromDate: f.fromDate || "", toDate: f.toDate || "" };
-          this._lrCall("_loadLessonReports", 1);
-          return;
-        }
-        const lrc = e.target.closest("#lrClear");
-        if (lrc) {
-          e.preventDefault();
-          this.S.lrFilter = { studentId: "", fromDate: "", toDate: "", subject: "", status: "" };
-          const err = this.$("lrRangeErr");
-          if (err) {
-            err.hidden = true;
-            err.textContent = "";
-          }
-          this._lrCall("_loadLessonReports", 1);
-          return;
-        }
-        const lrp = e.target.closest("[data-lrpupil]");
-        if (lrp && !lrp.disabled) {
-          e.preventDefault();
-          this.S.lrFilter = { studentId: lrp.getAttribute("data-lrpupil") || "", fromDate: "", toDate: "" };
-          this._show("feedback");
-          return;
-        }
-        const adv = e.target.closest("[data-advice]");
-        if (adv && !adv.disabled) {
-          e.preventDefault();
-          this._openDetail("_openAdvice", adv.getAttribute("data-advice") || "", adv.getAttribute("data-advname") || "");
-          return;
-        }
-        if (e.target.closest("#lrPrintAll")) {
-          this._lrxPrint(false);
-          return;
-        }
-        const lsn = e.target.closest("[data-lesson]");
-        if (lsn) {
-          e.preventDefault();
-          this._openDetail("_openLessonReport", +lsn.getAttribute("data-lesson"));
-          return;
-        }
-        const tkv = e.target.closest("[data-ticket]");
-        if (tkv) {
-          e.preventDefault();
-          this._openTicket(+tkv.getAttribute("data-ticket"));
-          return;
-        }
-        const rv = e.target.closest("[data-rptview]");
-        if (rv) {
-          e.preventDefault();
-          this._openDetail("_openHalfTermReport", rv.getAttribute("data-rptview"), rv);
-          return;
-        }
-        const rm = e.target.closest("[data-rptmail]");
-        if (rm) {
-          e.preventDefault();
-          this._emailHalfTermReport(rm.getAttribute("data-rptmail"), rm);
-          return;
-        }
-        const sgv = e.target.closest("[data-sgview]");
-        if (sgv) {
-          e.preventDefault();
-          this._openDetail("_openSafeguardingReport", sgv.getAttribute("data-sgview"));
-          return;
-        }
-        const sgRow = e.target.closest("[data-sgrow]");
-        if (sgRow) {
-          this._openDetail("_openSafeguardingReport", sgRow.getAttribute("data-sgrow"));
-          return;
-        }
-        const call = e.target.closest("[data-call]");
-        if (call && !call.disabled) {
-          e.preventDefault();
-          const ok = call.getAttribute("data-ok") || "Done";
-          const rid = call.getAttribute("data-arg-request-id") || "";
-          if (!rid) {
-            this._toast("Could not send the invitation \u2014 please try again", true);
-            return;
-          }
-          this._bridgeCall(call.getAttribute("data-call"), { requestId: rid }).then(() => this._toast(ok)).catch((err) => this._toast(resendFailMsg(err), true));
-        }
+        if (!this._secEvent("click", e)) this._shellClick(e);
       });
+    }
+    /* 学校-5:整页事件交给事件落点所在版块的登记处理函数;版块没登记这种事件、或落点不在它登记的容器里 ⇒ 返回 false。 */
+    _secEvent(type, e) {
+      const box = e.target && e.target.closest ? e.target.closest(".app-sec") : null, row = box ? SECTION_BY_ID[String(box.id).replace(/^sec-/, "")] : null, h = row && row.on && row.on[type];
+      return !!h && lazySecReady(this, row) && !!e.target.closest("#" + h[0]) && this[h[1]](e) === true;
+    }
+    /* 学校-5:外壳留下的全局动作(规格第 2.2 节:跨版块的全局动作留在外壳),原样按原次序。 */
+    _shellClick(e) {
+      const goto = e.target.closest("[data-goto]");
+      if (goto) {
+        e.preventDefault();
+        this._show(goto.getAttribute("data-goto"));
+        return;
+      }
+      if (e.target.closest('[data-act="provisionExtend"][data-pk], [data-pk] [data-act="provisionExtend"]')) return void this._pxrOpenKey(e.target.closest("[data-pk]").getAttribute("data-pk"), e.target.closest('[data-act="provisionExtend"]'));
+      const nav = e.target.closest("[data-goto-url]");
+      if (nav && !nav.disabled) {
+        e.preventDefault();
+        const u = nav.getAttribute("data-goto-url");
+        if (u) window.open(u, "_top");
+        return;
+      }
+      const prt = e.target.closest("[data-part-retry]");
+      if (prt && !prt.disabled) {
+        e.preventDefault();
+        this._partRetry(prt.getAttribute("data-part-retry"), prt);
+        return;
+      }
+      const open = e.target.closest("[data-open]");
+      if (open && !open.disabled) {
+        if (e.preventDefault(), this._lazyWant) return;
+        const kind = open.getAttribute("data-open");
+        this._dlgPupilId = open.getAttribute("data-pupil-sid") || null;
+        this._grpPreRow = open.getAttribute("data-sturow") || null;
+        const p = open.getAttribute("data-pupil-name");
+        if (kind === "register") this._regWipe();
+        if (kind === "reset") {
+          this.$("resetCtx").textContent = p || "Pupil";
+          this.$("resetUser").textContent = open.getAttribute("data-pupil-email") || LOGIN_NONE;
+        }
+        if (kind === "cancel") {
+          this.$("cancelCtx").textContent = p || "Pupil";
+          this._prepDateField("cancelDate", "cancelDateNote", this._rmvNoticeDays(this._dlgPupilId)), this._rmvLastSay(this._dlgPupilId, p);
+        }
+        if (kind === "ticket") return this._openLazy("tkraise", () => {
+          this._prepTicketDlg();
+          const d = this.$("ticketDlg");
+          if (d) d.showModal();
+        });
+        else if (kind === "groupPupilRemove") return this._openGrpPupilRmv(open.getAttribute("data-group"));
+        else if (kind === "groupRemoveFrom" || kind === "groupNowExtend") return kind === "groupNowExtend" ? this._pxrOpenGroup(open.getAttribute("data-group"), open) : this._openLazy("grprm", () => this._grmMenuOpen(open.getAttribute("data-group")));
+        if (kind === "assign") return this._openLazy("assign", () => this._assignOpen());
+        if (kind === "groupAdd") {
+          if (!this._grpAddGate()) return;
+          const rawGi = open.getAttribute("data-group"), np = open.hasAttribute("data-newpupil");
+          return this._openLazy("grpadd", () => {
+            this._prepGrpAddDlg(kind, rawGi != null && /^\d+$/.test(rawGi) ? parseInt(rawGi, 10) : null, np);
+            const gd = this.$(kind + "Dlg");
+            if (gd) gd.showModal();
+          });
+        }
+        if (kind === "groupRemove") {
+          const gi = parseInt(open.getAttribute("data-group"), 10) || 0;
+          const it = (sliceVis(this.S.snap, "groups").items || [])[gi] || {};
+          this._dlgGroup = { key: it.groupId != null ? it.groupId : String(gi), name: it.name || "Group" };
+          this.$(kind + "Ctx").textContent = this._dlgGroup.name;
+          this._prepDateField("groupRemoveDate", "groupRemoveDateNote", 14);
+        }
+        const dlg = this.$(kind + "Dlg"), rr = kind === "cancel" ? "cancel" : kind === "groupRemove" && "group";
+        if (dlg) rr ? this._openLazy("rmvreason", () => (this._rrOpen(rr), dlg.showModal())) : kind === "reset" ? this._openLazy("login", () => (this._loginOpen(effTz((this.S.snap || {}).school)), dlg.showModal())) : dlg.showModal();
+        return;
+      }
+      const pd = e.target.closest(".pd-open");
+      if (pd) {
+        e.preventDefault();
+        this._openProd(pd.getAttribute("data-prod") || "a");
+        return;
+      }
+      const rv = e.target.closest("[data-rptview]");
+      if (rv) {
+        e.preventDefault();
+        this._openDetail("_openHalfTermReport", rv.getAttribute("data-rptview"), rv);
+        return;
+      }
+      const rm = e.target.closest("[data-rptmail]");
+      if (rm) {
+        e.preventDefault();
+        this._emailHalfTermReport(rm.getAttribute("data-rptmail"), rm);
+        return;
+      }
     }
   });
 
@@ -6048,7 +6135,8 @@ Subject: ${cut(x.subject, 300)}
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open", "pr-ce-ping"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_pupils_state, M_feedback_state, M_calendar_state, M_safeguarding_state, M_groups_state, M_enrol_state, M_credit_state, M_tickets_state, M_team_state, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_render_pupil_body, M_pupils_sec, M_are_sec, M_feedback_sec, M_calendar_sec, M_attendance_sec, M_safeguarding_sec, M_groups_sec, M_enrol_sec, M_credit_sec, M_tickets_sec, M_team_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_admins, M_wire_attoverview, M_wire_tkload, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_pupils_state, M_feedback_state, M_calendar_state, M_safeguarding_state, M_groups_state, M_enrol_state, M_credit_state, M_tickets_state, M_team_state, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_render_pupil_body, M_pupils_sec, M_are_sec, M_feedback_sec, M_calendar_sec, M_safeguarding_sec, M_groups_sec, M_enrol_sec, M_credit_sec, M_tickets_sec, M_team_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_admins, M_wire_attoverview, M_wire_tkload, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  installLazySecs(SchoolHome.prototype, REGISTRY);
   installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {
     customElements.define("school-home", SchoolHome);

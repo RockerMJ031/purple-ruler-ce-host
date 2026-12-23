@@ -290,7 +290,6 @@
     reviewWhy: "Why it\u2019s here: ",
     reqOpen: "Add a call",
     reqAddBtn: "Add to today\u2019s list",
-    nameNotOnRecord: "Name not on record",
     tkBtn: ["Raise ticket", "Remove ticket", "Save & raise ticket"],
     tkForm: ["Ticket type", "Choose a type", "Safeguarding concern (urgent)", "Summary"],
     tkWhy: "Choose a ticket type and write a summary, or press Remove ticket.",
@@ -1236,14 +1235,12 @@ button.cc-ls-row { cursor:pointer; } button.cc-ls-row[aria-pressed="true"] { bor
   });
 
   // src/call-centre/shell/registry.js
-  var REGISTRY = [
+  var REGISTRY = Object.freeze([
     { id: "lanes", first: true, roots: ["ccTop", "ccSchool", "ccLanes"], visible: () => true, enter: null, render: "_lanesHtml", click: "_lanesClick", change: "_lanesChange", input: null, keydown: null, piece: null, fail: null },
     { id: "log", roots: ["callDlg"], visible: (el) => el.$("callDlg").open, enter: "_openLog", render: "_paintForm", click: "_logClick", change: "_onSmsChange", input: "_logInput", keydown: null, piece: { url: "assets/pr-call-centre-log.v1.js", export: "logPart", need: ["_openLog", "_closeLog", "_formMsg", "_paintForm", "_saveCall", "_pickTgt", "_pickOutcome", "_smsHtml", "_pickSmsTpl", "_onSmsChange", "_smsTextPaint", "_savedNote", "_tkToggle", "_tkPaint", "_onTkInput", "_tkFormPaint", "_tkSaved", "_logClick", "_logInput"] }, fail: "actionFault" },
     { id: "dial", roots: ["ccBar"], visible: (el) => el._dialS !== "idle", enter: "_dial", render: "_callbarHtml", click: "_dialClick", change: null, input: null, keydown: null, piece: { url: "assets/pr-call-centre-dial.v1.js", export: "dialPart", need: ["_dial", "_dialToken", "_dialMic", "_dialDevice", "_loadSdk", "_hangup", "_dialDismiss", "_dialTo", "_dialFail", "_dialItemBad", "_dialDestroy", "_dialClick", "_callbarHtml"] }, fail: "actionFault" },
     { id: "request", roots: ["reqDlg"], visible: (el) => el.$("reqDlg").open, enter: "_reqOpen", render: "_reqPaint", click: "_reqClick", change: null, input: "_reqInput", keydown: "_reqKey", piece: { url: "assets/pr-call-centre-request.v1.js", export: "requestPart", need: ["_reqOpen", "_reqShow", "_reqClose", "_reqEditSafe", "_lsClear", "_lsGo", "_lsDone", "_lsPick", "_lsPaint", "_lsRow", "_reqClick", "_reqEdit", "_reqFind", "_reqAdd", "_reqRefused", "_reqPaint", "_reqInput", "_reqKey"] }, fail: "actionFault" }
-  ];
-  REGISTRY.forEach(Object.freeze);
-  Object.freeze(REGISTRY);
+  ].map(Object.freeze));
   var rowOf = (id) => REGISTRY.find((s) => s.id === id) || null;
   var GLOBAL_CLICKS = Object.freeze([
     ["goto", (t) => t.hasAttribute("data-goto"), (el, t) => {

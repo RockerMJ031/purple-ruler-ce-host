@@ -1760,7 +1760,7 @@ ${ICONS}
   };
 
   // src/parent-dashboard/shell/registry.js
-  var REGISTRY = [
+  var REGISTRY = Object.freeze([
     { id: "overview", first: true, visible: OVERVIEW_ROW.visible, render: OVERVIEW_ROW.render, click: OVERVIEW_ROW.click },
     { id: "timetable", lazy: { part: "timetable", failSay: LAZY_FAIL_SAY } },
     { id: "progress", lazy: { part: "progress", failSay: LAZY_FAIL_SAY } },
@@ -1768,7 +1768,7 @@ ${ICONS}
     { id: "messages", lazy: { part: "messages", failSay: LAZY_FAIL_SAY } },
     { id: "advice", lazy: { part: "advice", failSay: LAZY_FAIL_SAY } },
     { id: "tickets", lazy: { part: "tickets", failSay: LAZY_FAIL_SAY } }
-  ];
+  ].map(Object.freeze));
   var secRow = (id) => REGISTRY.find((r) => r.id === id) || null;
 
   // src/parent-dashboard/shell/lazy-parts.js

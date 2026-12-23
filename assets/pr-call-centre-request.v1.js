@@ -141,7 +141,6 @@ var COPY = {
   reviewWhy: "Why it\u2019s here: ",
   reqOpen: "Add a call",
   reqAddBtn: "Add to today\u2019s list",
-  nameNotOnRecord: "Name not on record",
   tkBtn: ["Raise ticket", "Remove ticket", "Save & raise ticket"],
   tkForm: ["Ticket type", "Choose a type", "Safeguarding concern (urgent)", "Summary"],
   tkWhy: "Choose a ticket type and write a summary, or press Remove ticket.",
@@ -190,23 +189,6 @@ var GUIDE = [
   ]]
 ];
 
-// src/call-centre/common/card.js
-function renderFoundName(el, found) {
-  el.textContent = typeof found.name === "string" && found.name.trim() !== "" ? found.name : COPY.nameNotOnRecord;
-}
-
-// src/call-centre/common/contact.js
-var isObj2 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-var blank = (v) => !(typeof v === "string" && v.trim() !== "");
-function addArgOf(base, form) {
-  if (blank(form.name) && blank(form.phone) && blank(form.kind)) return base;
-  return { ...base, contact: { name: form.name, phone: form.phone, kind: form.kind } };
-}
-function addResultOf(data) {
-  if (!isObj2(data)) return "added";
-  return data.attached === true ? "attached" : "added";
-}
-
 // src/call-centre/sections/request/copy.js
 var LS_TEXT = {
   going: "Searching\u2026",
@@ -222,8 +204,26 @@ var REQ_COPY = {
   reqAgentDefault: "Regular caller",
   reqFindFirst: "Find or pick a student first.",
   reqAdded: "Call added to today\u2019s list.",
-  reqAttached: "Contact added to today\u2019s card. The note and assigned caller were not changed."
+  reqAttached: "Contact added to today\u2019s card. The note and assigned caller were not changed.",
+  nameNotOnRecord: "Name not on record"
 };
+
+// src/call-centre/sections/request/found-name.js
+function renderFoundName(el, found) {
+  el.textContent = typeof found.name === "string" && found.name.trim() !== "" ? found.name : REQ_COPY.nameNotOnRecord;
+}
+
+// src/call-centre/common/contact.js
+var isObj2 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var blank = (v) => !(typeof v === "string" && v.trim() !== "");
+function addArgOf(base, form) {
+  if (blank(form.name) && blank(form.phone) && blank(form.kind)) return base;
+  return { ...base, contact: { name: form.name, phone: form.phone, kind: form.kind } };
+}
+function addResultOf(data) {
+  if (!isObj2(data)) return "added";
+  return data.attached === true ? "attached" : "added";
+}
 
 // src/call-centre/sections/request/request-lazy.js
 var REQ_DEPS = { codeOf, COPY: { ...COPY, ...REQ_COPY }, STATES, esc, renderFoundName, addArgOf, addResultOf };

@@ -19,6 +19,7 @@ var dNice = (iso) => {
   const [y, m, dd] = iso.split("-").map(Number);
   return new Date(y, m - 1, dd).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 };
+var placeholder = (msg) => `<div class="pr2-empty"><div class="disc">${ic("i-soon")}</div><h3>Coming soon</h3><p>${esc(msg)}</p></div>`;
 var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
 var emptyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-grid")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
 var degradedState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-warn")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
@@ -555,8 +556,71 @@ var M_state_atthelpers = methodsOf(class {
   }
 });
 
+// src/school-home/sections/attendance/attendance-sec.js
+var M_attendance_sec = methodsOf(class {
+  _secAttendance(s) {
+    const a = sliceVis(s, "attendance");
+    const nav = `<span class="pr2-rowacts" id="attWeekNav" style="margin-left:auto"><button class="pr2-btn quiet" data-attweek="-1" aria-label="Previous week">${ic("i-chev-l", 14)}Previous week</button><button class="pr2-btn quiet" data-attweek="1" aria-label="Next week">Next week${ic("i-chev-r", 14)}</button></span>`;
+    const csvOff = !a.connected;
+    const csvWhy = "Nothing to export \u2014 the weekly register isn\u2019t connected yet.";
+    const actions = `<button class="pr2-btn ghost" id="attCsv"${csvOff ? ` disabled title="${esc(csvWhy)}"` : ""}>${ic("i-download", 14)}Download CSV</button>` + (a.connected ? `<button type="button" data-write class="pr2-btn ghost" id="attEmail" title="Emails the week currently shown, to your own email address" aria-label="Email me the register for the week currently shown">${ic("i-mail", 14)}Email register</button>` : "");
+    const head = this._mast("attendance", "School \xB7 attendance", "Attendance &amp; welfare", `<span id="attSub">Weekly AM / PM attendance and welfare notes</span>`, actions);
+    if (!a.connected) return head + placeholder("The weekly AM/PM register is being connected \u2014 attendance and welfare notes for every pupil will appear here.") + `</section>`;
+    return head + `<div id="attNote" role="status"></div><div id="attStale" role="status"></div><section class="pr2-card" data-att="signal" style="margin-top:16px" aria-label="AM/PM register"><div class="pr2-card-h"><h2>Weekly register</h2><span class="meta">left AM &middot; right PM</span>${nav}</div><div id="attBody"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></div></section><div id="attSuggest"></div></section>`;
+  }
+  /* 学校-4 登记表 attendance.enter:读腿在出勤件里,经 _attCall 先取件。 */
+  _attEnter() {
+    this._attCall("_loadAttendance");
+  }
+  // SLIM6 甲之一:读腿在出勤件里,经 _attCall 先取件(wire/lazyparts.js)
+  /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
+  _attendanceClick(e) {
+    const wpill = e.target.closest(".pr2-wpill");
+    if (wpill) {
+      const panel = this.sr.getElementById("welfare-" + wpill.getAttribute("data-welfare"));
+      if (panel) {
+        const open = panel.classList.toggle("hidden");
+        wpill.setAttribute("aria-expanded", String(!open));
+      }
+      return true;
+    }
+    const ap = e.target.closest("#attPager [data-attpage]");
+    if (ap) {
+      this.S.attPage = parseInt(ap.getAttribute("data-attpage"), 10) || 1;
+      this._attCall("_renderAttBody");
+      return true;
+    }
+    const aw = e.target.closest("#attWeekNav [data-attweek]");
+    if (aw && !aw.disabled) {
+      const step = parseInt(aw.getAttribute("data-attweek"), 10) || 0;
+      const next = (this.S.attWeek || 0) + step;
+      if (Math.abs(next) > ATT_WEEK_MAX) return true;
+      this._attCall("_loadAttendance", next);
+      return true;
+    }
+    const csv = e.target.closest("#attCsv");
+    if (csv) {
+      e.preventDefault();
+      this._attCall("_downloadAttendanceCsv");
+      return true;
+    }
+    const aem = e.target.closest("#attEmail");
+    if (aem && !aem.disabled) {
+      e.preventDefault();
+      this._attCall("_emailAttendanceWeek", aem);
+      return true;
+    }
+    const asb = e.target.closest("[data-addsup]");
+    if (asb) {
+      e.preventDefault();
+      this._openLazy("addsup", () => this._addsupOpen(asb));
+      return true;
+    }
+  }
+});
+
 // src/school-home/sections/attendance/attpart.js
-var M_wire_attpart = Object.assign({}, M_wire_attload, M_render_attbody, M_state_atthelpers);
+var M_wire_attpart = Object.assign({}, M_wire_attload, M_render_attbody, M_state_atthelpers, M_attendance_sec);
 export {
   M_wire_attpart
 };

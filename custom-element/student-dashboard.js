@@ -1477,7 +1477,7 @@ ${ICONS}
   var SECTION_FAIL_SAY = "We couldn\u2019t load this section just now \u2014 please try again.";
 
   // src/student-dashboard/shell/registry.js
-  var REGISTRY = [
+  var REGISTRY = Object.freeze([
     { id: "home", first: true, roots: ["sec-home"], visible: () => true, enter: null, anchor: null, render: "_renderHome", click: "_clkHome", change: null, keydown: null, lazy: null },
     { id: "lessons", roots: ["sec-lessons"], visible: () => true, enter: null, anchor: null, render: "_renderLessons", click: "_clkLessons", change: null, keydown: null, lazy: { part: "lessons", failSay: SECTION_FAIL_SAY } },
     { id: "resources", roots: ["sec-resources"], visible: () => true, enter: null, anchor: null, render: "_renderResources", click: "_clkResources", change: "_chgResources", keydown: null, lazy: { part: "resources", failSay: SECTION_FAIL_SAY } },
@@ -1485,7 +1485,7 @@ ${ICONS}
     { id: "wellbeing", roots: ["sec-wellbeing"], visible: () => true, enter: "_careKick", anchor: null, render: null, click: null, change: null, keydown: null, lazy: null },
     { id: "safeguarding", roots: ["sec-safeguarding"], visible: () => true, enter: "_careKick", anchor: null, render: null, click: null, change: null, keydown: null, lazy: null },
     { id: "support", roots: ["sec-support"], visible: () => true, enter: "_careKick", anchor: "_supportAnchor", render: "_renderTickets", click: "_clkSupport", change: null, keydown: null, lazy: null }
-  ];
+  ].map(Object.freeze));
   var FIRST = REGISTRY.find((r) => r.first === true).id;
   function rowOf(id) {
     return REGISTRY.find((r) => r.id === id) || null;
