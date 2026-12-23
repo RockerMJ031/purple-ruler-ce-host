@@ -156,6 +156,9 @@ var M_render_report = methodsOf(class {
   }
 });
 
+// src/trust-dashboard/common/team-assign-pure.js
+var isCount = (n) => Number.isSafeInteger(n) && n >= 0;
+
 // src/trust-dashboard/sections/report/order-charges-pure.js
 var penceText = (p) => "\xA3" + Math.floor(p / 100).toLocaleString("en-GB") + "." + String(p % 100).padStart(2, "0");
 var orderChargesOf = (raw) => {
@@ -194,7 +197,7 @@ var M_render_settlement = methodsOf(class {
       return t === degradedCopy(null, n) ? null : t;
     }, degradedCopy(null, null));
     if (sdg) sdg.marks.forEach((m) => this._markDegraded(m)), this._legBanner(card, sdg.lines, "settlement");
-    const num = (v) => Number.isSafeInteger(v) && v >= 0 ? String(v) : "\u2014";
+    const num = (v) => isCount(v) ? String(v) : "\u2014";
     const rows = data.rows.filter(isObj);
     card.appendChild(this._dataTable(["School", "Scheduled", "Attended", "Missed"], rows, (r) => {
       const L = isObj(r.lessons) ? r.lessons : null;

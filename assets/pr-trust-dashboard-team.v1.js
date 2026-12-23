@@ -77,6 +77,7 @@ var fill = (n, kids) => {
   });
   return n;
 };
+var plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
 // src/trust-dashboard/common/copy.js
 var TEAM_ROLES = /* @__PURE__ */ new Set([{ id: "trust_admin", label: "Admin" }, { id: "trust_finance", label: "Finance" }, { id: "trust_safeguarding", label: "Safeguarding" }, { id: "case_worker", label: "Caseworker" }]);
@@ -89,17 +90,18 @@ var roleText = (r) => {
 };
 
 // src/trust-dashboard/common/team-copy.js
-var TEAM_ERR = {
-  FORBIDDEN: ["You don\u2019t have access to team management", "Ask an administrator to grant you team access.", false],
-  UNKNOWN_METHOD: ["Team management isn\u2019t switched on for your organisation yet", "Contact support if you think it should be.", false],
-  INTERNAL: ["Could not load your team", "Please try again \u2014 this is a loading problem, not an empty list.", true],
-  INVALID_PAYLOAD: ["Please check those details and try again", "", false],
-  EMAIL_IN_USE: ["That email address already has an account", "", false]
-};
+var TEAM_LOAD_FAIL = ["Could not load your team", "Please try again \u2014 this is a loading problem, not an empty list.", true];
 
 // src/trust-dashboard/sections/team/copy.js
 var NO_TRUST_ROLE = "No role on this dashboard";
 var TEAM_DEG_COPY = { fallback: "Part of this list couldn\u2019t be checked just now, so it may be incomplete.", team: { trust_admins_foreign_row: "Some entries were left out because we couldn\u2019t confirm they belong to your organisation, so this list may be missing people.", trust_admins_truncated: "" }, requests: { trust_requests_foreign_row: "Some requests were left out because we couldn\u2019t confirm they belong to your organisation, so this list may be missing requests.", trust_requests_admin_check_unavailable: "We couldn\u2019t check which of these people already have an account, so some requests below may already be done.", trust_requests_truncated: "" } };
+var TEAM_ERR = {
+  FORBIDDEN: ["You don\u2019t have access to team management", "Ask an administrator to grant you team access.", false],
+  UNKNOWN_METHOD: ["Team management isn\u2019t switched on for your organisation yet", "Contact support if you think it should be.", false],
+  INTERNAL: TEAM_LOAD_FAIL,
+  INVALID_PAYLOAD: ["Please check those details and try again", "", false],
+  EMAIL_IN_USE: ["That email address already has an account", "", false]
+};
 
 // src/trust-dashboard/common/time.js
 var LONDON_STAMP = { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" };
@@ -482,13 +484,6 @@ var M_wire_team_reg = methodsOf(class {
 
 // src/trust-dashboard/common/team-assign-pure.js
 var isCount = (n) => Number.isSafeInteger(n) && n >= 0;
-var scopeKindOf = (snap) => {
-  if (!isObj(snap) || !Object.prototype.hasOwnProperty.call(snap, "viewerScope")) return { k: "none" };
-  const v = snap.viewerScope;
-  if (isObj(v) && v.scoped === false) return { k: "none" };
-  if (isObj(v) && v.scoped === true && isCount(v.managedCount)) return v.managedCount > 0 ? { k: "some", n: v.managedCount } : { k: "zero" };
-  return { k: "bad" };
-};
 
 // src/trust-dashboard/sections/team/assign-pure.js
 var SYNC_CHIP = { pending: ["ghost", "Syncing"], failed: ["red", "Sync failed \u2013 save again"] };
@@ -500,34 +495,6 @@ var assignRowOk = (m) => {
   const idsOk = isIdList(m.managedStudentIds);
   return keyOk && idsOk;
 };
-
-// src/trust-dashboard/common/team-scope.js
-var SCOPE_SHOWN = { some: true, zero: true };
-var pupils = (n) => n + (n === 1 ? " pupil" : " pupils");
-var SCOPE_COPY = {
-  some: (n) => "You\u2019re seeing the " + pupils(n) + " assigned to you. Every count, group, enrolment and lesson here covers only them.",
-  zero: "No pupils are assigned to you yet. Ask your dashboard admin to assign pupils to you."
-};
-var M_wire_team_scope = methodsOf(class {
-  _scopeKind(snap) {
-    return scopeKindOf(snap);
-  }
-  _renderScope(snap) {
-    const el = this.$("scopeNote");
-    if (!el) return;
-    const s = this._scopeKind(snap);
-    el.classList.toggle("is-hidden", SCOPE_SHOWN[s.k] !== true);
-    el.setAttribute("data-scope", s.k);
-    el.textContent = s.k === "some" ? SCOPE_COPY.some(s.n) : s.k === "zero" ? SCOPE_COPY.zero : "";
-    if (s.k === "bad") this._markDegraded("viewer-scope-bad");
-  }
-  _teamAllowed(snap) {
-    return this._scopeKind(snap).k === "none";
-  }
-  _asgOn() {
-    return sliceOf(this.S.snap, "team").assignable === true && this._teamAllowed(this.S.snap);
-  }
-});
 
 // src/trust-dashboard/sections/team/assign.js
 var ASG_COPY = {
@@ -563,7 +530,7 @@ var M_wire_team_assign = methodsOf(class {
     const cw = Array.isArray(m.roles) && m.roles.indexOf("case_worker") !== -1;
     if (!cw) return cells.concat([elm("span", "muted", "\u2014"), null]);
     const n = m.managedCount;
-    const cnt = this._asgSync(m, !isCount(n) ? elm("span", "muted", "\u2014") : n === 0 ? elm("span", "pr2-pill amber", "none assigned") : elm("span", null, pupils(n)));
+    const cnt = this._asgSync(m, !isCount(n) ? elm("span", "muted", "\u2014") : n === 0 ? elm("span", "pr2-pill amber", "none assigned") : elm("span", null, plural(n, "pupil")));
     if (!assignRowOk(m)) {
       this._markDegraded("team-assign-row-bad");
       return cells.concat([cnt, null]);
@@ -687,7 +654,7 @@ var M_wire_team_assign = methodsOf(class {
   }
   _asgSum() {
     const A = this.S.asg, dl = this._asgDelta(), changed = dl.add.length + dl.remove.length > 0;
-    aSum.textContent = pupils(A.sel.size) + " selected" + (changed ? " \xB7 +" + dl.add.length + " / \u2212" + dl.remove.length : "");
+    aSum.textContent = plural(A.sel.size, "pupil") + " selected" + (changed ? " \xB7 +" + dl.add.length + " / \u2212" + dl.remove.length : "");
     aGo.disabled = this._asgInFlight === true ? true : !changed;
   }
   _asgLock(on) {
