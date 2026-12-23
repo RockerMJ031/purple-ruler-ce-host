@@ -236,6 +236,22 @@
     const d = parseLocal(dateStr, "00:00");
     return isNaN(d) ? "" : DAY_SHORT[d.getDay()];
   };
+  function strictStartMs(dateStr, timeStr) {
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+    const t = /^(\d{1,2}):(\d{2})$/.exec(timeStr);
+    if (!d || !t) return NaN;
+    const y = +d[1], mo = +d[2], da = +d[3], h = +t[1], mi = +t[2];
+    if (h > 23 || mi > 59) return NaN;
+    const dt = new Date(y, mo - 1, da, h, mi);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== da || dt.getHours() !== h || dt.getMinutes() !== mi) return NaN;
+    return dt.getTime();
+  }
+  var dayDate = (dateStr) => {
+    const ms = strictStartMs(String(dateStr || ""), "12:00");
+    if (!Number.isFinite(ms)) return "";
+    const d = new Date(ms);
+    return `${DAY_SHORT[d.getDay()]} ${d.getDate()} ${MON_ABBR[d.getMonth()]}`;
+  };
 
   // src/parent-dashboard/common/tickets-pure.js
   var TK_CLOSED = /* @__PURE__ */ new Set(["resolved", "complete"]);
@@ -3050,8 +3066,8 @@ ${ICONS}
       return d ? d.querySelector('[data-leave="' + name + '"]') : null;
     }
     /* 打开弹层。lesson 是课表那一行的原始课行对象 —— 两个标识从这里取,
-       页面不拼、不改写、不去空白(规格 D1)。 */
-    _leaveOpen(lesson) {
+       页面不拼、不改写、不去空白(规格 D1)。dateStr = 这节课的日期,只用来显示。 */
+    _leaveOpen(lesson, dateStr) {
       const d = this._leaveDialog();
       this._leaveLesson = lesson || null;
       this._leaveGen = (this._leaveGen || 0) + 1;
@@ -3063,7 +3079,7 @@ ${ICONS}
       const les = this._leaveEl("lesson");
       if (les) {
         const l = this._leaveLesson || {};
-        les.textContent = [l.subject || "", l.startTimeStr || ""].filter(Boolean).join(" \xB7 ");
+        les.textContent = [l.subject || "", dayDate(dateStr), l.startTimeStr || ""].filter(Boolean).join(" \xB7 ");
       }
       this._leaveCount();
       if (typeof d.showModal === "function") d.showModal();
@@ -3105,8 +3121,21 @@ ${ICONS}
        🔴 元素上只带【来源 + 下标】,不带标识本身 —— 标识要逐字发出去,而它进一趟 HTML 属性再取回来就不再有人能担保逼字节一样
        (首尾空白尤其)。从原数据源取回那个对象,标识一步不落 DOM。 */
     _leaveOpenFrom(el) {
-      const lesson = this._leaveLessonAt(String(el.getAttribute("data-leave-k") || ""), Number(el.getAttribute("data-leave-i")));
-      if (lesson) this._leaveOpen(lesson);
+      const k = String(el.getAttribute("data-leave-k") || ""), lesson = this._leaveLessonAt(k, Number(el.getAttribute("data-leave-i")));
+      if (!lesson) return;
+      if (!this._leaveCanAsk(lesson, k)) return void el.remove();
+      this._leaveOpen(lesson, this._leaveDateOf(lesson, k));
+    }
+    /* 这节课是哪一天。总览的课行自己不带日期(后端按天分组,日期在那一天上),课表的课行自带。 */
+    _leaveDateOf(lesson, k) {
+      if (k.slice(0, 3) !== "ov:") return lesson && lesson.dateStr || "";
+      const tt = this.S.snap && this.S.snap.child && this.S.snap.child.timetable, d = (tt && tt.days || [])[Number(k.slice(3))];
+      return d && d.dateStr || "";
+    }
+    /* 单节入口出不出:开课时刻一到就不出(后端同一条:现在 < 开课才收)。「现在」按服务端钟校正;日期或时间判不出 ⇒ 不出。
+       2026-12-23 NO.9980:原来已上完的课也出「Request leave」,家长填完才被后端拒。 */
+    _leaveCanAsk(lesson, k) {
+      return !!lesson && strictStartMs(String(this._leaveDateOf(lesson, k)), String(lesson.startTimeStr || "")) > correctedNow().getTime();
     }
     /* 来源 + 下标 ⇒ 原数据源里的那个课行对象(单节入口与多节勾选共用,规格 SPEC-PAR-LEAVE-RESULTS-CE r0)。 */
     _leaveLessonAt(k, i) {
@@ -3168,7 +3197,7 @@ ${ICONS}
   var M_wire_leavegate = methodsOf(class {
     _leaveSlot(l, k, i, sel) {
       this._leaveLzLoad();
-      return `<span class="leave-slot" data-leave-slot="${k}|${i}|${sel ? 1 : 0}"><button type="button" class="pr2-btn ghost sm leave-go" data-leave-k="${k}" data-leave-i="${i}">Request leave</button></span>`;
+      return `<span class="leave-slot" data-leave-slot="${k}|${i}|${sel ? 1 : 0}">${this._leaveCanAsk(l, k) ? `<button type="button" class="pr2-btn ghost sm leave-go" data-leave-k="${k}" data-leave-i="${i}">Request leave</button>` : ""}</span>`;
     }
     _leaveLzLoad() {
       if (this._leaveLzAsked) return;

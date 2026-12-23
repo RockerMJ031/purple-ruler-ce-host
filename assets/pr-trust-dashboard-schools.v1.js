@@ -109,10 +109,11 @@ var M_render_schools = methodsOf(class {
     }
     const drill = slice.drillable === true;
     const nm = (x) => typeof x === "string" ? x.trim() : "";
+    const noPo = this._poHidden();
     const t = this._scopeTally(slice);
-    const pf = this._poFace(new Set(items.map((x) => nm(x.name))));
+    const pf = noPo ? null : this._poFace(new Set(items.map((x) => nm(x.name))));
     const unattr = t.kind === "ok" ? t.list : null;
-    if (unattr && unattr.length) {
+    if (!noPo && unattr && unattr.length) {
       const tn = elm("div", "spec-note");
       tn.appendChild(elm("b", null, "Covering " + t.q + " of " + t.m + " schools. "));
       tn.appendChild(document.createTextNode("We couldn\u2019t match " + unattr.length + " of them to your organisation\u2019s records \u2014 that does not mean those schools have nothing outstanding."));
@@ -141,7 +142,7 @@ var M_render_schools = methodsOf(class {
         b.setAttribute("data-href", "/trust-school-view?schoolId=" + encodeURIComponent(s.schoolId));
         box.appendChild(b);
       } else box.appendChild(elm("span", "nm", s.name || "\u2014"));
-      box.appendChild(poCell(s));
+      if (!noPo) box.appendChild(poCell(s));
       cell.appendChild(box);
       return [cell, pupilCell(s)];
     }, "schoolRows"));

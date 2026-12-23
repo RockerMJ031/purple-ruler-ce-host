@@ -139,6 +139,9 @@
       reports: {
         items: Array.isArray(rep.items) ? rep.items : [],
         totalCount: typeof rep.totalCount === "number" ? rep.totalCount : null,
+        /* CT-072:到课 / 缺课总数【原样】带过去,不在这里归一 —— 「没带」与「带了坏的」读法不同,由 reportCounts 分 */
+        attendedCount: rep.attendedCount,
+        missedCount: rep.missedCount,
         /* S1(MJ 2026-08-11 批):默认**关**。原写法是 `!== false` ⇒ 后端沉默就显示,
            而「下学期就有」是个没有到期日的承诺,也没人会记得回来关掉它。
            改成严格 === true:只有后端显式发 true 才显示,谁发谁负责。

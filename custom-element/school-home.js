@@ -132,7 +132,7 @@
   var PRICING_MAX_TRIES = 1;
   var PRICING_BACKOFF_MS = [];
   var SEC_SLICE = { pupils: "pupils", are: "are", aireports: "aiReports", calendar: "calendar", attendance: "attendance", feedback: "feedback", groups: "groups", credit: "finance", tickets: "tickets", safeguarding: "safeguarding", enrol: "enrolment", team: "team", behaviour: "behaviour", teacherscr: "teacherScr" };
-  var SEC_TITLE = { groups: "Groups \xB7 Blueprint and Distinction", attendance: "Attendance &amp; welfare", tickets: "Tickets", team: "Team &amp; access" };
+  var SEC_TITLE = { groups: "Groups \xB7 Blueprint and Distinction", attendance: "Attendance &amp; welfare", tickets: "Tickets", team: "Team &amp; access", calendar: "Lesson calendar", safeguarding: "Safeguarding reports" };
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   var ic = (id, w) => `<svg class="pr2-icon"${w ? ` style="width:${w}px;height:${w}px"` : ""}><use href="#${id}"/></svg>`;
   var slice = (s, k) => s && s[k] || {};
@@ -316,7 +316,6 @@
     if (proto === Object.prototype || proto === null) err.data = data;
     return err;
   };
-  var denyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-shield")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
   var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
     FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
     NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
@@ -333,11 +332,6 @@
   });
   var CAL_RETRY_BTN = '<div style="margin-top:12px"><button type="button" class="pr2-btn quiet" data-cal-retry>Try again</button></div>';
   var partRetryBtn = (k) => CAL_RETRY_BTN.replace("data-cal-retry", `data-part-retry="${k}"`);
-  var calFailHtml = (e) => {
-    const say = CAL_ERR[e && typeof e.code === "string" ? e.code : ""];
-    return say ? denyState(say[0], say[1]) : loadFail("the calendar", CAL_RETRY_BTN);
-  };
-  var calShapeOk = (x) => !!x && typeof x.month === "string" && /^\d{4}-\d{2}$/.test(x.month) && Array.isArray(x.sessions);
   var loadFail = (what, extra) => `<div class="pr2-empty" style="margin-top:16px"><div class="disc">${ic("i-warn")}</div><h3>We couldn&rsquo;t load ${what}</h3><p>Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.</p>${extra || ""}</div>`;
   var money = (n) => n == null || isNaN(+n) ? "\u2014" : "\xA3" + (+n % 1 ? (+n).toFixed(2) : +n);
   var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
@@ -814,6 +808,18 @@
       };
     });
   }
+  var MARK_FN = ["_render", "_calBodyNoData", "_renderCalendar", "_sendPricing", "_pricingGaveUp", "_renderPoPrompt", "_eppPaint", "_loadPupilStats"];
+  function wrapLegMarks(proto, ms) {
+    MARK_FN.forEach((fn) => {
+      const o = proto[fn];
+      if (typeof o !== "function" || ms && !Object.prototype.hasOwnProperty.call(ms, fn)) return;
+      proto[fn] = function(...a) {
+        const r = o.apply(this, a);
+        if (this._legMark) this._legMark();
+        return r;
+      };
+    });
+  }
   function installLegs(proto) {
     wrapLegSecs(proto);
     const vis = proto._sectionVisible, ld = proto._loadAttOverview, ra = proto._retryAttOv, rd = proto._render, rc = proto._pxrRecent;
@@ -837,14 +843,7 @@
       if (this.S && snapModeOf(this.S.snap) === "bad" && !this.S.error) this.S.error = "MODULE_ACCESS_SHAPE";
       return rd.call(this);
     };
-    ["_render", "_calBodyNoData", "_renderCalendar", "_sendPricing", "_pricingGaveUp", "_renderPoPrompt", "_eppPaint", "_loadPupilStats"].forEach((fn) => {
-      const o = proto[fn];
-      proto[fn] = function(...a) {
-        const r = o.apply(this, a);
-        if (this._legMark) this._legMark();
-        return r;
-      };
-    });
+    wrapLegMarks(proto);
   }
   var M_wire_legs = methodsOf(class {
     _legInflight(mod) {
@@ -977,6 +976,14 @@
       exp: "M_wire_detail",
       need: ["_openCalDay", "_openHalfTermReport", "_openSafeguardingReport", "_openLessonReport", "_openAdvice", "_wfOpen"]
     },
+    calendar: {
+      url: pagesUrl("assets/pr-school-home-calendar.v1.js"),
+      exp: "M_wire_calpart",
+      // 学校-8(NO.9767)
+      need: ["_secCalendar", "_renderCalendar", "_loadCalendar", "_retryCal", "_calBodyNoData", "_calEnter", "_calendarClick"]
+    },
+    safeguarding: { url: pagesUrl("assets/pr-school-home-safeguarding.v1.js"), exp: "M_wire_sgpart", need: ["_secSafeguarding", "_safeguardingClick", "_sgClear", "_sgRow", "_sgMeta", "_sgHero", "_sgContact"] },
+    // 学校-8(NO.9767)
     grprm: {
       url: pagesUrl("assets/pr-school-home-grprm.v1.js"),
       exp: "M_wire_grprm",
@@ -1009,6 +1016,8 @@
   var LR_FAIL_SAY = "Lesson reports couldn\u2019t load. Please refresh the page to try again.";
   var LR_IDLE_SAY = "Lesson reports will show here once the filters above are valid.";
   var TEAM_FAIL_SAY = `We couldn\u2019t load your team. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
+  var SG_FAIL_SAY = `We couldn\u2019t load safeguarding. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
+  var CAL_FAIL_SAY = `We couldn\u2019t load the calendar. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
   var TK_FAIL_SAY = "We couldn\u2019t load your tickets just now. Please try again in a moment.";
   var ATT_FAIL_SAY = "Attendance couldn\u2019t load. Please refresh the page to try again.";
   var M_wire_lazyparts = methodsOf(class {
@@ -1033,6 +1042,7 @@
           if (!ms) throw new Error("bad part " + key);
           if (!p.need.every((n2) => typeof ms[n2] === "function")) throw new Error("bad part " + key);
           Object.assign(Object.getPrototypeOf(this), ms);
+          wrapLegMarks(Object.getPrototypeOf(this), ms);
           wrapLegSecs(Object.getPrototypeOf(this), ms);
           if (key === "grpadd") this._wireGrpAdd();
           done(true);
@@ -1223,10 +1233,10 @@
     { id: "overview", first: true, pre: "_lvKick", enter: "_ovEnter", late: "_famttPaint", render: "_secOverview", on: { click: ["sec-overview", "_overviewClick"] } },
     { id: "pupils", key: "pupils", enter: "_loadPupilStats", render: "_secPupils", on: { click: ["sec-pupils", "_pupilsClick"], change: ["sec-pupils", "_pupilsChange"], input: ["sec-pupils", "_pupilsInput"] } },
     { id: "are", key: "are", render: "_secAre" },
-    { id: "calendar", key: "calendar", enter: "_calEnter", render: "_secCalendar", on: { click: ["sec-calendar", "_calendarClick"] } },
+    { id: "calendar", key: "calendar", enter: "_calEnter", render: "_secCalendar", on: { click: ["sec-calendar", "_calendarClick"] }, lazy: { part: "calendar", failSay: CAL_FAIL_SAY } },
     { id: "attendance", key: "attendance", enter: "_attEnter", render: "_secAttendance", on: { click: ["sec-attendance", "_attendanceClick"] }, lazy: { part: "attendance", failSay: ATT_FAIL_SAY } },
     { id: "feedback", key: "feedback", late: "_feedbackLate", away: "_lrxDrop", render: "_secFeedback", on: { click: ["sec-feedback", "_feedbackClick"], change: ["sec-feedback", "_feedbackChange"] } },
-    { id: "safeguarding", key: "safeguarding", render: "_secSafeguarding", on: { click: ["sec-safeguarding", "_safeguardingClick"] } },
+    { id: "safeguarding", key: "safeguarding", render: "_secSafeguarding", on: { click: ["sec-safeguarding", "_safeguardingClick"] }, lazy: { part: "safeguarding", failSay: SG_FAIL_SAY } },
     { id: "groups", key: "groups", enter: "_ogEnter", render: "_secGroups" },
     { id: "enrol", key: "enrolment", allow: "_newCourseAllowed", enter: "_ogEnter", render: "_secEnrol" },
     { id: "credit", key: "finance", enter: "_creditEnter", render: "_secCredit" },
@@ -2212,194 +2222,6 @@
     }
   });
 
-  // src/school-home/common/tz.js
-  var TZ_MSG = Object.assign(/* @__PURE__ */ Object.create(null), { school_calendar_tz_unavailable: "We could not read your school\u2019s timezone record", school_calendar_tz_unmapped: "Your school\u2019s timezone is not one we recognise", school_calendar_tz_row_ambiguous: "More than one school matches your name, so we cannot tell which timezone is yours", school_calendar_tz_row_unresolved: "We could not match your school to a timezone record" });
-  var TZ_DEFAULT = "Europe/London";
-  var tzOf = (sc) => sc && typeof sc.timezone === "string" && sc.timezone.trim() ? sc.timezone.trim() : "";
-  var effTz = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc) || TZ_DEFAULT;
-  var effTzOrBlank = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc);
-  var tzNote = (sc) => {
-    const c = sc && sc.degraded === true && typeof sc.degradedReason === "string" ? sc.degradedReason.trim() : "";
-    return c ? degradedState("Times may be wrong", `${typeof TZ_MSG[c] === "string" ? TZ_MSG[c] : `Timezone unavailable \u2014 ${c.replace(/^school_calendar_/, "")}`}. Times below are shown in ${effTz(sc)} until this is fixed.`) : "";
-  };
-
-  // src/school-home/common/cal-adapt.js
-  var calNamesOf = (x) => (Array.isArray(x && x.studentNames) ? x.studentNames : []).filter((n) => typeof n === "string" && n.trim() !== "").map((n) => n.trim());
-  var calAdaptSessions = (data, pupil) => {
-    const src = data && Array.isArray(data.sessions) ? data.sessions : [];
-    return Object.assign({}, data, {
-      sessions: (pupil ? src.filter((x) => calNamesOf(x).includes(pupil)) : src).map((x) => Object.assign({}, x, {
-        studentCount: Array.isArray(x && x.studentNames) ? x.studentNames.length : x && Number.isSafeInteger(x.studentCount) && x.studentCount >= 0 ? x.studentCount : null
-      }))
-    });
-  };
-
-  // src/shared/cal-bar-short.js
-  var SHORT = { "All pupils": "Pupil", "All years": "Year", "All grades": "Grade", "All subjects": "Subject" };
-  var watched = /* @__PURE__ */ new WeakSet();
-  function calBarShort(root) {
-    const mq = typeof matchMedia === "function" ? matchMedia("(max-width:640px)") : null;
-    if (mq && !watched.has(root)) {
-      watched.add(root);
-      mq.addEventListener("change", () => calBarShort(root));
-    }
-    const bar = root.querySelector("#calBody .prc-bar");
-    if (!bar) return;
-    for (const s of bar.querySelectorAll("select.pr2-input")) {
-      const o = s.options[0];
-      if (!o) continue;
-      const full = o.dataset.full || o.textContent;
-      if (!Object.prototype.hasOwnProperty.call(SHORT, full)) continue;
-      o.dataset.full = full;
-      o.textContent = mq && mq.matches ? SHORT[full] : full;
-    }
-  }
-
-  // src/school-home/sections/calendar/calendar-sec.js
-  var calPupilNode = (names, cur) => ((s) => (s.setAttribute("aria-label", "Filter by pupil"), s.append(new Option("All pupils", ""), ...names.map((n) => new Option(n, n, false, n === cur))), s))(Object.assign(document.createElement("select"), { className: "pr2-input", id: "calPupilFilter", disabled: !names.length }));
-  var M_calendar_sec = methodsOf(class {
-    /* 单2 · calendar wiring: the section body is a lazy pr-call getSchoolCalendar({monthStart?})
-       (same lazy pattern as SCH-D4 _loadAttendance; per-month cache like parent's _monthCache).
-       connected:false (dark-ship until Velo #153 lights the slice) keeps the coming-soon
-       placeholder — no data path runs. The old hardcoded July-2026 reference grid is GONE. */
-    _secCalendar(s) {
-      const c = sliceVis(s, "calendar");
-      const sc = s && s.school || {};
-      const head = this._mast("calendar", "School \xB7 timetable", `Lesson calendar<span id="calMonthTitle"></span>`, `School-scoped lessons \xB7 times in <span class="pr2-mono">${esc(effTz(sc))}</span>`);
-      if (!c.connected) return head + placeholder("The lesson calendar is being connected \u2014 your school's lessons will appear here, week by week.") + `</section>`;
-      return head + tzNote(sc) + `<div id="calPupilSlot"></div><div id="calBody"><section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section></div></section>`;
-    }
-    /* ── TRU-CAL · 日历渲染已上收共享件 `assets/pr-calendar.v1.js`(CT-033 v1.0 §四 + v1.0.1 勘误四)──
-           本方法从此**只做三件事**:适配载荷 → 调 mount 形渲染器 → 把回调接回页内既有行为。
-           月网格 / 日列表 / 筛选条 / 时区说明**一行都不再在本页构建**。
-    
-           🔴 勘误四逐字:这是「**改写**不是搬运」—— 共享件把渲染层从字符串拼接换成 DOM 构建,
-              因为 trust 页规「数据永远 textContent,绝不 innerHTML」比 school 严,
-              而**共享件的形态要取两个消费者里更严的那一边**。所以本页那一处
-              `body.innerHTML = 模板串`(数据经 esc 拼入)必须消失,不是「等价迁移」。
-              ⚠️ 失败态的 `calFailHtml` **刻意保留**:它的输出一个字节都不来自数据
-                 (闭合词表查表 + 字面量),按同一条页规属于「静态的、作者写的壳」,与骨架屏同类。
-    
-           🔴 兼容类 `cal` / `callist`:共享件的容器叫 `.prc-grid` / `.prc-list`,而存量
-              `school-home-calendar.spec.js` 有 26 处**容器限定**选择器(`#calBody .cal .ev` 等)。
-              补两个标记类让它们继续命中 —— 判据是 R16「屏幕等价」,而**保住整份存量断言
-              比改 37 行断言诚实得多**:改断言是磨短牙,加标记类只是说「这个节点还担着 .cal 的角色」。
-              school 自己的 `.cal/.callist` 样式已随本单删除,所以它们是**纯标记、零样式**。 */
-    _renderCalendar(data) {
-      const mount = this.$("calBody");
-      if (!mount) return;
-      const now = /* @__PURE__ */ new Date();
-      const curKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      const month = /^\d{4}-\d{2}$/.test(String(data && data.month)) ? String(data.month) : curKey;
-      this._calMonth = month;
-      this._calData = data;
-      const title = this.$("calMonthTitle");
-      const [y, mo] = month.split("-").map(Number);
-      if (title) title.textContent = " \u2014 " + new Date(y, mo - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-      if (!this._calMod) {
-        const want = month;
-        (this._calModReady || Promise.resolve(null)).then(() => {
-          if (this._calMonth !== want || !this.isConnected) return;
-          if (this._calMod) {
-            this._renderCalendar(this._calData);
-            return;
-          }
-          const b = this.$("calBody");
-          if (b) b.innerHTML = calFailHtml(null);
-        });
-        return;
-      }
-      const sc = this.S && this.S.snap && this.S.snap.school || {};
-      const ps = this.$("calPupilSlot"), names = [...new Set(calAdaptSessions(data).sessions.flatMap(calNamesOf).concat(this._calPupil || []))].sort((a, b) => a.localeCompare(b));
-      const pf = this._drillState() === "off" ? calPupilNode(names, this._calPupil) : null, pfFocus = !!pf && this.sr.activeElement === this.$("calPupilFilter");
-      if (ps) ps.textContent = "";
-      if (pf) pf.onchange = () => {
-        this._calPupil = pf.value || null;
-        this._renderCalendar(this._calData);
-      };
-      this._calMod.renderCalendar(mount, {
-        data: calAdaptSessions(data, this._calPupil),
-        timezone: effTzOrBlank(sc),
-        filterYg: this._calYg || "all",
-        filterSubj: this._calSubj || "all",
-        onFilter: (kind, v) => {
-          if (kind === "yg") this._calYg = v;
-          else this._calSubj = v;
-          this._renderCalendar(this._calData);
-        },
-        onMonth: (dir) => {
-          if (dir === "today") {
-            this._loadCalendar(null);
-            return;
-          }
-          const [cy, cm] = (this._calMonth || curKey).split("-").map(Number);
-          const t = new Date(cy, cm - 1 + (dir === "next" ? 1 : -1), 1);
-          this._loadCalendar(`${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`);
-        },
-        onDayOpen: (day, items) => this._openDetail("_openCalDay", day, items)
-      });
-      const compat = [[".prc-grid", "cal"], [".prc-list", "callist"], [".prc-bar", "calbar"]];
-      compat.forEach(([sel, cls]) => {
-        const n2 = mount.querySelector(sel);
-        if (n2) n2.classList.add(cls);
-      });
-      const cbar = mount.querySelector(".prc-bar");
-      if (pf) cbar ? cbar.insertBefore(pf, cbar.querySelector("#ygFilter")) : ps && ps.appendChild(pf), pfFocus && pf.focus();
-      calBarShort(this.sr);
-    }
-    /* fetch one month (null = server default, the current month) with a per-month cache; a stale
-       response never overwrites a newer navigation (gen guard via _calLoading key). */
-    /* SCH-CAL-PERF · 一次加载打【一行】。渲染完成后到下一帧 rAF 那一刻 = 可交互:
-       日历格子的点击是【委托】在 shadow root 上的、不逐格绑事件 ⇒ 不必等任何绑定,
-       DOM 就位 + 浏览器完成一次布局就是「能看能点」。 */
-  });
-
-  // src/school-home/sections/safeguarding/safeguarding-sec.js
-  var M_safeguarding_sec = methodsOf(class {
-    _secSafeguarding(s) {
-      const g = sliceVis(s, "safeguarding");
-      const head = this._mast(
-        "safeguarding",
-        "Safeguarding \xB7 restricted",
-        "Safeguarding reports",
-        `DSL-managed concern flow`
-      );
-      if (!g.connected) {
-        return head + placeholder("Safeguarding reports are being connected for authorised DSL / School Admin users.") + `</section>`;
-      }
-      const items = Array.isArray(g.items) ? g.items : [];
-      if (!items.length) {
-        return head + emptyState(
-          "No safeguarding records for your school",
-          "Records appear here once a concern is submitted for one of your pupils. Authorised staff can open a record to read the disclosure."
-        ) + `</section>`;
-      }
-      const rows = [];
-      const cards = [];
-      items.forEach((r) => {
-        const rid = String(r.receiptId == null ? "" : r.receiptId).trim();
-        const act = rid ? `<button type="button" class="pr2-btn quiet" data-sgview="${esc(rid)}" aria-label="View safeguarding record ${esc(rid)}">View</button>` : `<button type="button" class="pr2-btn quiet" disabled title="No receipt number \u2014 this record can\u2019t be opened" aria-label="This record has no receipt number and cannot be opened">View</button>`;
-        rows.push(`<tr${rid ? ` data-sgrow="${esc(rid)}"` : ""}>
-        <td><span class="pr2-mono">${esc(rid || "\u2014")}</span></td>
-        <td><span class="pr2-pname"><span class="nm">${esc(r.pupilDisplayName || "\u2014")}</span></span></td>
-        <td><span class="subj">${esc(r.concernType || "\u2014")}</span></td>
-        <td><span class="date">${esc(r.submittedAtStr || "\u2014")}</span></td>
-        <td><span class="pr2-rowacts">${act}</span></td></tr>`);
-        cards.push(`<div class="pr2-pc">
-        <div class="r1"><span class="nm">${esc(r.pupilDisplayName || "\u2014")}</span><span class="yr">${esc(rid || "\u2014")}</span></div>
-        <div class="r2">${esc(r.concernType || "\u2014")}</div>
-        <div class="stats"><div class="st"><div class="l">Submitted</div><div class="v">${esc(r.submittedAtStr || "\u2014")}</div></div></div>
-        <div class="acts"><span style="grid-column:1/-1">${act}</span></div></div>`);
-      });
-      return head + `<section class="pr2-card" style="margin-top:16px">
-        <div class="pr2-card-h"><h2>Submitted records</h2><span class="meta">${items.length} total</span></div>
-        <div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Receipt</th><th>Pupil</th><th>Concern type</th><th>Submitted</th><th></th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
-        <div class="pr2-pcards">${cards.join("")}</div>
-        <div class="pr2-tfoot"><span class="pr2-mono" style="color:var(--pr2-ink-400)">Open a record to read the disclosure. The disclosure is fetched only when you open it, and is not stored in this portal.</span></div>
-      </section></section>`;
-    }
-  });
-
   // src/shared/grp-feedback.js
   var RMV_FOOT = "Removal takes effect after each pupil\u2019s notice period (up to 14 days) \xB7 extensions are confirmed by the Purple Ruler team";
   var nm = (s) => typeof s === "string" ? s.trim() : "";
@@ -3093,12 +2915,12 @@
         return w > 1024 ? "grid" : "list";
       };
       this._onCalResize = () => {
-        if (!this.isConnected || !this.$("calBody")) return;
+        if (!this.isConnected) return;
         const v = calView();
         if (v === this._calView) return;
         this._calView = v;
         const data = this._calMonth && this._calCache && this._calCache[this._calMonth];
-        if (data) this._renderCalendar(data);
+        if (data && this.$("calBody")) this._renderCalendar(data);
       };
       window.addEventListener("resize", this._onCalResize);
       if (typeof ResizeObserver === "function") {
@@ -4217,190 +4039,12 @@
     }
   });
 
-  // src/school-home/sections/calendar/calendar-state.js
+  // src/school-home/shell/calgen.js
   var CAL_READ = "getSchoolCalendar";
-  var M_calendar_state = methodsOf(class {
-    _loadCalendar(monthKey) {
-      const body = this.$("calBody");
-      if (!body) return;
-      const key = monthKey || "current";
-      const gen = this._calGen, live = () => Number.isFinite(gen) && gen === this._calGen && this._calLoading === key;
-      this._calWant = monthKey || null;
-      this._perfAt = (/* @__PURE__ */ new Date()).toISOString();
-      if (this._calCache && this._calCache[key]) {
-        const d0 = this._calCache[key];
-        const t = nowMs();
-        this._renderCalendar(d0);
-        this._perfDone("warm", 0, t, Array.isArray(d0.sessions) ? d0.sessions.length : -1);
-        return;
-      }
-      if (this._calLoading === key) return;
-      this._calLoading = key;
-      const tSend = nowMs();
-      this._calBodyNoData(`<section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>`);
-      this._bridgeCall("getSchoolCalendar", monthKey ? { monthStart: monthKey } : {}).then((d) => {
-        if (!live()) return;
-        this._calLoading = this._calFailed = null;
-        if (!calShapeOk(d)) return void (this._calFailed = true, this._calBodyNoData(calFailHtml(null)));
-        const data = d || {};
-        this._calCache = this._calCache || {};
-        this._calCache[key] = data;
-        if (data.month) this._calCache[String(data.month)] = data;
-        const fetchMs = Math.round(nowMs() - tSend);
-        const tRender = nowMs();
-        this._renderCalendar(data);
-        this._perfDone("cold", fetchMs, tRender, Array.isArray(data.sessions) ? data.sessions.length : -1);
-      }).catch((e) => {
-        if (!live()) return;
-        this._calLoading = null, this._calFailed = true;
-        perfLog({ mode: "cold", at: this._perfAt, fetchMs: Math.round(nowMs() - tSend), outcome: "fail" });
-        this._calBodyNoData(calFailHtml(e));
-      });
-    }
-    /* SCH-CALENDAR-PER-PUPIL(gate #1403 r1):学生下拉只跟着【画出来的那个月】走。#calBody 换成骨架屏 / 失败态时
-       下拉同步清掉 —— 否则上个月的下拉仍可改选,onchange 拿旧 `_calData` 重画,把失败态盖回上个月(规格 CP2
-       「读失败 ⇒ 不画下拉」)。下拉只由 `_renderCalendar` 画,所以「有数据才有下拉」在这一处收口。 */
+  var M_shell_calgen = methodsOf(class {
     _calInvalidate() {
       this._calGen = (Number.isFinite(this._calGen) ? this._calGen : 0) + 1;
       this._pending.forEach((p) => p.m === CAL_READ && (p.rs.forEach(clearTimeout), p.rs = []));
-    }
-    _retryCal() {
-      const k = this._calWant;
-      if (!this._calMod) this._calModReady = loadCalMod(this._calModN = (this._calModN || 3) + 1).then((m) => this._calMod = m).catch(() => null);
-      this._loadCalendar(/^\d{4}-\d{2}$/.test(String(k)) ? k : null);
-    }
-    _calBodyNoData(html) {
-      const b = this.$("calBody");
-      if (b) b.innerHTML = html;
-      const ps = this.$("calPupilSlot");
-      if (ps) ps.innerHTML = "";
-    }
-    /* TRU-CAL(2026-09-06)· 这里**原来**是 `_calPerCell()` 的说明书(每格几条 + 「≤820px 不渲网格」)。
-       那个函数与那个断点都已随本单退役:cap 与视图档现由共享件的 `GRID_CAP` / `viewOf` 接管
-       (量**容器**宽,>1024 → 网格;cap 收成单值 3,为什么不再分两档写在共享件头注)。 */
-    /* 学校-4 登记表 calendar.enter:有日历挂点才取(缓存让再进段即时)。 */
-    _calEnter() {
-      if (this.$("calBody")) this._loadCalendar(this._calMonth || null);
-    }
-    // lazy; cache makes re-entry instant
-    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
-    _calendarClick(e) {
-      if (e.target.closest("[data-cal-retry]")) {
-        e.preventDefault();
-        this._retryCal();
-        return true;
-      }
-    }
-  });
-
-  // src/school-home/sections/safeguarding/safeguarding-state.js
-  var M_safeguarding_state = methodsOf(class {
-    /* 整格点击 → 当日全量弹层。内容【按需渲染】:一天 50 节也只在点开的那一刻建 DOM,
-       月视图本身的规模不受影响。只显示「时间 + 科目」—— 与既有列表视图一致,
-       **不显示学生姓名**(MJ 明确批:PII 不上屏)。 */
-    _sgClear() {
-      const b = this.$("sgBody");
-      if (b) b.textContent = "";
-      const t = this.$("sgTitle");
-      if (t) t.textContent = "";
-      const c = this.$("sgCtx");
-      if (c) c.textContent = "";
-    }
-    /** 只用 textContent 建行 —— 这个函数里出现 innerHTML 就是 bug。 */
-    _sgRow(label, value) {
-      const wrap = document.createElement("div");
-      wrap.className = "lsn-r";
-      const k = document.createElement("span");
-      k.className = "k";
-      k.textContent = label;
-      const v = document.createElement("div");
-      const has = value != null && String(value).trim() !== "";
-      v.className = "v" + (has ? " q" : " dim");
-      v.textContent = has ? String(value) : "\u2014";
-      if (!has) v.setAttribute("data-empty", "absent");
-      wrap.appendChild(k);
-      wrap.appendChild(v);
-      return wrap;
-    }
-    /* ── 详情弹窗的三个建块函数(2026-08-08 MJ 人验单)──────────────────────
-       和 _sgRow 一样的红线:**这三个函数里出现 innerHTML 就是 bug**。
-       分层全靠 class(样式见文件头 #sgBody 那节),不靠标记语言。 */
-    /** 元数据压成一行:Pupil · Concern type · Submitted 三个 k/v 并排。 */
-    _sgMeta(pairs) {
-      const wrap = document.createElement("div");
-      wrap.className = "sg-meta";
-      pairs.forEach((p) => {
-        const cell = document.createElement("div");
-        cell.className = "sg-m";
-        const k = document.createElement("span");
-        k.className = "k";
-        k.textContent = p[0];
-        const v = document.createElement("span");
-        const has = p[1] != null && String(p[1]).trim() !== "";
-        v.className = "v" + (has ? "" : " dim");
-        v.textContent = has ? String(p[1]) : "\u2014";
-        if (!has) v.setAttribute("data-empty", "absent");
-        cell.appendChild(k);
-        cell.appendChild(v);
-        wrap.appendChild(cell);
-      });
-      return wrap;
-    }
-    /** 主角块:披露正文。空值走 em-dash 并降级字号,绝不编内容。 */
-    _sgHero(label, value) {
-      const wrap = document.createElement("div");
-      wrap.className = "sg-hero";
-      const k = document.createElement("span");
-      k.className = "k";
-      k.textContent = label;
-      const v = document.createElement("div");
-      const has = value != null && String(value).trim() !== "";
-      v.className = "v" + (has ? "" : " dim");
-      v.textContent = has ? String(value) : "\u2014";
-      if (!has) v.setAttribute("data-empty", "absent");
-      wrap.appendChild(k);
-      wrap.appendChild(v);
-      return wrap;
-    }
-    /** 「可否联系」升成动作标记 —— 关键是**说清是谁可以联系谁**,而不是印一个 Yes/No。
-        文案的语义真源是提交人当时看到的那句原话(学生端 Report a concern 表单):
-          「It's okay for a safeguarding adult to contact me about this」
-        ⇒ 主体 = safeguarding adult,对象 = **提交这份报告的学生本人**(不是家长、不是校方)。
-        这不是我从字段名推的,是照着提交界面的原文写的 —— 猜错的代价是校方按错的对象去联系人。
-        ⚠️ 未知态保留可见兜底(07-27 强制项):后端现在把缺失值折叠成 false
-           (row.okToContact === true),所以 unknown 这一支在今天的生产里**走不到**。
-           留着不是为了覆盖率,是因为「没记录」和「学生拒绝」在儿保数据上不是一回事,
-           哪天后端不再折叠,这里必须已经能说出区别,而不是继续替它断言学生拒绝过。 */
-    _sgContact(okToContact) {
-      const known = typeof okToContact === "boolean";
-      const ok = okToContact === true;
-      const wrap = document.createElement("div");
-      wrap.className = "sg-contact " + (known ? ok ? "yes" : "no" : "unknown");
-      wrap.setAttribute("data-contact", known ? ok ? "yes" : "no" : "unknown");
-      const mk = document.createElement("span");
-      mk.className = "mk";
-      mk.setAttribute("aria-hidden", "true");
-      mk.textContent = known ? ok ? "\u2713" : "\u2715" : "?";
-      const tx = document.createElement("span");
-      tx.className = "tx";
-      tx.textContent = known ? ok ? "The pupil agreed that a safeguarding adult may contact them about this." : "The pupil did not agree to be contacted about this." : "Whether the pupil agreed to be contacted was not recorded.";
-      wrap.appendChild(mk);
-      wrap.appendChild(tx);
-      return wrap;
-    }
-    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
-    _safeguardingClick(e) {
-      const sgv = e.target.closest("[data-sgview]");
-      if (sgv) {
-        e.preventDefault();
-        this._openDetail("_openSafeguardingReport", sgv.getAttribute("data-sgview"));
-        return true;
-      }
-      const sgRow = e.target.closest("[data-sgrow]");
-      if (sgRow) {
-        this._openDetail("_openSafeguardingReport", sgRow.getAttribute("data-sgrow"));
-        return true;
-      }
     }
   });
 
@@ -4780,6 +4424,12 @@
       );
     }
   });
+
+  // src/school-home/common/tz.js
+  var TZ_MSG = Object.assign(/* @__PURE__ */ Object.create(null), { school_calendar_tz_unavailable: "We could not read your school\u2019s timezone record", school_calendar_tz_unmapped: "Your school\u2019s timezone is not one we recognise", school_calendar_tz_row_ambiguous: "More than one school matches your name, so we cannot tell which timezone is yours", school_calendar_tz_row_unresolved: "We could not match your school to a timezone record" });
+  var TZ_DEFAULT = "Europe/London";
+  var tzOf = (sc) => sc && typeof sc.timezone === "string" && sc.timezone.trim() ? sc.timezone.trim() : "";
+  var effTz = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc) || TZ_DEFAULT;
 
   // src/school-home/sections/overview/leavegate.js
   var card = (h) => `<div class="pr2-card-h"><h2>Leave requests</h2></div><div style="padding:12px var(--pr2-pad);font-size:13px;color:var(--pr2-ink-500)">${h}</div>`;
@@ -5573,7 +5223,7 @@
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open", "pr-ce-ping"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_pupils_state, M_feedback_state, M_calendar_state, M_safeguarding_state, M_groups_state, M_enrol_state, M_credit_state, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_render_pupil_body, M_pupils_sec, M_are_sec, M_feedback_sec, M_calendar_sec, M_safeguarding_sec, M_groups_sec, M_enrol_sec, M_credit_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_pupils_state, M_feedback_state, M_shell_calgen, M_groups_state, M_enrol_state, M_credit_state, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_render_pupil_body, M_pupils_sec, M_are_sec, M_feedback_sec, M_groups_sec, M_enrol_sec, M_credit_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
   installLazySecs(SchoolHome.prototype, REGISTRY);
   installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {

@@ -40,6 +40,16 @@ function absenceNoteOf(status, note) {
   const t = note.trim();
   return NOTE_PLACEHOLDERS.has(t.toLowerCase()) ? "" : t;
 }
+var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
+function reportCounts({ items, totalCount, attendedCount, missedCount, hasMore }) {
+  const none = { att: null, miss: null };
+  if (attendedCount === void 0 && missedCount === void 0) {
+    const all = hasMore !== true && (totalCount === null || items.length >= totalCount);
+    const n = (st) => items.filter((r) => r.status === st).length;
+    return all ? { att: n("Attended"), miss: n("Missed") } : none;
+  }
+  return isCount(attendedCount) && isCount(missedCount) && attendedCount + missedCount === totalCount ? { att: attendedCount, miss: missedCount } : none;
+}
 
 // src/student-dashboard/common/coerce.js
 var strOrEmpty = (v) => typeof v === "string" ? v : "";
@@ -117,6 +127,27 @@ var M_render_reports = methodsOf(class {
     const shownTotal = D.reports.totalCount != null ? D.reports.totalCount : total;
     const rowsEl = this.$("repRows"), pagerEl = this.$("repPager");
     const statsEl = this.$("repStats"), spotEl = this.$("repSpot"), filterEl = this.$("repFilter");
+    const { att, miss } = reportCounts(D.reports), val = (n) => n === null ? "&mdash;" : n;
+    const drawStats = () => {
+      statsEl.hidden = false;
+      statsEl.innerHTML = `
+        <div class="pr2-kpi"><div class="lab">Reports</div><div class="val"><b>${shownTotal}</b></div></div>
+        <div class="pr2-kpi"><div class="lab">Attended</div><div class="val"><b class="${att === null ? "" : "g"}">${val(att)}</b></div></div>
+        <div class="pr2-kpi"><div class="lab">Missed</div><div class="val"><b class="${miss ? "r" : ""}">${val(miss)}</b></div></div>`;
+    };
+    const drawMore = (label) => {
+      pagerEl.hidden = false;
+      pagerEl.innerHTML = `<span class="pgsum">${label}</span>` + (this._repErr ? `<span class="sc-err pr2-msg" data-st="err" id="repErr"><span class="msg">${this._repErr === "binding" ? "We couldn&rsquo;t identify your student record." : "Couldn&rsquo;t load more just now."}</span></span>` : "") + (this._repErr === "binding" ? `<button type="button" class="pr2-btn ghost sm" id="repAskCheck"><span class="lbl">Ask us to check</span></button>` : `<button type="button" class="pr2-btn ghost sm" data-loadmore ${this._repLoading ? 'disabled aria-busy="true"' : ""}>${this._repLoading ? "Loading&hellip;" : this._repErr ? "Try again" : "Load more"}</button>`);
+    };
+    if (!total && D.reports.hasMore === true) {
+      spotEl.hidden = true;
+      if (filterEl) filterEl.hidden = true;
+      this.$("repMeta").textContent = "";
+      rowsEl.innerHTML = "";
+      drawStats();
+      drawMore("Earlier reports available");
+      return;
+    }
     if (!total) {
       statsEl.hidden = true;
       spotEl.hidden = true;
@@ -135,13 +166,7 @@ var M_render_reports = methodsOf(class {
     const items = allItems.filter((r) => (!f.subject || r.subject === f.subject) && (!f.status || r.status === f.status) && (!f.from || String(r.dateStr) >= f.from) && (!f.to || String(r.dateStr) <= f.to));
     const total2 = items.length;
     this.$("repMeta").textContent = active ? `${total2} of ${shownTotal} lesson${shownTotal === 1 ? "" : "s"} match` : `${shownTotal} lesson${shownTotal === 1 ? "" : "s"}${D.reports.termlyComingSoon ? " \xB7 termly summaries arrive next term" : ""}`;
-    const missedN = allItems.filter((r) => r.status === "Missed").length;
-    const attendedN = allItems.filter((r) => r.status === "Attended").length;
-    statsEl.hidden = false;
-    statsEl.innerHTML = `
-        <div class="pr2-kpi"><div class="lab">Reports &middot; term</div><div class="val"><b>${shownTotal}</b></div></div>
-        <div class="pr2-kpi"><div class="lab">Attended</div><div class="val"><b class="g">${attendedN}</b></div></div>
-        <div class="pr2-kpi"><div class="lab">Missed</div><div class="val"><b class="${missedN ? "r" : ""}">${missedN}</b></div></div>`;
+    drawStats();
     const trunc = (s, n) => {
       s = String(s || "").trim();
       return s.length > n ? `${s.slice(0, n - 1).trimEnd()}\u2026` : s;
@@ -170,6 +195,7 @@ var M_render_reports = methodsOf(class {
     const page = this.S.repPage;
     const slice = serverMode ? items : items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const mStats = {};
+    const cutMonth = D.reports.hasMore === true ? monthLabel(allItems[total - 1].dateStr) : null;
     for (const r of items) {
       const m = monthLabel(r.dateStr);
       (mStats[m] = mStats[m] || { n: 0, miss: 0 }).n++;
@@ -182,7 +208,7 @@ var M_render_reports = methodsOf(class {
       const m = monthLabel(r.dateStr);
       if (m !== lastMonth) {
         const ms = mStats[m] || { n: 0, miss: 0 };
-        html += `<div class="rmonth">${esc(m)} <span class="mstat">&middot; ${ms.n} lesson${ms.n === 1 ? "" : "s"}${ms.miss ? ` &middot; <span class="mmiss">${ms.miss} missed</span>` : ""}</span></div>`;
+        html += `<div class="rmonth">${esc(m)}${m === cutMonth ? "" : ` <span class="mstat">&middot; ${ms.n} lesson${ms.n === 1 ? "" : "s"}${ms.miss ? ` &middot; <span class="mmiss">${ms.miss} missed</span>` : ""}</span>`}</div>`;
         lastMonth = m;
       }
       const missed = /missed/i.test(String(r.status || ""));
@@ -203,8 +229,7 @@ var M_render_reports = methodsOf(class {
     rowsEl.innerHTML = html;
     if (serverMode) {
       if (D.reports.hasMore) {
-        pagerEl.hidden = false;
-        pagerEl.innerHTML = `<span class="pgsum">${total2} shown</span>` + (this._repErr ? `<span class="sc-err pr2-msg" data-st="err" id="repErr"><span class="msg">${this._repErr === "binding" ? "We couldn&rsquo;t identify your student record." : "Couldn&rsquo;t load more just now."}</span></span>` : "") + (this._repErr === "binding" ? `<button type="button" class="pr2-btn ghost sm" id="repAskCheck"><span class="lbl">Ask us to check</span></button>` : `<button type="button" class="pr2-btn ghost sm" data-loadmore ${this._repLoading ? 'disabled aria-busy="true"' : ""}>${this._repLoading ? "Loading&hellip;" : this._repErr ? "Try again" : "Load more"}</button>`);
+        drawMore(`${total2} shown`);
       } else {
         pagerEl.hidden = true;
       }

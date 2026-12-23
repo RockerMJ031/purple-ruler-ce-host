@@ -21,6 +21,16 @@ var parseLocal = (dateStr, timeStr) => {
   return new Date(+dp[0], +dp[1] - 1, +dp[2], +tp[0] || 0, +tp[1] || 0);
 };
 var DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function strictStartMs(dateStr, timeStr) {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  const t = /^(\d{1,2}):(\d{2})$/.exec(timeStr);
+  if (!d || !t) return NaN;
+  const y = +d[1], mo = +d[2], da = +d[3], h = +t[1], mi = +t[2];
+  if (h > 23 || mi > 59) return NaN;
+  const dt = new Date(y, mo - 1, da, h, mi);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== da || dt.getHours() !== h || dt.getMinutes() !== mi) return NaN;
+  return dt.getTime();
+}
 
 // src/parent-dashboard/common/leave/leave-results-copy.js
 var LEAVE_TAG_PAST = "Past";
@@ -111,16 +121,6 @@ function lessonPickable(byLesson, lesson, nowMs) {
   if (typeof nowMs !== "number" || !Number.isFinite(nowMs)) return false;
   const ms = strictStartMs(lesson.dateStr, lesson.startTimeStr);
   return Number.isFinite(ms) && ms > nowMs;
-}
-function strictStartMs(dateStr, timeStr) {
-  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
-  const t = /^(\d{1,2}):(\d{2})$/.exec(timeStr);
-  if (!d || !t) return NaN;
-  const y = +d[1], mo = +d[2], da = +d[3], h = +t[1], mi = +t[2];
-  if (h > 23 || mi > 59) return NaN;
-  const dt = new Date(y, mo - 1, da, h, mi);
-  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== da || dt.getHours() !== h || dt.getMinutes() !== mi) return NaN;
-  return dt.getTime();
 }
 
 // src/parent-dashboard/common/copy.js
@@ -272,7 +272,7 @@ var M_render_leave_list = methodsOf(class {
     this.shadowRoot.appendChild(st);
     this._leaveListCssOn = true;
   }
-  /* 一节课右侧那一格:有结果 ⇒ 标签;勾选状态下能勾 ⇒ 勾选框;否则照旧「Request leave」。
+  /* 一节课右侧那一格:有结果 ⇒ 标签;勾选状态下能勾 ⇒ 勾选框;否则还没开课 ⇒「Request leave」,已开课 ⇒ 空。
      selectable = 这一处允许勾(课表可以,总览只出标签)。 */
   /* NO.9826:判「还能不能勾」用的「现在」取主包的 _clockNowMs(按服务端钟校正过的那份)。本件不打包 common/clock.js:
      打包就多一份从没被取样的时钟,可勾范围恒按设备钟算(12-18 起的缺陷)。
@@ -308,6 +308,7 @@ var M_render_leave_list = methodsOf(class {
       const full = !on && s.picked.size >= LEAVE_MULTI_MAX;
       return `<button type="button" class="leave-pick" role="checkbox" aria-checked="${on}" aria-label="${esc("Select " + (l.subject || "lesson") + " " + (l.startTimeStr || ""))}" data-leave-pk="${esc(k)}" data-leave-pi="${i}"${full ? " disabled" : ""}></button>`;
     }
+    if (typeof this._leaveCanAsk === "function" && !this._leaveCanAsk(l, k)) return "";
     return `<button type="button" class="pr2-btn ghost sm leave-go" data-leave-k="${esc(k)}" data-leave-i="${i}">Request leave</button>`;
   }
   /* 在 #ttGrid 前后各建一个挂点(只建一次)。 */
