@@ -242,8 +242,8 @@
 @media (max-width:640px){
   /* Overview 与 Attendance 的 masthead 都挂着两颗按钮。基础 .pr2-actions 是 flex 且【不换行】,
      窄屏下两颗按钮会被压扁或把页面顶出横向滚动 —— 而横向滚动是本页的硬红线。 */
-  .sh-root #sec-attendance .pr2-actions,.sh-root #sec-overview .pr2-actions{flex-wrap:wrap;width:100%}
-  .sh-root #sec-attendance .pr2-actions .pr2-btn,.sh-root #sec-overview .pr2-actions .pr2-btn{flex:1 1 140px}
+  .sh-root .pr2-masthead .pr2-actions{flex-wrap:wrap;width:100%}   /* 2026-12-23:原来按段名只点这两段,Team 漏了(Wix 手机上组件实宽约 315,第二颗伸出 16px)⇒ 所有段头一条规则 */
+  .sh-root .pr2-masthead .pr2-actions .pr2-btn{flex:1 1 140px}
 }
 .roletags{display:flex;flex-wrap:wrap;gap:4px}
 .spec-note{font-size:12px;color:var(--pr2-ink-500);line-height:1.55;background:var(--pr2-inset);border:1px solid var(--pr2-line);border-radius:var(--pr2-r-card);padding:12px 14px;margin-top:14px}
