@@ -92,27 +92,6 @@ var tkMerge = (local, base) => {
   const seen = new Set((base || []).map((t) => t && t.ticketId).filter(Boolean));
   return [...(local || []).filter((t) => !(t && seen.has(t.ticketId))), ...base || []];
 };
-var TK_TOPIC = Object.assign(/* @__PURE__ */ Object.create(null), {
-  timetable: ["Timetable & lessons"],
-  "add-subject": ["Add a subject", "ask about another subject"],
-  reports: ["Reports & progress"],
-  "lesson-access": ["Joining a lesson", "links & access"],
-  attendance: ["Attendance & absence"],
-  account: ["Account & login"],
-  Leave: ["Request leave", "time off"],
-  // exact Title-Case routes leave handling server-side (MSG-0082)
-  other: ["Something else"]
-});
-var fillTopics = (sel) => {
-  if (!sel || sel.dataset.filled) return;
-  for (const [value, [label, hint]] of Object.entries(TK_TOPIC)) {
-    const o = document.createElement("option");
-    o.value = value;
-    o.textContent = hint ? `${label} \u2014 ${hint}` : label;
-    sel.appendChild(o);
-  }
-  sel.dataset.filled = "1";
-};
 
 // src/parent-dashboard/sections/tickets/tickets.js
 var M_render_tickets = methodsOf(class {
@@ -217,6 +196,29 @@ var M_wire_tickets = methodsOf(class {
     }
   }
 });
+
+// src/parent-dashboard/sections/tickets/topics.js
+var TK_TOPIC = Object.assign(/* @__PURE__ */ Object.create(null), {
+  timetable: ["Timetable & lessons"],
+  "add-subject": ["Add a subject", "ask about another subject"],
+  reports: ["Reports & progress"],
+  "lesson-access": ["Joining a lesson", "links & access"],
+  attendance: ["Attendance & absence"],
+  account: ["Account & login"],
+  Leave: ["Request leave", "time off"],
+  // exact Title-Case routes leave handling server-side (MSG-0082)
+  other: ["Something else"]
+});
+var fillTopics = (sel) => {
+  if (!sel || sel.dataset.filled) return;
+  for (const [value, [label, hint]] of Object.entries(TK_TOPIC)) {
+    const o = document.createElement("option");
+    o.value = value;
+    o.textContent = hint ? `${label} \u2014 ${hint}` : label;
+    sel.appendChild(o);
+  }
+  sel.dataset.filled = "1";
+};
 
 // src/parent-dashboard/sections/tickets/form.js
 var M_wire_ticket_form = methodsOf(class {

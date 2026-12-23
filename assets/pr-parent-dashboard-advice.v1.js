@@ -354,7 +354,7 @@ var M_wire_upload = methodsOf(class {
   }
 });
 
-// src/parent-dashboard/common/attach.js
+// src/parent-dashboard/sections/advice/attach.js
 var ATT_MAX = 10 * 1048576;
 var ATT_TYPES = [
   "application/pdf",

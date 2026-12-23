@@ -315,17 +315,6 @@
   };
   var ARE_ST = ["available", "not_yet_tested", "unavailable"];
   var ARE_RSN = ["read-failed", "identity-unresolved"];
-  var TK_TOPIC = Object.assign(/* @__PURE__ */ Object.create(null), {
-    timetable: ["Timetable & lessons"],
-    "add-subject": ["Add a subject", "ask about another subject"],
-    reports: ["Reports & progress"],
-    "lesson-access": ["Joining a lesson", "links & access"],
-    attendance: ["Attendance & absence"],
-    account: ["Account & login"],
-    Leave: ["Request leave", "time off"],
-    // exact Title-Case routes leave handling server-side (MSG-0082)
-    other: ["Something else"]
-  });
 
   // src/parent-dashboard/common/normalize.js
   function normalize(raw) {
@@ -2152,14 +2141,11 @@ ${ICONS}
     }
   });
 
-  // src/parent-dashboard/common/urls.js
+  // src/parent-dashboard/sections/overview/famtt-urls.js
   var PR_FAMTT_URL = pagesUrl("assets/pr-family-timetable.v1.js");
   var FAMTT_FAIL = "We couldn't load this timetable just now. Please try again in a moment.";
   var FAMTT_TRACE = "famtt:read-failed";
   var FAMTT_BASE = "pr-family-timetable.v1.js";
-  var SELF3 = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
-  var LEAVE_BASE = "pr-parent-dashboard-leave.v1.js";
-  var PR_LEAVE_URL = SELF3 ? new URL("../assets/pr-parent-dashboard-leave.v1.js", SELF3).href : pagesUrl("assets/pr-parent-dashboard-leave.v1.js");
 
   // src/parent-dashboard/sections/overview/famtt.js
   var M_wire_famtt = methodsOf(class {
@@ -3171,6 +3157,11 @@ ${ICONS}
       });
     }
   });
+
+  // src/parent-dashboard/common/urls.js
+  var SELF3 = typeof document !== "undefined" && document.currentScript && document.currentScript.src || "";
+  var LEAVE_BASE = "pr-parent-dashboard-leave.v1.js";
+  var PR_LEAVE_URL = SELF3 ? new URL("../assets/pr-parent-dashboard-leave.v1.js", SELF3).href : pagesUrl("assets/pr-parent-dashboard-leave.v1.js");
 
   // src/parent-dashboard/common/leave/leave-gate.js
   var NEED = "_leaveSlot _renderLeaveExtras _leaveExtrasClick _leavesRetry _leaveSelState _leaveOpenMulti _leaveRowsPaint _leaveMultiClosed _leaveBatchRun _leaveMultiOff _leaveMultiBlocked _leaveMultiSend _leaveOverviewPatch _leaveNowMs".split(" ");

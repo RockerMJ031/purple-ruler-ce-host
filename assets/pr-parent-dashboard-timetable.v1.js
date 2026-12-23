@@ -3,13 +3,15 @@
 // src/parent-dashboard/common/time.js
 var pad2 = (n) => String(n).padStart(2, "0");
 var dKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-var monthKeyOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`;
 var MON_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var parseLocal = (dateStr, timeStr) => {
   const dp = String(dateStr || "").split("-"), tp = String(timeStr || "0:0").split(":");
   return new Date(+dp[0], +dp[1] - 1, +dp[2], +tp[0] || 0, +tp[1] || 0);
 };
 var DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// src/parent-dashboard/sections/timetable/month.js
+var monthKeyOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`;
 
 // src/parent-dashboard/common/shared-clicks.js
 function leaveClick(el, t) {
