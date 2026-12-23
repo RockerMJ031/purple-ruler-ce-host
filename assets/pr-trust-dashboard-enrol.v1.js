@@ -76,7 +76,9 @@ var M_render_enrol = methodsOf(class {
     const env = this.S.enrEnv, d = env && env.data, M = this._enrMod;
     if (this._enrModFailed) {
       this._markDegraded("enrolprogress:load-failed");
-      fill(body, [this._enrMsg(ENR_FAIL)]);
+      const c = this._enrMsg(ENR_FAIL);
+      c.appendChild(this._enrRetryBtn());
+      fill(body, [c]);
       return;
     }
     if (!env || !M) {

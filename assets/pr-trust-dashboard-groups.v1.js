@@ -242,10 +242,11 @@ var M_render_groups = methodsOf(class {
       const r = elm("button", "pr2-btn quiet sm gc-retry", "Refresh");
       r.type = "button";
       r.addEventListener("click", () => {
-        try {
-          location.reload();
-        } catch (e) {
-        }
+        this._dropDegraded(["groupcards:load-failed"]);
+        this._gcFailed = false;
+        this._gcRetryN = (this._gcRetryN || 0) + 1;
+        this._paintGroupCards();
+        this._loadGroupCards();
       });
       box.appendChild(r);
       mount.appendChild(box);
