@@ -2493,7 +2493,7 @@ ${ICONS}
       const rfs = this.S.snap.readFailures, repFail = rfHit(rfs, "REPORTS_READ_FAILED"), advFail = rfHit(rfs, "ADVICE_READ_FAILED");
       const rTot = this.S.snap.child.reports.totalCount, repShort = !repFail && !r0 && typeof rTot === "number" && rTot > 0;
       const nl = ov.nextLesson;
-      const nextVal = nl ? `${nl.dateStr ? dayShort(nl.dateStr) + " " : ""}${nl.timeStr || ""}`.trim() : "";
+      const nextVal = nl ? `${dayDate(nl.dateStr)} ${nl.timeStr || ""}`.trim() : "";
       const nextSub = nl ? [nl.subject, nl.tutor].filter(Boolean).join(" \xB7 ") : "No lesson booked yet";
       const attFail = rfHit(this.S.snap.readFailures, "ATTENDANCE_READ_FAILED");
       const attSt = attFail || ov.attendancePct == null ? null : attBand(ov.attendancePct);

@@ -125,8 +125,8 @@ var PROGRESS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25
             </div>
             <div id="areRows"></div>
             <div class="qa-note"><svg class="pr2-icon"><use href="#i-shield"/></svg>
-              Assessed from every lesson and checked by the Purple Ruler team before it appears here. If a subject
-              hasn&rsquo;t been assessed yet, we say <b style="font-weight:500;color:var(--pr2-ink-500)">not yet tested</b> &mdash; we never guess.</div>
+              <span>Assessed from every lesson and checked by the Purple Ruler team before it appears here. If a subject
+              hasn&rsquo;t been assessed yet, we say <b style="font-weight:500;color:var(--pr2-ink-500)">not yet tested</b> &mdash; we never guess.</span></div>
             <div class="pr2-card-f"><a href="#reports" data-goto="reports">Read the half-termly report &rarr;</a></div>
           </div>
         </div>

@@ -206,7 +206,7 @@ var TIMETABLE_STYLE_MONTH = `/* \u2014\u2014\u2014 timetable month nav (\u2039 T
 .mcal-h{display:grid;grid-template-columns:repeat(7,1fr);background:var(--pr2-inset);border-bottom:1px solid var(--pr2-line)}
 .mcal-h span{padding:8px 10px;font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--pr2-ink-500)}
 .mcal-h span.we{color:var(--pr2-ink-400)}
-.mcal-b{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--pr2-line)}
+.mcal-b{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--pr2-line)}
 .mcell{background:var(--pr2-card);min-height:98px;padding:6px 7px 8px;display:flex;flex-direction:column;gap:4px}
 .mcell.we{background:var(--pr2-inset)}
 .mcell.oob{background:var(--pr2-inset)}
@@ -217,6 +217,9 @@ var TIMETABLE_STYLE_MONTH = `/* \u2014\u2014\u2014 timetable month nav (\u2039 T
 .mcell.oob .dn .mo{font:500 10px var(--pr2-sans);letter-spacing:.04em;text-transform:uppercase;color:var(--pr2-ink-300)}
 .mcell.today .dn{background:var(--pr2-brand);color:#fff;border-radius:6px;padding:0 6px}
 .mchip{background:var(--pr2-p50);border-left:2px solid var(--pr2-p400);border-radius:3px;padding:3px 6px}
+.mchip .ms,.mchip .mtu{overflow-wrap:anywhere}
+.mchip .leave-go,.mchip .leave-tag{max-width:100%;white-space:normal;line-height:1.2}
+.mchip .leave-tag{padding-inline:min(9px,8%);overflow:visible}
 .mchip .mt{font:500 10.5px var(--pr2-mono);color:var(--pr2-p600)}
 .mchip .ms{font-size:11.5px;font-weight:500;color:var(--pr2-ink-900)}
 .mchip .mtu{font-size:10.5px;color:var(--pr2-ink-500)}
