@@ -1922,7 +1922,7 @@ Subject: ${cut(x.subject, 300)}
       this._renderChrome(s);
       this.$("content").innerHTML = this._contentHTML(s);
       this._applyVisibility(s);
-      this._show(this.S.sec);
+      this._show(this.S.sec, true);
       const tkDlg = this.$("ticketDlg");
       if (tkDlg && tkDlg.open) this._tkRenderTriage();
       this._wireSticky(this.$("content"));
@@ -3534,11 +3534,11 @@ Subject: ${cut(x.subject, 300)}
       const k = row.lazy.part, st = (this._lazySecSt || {})[k];
       return this._lazySecFrame(row, st === "fail" ? `<div class="pr2-msg" data-st="err" data-lazy-say="${k}" style="margin-top:16px">${row.lazy.failSay}</div>` : `<div class="pr2-skel" style="height:120px;margin-top:16px" aria-hidden="true" data-lazy-wait="${k}"></div>`);
     }
-    /* 进段(外壳在进段动作的位置调,prev = 上一段的 id):在途 ⇒ 不重复取;停在失败态上的重画(上一段就是本段)不重取,再进段才取。
+    /* 进段(外壳在进段动作的位置调,repaint = 这一次是外壳自己重画本段、不是人点进来的):在途 ⇒ 不重复取;停在失败态上的重画不重取;人再进段(切走再回来,或停在本段原地再点一次导航)⇒ 重取。
        件到 / 取不到都只重画本段:到了 ⇒ 真段替掉段壳(进段动作由看板的重画接缝按登记表再走一次);取不到 ⇒ 段壳出失败句(机器痕由各页的取件函数留)。 */
-    _lazySecEnter(row, prev) {
+    _lazySecEnter(row, repaint) {
       const st = this._lazySecSt || (this._lazySecSt = {}), k = row.lazy.part;
-      if (st[k] === "wait" || st[k] === "ok" || st[k] === "fail" && prev === row.id) return;
+      if (st[k] === "wait" || st[k] === "ok" || st[k] === "fail" && repaint) return;
       const was = st[k];
       st[k] = "wait";
       if (was === "fail") this._lazySecRepaint(row);
@@ -3595,7 +3595,7 @@ Subject: ${cut(x.subject, 300)}
         s.insertAdjacentHTML("beforeend", `<div data-drill-off>${degradedState(DRILL_OFF_TITLE, DRILL_OFF_SAY)}</div>`);
       }
     }
-    _show(sec) {
+    _show(sec, repaint) {
       const hid3 = /^(?:are|aireports|behaviour)$/.test(sec) && !this.sr.querySelector('.pr2-nav[data-sec="' + sec + '"]');
       if (hid3 || !this.sr.querySelector("#sec-" + sec) || !this._sectionVisible(this.S.snap, sec)) sec = "overview";
       this.S.sec = (this.__ogPrev = this.S.sec, sec);
@@ -3611,7 +3611,7 @@ Subject: ${cut(x.subject, 300)}
         this._drillBlank(sec);
         return;
       }
-      if (row && !can(row)) this._lazySecEnter(row, this.__ogPrev);
+      if (row && !can(row)) this._lazySecEnter(row, repaint);
       else if (row && row.enter) this[row.enter]();
       this._pxrSentMark();
       if (row && row.late && can(row)) this[row.late]();
@@ -3647,10 +3647,10 @@ Subject: ${cut(x.subject, 300)}
       t.innerHTML = this[row.render](s);
       el.replaceWith(t.content);
       this._applyVisibility(s);
-      if (this.S.sec === row.id) this._show(row.id);
+      if (this.S.sec === row.id) this._show(row.id, true);
     }
     _mast(sec, eyebrow, title, sub, actions) {
-      return `<section class="app-sec" id="sec-${sec}" data-sec="${sec}" aria-label="${esc(title)}">
+      return `<section class="app-sec" id="sec-${sec}" data-sec="${sec}" aria-label="${title.replace(/<[^>]*>/g, "")}">
         <div class="pr2-masthead"><div><div class="eyebrow">${esc(eyebrow)}</div>
           <h1>${title}<span class="viewonly-tag pr2-badge" style="vertical-align:middle;margin-left:8px">View only</span></h1>
           <div class="sub">${sub}</div></div>${actions ? `<div class="pr2-actions">${actions}</div>` : ""}</div>
