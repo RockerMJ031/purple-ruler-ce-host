@@ -42,6 +42,55 @@
     }
   });
 
+  // src/school-home/common/billing-key.js
+  function hasBillingPage(slice2) {
+    const data = slice2 && typeof slice2 === "object" ? slice2 : null;
+    return !!data && typeof data === "object" && Object.prototype.hasOwnProperty.call(data, "billingPage");
+  }
+  var SBP_FAIL_SAY = "We couldn&rsquo;t load your billing data just now. Please try again shortly &mdash; if it keeps happening, contact the Purple Ruler support team.";
+
+  // src/shared/us-face.js
+  var FEE_GBP = "\xA3200";
+  var FEE_CREDIT = "15 credits";
+  function unitOf(usClient) {
+    if (usClient === true) return "credit";
+    if (usClient === false) return "gbp";
+    return null;
+  }
+  function feeAmountOf(unit) {
+    if (unit === "gbp") return FEE_GBP;
+    return unit === "credit" ? FEE_CREDIT : null;
+  }
+
+  // src/shared/us-copy.js
+  var US_COPY = Object.assign(/* @__PURE__ */ Object.create(null), {
+    b: { badges: ["Best value"], std: ["1:1 mentoring or therapeutic support is requested", "Timetable changes are requested after setup"] },
+    c: {
+      tag: "Special education\u2013informed specialist tutoring",
+      badges: ["Special education\u2013informed"],
+      desc: "Specialist tutoring informed by special education needs, English learner (EL) needs, learning gaps, and support intensity. It is not therapy.",
+      best: ["Special education\u2013informed tutoring", "English learners or learning gaps", "Specialist engagement support"],
+      inc: ["Default 1:1 support model", "Minimum 8-week structure", "Special education\u2013informed teaching approach", "Structured communication boundaries"],
+      std: ["1:1 mentoring or therapeutic support is requested"]
+    },
+    d: { badges: [], std: [] },
+    e: {
+      tag: "Therapy &amp; wellbeing support (school avoidance) \xB7 add-on",
+      desc: "Therapy and wellbeing support (school avoidance) that runs alongside any programme.",
+      best: ["School-avoidance re-engagement", "Wellbeing support alongside provision", "Students needing regular therapeutic input"]
+    }
+  });
+  var US_ADDON = Object.assign(/* @__PURE__ */ Object.create(null), {
+    therapyWeek: ["therapyLessonCcr", "lesson"],
+    hour: ["mentorshipWeekCcr", "week"]
+  });
+  var ENR_NO_UNIT = "Programme prices aren\u2019t available right now. Please refresh the page, or contact the Purple Ruler team.";
+  var US_FOOTER = "<div>Accredited online education &middot; student safety first</div>";
+  function usFeeNote(amount) {
+    if (typeof amount !== "string" || amount === "") return "";
+    return "\u24D8 Changes to scheduled provision take 2 weeks to come into effect. The following fees apply and will be deducted from your credits: \u2022 Change involving lesson times outside standard :00 / :30 slots \u2014 " + amount + " \u2022 Change affecting more than 10 groups \u2014 " + amount + " \u2022 Expedited change (within 2 business days) \u2014 additional " + amount + ". We will confirm the cost with you before making the change.";
+  }
+
   // src/shared/loader.js
   function inlineModule(url) {
     const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
@@ -120,19 +169,12 @@
     );
   }
 
-  // src/school-home/common/billing-key.js
-  function hasBillingPage(slice2) {
-    const data = slice2 && typeof slice2 === "object" ? slice2 : null;
-    return !!data && typeof data === "object" && Object.prototype.hasOwnProperty.call(data, "billingPage");
-  }
-  var SBP_FAIL_SAY = "We couldn&rsquo;t load your billing data just now. Please try again shortly &mdash; if it keeps happening, contact the Purple Ruler support team.";
-
   // src/school-home/common/core.js
   var ROLE_LABEL = { school_admin: "School Admin", dsl: "DSL (Safeguarding)", attendance_officer: "Attendance Officer", finance: "Finance", school_teacher: "Teacher" };
   var PRICING_MAX_TRIES = 1;
   var PRICING_BACKOFF_MS = [];
   var SEC_SLICE = { pupils: "pupils", are: "are", aireports: "aiReports", calendar: "calendar", attendance: "attendance", feedback: "feedback", groups: "groups", credit: "finance", tickets: "tickets", safeguarding: "safeguarding", enrol: "enrolment", team: "team", behaviour: "behaviour", teacherscr: "teacherScr" };
-  var SEC_TITLE = { groups: "Groups \xB7 Blueprint and Distinction", attendance: "Attendance &amp; welfare", tickets: "Tickets", team: "Team &amp; access", calendar: "Lesson calendar", safeguarding: "Safeguarding reports" };
+  var SEC_TITLE = { groups: "Groups \xB7 Blueprint and Distinction", attendance: "Attendance &amp; welfare", tickets: "Tickets", team: "Team &amp; access", calendar: "Lesson calendar", safeguarding: "Safeguarding reports", are: "Pupil progress", teacherscr: "Teachers &amp; safeguarding checks", enrol: "Enrol pupils", credit: "Billing &amp; Credits", feedback: "Lesson reports" };
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   var ic = (id, w) => `<svg class="pr2-icon"${w ? ` style="width:${w}px;height:${w}px"` : ""}><use href="#${id}"/></svg>`;
   var slice = (s, k) => s && s[k] || {};
@@ -188,6 +230,9 @@
     return `<span class="pr2-pill"${k ? ` data-st="${k}"` : ""}>${esc(label)}</span>`;
   };
 
+  // src/school-home/common/support.js
+  var SUPPORT_EMAIL = "support@purpleruler.com";
+
   // src/school-home/common/grpadd.js
   var nnInt = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
   var nnNum = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
@@ -218,9 +263,6 @@
     return `<section class="pr2-card" data-pupreg style="margin-top:16px"><div class="pr2-card-h"><h2>Registering (${rows.length})</h2><span class="meta">Added to a group \u2014 account still being set up</span></div><div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Pupil</th><th>Groups</th><th>Status</th></tr></thead><tbody>` + rows.map((r) => `<tr><td style="overflow-wrap:anywhere">${esc(r.studentName)}</td><td>${pupRegGroups(r)}</td><td>${regTag(r.syncStatus)}</td></tr>`).join("") + `</tbody></table></div><div class="pr2-pcards">` + rows.map((r) => `<div class="pr2-pc"><div class="r1"><span class="nm" style="overflow-wrap:anywhere">${esc(r.studentName)}</span>${regTag(r.syncStatus)}</div><div class="pr2-mono" style="font-size:11px;color:var(--pr2-ink-400)">${pupRegGroups(r)}</div></div>`).join("") + `</div></section>`;
   };
   var GRP_FULL_SAY = "No group can take a new pupil right now";
-
-  // src/school-home/common/support.js
-  var SUPPORT_EMAIL = "support@purpleruler.com";
 
   // src/shared/pages-base.js
   var PAGES_BASE = "https://ce.purpleruler.com/";
@@ -338,85 +380,8 @@
     week: "/ student / week ex-VAT",
     month: "/ student / month ex-VAT"
   });
-  var unitTextOf = (units, key) => {
-    const raw = units && typeof units === "object" && !Array.isArray(units) ? units[key] : null;
-    if (typeof raw !== "string" || !raw) return "";
-    const txt = UNIT_TEXT[raw];
-    return typeof txt === "string" ? txt : "";
-  };
   var gbp = (n) => n == null || isNaN(+n) ? "\u2014" : "\xA3" + Number(n).toLocaleString("en-GB", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
-  var PRODUCT_COPY = {
-    a: {
-      name: "Academy",
-      tag: "48-hour Alternative Provision Online School",
-      priceKey: "academyWeek",
-      unit: "/ student / week ex-VAT",
-      badges: ["48h guarantee"],
-      desc: "A fast-start online Alternative Provision route for UK schools and Local Authorities that need suitable education arranged quickly. Standard delivery is a 1:6 live group model; Purple Ruler allocates each student to the right Academy group.",
-      best: ["UK schools needing a rapid AP start", "Local Authorities arranging suitable education quickly", "Students suited to a standard online provision route"],
-      inc: ["48-hour onboarding target", "Minimum 4-week structure", "Standard 1:6 live group teaching model", "Attendance and onboarding visibility"],
-      std: ["Enrichment (PSHE, PE &amp; Careers), elective lessons, or therapeutic support are requested", "A weekly welfare &amp; attendance call is requested", "Client requests work beyond standard group allocation"],
-      alt: ["Bespoke curriculum design", "School timetable synchronisation", "Exclusive cohort requests"],
-      addons: [["Elective Lessons (2/week)", "electiveWeek"], ["Enrichment: PSHE, PE &amp; Careers (3 lessons/week)", "enrichWeek"], ["Therapeutic Support (1 hr/week)", "therapyWeek"], ["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
-    },
-    b: {
-      name: "Blueprint",
-      tag: "Curriculum-aligned bespoke provision",
-      priceKey: "hour",
-      unit: "/ hour ex-VAT",
-      badges: ["Best value", "Setup fee \xB7 &lt;10 groups / &lt;200h", "+20% custom times"],
-      desc: "Bespoke provision aligned to timetable, scheme of work, level data, and reintegration pathway.",
-      best: ["Timetable-aligned provision", "Scheme-of-work continuity", "Reintegration pathway support"],
-      inc: ["Curriculum-aligned setup", "Scheme-of-work mapping", "Reintegration-oriented design", "Stakeholder coordination"],
-      std: ["Fewer than 10 classes and fewer than 200 total hours", "Custom start/end times outside :00 or :30 are requested (+20%)", "1:1 mentoring, therapeutic support, or a weekly welfare call are requested", "Timetable changes are requested after setup"],
-      alt: ["Ad-hoc one-off tutoring", "No curriculum alignment need", "Very small requests avoiding setup"],
-      addons: [["1:1 Mentoring (1 hr/week)", "hour"], ["Therapeutic Support (1 hr/week)", "therapyWeek"], ["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
-    },
-    c: {
-      name: "Compass",
-      tag: "SEND-informed specialist tutoring",
-      priceKey: "hour",
-      unit: "/ hour ex-VAT",
-      badges: ["SEND-informed"],
-      desc: "Specialist tutoring informed by SEND, ESOL, learning gaps, and support intensity. It is not therapy.",
-      best: ["SEND-informed tutoring", "ESOL or learning gaps", "Specialist engagement support"],
-      inc: ["Default 1:1 support model", "Minimum 8-week structure", "SEND-informed teaching approach", "Structured communication boundaries"],
-      std: ["1:1 mentoring or therapeutic support is requested", "A weekly welfare &amp; attendance call is requested"],
-      alt: ["Therapy or clinical intervention", "Unbounded parent support", "Medical or diagnostic provision"],
-      addons: [["1:1 Mentoring (1 hr/week)", "hour"], ["Therapeutic Support (1 hr/week)", "therapyWeek"], ["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
-    },
-    d: {
-      name: "Distinction",
-      tag: "Outcome-focused academic tutoring",
-      priceKey: "hour",
-      unit: "/ hour ex-VAT",
-      badges: ["30% uplift &lt;200h", "+20% custom times"],
-      desc: "Targeted tutoring with explicit academic outcomes, bounded scope, and clear success criteria.",
-      best: ["Defined grade outcomes", "Subject intervention", "Retention-focused academic support"],
-      inc: ["Outcome-led academic tutoring", "Subject-specific intervention", "Progress against defined academic goal", "Clear product boundary"],
-      std: ["Total enrolment is below 200 hours (30% uplift)", "Custom start/end times outside :00 or :30 are requested (+20%)", "A weekly welfare &amp; attendance call is requested"],
-      alt: ["Unlimited bespoke schooling", "Unbounded academic support", "Broad timetable replacement"],
-      addons: [["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
-    },
-    /* SCH-EVOLVE-UNIT(2026-08-11 P0):Evolve 的单位**不再硬编码**,改由 CMS 经
-       `priceUnits.evolveMonth` 驱动(见 unitTextOf)。`unitFrom` 在场时 `unit` 被忽略,
-       所以这里刻意**不留** unit —— MJ 08-10 裁定「读不到单位就只显示价格、零单位文案,
-       禁止回落旧硬编码」,留一个 fallback 就等于留一条说错话的路。 */
-    e: {
-      name: "Evolve",
-      tag: "Therapy &amp; wellbeing support (EBSA) \xB7 add-on",
-      priceKey: "evolveMonth",
-      unitFrom: "evolveMonth",
-      badges: ["Add-on"],
-      desc: "Therapy and wellbeing support (EBSA) that runs alongside any programme.",
-      best: ["EBSA re-engagement", "Wellbeing support alongside provision", "Pupils needing regular therapeutic input"],
-      inc: ["Weekly therapeutic sessions", "Wellbeing practitioner allocation", "Progress notes shared with school"],
-      std: ["Additional sessions beyond the weekly plan are requested"],
-      alt: ["Standalone clinical treatment", "Crisis intervention"],
-      addons: []
-    },
-    g: { name: "Growth", tag: "Small online group courses with a set academic goal, start date and end date", priceKey: "growthHour", badges: ["One GCSE grade up, or 40% back"], desc: "Live online GCSE in small groups. Each group starts at one grade and aims for the next.", best: ["Year 10 or 11"], inc: ["Two one-hour lessons a week", "If a pupil attends more than 80% of lessons and still misses the target grade, we refund 40% of the price"], std: [], alt: [] }
-  };
+  var PRODUCT_NAME = { a: "Academy", b: "Blueprint", c: "Compass", d: "Distinction", e: "Evolve", g: "Growth" };
   var PR_SHELL_URL = /* @__PURE__ */ pagesUrl("assets/pr-shell.v2.js");
   var PR_CALENDAR_URL = /* @__PURE__ */ pagesUrl("assets/pr-calendar.v1.js");
   var _calModP = null;
@@ -595,7 +560,6 @@
 
   // src/shared/wf-call-copy.js
   var WF_CALL_DESC = "From time to time we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
-  var WF_ADDON_DESC = "Every week we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
   var DESC_STYLE = "display:block;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--pr2-ink-500);font-family:inherit";
   var wfCallDescHtml = (tag = "span", pad = "", text = WF_CALL_DESC) => text ? `<${tag} data-wfdesc style="${DESC_STYLE}${pad}">${text}</${tag}>` : "";
 
@@ -976,6 +940,14 @@
       exp: "M_wire_detail",
       need: ["_openCalDay", "_openHalfTermReport", "_openSafeguardingReport", "_openLessonReport", "_openAdvice", "_wfOpen"]
     },
+    are: { url: pagesUrl("assets/pr-school-home-are.v1.js"), exp: "M_wire_arepart", need: ["_secAre"] },
+    // 学校-9(NO.9768)
+    enrol: { url: pagesUrl("assets/pr-school-home-enrol.v1.js"), exp: "M_wire_enrolpart", need: ["_secEnrol", "_renderProd", "_usPrice", "_product", "_pdLi", "_openProd"] },
+    // 学校-9(NO.9768)
+    feedback: { url: pagesUrl("assets/pr-school-home-feedback.v1.js"), exp: "M_wire_feedbackpart", need: ["_secFeedback", "_feedbackLate", "_feedbackClick", "_feedbackChange"] },
+    // 学校-9(NO.9768)
+    credit: { url: pagesUrl("assets/pr-school-home-credit.v1.js"), exp: "M_wire_creditpart", need: ["_secCredit", "_creditFigures", "_creditEnter"] },
+    // 学校-9(NO.9768)
     calendar: {
       url: pagesUrl("assets/pr-school-home-calendar.v1.js"),
       exp: "M_wire_calpart",
@@ -992,7 +964,7 @@
     teacherscr: {
       url: pagesUrl("assets/pr-school-home-teacherscr.v1.js"),
       exp: "M_wire_scrpart",
-      need: ["_loadTeacherScr", "_scrPaint", "_scrWhy", "_scrCard", "_scrDegraded"]
+      need: ["_secTeacherScr", "_scrKick", "_loadTeacherScr", "_scrPaint", "_scrWhy", "_scrCard", "_scrDegraded"]
     },
     opengrp: { url: pagesUrl("assets/pr-school-home-opengrp.v1.js"), exp: "M_wire_opengrp", need: ["_ogSection"] },
     rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
@@ -1017,7 +989,9 @@
   var LR_IDLE_SAY = "Lesson reports will show here once the filters above are valid.";
   var TEAM_FAIL_SAY = `We couldn\u2019t load your team. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
   var SG_FAIL_SAY = `We couldn\u2019t load safeguarding. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
+  var ARE_FAIL_SAY = `We couldn\u2019t load pupil progress. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
   var CAL_FAIL_SAY = `We couldn\u2019t load the calendar. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
+  var SCR_FAIL_SAY = SCR_READ_FAIL_T + ". " + SCR_READ_FAIL_SAY + " [renderer-unavailable]";
   var TK_FAIL_SAY = "We couldn\u2019t load your tickets just now. Please try again in a moment.";
   var ATT_FAIL_SAY = "Attendance couldn\u2019t load. Please refresh the page to try again.";
   var M_wire_lazyparts = methodsOf(class {
@@ -1104,25 +1078,6 @@
       const n = (this._lazyGot || {}).billing;
       if (n === true) return this._sbpSection(fin);
       return n ? `<div class="pr2-msg" data-st="err" style="margin-top:16px">${SBP_FAIL_SAY}</div>` : '<section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section>';
-    }
-    _scrKick() {
-      if (sliceVis(this.S.snap, "teacherScr").connected !== true) return;
-      if ((this._lazyGot || {}).teacherscr === true) return void this._loadTeacherScr();
-      if (this._scrWant) return;
-      this._scrWant = true;
-      this._lazyPart("teacherscr").then((ok) => {
-        this._scrWant = false;
-        if (ok) {
-          if (this.S.sec === "teacherscr" && sliceVis(this.S.snap, "teacherScr").connected === true) this._loadTeacherScr();
-          return;
-        }
-        this._markDegraded("teacherscr:load-failed");
-        const b = this.$("scrBody");
-        if (b && this.S.sec === "teacherscr") {
-          b.dataset.scrWhy = "renderer-unavailable";
-          b.innerHTML = degradedState(SCR_READ_FAIL_T, SCR_READ_FAIL_SAY + " [renderer-unavailable]");
-        }
-      });
     }
     _scrLoadMod() {
       if (this._scrMod) return Promise.resolve(this._scrMod);
@@ -1232,17 +1187,17 @@
   var REGISTRY = Object.freeze([
     { id: "overview", first: true, pre: "_lvKick", enter: "_ovEnter", late: "_famttPaint", render: "_secOverview", on: { click: ["sec-overview", "_overviewClick"] } },
     { id: "pupils", key: "pupils", enter: "_loadPupilStats", render: "_secPupils", on: { click: ["sec-pupils", "_pupilsClick"], change: ["sec-pupils", "_pupilsChange"], input: ["sec-pupils", "_pupilsInput"] } },
-    { id: "are", key: "are", render: "_secAre" },
+    { id: "are", key: "are", render: "_secAre", lazy: { part: "are", failSay: ARE_FAIL_SAY } },
     { id: "calendar", key: "calendar", enter: "_calEnter", render: "_secCalendar", on: { click: ["sec-calendar", "_calendarClick"] }, lazy: { part: "calendar", failSay: CAL_FAIL_SAY } },
     { id: "attendance", key: "attendance", enter: "_attEnter", render: "_secAttendance", on: { click: ["sec-attendance", "_attendanceClick"] }, lazy: { part: "attendance", failSay: ATT_FAIL_SAY } },
-    { id: "feedback", key: "feedback", late: "_feedbackLate", away: "_lrxDrop", render: "_secFeedback", on: { click: ["sec-feedback", "_feedbackClick"], change: ["sec-feedback", "_feedbackChange"] } },
+    { id: "feedback", key: "feedback", late: "_feedbackLate", away: "_lrxDrop", render: "_secFeedback", on: { click: ["sec-feedback", "_feedbackClick"], change: ["sec-feedback", "_feedbackChange"] }, lazy: { part: "feedback", failSay: LR_FAIL_SAY } },
     { id: "safeguarding", key: "safeguarding", render: "_secSafeguarding", on: { click: ["sec-safeguarding", "_safeguardingClick"] }, lazy: { part: "safeguarding", failSay: SG_FAIL_SAY } },
     { id: "groups", key: "groups", enter: "_ogEnter", render: "_secGroups" },
-    { id: "enrol", key: "enrolment", allow: "_newCourseAllowed", enter: "_ogEnter", render: "_secEnrol" },
-    { id: "credit", key: "finance", enter: "_creditEnter", render: "_secCredit" },
+    { id: "enrol", key: "enrolment", allow: "_newCourseAllowed", enter: "_ogEnter", render: "_secEnrol", lazy: { part: "enrol", failSay: ENR_NO_UNIT } },
+    { id: "credit", key: "finance", enter: "_creditEnter", render: "_secCredit", lazy: { part: "credit", failSay: SBP_FAIL_SAY } },
     { id: "tickets", key: "tickets", late: "_loadTickets", render: "_secTickets", on: { click: ["sec-tickets", "_ticketsClick"] }, lazy: { part: "tickets", failSay: TK_FAIL_SAY } },
     { id: "team", key: "team", enter: "_teamEnter", render: "_secTeam", on: { click: ["sec-team", "_teamClick"] }, lazy: { part: "team", failSay: TEAM_FAIL_SAY } },
-    { id: "teacherscr", key: "teacherScr", allow: "_scrAllowed", enter: "_scrKick", render: "_secTeacherScr" }
+    { id: "teacherscr", key: "teacherScr", allow: "_scrAllowed", enter: "_scrKick", render: "_secTeacherScr", lazy: { part: "teacherscr", failSay: SCR_FAIL_SAY } }
   ].map(Object.freeze));
   var SECTION_BY_ID = /* @__PURE__ */ Object.create(null);
   REGISTRY.forEach((row) => {
@@ -1807,78 +1762,6 @@
   var ADMIN_DATA_CODES = ["ADMIN_ROW_CONFLICT", "ADMIN_ROW_PROBE_SATURATED"];
   var gateErrorCopy = (code) => ADMIN_DATA_CODES.indexOf(code) !== -1 ? { title: "Account setup problem", msg: "There's a problem with how your account is set up, so we can't open your dashboard. Please contact " + SUPPORT_EMAIL + " and we'll sort it out.", refresh: false } : { title: "Something went wrong", msg: "We couldn't load your dashboard just now. This isn't a problem with your account \u2014 please refresh, and contact " + SUPPORT_EMAIL + " if it keeps happening.", refresh: true };
 
-  // src/shared/us-face.js
-  var CARDS_GBP = ["a", "b", "c", "d", "e", "g"];
-  var CARDS_CREDIT = ["b", "c", "d", "e"];
-  var FEE_GBP = "\xA3200";
-  var FEE_CREDIT = "15 credits";
-  var DASH = "\u2014";
-  function unitOf(usClient) {
-    if (usClient === true) return "credit";
-    if (usClient === false) return "gbp";
-    return null;
-  }
-  function crText(ccr) {
-    if (!Number.isSafeInteger(ccr)) return null;
-    if (ccr <= 0) return null;
-    return String(ccr / 100) + (ccr === 100 ? " credit" : " credits");
-  }
-  function priceTextOf(unit, gbpText, ccr, per) {
-    if (unit === "gbp") return typeof gbpText === "string" ? gbpText : DASH;
-    if (unit !== "credit") return DASH;
-    const t = crText(ccr);
-    if (t === null) return DASH;
-    if (typeof per !== "string") return DASH;
-    if (per === "") return DASH;
-    return t + " / " + per;
-  }
-  function cardKeysOf(unit) {
-    if (unit === "gbp") return CARDS_GBP.slice();
-    if (unit === "credit") return CARDS_CREDIT.slice();
-    return [];
-  }
-  function feeAmountOf(unit) {
-    if (unit === "gbp") return FEE_GBP;
-    return unit === "credit" ? FEE_CREDIT : null;
-  }
-
-  // src/shared/us-copy.js
-  var US_COPY = Object.assign(/* @__PURE__ */ Object.create(null), {
-    b: { badges: ["Best value"], std: ["1:1 mentoring or therapeutic support is requested", "Timetable changes are requested after setup"] },
-    c: {
-      tag: "Special education\u2013informed specialist tutoring",
-      badges: ["Special education\u2013informed"],
-      desc: "Specialist tutoring informed by special education needs, English learner (EL) needs, learning gaps, and support intensity. It is not therapy.",
-      best: ["Special education\u2013informed tutoring", "English learners or learning gaps", "Specialist engagement support"],
-      inc: ["Default 1:1 support model", "Minimum 8-week structure", "Special education\u2013informed teaching approach", "Structured communication boundaries"],
-      std: ["1:1 mentoring or therapeutic support is requested"]
-    },
-    d: { badges: [], std: [] },
-    e: {
-      tag: "Therapy &amp; wellbeing support (school avoidance) \xB7 add-on",
-      desc: "Therapy and wellbeing support (school avoidance) that runs alongside any programme.",
-      best: ["School-avoidance re-engagement", "Wellbeing support alongside provision", "Students needing regular therapeutic input"]
-    }
-  });
-  function usCopyOf(k) {
-    const c = US_COPY[k];
-    return c && typeof c === "object" ? c : null;
-  }
-  var US_ADDON = Object.assign(/* @__PURE__ */ Object.create(null), {
-    therapyWeek: ["therapyLessonCcr", "lesson"],
-    hour: ["mentorshipWeekCcr", "week"]
-  });
-  function usAddonRows(addons, rates) {
-    const r = rates && typeof rates === "object" ? rates : {};
-    return (Array.isArray(addons) ? addons : []).filter((a) => Array.isArray(US_ADDON[a[1]])).map((a) => [a[0], priceTextOf("credit", null, r[US_ADDON[a[1]][0]], US_ADDON[a[1]][1])]);
-  }
-  var ENR_NO_UNIT = "Programme prices aren\u2019t available right now. Please refresh the page, or contact the Purple Ruler team.";
-  var US_FOOTER = "<div>Accredited online education &middot; student safety first</div>";
-  function usFeeNote(amount) {
-    if (typeof amount !== "string" || amount === "") return "";
-    return "\u24D8 Changes to scheduled provision take 2 weeks to come into effect. The following fees apply and will be deducted from your credits: \u2022 Change involving lesson times outside standard :00 / :30 slots \u2014 " + amount + " \u2022 Change affecting more than 10 groups \u2014 " + amount + " \u2022 Expedited change (within 2 business days) \u2014 additional " + amount + ". We will confirm the cost with you before making the change.";
-  }
-
   // src/school-home/shell/render.js
   var M_shell_render = methodsOf(class {
     /* 日历筛选:科目(多选 chips)× 年级(单选 seg),**两维取交集**。
@@ -2169,59 +2052,6 @@
        记录,不是只存 END/ATTEND 两格)⇒ 打开面板不发任何请求、不改取数范围。 */
   });
 
-  // src/school-home/sections/are/are-sec.js
-  var M_are_sec = methodsOf(class {
-    _secAre(s) {
-      const a = sliceVis(s, "are");
-      const head = this._mast("are", "Reports \xB7 progress", "Pupil progress", `Where each pupil is working against the expected level for their age (ARE)`);
-      if (!a.connected) return head + placeholder("Pupil progress is being connected \u2014 where each pupil is working in English, Maths & Science will appear here.") + `</section>`;
-      const rows = Array.isArray(a.rows) ? a.rows : [];
-      const body = rows.length ? `<div class="pr2-empty"><p><b>${rows.length}</b> published assessment${rows.length > 1 ? "s" : ""} received for your pupils. The progress table is still being built \u2014 it will appear here automatically, nothing for you to do.</p></div>` : `<div class="pr2-empty"><p>No published progress reports for your pupils yet this term. They appear here as teachers publish them.</p></div>`;
-      return head + `<section class="pr2-card" style="margin-top:16px"><div class="pr2-card-h"><h2>English, Maths &amp; Science</h2></div>${body}</section></section>`;
-    }
-  });
-
-  // src/school-home/sections/feedback/feedback-sec.js
-  var M_feedback_sec = methodsOf(class {
-    /* Half-term 报告的小屏卡片(SCH-05b 同族补齐,2026-08-18)。
-       与表格行**同源同序**:同一个 items、同一份 status/acts 判定,不另算一套。 */
-    _secAiReports(s) {
-      const r = sliceVis(s, "aiReports");
-      const head = this._mast("aireports", "Reports \xB7 half-term", "Half-term reports", `A written report for every pupil, each half term \xB7 checked by the Purple Ruler team before release`);
-      if (!r.connected) return head + placeholder("Half-term reports will appear here as they are published \u2014 a written report for every pupil, checked by our team before release.") + `</section>`;
-      const items = r.items || [];
-      const rows = items.map((it) => {
-        const status = it.statusKey === "ready" ? `<span class="pr2-pill ghost">Ready</span>${it.isNew ? ' <span class="pr2-pill" data-st="new">New</span>' : ""}` : `<span class="pr2-pill ghost">Generating \xB7 ${esc(it.dueLabel || "due Fri")}</span>`;
-        const rid = String(it.reportId == null ? "" : it.reportId).trim();
-        const acts = it.statusKey === "ready" && rid ? `<span class="pr2-rowacts"><button type="button" data-write class="pr2-btn quiet" data-rptview="${esc(rid)}" aria-label="View half-term report for ${esc(it.name)}">View</button><button type="button" data-write class="pr2-btn quiet" data-rptmail="${esc(rid)}" aria-label="Email me this half-term report">Email</button></span>` : `<span class="pr2-rowacts" style="color:var(--pr2-ink-300)">\u2014</span>`;
-        return `<tr><td><span class="pr2-pname"><span class="nm">${esc(it.name)}</span><span class="yr">${esc(it.yearGroup)}</span></span></td><td><span class="date">${esc(it.halfTermLabel)}</span></td><td>${status}</td><td>${acts}</td></tr>`;
-      }).join("");
-      return head + `<div id="rptNote" role="status"></div><section class="pr2-card" style="margin-top:16px"><div class="pr2-card-h"><h2>Half-term reports</h2><span class="meta">${items.length}</span></div>
-        <div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Pupil</th><th>Half-term</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-        <!-- SCH-05b \u540C\u65CF:\u8FD9\u5F20\u8868\u4E0E\u8BFE\u62A5\u8868\u540C\u75C5(collapsible \u65E0\u5361\u7247\u7248)\u3002\u5B83\u4ECA\u5929 connected:false
-             \u6240\u4EE5\u6CA1\u4EBA\u770B\u5F97\u89C1,\u4F46\u63A5\u4E0A\u540E\u7AEF\u90A3\u5929\u5C31\u4F1A\u7ACB\u523B\u590D\u73B0\u300C\u5C0F\u5C4F 0 \u884C\u300D\u2014\u2014\u540C\u65CF\u4E00\u6B21\u626B\u5B8C,
-             \u4E0D\u7559\u4E00\u4E2A\u300C\u7B49\u5B83\u4E0A\u7EBF\u518D\u8BF4\u300D\u7684\u5DF2\u77E5\u5751\u3002 -->
-        <div class="pr2-pcards">${items.map((it) => this._aiReportCard(it)).join("")}</div></section></section>`;
-    }
-    _secFeedback(s) {
-      const f = sliceVis(s, "feedback");
-      const head = this._mast("feedback", "Reports \xB7 lessons", "Lesson reports", `Per-lesson teacher reports and post-lesson pupil feedback`);
-      if (!f.connected) return head + placeholder("Lesson reports are being connected \u2014 per-lesson teacher notes and post-lesson pupil feedback will appear here.") + `</section>`;
-      const q = f.summary || {};
-      const summary = fbPublishable(q) ? `<div class="fbk pr2-stagger" style="margin-top:16px">
-        <div class="c"><div class="q">Did pupils enjoy the lesson?</div><div class="p">${esc(q.enjoyed)}<small>% yes</small></div></div>
-        <div class="c"><div class="q">Lessons without technical problems?</div><div class="p">${esc(q.noTechIssues)}<small>% yes</small></div></div>
-        <div class="c"><div class="q">Were learning needs met?</div><div class="p">${esc(q.needsMet)}<small>% yes</small></div></div>
-      </div>
-      <div class="spec-note">Post-lesson pupil feedback \xB7 based on <b>${esc(q.total)}</b> responses.</div>` : "";
-      const lrf = this.S.lrFilter || {};
-      const pupilOpts = (sliceVis(s, "pupils").items || []).map(adaptPupil).filter((x) => x.studentId != null && String(x.studentId).trim() !== "").map((x) => ({ id: String(x.studentId).trim(), name: x.name || String(x.studentId) }));
-      const lrBar = `<div class="pupbar" id="lrbar" style="margin-top:14px"><select class="pr2-input" id="lrPupil" aria-label="Filter by pupil"${pupilOpts.length ? "" : " disabled"}><option value="all">All pupils</option>` + pupilOpts.map((o) => `<option value="${esc(o.id)}"${lrf.studentId === o.id ? " selected" : ""}>${esc(o.name)}</option>`).join("") + `</select><select class="pr2-input" id="lrSubject" aria-label="Filter by subject" disabled><option value="all">All subjects</option></select><input class="pr2-input" type="date" id="lrFrom" aria-label="Reports from date" value="${esc(lrf.fromDate || "")}"><input class="pr2-input" type="date" id="lrTo" aria-label="Reports to date" value="${esc(lrf.toDate || "")}"><select class="pr2-input" id="lrStatus" aria-label="Filter by status" disabled><option value="all">All statuses</option></select><span class="lr-print-grp"><span class="pr2-mono" id="lrPrintHint" hidden></span><button type="button" class="pr2-btn lr-print-all" id="lrPrintAll" disabled><svg class="pr2-icon" aria-hidden="true"><use href="#i-print"/></svg><span data-lbl>Print all</span></button></span></div><div class="spec-note" id="lrRangeErr" hidden></div>`;
-      const lrBanner = `<div class="spec-note" id="lrPreset" hidden style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1" id="lrPresetMsg"></span><button type="button" class="pr2-btn quiet" id="lrClearPupil">${ic("i-x", 13)}Clear this filter</button></div>`;
-      return head + summary + lrBanner + lrBar + `<div id="lsnListBody"><section class="pr2-card" style="margin-top:16px"><div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div></section></div></section>`;
-    }
-  });
-
   // src/shared/grp-feedback.js
   var RMV_FOOT = "Removal takes effect after each pupil\u2019s notice period (up to 14 days) \xB7 extensions are confirmed by the Purple Ruler team";
   var nm = (s) => typeof s === "string" ? s.trim() : "";
@@ -2370,96 +2200,6 @@
           <div class="pr2-pcards">${items.map((it, i) => this._groupCard(it, i, canRemove, canAdd)).join("")}</div>
           <div class="pr2-tfoot"><span class="pr2-tnote">${RMV_FOOT}</span></div>
         </section>${this._ogBody(g)}</section>`;
-    }
-  });
-
-  // src/school-home/sections/enrol/enrol-sec.js
-  var SKU_UN = { a: "English, Maths &amp; Science \xB7 15 lessons", b: "group of up to 6", c: "per subject, 1:1", d: "group of up to 6", e: "per learner, add-on", g: "per pupil, group course" };
-  var M_enrol_sec = methodsOf(class {
-    /** 组卡(小屏)。与表格行同源、同字段、同 fail-closed —— 只改载体不改判断。 */
-    _secEnrol() {
-      const u = this._usUnit(), keys = cardKeysOf(u), sku = (cat, un) => {
-        const p = this._product(cat, u), g = cat === "g", gh = g ? (this.S.prices || {})[p.priceKey] : null, gp = typeof gh === "number" && Number.isFinite(gh) ? Math.round(gh * 100) / 100 : 0, og = g && (this._lazyGot || {}).opengrp === true ? this._ogOf(sliceVis(this.S.snap, "groups")) : null, gm = og && this._ogFromHour(og), gf = gp >= 0.01 ? `${money(gp)} <small>/ hour</small>` : gm ? `<small>from</small> ${money(gm)} <small>/ hour</small>` : "";
-        return `<div class="pr2-sku"><div class="hd"><span class="pr2-cat lg ${cat}">${cat.toUpperCase()}</span><span class="nm">${p.name}</span></div><div class="ds">${p.tag}</div><div class="prwrap">${g && !gf ? "" : `<div class="pr">${g ? gf : u === "gbp" ? `${p.price} <small>${p.unit.replace(/ ex-VAT$/, "")}</small>` : this._usPrice(cat, u)}</div>`}<div class="un">${un}</div></div><div class="ft"><button type="button" class="pd-open" data-prod="${cat}" aria-label="View ${esc(p.name)} details">Details</button><button type="button" data-write data-goto-url="/course-enrolment${g ? "?product=catg" : ""}" aria-label="Enrol in ${esc(p.name)}">Enrol ${ic("i-arrow")}</button></div></div>`;
-      };
-      return this._mast(
-        "enrol",
-        "Manage \xB7 enrolment",
-        "Enrol pupils",
-        `Choose a programme, then enrol online`,
-        A001_LEAVES
-      ) + `<div id="enrNote" role="status"></div>` + (keys.length ? `<section class="pr2-skus" style="margin-top:16px"${u === "gbp" ? "" : ` data-n="${keys.length}"`}>
-          ${cardKeysOf(u).map((k) => sku(k, SKU_UN[k])).join("\n          ")}
-        </section>` : `<p class="pr2-sub" style="margin-top:16px">${ENR_NO_UNIT}</p>`) + `
-</section>`;
-    }
-    /* ---------- programme guide (prodDlg) · live read-only · static catalogue ---------- */
-    _renderProd(k) {
-      const u = this._usUnit(), p = this._product(k, u);
-      if (!p) return;
-      this.sr.querySelectorAll("#pdSeg button").forEach((b) => (b.setAttribute("aria-pressed", String(b.getAttribute("data-prod") === k)), b.hidden = !cardKeysOf(u).includes(b.getAttribute("data-prod"))));
-      this.$("pdName").textContent = p.name;
-      this.$("pdCtx").innerHTML = "Cat " + k.toUpperCase() + " \xB7 " + p.tag;
-      const cat = this.$("pdCat");
-      cat.className = "pr2-cat lg " + k;
-      cat.textContent = k.toUpperCase();
-      this.$("pdPrice").innerHTML = k === "g" ? (this.sr.querySelector('#sec-enrol .pr2-sku:has(.pd-open[data-prod="g"]) .pr') || { innerHTML: "" }).innerHTML : u === "gbp" ? p.price + "<small> " + p.unit + "</small>" : this._usPrice(k, u);
-      this.$("pdBadges").innerHTML = p.badges.map((b) => `<span class="pr2-pill ghost">${b}</span>`).join("");
-      this.$("pdDesc").innerHTML = p.desc;
-      this.$("pdBest").innerHTML = p.best.map((t) => this._pdLi("", "i-users", t)).join("");
-      this.$("pdInc").innerHTML = p.inc.map((t) => this._pdLi("ok", "i-check", t)).join("");
-      this.$("pdStd").innerHTML = p.std.map((t) => this._pdLi("warn", "i-warn", t)).join("");
-      this.$("pdAlt").innerHTML = p.alt.map((t) => this._pdLi("no", "i-x", t)).join("");
-      this.$("pdAddonSec").style.display = p.addonRows.length ? "" : "none";
-      this.$("pdAddons").innerHTML = p.addonRows.map((a) => `<li class="pd-addon"><span>${a[0]}${a[2] === "welfareWeek" ? wfCallDescHtml("span", "", WF_ADDON_DESC) : ""}</span><span class="pr2-mono">${a[1]}</span></li>`).join("");
-      this.$("pdSales").style.display = this.S.strategyContract === true ? "none" : "";
-    }
-  });
-
-  // src/shared/credit-usage.js
-  var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-  function usageBlock(d, title) {
-    if (!Object.prototype.hasOwnProperty.call(d, "usage")) return "";
-    const u = d.usage, obj = u !== null && typeof u === "object" && !Array.isArray(u), t = String(title).replace(/[&<>"]/g, (c) => ESC[c]);
-    const ok = obj && u.state === "ok" && Number.isFinite(u.credits) && u.credits >= 0;
-    const pend = obj && u.state === "pending_data", ms = pend && u.pendingReason === "month_start";
-    const v = ok ? `<div style="font:600 20px var(--pr2-sans);font-variant-numeric:tabular-nums;color:var(--pr2-ink-900)">${u.credits.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:400;color:var(--pr2-ink-500)">credits</span></div>` : `<p style="margin:0;font-size:13px;color:var(--pr2-ink-500)">${ms ? "This month&rsquo;s usage will be available after 05:30 UTC" : pend ? "We update credit usage once a day. Check back tomorrow." : "Billing data is being connected"}</p>`;
-    return `<section class="pr2-card" aria-label="${t}" style="margin-top:16px"><div class="pr2-card-h"><h2>${t}</h2></div><div style="padding:8px var(--pr2-pad) 16px">${v}</div></section>`;
-  }
-
-  // src/school-home/sections/credit/credit-sec.js
-  var M_credit_sec = methodsOf(class {
-    /* FIN-1 · state='ok' 时的数字卡(契约 MSG-0107 的 8 个字段)。
-       🔴 **所有金额/天数 `null ≠ 0`**:没数据留空(gbp/dashCell 给 —),**绝不渲染成 £0 / 0 天**
-       —— 那是**把「不知道」谎报成一个确定的数**(同 P5-b 的 ratePct 判据)。
-       `0` 和负数是**合法值,照显**(gbp(0) 已经是 '£0',gbp(null) 是 '—',不用另写)。
-       `dataAsOfMs` 为 null **不显示时间**(后端已把 ≤0 归 null,避免 1970)。
-       `school_billing_stale`:**数字照常显示** + 挂「可能不新鲜」提示,**不要清空** ——
-       「数字可能旧」和「没有数字」是两回事。⚠️ 该词表 MJ 尚未定、将来可能收紧 ⇒ 未知码照显。
-       `notes` 永远不会下发(自由文本可能夹带 PII),不读。 */
-    _secCredit(s) {
-      const fin = sliceVis(s, "finance");
-      const d = fin != null ? fin : {};
-      const unit = d.displayUnit == null ? "gbp" : d.displayUnit, cr = unit === "credit";
-      const unitBad = unit !== "gbp" && !cr || cr && d.hasData === true && !Number.isFinite(d.creditCount);
-      const head = this._mast("credit", "Manage \xB7 finance", cr ? "Credits" : "Billing &amp; Credits", unit === "gbp" ? `Your account balance, referral rewards and arrears (&pound;) &mdash; and your prepaid Credits when your school moves to Credits` : cr ? "Credits remaining on your contract" : "Your account balance");
-      const reason = typeof fin.degradedReason === "string" ? fin.degradedReason : "";
-      const sbp = this._sbpBody(fin);
-      let body, markBad = false;
-      if (sbp !== null) body = sbp;
-      else if (fin.degraded && reason === "school_billing_unavailable") {
-        body = `<div class="pr2-msg" data-st="err" style="margin-top:16px">${SBP_FAIL_SAY}
-          <span class="pr2-ref">Ref: ${esc(reason)}</span></div>`;
-      } else if (unitBad) body = (markBad = true) && `<div class="pr2-msg" data-st="err" style="margin-top:16px">Your balance is unavailable. Please try again later. If it keeps happening, email ${SUPPORT_EMAIL}.</div>`;
-      else if (cr && d.hasData !== true) body = d.balanceWithPayer === true ? "" : emptyState("Your credit balance is updating", "We update credit balances once a day. Check back tomorrow.");
-      else if (d.hasData !== true) {
-        body = emptyState(
-          "Billing data is being connected",
-          "Your balance and any outstanding amounts will appear here once it's live. For anything money-related today, contact the Purple Ruler support team."
-        );
-      } else body = this._creditFigures(d, fin);
-      this[markBad ? "_markDegraded" : "_dropDegraded"](markBad ? "billing:unit-bad" : ["billing:unit-bad"]);
-      return head + body + usageBlock(d, "Credits used this month") + `<div id="acctCard" hidden></div><div id="poBlock"></div></section>`;
     }
   });
 
@@ -3339,7 +3079,7 @@
       this._pxrSentMark();
       if (row && row.late && can(row)) this[row.late]();
       REGISTRY.forEach((r) => {
-        if (r !== row && r.away && can(r)) this[r.away]();
+        if (r !== row && r.away && typeof this[r.away] === "function") this[r.away]();
       });
       if (!row && this._dormantEnter) this._dormantEnter(sec);
     }
@@ -3369,6 +3109,7 @@
       const t = document.createElement("template");
       t.innerHTML = this[row.render](s);
       el.replaceWith(t.content);
+      this._paintSticky();
       this._applyVisibility(s);
       if (this.S.sec === row.id) this._show(row.id, true);
     }
@@ -3849,8 +3590,28 @@
     }
   });
 
-  // src/school-home/sections/feedback/feedback-state.js
-  var M_feedback_state = methodsOf(class {
+  // src/school-home/shell/reports.js
+  var M_shell_reports = methodsOf(class {
+    /* Half-term 报告的小屏卡片(SCH-05b 同族补齐,2026-08-18)。
+       与表格行**同源同序**:同一个 items、同一份 status/acts 判定,不另算一套。 */
+    _secAiReports(s) {
+      const r = sliceVis(s, "aiReports");
+      const head = this._mast("aireports", "Reports \xB7 half-term", "Half-term reports", `A written report for every pupil, each half term \xB7 checked by the Purple Ruler team before release`);
+      if (!r.connected) return head + placeholder("Half-term reports will appear here as they are published \u2014 a written report for every pupil, checked by our team before release.") + `</section>`;
+      const items = r.items || [];
+      const rows = items.map((it) => {
+        const status = it.statusKey === "ready" ? `<span class="pr2-pill ghost">Ready</span>${it.isNew ? ' <span class="pr2-pill" data-st="new">New</span>' : ""}` : `<span class="pr2-pill ghost">Generating \xB7 ${esc(it.dueLabel || "due Fri")}</span>`;
+        const rid = String(it.reportId == null ? "" : it.reportId).trim();
+        const acts = it.statusKey === "ready" && rid ? `<span class="pr2-rowacts"><button type="button" data-write class="pr2-btn quiet" data-rptview="${esc(rid)}" aria-label="View half-term report for ${esc(it.name)}">View</button><button type="button" data-write class="pr2-btn quiet" data-rptmail="${esc(rid)}" aria-label="Email me this half-term report">Email</button></span>` : `<span class="pr2-rowacts" style="color:var(--pr2-ink-300)">\u2014</span>`;
+        return `<tr><td><span class="pr2-pname"><span class="nm">${esc(it.name)}</span><span class="yr">${esc(it.yearGroup)}</span></span></td><td><span class="date">${esc(it.halfTermLabel)}</span></td><td>${status}</td><td>${acts}</td></tr>`;
+      }).join("");
+      return head + `<div id="rptNote" role="status"></div><section class="pr2-card" style="margin-top:16px"><div class="pr2-card-h"><h2>Half-term reports</h2><span class="meta">${items.length}</span></div>
+        <div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Pupil</th><th>Half-term</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+        <!-- SCH-05b \u540C\u65CF:\u8FD9\u5F20\u8868\u4E0E\u8BFE\u62A5\u8868\u540C\u75C5(collapsible \u65E0\u5361\u7247\u7248)\u3002\u5B83\u4ECA\u5929 connected:false
+             \u6240\u4EE5\u6CA1\u4EBA\u770B\u5F97\u89C1,\u4F46\u63A5\u4E0A\u540E\u7AEF\u90A3\u5929\u5C31\u4F1A\u7ACB\u523B\u590D\u73B0\u300C\u5C0F\u5C4F 0 \u884C\u300D\u2014\u2014\u540C\u65CF\u4E00\u6B21\u626B\u5B8C,
+             \u4E0D\u7559\u4E00\u4E2A\u300C\u7B49\u5B83\u4E0A\u7EBF\u518D\u8BF4\u300D\u7684\u5DF2\u77E5\u5751\u3002 -->
+        <div class="pr2-pcards">${items.map((it) => this._aiReportCard(it)).join("")}</div></section></section>`;
+    }
     _aiReportCard(it) {
       const ready = it.statusKey === "ready";
       return `<div class="pr2-pc">
@@ -3984,59 +3745,6 @@
           ${missed ? "" : row("Academic performance", it.academicPerformanceText)}
           ${row("Lesson content", it.lessonContent)}</div>`;
     }
-    /* 学校-4 登记表 feedback.late(不叫 _lrEnter:那个名字是 shell/lazyparts.js 里「课时报告件到了那一拍」的既有方法,同名会互相覆盖):列表进段取第 1 页(重进回到第 1 页),读腿在课时报告件里。 */
-    // SCH-LR1:列表本体是独立端点(服务端分页),进段取第 1 页;重进回到第 1 页,不留上次的翻页位置
-    _feedbackLate() {
-      this._lrCall("_loadLessonReports", 1);
-    }
-    // SLIM6 甲之二:读腿在课时报告件里,经 _lrCall 先取件(wire/lazyparts.js)
-    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
-    _feedbackClick(e) {
-      const lp = e.target.closest("#lsnPager [data-lsnpage]");
-      if (lp && !lp.disabled) {
-        this._lrCall("_loadLessonReports", parseInt(lp.getAttribute("data-lsnpage"), 10) || 1);
-        return true;
-      }
-      const lrcp = e.target.closest("#lrClearPupil");
-      if (lrcp) {
-        e.preventDefault();
-        const f = this.S.lrFilter || {};
-        this.S.lrFilter = { studentId: "", fromDate: f.fromDate || "", toDate: f.toDate || "" };
-        this._lrCall("_loadLessonReports", 1);
-        return true;
-      }
-      const lrc = e.target.closest("#lrClear");
-      if (lrc) {
-        e.preventDefault();
-        this.S.lrFilter = { studentId: "", fromDate: "", toDate: "", subject: "", status: "" };
-        const err = this.$("lrRangeErr");
-        if (err) {
-          err.hidden = true;
-          err.textContent = "";
-        }
-        this._lrCall("_loadLessonReports", 1);
-        return true;
-      }
-      if (e.target.closest("#lrPrintAll")) {
-        this._lrxPrint(false);
-        return true;
-      }
-      const lsn = e.target.closest("[data-lesson]");
-      if (lsn) {
-        e.preventDefault();
-        this._openDetail("_openLessonReport", +lsn.getAttribute("data-lesson"));
-        return true;
-      }
-    }
-    /* 学校-5(NO.9764):#content 整页 change 委托里课报筛选的分支,原样搬来。 */
-    _feedbackChange(e) {
-      if (e.target.id === "lrPupil" || e.target.id === "lrFrom" || e.target.id === "lrTo" || e.target.id === "lrSubject" || e.target.id === "lrStatus") {
-        const v = String(e.target.value || ""), k = { lrPupil: "studentId", lrFrom: "fromDate", lrTo: "toDate", lrSubject: "subject", lrStatus: "status" }[e.target.id];
-        this.S.lrFilter = Object.assign({}, this.S.lrFilter, { [k]: v === "all" ? "" : v });
-        this._lrCall("_filterLessonReports");
-        return true;
-      }
-    }
   });
 
   // src/school-home/shell/calgen.js
@@ -4114,67 +3822,6 @@
       this._ogKick(this.__ogPrev);
     }
     // SCH-OPEN-GROUP-CATALOGUE-CE:openGroups 键在才取开放小组目录件(wire/lazyparts.js)
-  });
-
-  // src/school-home/sections/enrol/enrol-state.js
-  var M_enrol_state = methodsOf(class {
-    _usPrice(k, u) {
-      var _a;
-      const r = (_a = this.S.creditRates) != null ? _a : {}, ev = k === "e";
-      return priceTextOf(u, null, ev ? r.therapyLessonCcr : r.hourCcr, ev ? "lesson" : "hour");
-    }
-    _product(k, u) {
-      const c = PRODUCT_COPY[k];
-      if (!c) return null;
-      return Object.assign({}, c, u === "credit" ? usCopyOf(k) : null, {
-        /* unitFrom 在场 ⇒ 单位由 CMS 决定(读不到就是空串);否则沿用该产品的静态文案。
-           两条路都**保证返回字符串** —— 渲染处对 unit 直接 .replace,undefined 会当场抛。 */
-        unit: c.unitFrom ? unitTextOf(this.S && this.S.priceUnits, c.unitFrom) : c.unit || "",
-        price: this._priceOf(c.priceKey),
-        addonRows: u === "credit" ? usAddonRows(c.addons, this.S.creditRates) : (c.addons || []).map((a) => [a[0], this._priceOf(a[1]) + "/week", a[1]])
-      });
-    }
-    _pdLi(cls, icon, t) {
-      return `<li class="${cls}">${ic(icon)}<span>${t}</span></li>`;
-    }
-    _openProd(k) {
-      this._renderProd(k);
-      const d = this.$("prodDlg");
-      if (d) d.showModal();
-    }
-  });
-
-  // src/school-home/sections/credit/credit-state.js
-  var M_credit_state = methodsOf(class {
-    _creditFigures(d, fin) {
-      const cr = d.displayUnit === "credit", credits = (n) => (n < 0 ? "\u2212" : "") + Math.abs(n).toLocaleString("en-GB", { maximumFractionDigits: 2 });
-      const fig = (v, label, red, f = gbp) => `<div><div style="font:500 28px var(--pr2-sans);color:${red ? "var(--pr2-red)" : "var(--pr2-ink-900)"}">${f(v)}</div><div style="font-size:11.5px;color:var(--pr2-ink-500)">${label}</div></div>`;
-      const overdueRed = typeof d.outstanding === "number" && d.outstanding > 0;
-      const days = typeof d.maxOverdueDays === "number" ? `<div><div style="font:500 28px var(--pr2-sans);color:${d.maxOverdueDays > 0 ? "var(--pr2-red)" : "var(--pr2-ink-900)"}">${esc(d.maxOverdueDays)}</div><div style="font-size:11.5px;color:var(--pr2-ink-500)">days overdue (longest)</div></div>` : `<div><div style="font:500 28px var(--pr2-sans);color:var(--pr2-ink-300)">\u2014</div><div style="font-size:11.5px;color:var(--pr2-ink-500)">days overdue (longest)</div></div>`;
-      const asOfWhen = msDate(d.dataAsOfMs);
-      const asOf = asOfWhen ? `Figures as at ${esc(asOfWhen)}` : "";
-      const stale = fin.degraded ? `<div class="pr2-msg">These figures may not be up to date. Check back later &mdash; if they still look wrong, contact the Purple Ruler support team.${fin.degradedReason === String(fin.degradedReason) && /^\w+(,\s*\w+)*$/.test(fin.degradedReason) ? `<span class="pr2-ref">Ref: ${esc(fin.degradedReason)}</span>` : ""}</div>` : "";
-      const foot = asOf ? `<div class="pr2-card-f"><span class="pr2-mono" style="color:var(--pr2-ink-400)">${asOf}</span></div>` : "";
-      return `<div style="margin-top:16px">
-          <div style="display:grid;gap:16px">
-            <section class="pr2-card" aria-label="${cr ? "Credit balance" : "Account balance"}"><div class="pr2-card-h"><h2>${cr ? "Credit balance" : "Account balance"}</h2></div>
-              <div style="display:flex;gap:28px;flex-wrap:wrap;padding:8px var(--pr2-pad) 16px">
-                ${cr ? fig(d.creditCount, "Credit balance", false, credits) : `${fig(d.creditBalance, "Account balance (\xA3)")}
-                ${fig(d.outstanding, overdueRed ? "Outstanding (\xA3) \xB7 overdue" : "Outstanding (\xA3)", overdueRed)}
-                ${fig(d.accrued, "Accrued this term (\xA3)")}
-                ${days}`}
-              </div>${foot}
-            </section>
-            ${stale}
-          </div>
-        </div>`;
-    }
-    /* 学校-4 登记表 credit.enter:PO 区块、账户卡、账单三块件,次序同搬之前;各自的能力闸在各自方法里。 */
-    _creditEnter() {
-      this._renderPo();
-      this._acctPaint();
-      this._sbpKick();
-    }
   });
 
   // src/school-home/sections/groups/helpers-grp.js
@@ -4639,7 +4286,7 @@
       const can = item.canExtend === true && !(this._pxrMod && typeof this._pxrMod.pendingOf === "function" && this._pxrMod.pendingOf(item)) && this._canWrite(methodOf(item.extendTarget));
       return can ? ["provisionExtend"] : [];
     }
-    _pxrEnd(sid, base, off, c = { catOf: (l) => Object.keys(PRODUCT_COPY).find((k) => PRODUCT_COPY[k].name === l) || "" }) {
+    _pxrEnd(sid, base, off, c = { catOf: (l) => Object.keys(PRODUCT_NAME).find((k) => PRODUCT_NAME[k] === l) || "" }) {
       const sl = (this.S.snap || {}).provisions;
       if (!sid || !sl || sl.visible !== true || sl.connected !== true || !Array.isArray(sl.items)) return "";
       return this._pxrMod ? off ? this._pxrMod.endHtml((recentRowsOf(sl) || { rows: [] }).rows, sid, (it) => this._pxrActs(it), "", true, c) : this._pxrMod.endHtml(sl.items.concat((recentRowsOf(sl) || { rows: [] }).rows), sid, (it) => this._pxrActs(it), base, false, c) : (this._pxrLoad(), "");
@@ -4668,7 +4315,7 @@
     }
   });
 
-  // src/school-home/sections/feedback/lrx.js
+  // src/school-home/shell/lrx.js
   var LRX_URL = pagesUrl("assets/pr-lsnprint.v2.js");
   var LRX_MAX = 1e3;
   var LRX_FAIL = "We couldn\u2019t prepare the printout. Please try again.";
@@ -4716,32 +4363,8 @@
     }
   });
 
-  // src/school-home/sections/teacherscr/teacherscr-render.js
-  var M_render_teacherscr = methodsOf(class {
-    _secTeacherScr(s) {
-      const t = sliceVis(s, "teacherScr");
-      const head = this._mast(
-        "teacherscr",
-        "Manage \xB7 safeguarding",
-        "Teachers &amp; safeguarding checks",
-        /* 🔴 CT-014 v1.3 §2:本节范围 = **活跃老师**(由本校课反查天然如此,契约验收分母也是这 57 位)。
-         措辞必须说清「**当前排课的**」—— 写成含糊的「teach your pupils」会被读成
-         「这就是接触我校学生的全部成人」,而历史老师并不在内。在 safeguarding 面上,
-         让人以为自己看到了全集是最坏的一种误读。扩历史范围是另一个数(v1.3 §2 的重量义务)。 */
-        "Safer-recruitment checks for the teachers <b>currently timetabled</b> with your pupils<br>Teachers of trust-shared groups your pupils attend are included below."
-      );
-      if (t.connected !== true) {
-        return head + placeholder("These records are being connected. Meanwhile, email the Purple Ruler team and we\u2019ll send them across.") + `</section>`;
-      }
-      return head + `<section class="pr2-card" style="margin-top:16px">
-      <div class="pr2-card-h"><h2>Teachers</h2><span class="meta" id="scrCount"></span></div>
-      <div id="scrNote"></div>
-      <div id="scrBody" style="padding:6px var(--pr2-pad) 12px">
-        <div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>
-      </div>
-      <div class="pr2-card-f"><span class="pr2-mono" style="color:var(--pr2-ink-400)" id="scrAsOf"></span></div>
-    </section></section>`;
-    }
+  // src/school-home/shell/scrgate.js
+  var M_shell_scrgate = methodsOf(class {
     /* 换 snapshot ⇒ 三个位一起动:**取数位**(可以重新发请求)、**数据位**(缓存作废)、
        **代次**(把还在飞的旧请求全部作废,见 `_loadTeacherScr` 里 r3(①) 那段)。
        🔴 抽成一个方法而不是在 `lifecycle-01.js` 那三处各写三行 —— 那三处是「snapshot 变了」的
@@ -5069,7 +4692,7 @@
       const pd = e.target.closest(".pd-open");
       if (pd) {
         e.preventDefault();
-        this._openProd(pd.getAttribute("data-prod") || "a");
+        this._openLazy("enrol", () => this._openProd(pd.getAttribute("data-prod") || "a"));
         return;
       }
       const rv = e.target.closest("[data-rptview]");
@@ -5087,7 +4710,7 @@
     }
   });
 
-  // src/school-home/sections/credit/po.js
+  // src/school-home/shell/po.js
   var PO_PENDING_UNAVAILABLE = "po_pending_unavailable";
   var poEnvelope = (d) => !d || typeof d !== "object" || Array.isArray(d) ? d : Object.assign({}, d, { ok: !("error" in d) && (!("ok" in d) || d.ok === true) });
   var PO_FAIL_HTML = '<section class="pr2-card"><div class="pr2-empty"><h3>We couldn&rsquo;t load the PO section just now</h3><p>Please refresh the page. If it keeps happening, contact the Purple Ruler support team.</p><div style="margin-top:12px"><button type="button" class="pr2-btn quiet" data-part-retry="po">Try again</button></div></div></section>';
@@ -5223,7 +4846,7 @@
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open", "pr-ce-ping"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_render_teacherscr, M_wire_grpmenu, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_pupils_state, M_feedback_state, M_shell_calgen, M_groups_state, M_enrol_state, M_credit_state, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_render_pupil_body, M_pupils_sec, M_are_sec, M_feedback_sec, M_groups_sec, M_enrol_sec, M_credit_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_shell_scrgate, M_wire_grpmenu, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_pupils_state, M_shell_reports, M_shell_calgen, M_groups_state, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_render_pupil_body, M_pupils_sec, M_groups_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
   installLazySecs(SchoolHome.prototype, REGISTRY);
   installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {

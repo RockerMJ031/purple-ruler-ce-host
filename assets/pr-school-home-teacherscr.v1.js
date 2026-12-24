@@ -16,12 +16,18 @@ var hasCode = (reason, code) => typeof reason === "string" && reason.split(",").
 // src/school-home/common/core.js
 var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 var ic = (id, w) => `<svg class="pr2-icon"${w ? ` style="width:${w}px;height:${w}px"` : ""}><use href="#${id}"/></svg>`;
+var slice = (s, k) => s && s[k] || {};
+var sliceVis = (s, k) => {
+  const x = slice(s, k);
+  return x.visible === true ? x : {};
+};
 
 // src/school-home/common/support.js
 var SUPPORT_EMAIL = "support@purpleruler.com";
 
 // src/school-home/common/misc.js
 var ENROL_URL = "/course-enrolment";
+var placeholder = (msg) => `<div class="pr2-empty"><div class="disc">${ic("i-soon")}</div><h3>Coming soon</h3><p>${esc(msg)}</p></div>`;
 var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
 var emptyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-grid")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
 var degradedState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-warn")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
@@ -252,8 +258,43 @@ var M_render_scrbody = methodsOf(class {
   }
 });
 
+// src/school-home/sections/teacherscr/teacherscr-render.js
+var M_render_teacherscr = methodsOf(class {
+  _secTeacherScr(s) {
+    const t = sliceVis(s, "teacherScr");
+    const head = this._mast(
+      "teacherscr",
+      "Manage \xB7 safeguarding",
+      "Teachers &amp; safeguarding checks",
+      /* 🔴 CT-014 v1.3 §2:本节范围 = **活跃老师**(由本校课反查天然如此,契约验收分母也是这 57 位)。
+       措辞必须说清「**当前排课的**」—— 写成含糊的「teach your pupils」会被读成
+       「这就是接触我校学生的全部成人」,而历史老师并不在内。在 safeguarding 面上,
+       让人以为自己看到了全集是最坏的一种误读。扩历史范围是另一个数(v1.3 §2 的重量义务)。 */
+      "Safer-recruitment checks for the teachers <b>currently timetabled</b> with your pupils<br>Teachers of trust-shared groups your pupils attend are included below."
+    );
+    if (t.connected !== true) {
+      return head + placeholder("These records are being connected. Meanwhile, email the Purple Ruler team and we\u2019ll send them across.") + `</section>`;
+    }
+    return head + `<section class="pr2-card" style="margin-top:16px">
+      <div class="pr2-card-h"><h2>Teachers</h2><span class="meta" id="scrCount"></span></div>
+      <div id="scrNote"></div>
+      <div id="scrBody" style="padding:6px var(--pr2-pad) 12px">
+        <div class="pr2-skel"><div class="pr2-skrow"><span style="flex:1"><span class="pr2-sk l1" style="display:block"></span></span></div></div>
+      </div>
+      <div class="pr2-card-f"><span class="pr2-mono" style="color:var(--pr2-ink-400)" id="scrAsOf"></span></div>
+    </section></section>`;
+  }
+  /* gate #2229 r1 blocking 1(2026-11-22):件到时按【当下】快照重判能力位 —— 在途期间快照可能已换成没开 / 被清空,
+     读腿的代次闸只管它自己发出的回包,管不到「件到 → 首发」这一拍。不比取件前后的 _scrGen:换成另一份仍 connected 的快照
+     且人还在本段时该按新快照取,比代次会把这一类卡在骨架上(规格 §四)。 */
+  /* 登记表 teacherscr.enter(学校-9 从外壳 _scrKick 搬来;取件已归共享段口):没接通 ⇒ 不读。件到后外壳重画本段再走这里,上面那条说的闸就是这一判。 */
+  _scrKick() {
+    if (sliceVis(this.S.snap, "teacherScr").connected === true) this._loadTeacherScr();
+  }
+});
+
 // src/school-home/sections/teacherscr/scrpart.js
-var M_wire_scrpart = Object.assign({}, M_wire_teacherscr, M_render_scrbody);
+var M_wire_scrpart = Object.assign({}, M_wire_teacherscr, M_render_scrbody, M_render_teacherscr);
 export {
   M_wire_scrpart
 };
