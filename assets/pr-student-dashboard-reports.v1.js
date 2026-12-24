@@ -165,7 +165,8 @@ var M_render_reports = methodsOf(class {
     const active = !!(f.subject || f.status || f.from || f.to);
     const items = allItems.filter((r) => (!f.subject || r.subject === f.subject) && (!f.status || r.status === f.status) && (!f.from || String(r.dateStr) >= f.from) && (!f.to || String(r.dateStr) <= f.to));
     const total2 = items.length;
-    this.$("repMeta").textContent = active ? `${total2} of ${shownTotal} lesson${shownTotal === 1 ? "" : "s"} match` : `${shownTotal} lesson${shownTotal === 1 ? "" : "s"}${D.reports.termlyComingSoon ? " \xB7 termly summaries arrive next term" : ""}`;
+    const moreLeft = D.reports.hasMore === true;
+    this.$("repMeta").textContent = active ? moreLeft ? `${total2} of ${total} loaded lesson${total === 1 ? "" : "s"} match` : `${total2} of ${shownTotal} lesson${shownTotal === 1 ? "" : "s"} match` : `${shownTotal} lesson${shownTotal === 1 ? "" : "s"}${D.reports.termlyComingSoon ? " \xB7 termly summaries arrive next term" : ""}`;
     drawStats();
     const trunc = (s, n) => {
       s = String(s || "").trim();
@@ -184,9 +185,10 @@ var M_render_reports = methodsOf(class {
     if (!total2) {
       rowsEl.innerHTML = `<div class="pr2-empty">
           <div class="disc"><svg class="pr2-icon"><use href="#i-file"/></svg></div>
-          <h3>No reports match your filters</h3>
-          <p>Try widening the dates or clearing a filter.</p></div>`;
-      pagerEl.hidden = true;
+          <h3>${moreLeft ? "No matches yet" : "No reports match your filters"}</h3>
+          <p>${moreLeft ? `We&rsquo;ve only searched the ${total} report${total === 1 ? "" : "s"} loaded so far. Load more to search earlier ones, or clear a filter.` : "Try widening the dates or clearing a filter."}</p></div>`;
+      if (moreLeft) drawMore("Earlier reports available");
+      else pagerEl.hidden = true;
       return;
     }
     const serverMode = D.reports.hasMore !== void 0;
@@ -195,7 +197,7 @@ var M_render_reports = methodsOf(class {
     const page = this.S.repPage;
     const slice = serverMode ? items : items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const mStats = {};
-    const cutMonth = D.reports.hasMore === true ? monthLabel(allItems[total - 1].dateStr) : null;
+    const cutMonth = moreLeft ? monthLabel(allItems[total - 1].dateStr) : null;
     for (const r of items) {
       const m = monthLabel(r.dateStr);
       (mStats[m] = mStats[m] || { n: 0, miss: 0 }).n++;

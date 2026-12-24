@@ -113,23 +113,20 @@ var M_render_schools = methodsOf(class {
     const t = this._scopeTally(slice);
     const pf = noPo ? null : this._poFace(new Set(items.map((x) => nm(x.name))));
     const unattr = t.kind === "ok" ? t.list : null;
-    if (!noPo && unattr && unattr.length) {
-      const tn = elm("div", "spec-note");
-      tn.appendChild(elm("b", null, "Covering " + t.q + " of " + t.m + " schools. "));
-      tn.appendChild(document.createTextNode("We couldn\u2019t match " + unattr.length + " of them to your organisation\u2019s records \u2014 that does not mean those schools have nothing outstanding."));
-      card.appendChild(tn);
+    if (unattr && (noPo ? t.none : unattr).length) {
+      card.appendChild(this._scopeLine(t, noPo ? "nopo" : "schools"));
     }
-    if (pf && !pf.seen.size) card.appendChild(elm(
+    if (pf && !pf.seen.size && !(unattr && items.every((x) => unattr.indexOf(x.schoolId) >= 0))) card.appendChild(elm(
       "div",
       "spec-note",
-      "No purchase-order records line up with any of these schools yet."
+      "No purchase orders to show for these schools right now."
     ));
     const poCell = (row) => {
       const c = elm("span", "pocell");
       const k = nm(row.name);
-      const st = !unattr || !pf ? "unknown-scope" : unattr.indexOf(row.schoolId) >= 0 ? "unattributed" : pf.due.get(k) ? "due" : pf.orphan ? "unknown-scope" : "none";
+      const st = unattr && unattr.indexOf(row.schoolId) >= 0 ? "unattributed" : !unattr || !pf ? "unknown-scope" : pf.due.get(k) ? "due" : pf.orphan ? "unknown-scope" : "none";
       c.setAttribute("data-po-state", st);
-      c.textContent = st === "due" ? plural(pf.due.get(k), "PO") + " outstanding" : st === "unattributed" ? "Couldn\u2019t be matched" : st === "none" ? pf.none : "\u2014";
+      c.textContent = st === "due" ? plural(pf.due.get(k), "PO") + " outstanding" : st === "unattributed" ? t.none.indexOf(row.schoolId) >= 0 ? "No named contact yet" : "Purchase orders not listed yet" : st === "none" ? pf.none : "\u2014";
       return c;
     };
     card.appendChild(this._dataTable(["School", "Pupils"], items, (s) => {
@@ -142,7 +139,7 @@ var M_render_schools = methodsOf(class {
         b.setAttribute("data-href", "/trust-school-view?schoolId=" + encodeURIComponent(s.schoolId));
         box.appendChild(b);
       } else box.appendChild(elm("span", "nm", s.name || "\u2014"));
-      if (!noPo) box.appendChild(poCell(s));
+      if (!noPo || unattr && t.none.indexOf(s.schoolId) >= 0) box.appendChild(poCell(s));
       cell.appendChild(box);
       return [cell, pupilCell(s)];
     }, "schoolRows"));

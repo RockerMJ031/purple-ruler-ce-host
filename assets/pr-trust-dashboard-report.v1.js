@@ -218,7 +218,7 @@ var M_render_settlement = methodsOf(class {
       const v = data[k];
       if (Number.isSafeInteger(v) && v > 0) card.appendChild(elm("div", "pr2-tfoot", v + " " + txt + "."));
     });
-    card.appendChild(this._scopeLine(this._legScope(data), (n) => "We couldn\u2019t match " + n + " of them to your organisation\u2019s records, so figures for those schools may be incomplete.")).id = "settleScope";
+    card.appendChild(this._scopeLine(this._legScope(data), "settle")).id = "settleScope";
     return card;
   }
   _ocBlock(card, data) {
