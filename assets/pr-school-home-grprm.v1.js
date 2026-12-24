@@ -23,7 +23,6 @@ var GRM_SAY = Object.freeze({
   body: "{s} will be removed from this group now and will no longer appear on the register. They can still attend any lesson today; lessons are cancelled from tomorrow. Past attendance and reports are kept, and you can add them back to this group later.",
   last: "{s} is the last pupil in {g}. The group will stay open with no pupils. To close the group, cancel it separately \u2014 this needs 14 days' notice.",
   ok: "Removed from {g}.",
-  pending: "Removal submitted. The register will update within a few minutes.",
   readFail: "We couldn\u2019t load the pupil list \u2014 please try again.",
   none: "No pupils can be removed from this group here.",
   E1: "Something went wrong with this request. Please refresh the page and try again.",
@@ -31,7 +30,6 @@ var GRM_SAY = Object.freeze({
   E3: "This isn't a group class, so pupils can't be removed here. Please use Remove pupil on the pupil's own page instead.",
   E4: "We couldn't remove this pupil automatically because their group record needs checking. Our team has been notified and will sort it out \u2014 there's no need to raise a ticket.",
   E5: "This removal is already being processed. Please refresh in a few minutes \u2014 there's no need to try again.",
-  E6: "We couldn't complete this removal just now. Nothing has changed on the register, and our team has been notified to finish it for you.",
   E7: "Something went wrong and nothing was changed. Please try again in a moment."
 });
 var GRM_ERR = Object.freeze({
@@ -40,7 +38,8 @@ var GRM_ERR = Object.freeze({
   GROUP_REMOVE_NOT_GROUP: GRM_SAY.E3,
   GROUP_REMOVE_ROSTER_AMBIGUOUS: GRM_SAY.E4,
   GROUP_REMOVE_IN_FLIGHT: GRM_SAY.E5,
-  GROUP_REMOVE_SYNC_FAILED: GRM_SAY.E6
+  GROUP_REMOVE_SYNC_FAILED: GRM_SAY.E7
+  // 2026-12-22:这个码现在 = 移出没记下来、名单零改动、不开运营单 ⇒ 出「没改动、请再试」那句,不说已通知团队
 });
 var own = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
 var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
@@ -136,18 +135,17 @@ var M_wire_grprm = methodsOf(class {
     if (busy.has(sid)) return;
     busy.add(sid);
     const args = { group: gid, studentId: sid };
-    host._bridgeCall("removeGroupStudent", args).then((d) => ({ ok: true, d, degraded: isObj(d) && d.degraded }), (e) => ({ ok: false, e })).then((r) => {
+    host._bridgeCall("removeGroupStudent", args).then((d) => ({ ok: true, d }), (e) => ({ ok: false, e })).then((r) => {
       busy.delete(sid);
       const ok = isObj(r) && r.ok === true;
       if (!ok) return void host._toast(errSay(r && r.e), true);
-      const pending = isObj(r) && r.degraded === true;
       const key = gid + "#" + nm(who);
       host._grmGone = host._grmGone || /* @__PURE__ */ new Set(), host._grmGone.add(gid + "|" + sid);
       host._grmGone.add(key);
       ((b) => b && b.hasAttribute("data-grm") && b.remove())(row.nextElementSibling);
       row.remove();
-      host._toast(pending ? GRM_SAY.pending : GRM_SAY.ok.replace("{g}", g));
-      if (!pending) host._grmReread(gid);
+      host._toast(GRM_SAY.ok.replace("{g}", g));
+      host._grmReread(gid);
     });
   }
   _grmReread(gid) {
