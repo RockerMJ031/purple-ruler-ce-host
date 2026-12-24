@@ -460,6 +460,14 @@ var REPORTS_STYLE_LESSONS = `/* \u2014\u2014\u2014 lesson reports (per-lesson \x
 .lrep .lr-st.att{background:var(--pr2-green-bg);color:var(--pr2-green)}
 .lrep .lr-st.miss{background:var(--pr2-red-bg);color:var(--pr2-red)}
 .lrep .lr-go{flex:none;width:14px;height:14px;color:var(--pr2-ink-300)}
+/* \u624B\u673A:\u65E5\u671F\u653E\u5230\u6587\u5B57\u4E0A\u9762\u4E00\u884C,\u90A3 92px \u8FD8\u7ED9\u6587\u5B57\u5217(\u4E00\u884C\u6392\u65F6 390 \u5BBD\u53EA\u5269\u4E00\u767E\u6765 px,\u79D1\u76EE\u4E0E\u8001\u5E08\u6298\u6210\u4E09\u56DB\u884C)\u3002 */
+@media (max-width:640px){
+  .lrep{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3px 12px}
+  .lrep .lr-when{grid-area:1/1;width:auto}
+  .lrep .lr-who{grid-area:2/1;overflow-wrap:anywhere}
+  .lrep .lr-st{grid-area:1/2/3}
+  .lrep .lr-go{grid-area:1/3/3}
+}
 .pgfoot{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px var(--pr2-pad) 12px;border-top:1px solid var(--pr2-line-soft)}
 .pgfoot[hidden]{display:none}
 .pgbtn{min-width:32px;height:32px;padding:0 9px;border:1px solid var(--pr2-line);border-radius:var(--pr2-r-ctl);background:var(--pr2-card);font:500 12px var(--pr2-sans);color:var(--pr2-ink-700);cursor:pointer}
