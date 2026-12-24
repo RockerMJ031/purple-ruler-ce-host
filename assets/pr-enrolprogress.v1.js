@@ -133,9 +133,11 @@ function titleOf(cid, label, who) {
   return COPY.courseFallback;
 }
 
-/* R2:年级序号。Y1–Y13 ⇒ 1–13;unknown ⇒ 14(序号最大,只能殿后);其余 ⇒ 0(判不出)。不用带竖线的正则,便于逐行破坏。 */
-function yearRank(y) {
-  if (y === UNKNOWN_YEAR) return 14;
+/* R2(CT-073 v1.0 第五节改读):序号 = 两个函数之和,一个组码至多一边非 0。Y1–Y13 ⇒ 1–13;GK、G1–G12 ⇒ 14–26;unknown ⇒ 27(只能殿后);都是 0 ⇒ 判不出。不用带竖线的正则,便于逐行破坏。 */
+const GRADE_CODES = ['GK', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12'];
+const gradeRank = (code) => (GRADE_CODES.indexOf(code) >= 0 ? 14 + GRADE_CODES.indexOf(code) : 0);
+function yearRankOf(y) {
+  if (y === UNKNOWN_YEAR) return 27;
   if (typeof y !== 'string') return 0;
   if (!/^Y[1-9][0-9]?$/.test(y)) return 0;
   const n = Number(y.slice(1));
@@ -153,7 +155,8 @@ function pupilsByYearOf(c) {
   let prev = -1, shown = 0;
   for (const x of g) {
     if (!isObj(x)) return null;
-    const rank = yearRank(x.yearGroup);
+    const code = x.yearGroup;
+    const rank = gradeRank(code) + yearRankOf(code);
     if (rank === 0) return null;
     if (rank <= prev) return null;
     prev = rank;
@@ -169,7 +172,7 @@ function pupilsByYearOf(c) {
   return { groups: g, trail: g.length < p.yearCount ? p.pupilCount - shown : 0 };
 }
 
-const yearLabel = (y) => (y === UNKNOWN_YEAR ? COPY.yearUnknown : y);
+const yearLabel = (y) => (y === UNKNOWN_YEAR ? COPY.yearUnknown : gradeRank(y) ? 'Grade ' + y.slice(1) : y);   // G 组写全称(GK ⇒ Grade K);与 Y 组不换算
 function rowText(g) {
   const more = g.count - g.names.length;
   return yearLabel(g.yearGroup) + ': ' + g.names.join(', ') + (more > 0 ? ' +' + more : '');
