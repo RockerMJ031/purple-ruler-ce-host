@@ -1499,6 +1499,7 @@ ${ICONS}
         cfg: { authed: false },
         denied: null,
         error: null,
+        retrying: false,
         sec: "overview",
         switching: false,
         childCache: {},
@@ -1635,7 +1636,7 @@ ${ICONS}
       };
       this._wire();
       this._initForms();
-      ["pr-config", "pr-denied", "snapshot", "pr-result"].forEach((n) => {
+      ["pr-config", "pr-denied", "snapshot", "pr-result", "pr-error"].forEach((n) => {
         const v = this.getAttribute(n);
         if (v != null) this._consume(n, v);
       });
@@ -1950,6 +1951,7 @@ ${ICONS}
           }
         });
         this.S.error = null;
+        if (this.S.retrying) this._endFirstRetry();
         this.S.monthStart = null;
         this._monthCache = {};
         this._monthLoading = null;
@@ -1989,8 +1991,33 @@ ${ICONS}
       }
       if (name === "pr-error") {
         this.S.error = val ? String(val) : null;
+        if (val) this._retryFirstRead();
+        else if (this.S.retrying) this._endFirstRetry();
         if (this.sr) this._renderAll();
       }
+    }
+    /* 首次读取失败自动再读一次(2026-12-24):每次开页至多一次。屏上已经有过孩子的内容就不算首读,照旧直接出失败卡。
+       重读走桥上现成的 switchChild,不带 childId = 宿主按默认孩子重读首页快照、成功才重设 snapshot;失败不动 snapshot。
+       再试期间停在 Loading 卡;第二次失败,或 15 秒没有新快照(同换孩子那条兜底),出原来的失败卡。
+       桥的阶梯重发与证活补发对这一条都关掉:错误是宿主写进来的,它的监听早已挂好,重发只会让后端多读几次。 */
+    _retryFirstRead() {
+      if (this._firstRetried || !this.S.cfg.authed || this.S.fed && this.S.snap.bound !== false) return;
+      this._firstRetried = true;
+      this.S.retrying = true;
+      const fail = () => {
+        if (!this.S.retrying) return;
+        this._endFirstRetry();
+        this._renderAll();
+      };
+      this._retryTimer = setTimeout(fail, 15e3);
+      this._bridgeCall("switchChild", {}).catch(fail);
+      const slot = this._pending.get(`r${this._seq}`);
+      slot.dead = true;
+      slot.flush = null;
+    }
+    _endFirstRetry() {
+      this.S.retrying = false;
+      clearTimeout(this._retryTimer);
     }
     /* gate states */
     /* NO.9826:校正后的「现在」(毫秒),给请假懒件用。时钟样本只住主包这一份(common/clock.js 的模块变量);
@@ -2002,14 +2029,14 @@ ${ICONS}
       return !!this.S.denied;
     }
     _error() {
-      return !!this.S.error;
+      return !!this.S.error && !this.S.retrying;
     }
     // A8: host-reported load failure — outranks loading/unbound
     _loading() {
-      return !!(this.S.cfg.authed && !this.S.fed && !this._gated() && !this._error());
+      return !!(this.S.cfg.authed && (!this.S.fed || this.S.retrying) && !this._gated() && !this._error());
     }
     _unbound() {
-      return !!(this.S.fed && this.S.snap.bound === false && !this._error());
+      return !!(this.S.fed && this.S.snap.bound === false && !this.S.error);
     }
     $(id) {
       return this.sr.getElementById(id);
