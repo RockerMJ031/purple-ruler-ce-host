@@ -270,7 +270,7 @@ function groupStepPart({
       });
     }
     _gcrField(g, row) {
-      const [k, label, t, o, ph] = row;
+      const [k, label, t, o, uk, usPh] = row, ph = this._usSchool && usPh || uk;
       const id = "gcr-" + g._id + "-" + k;
       const m = this._gcrErr(g, k);
       const inv = m ? ' aria-invalid="true"' : "";

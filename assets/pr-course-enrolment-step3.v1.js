@@ -108,7 +108,7 @@ function step3Part({
           ${sendSel("Primary Need for Placement", "placementReason", PLACEMENT_REASONS, s)}
           ${sendSel("Primary SEND", "primarySend", PRIMARY_SENDS, s)}
           ${sendSel("Behaviour Challenge", "behaviourChallenge", BEHAVIOUR_CHALLENGE, s)}
-          ${stuReqFields(s, (k) => this._reqShown(k, s._id, s[k]))}${routeAsks(s, this.state.product) ? routeField(this, s) : ""}
+          ${stuReqFields(s, (k) => this._reqShown(k, s._id, s[k]), this._usSchool)}${routeAsks(s, this.state.product) ? routeField(this, s) : ""}
           ${fld("area", `student-${s._id}-needs`, "Needs &amp; documents", ` data-needtext="${s._id}" placeholder="Optional \u2014 SEND, access needs, EHCP notes\u2026"`, esc(s.needs || ""), "", "\n            ")}
           <div class="enr-filerow">${fileUi}</div>
         </div></div>`;
@@ -252,7 +252,7 @@ function step3Part({
         ${fld2("First name", "first")}${fld2("Last name", "last")}${fld2("Student email", "email")}
         ${yr}${fld2("Guardian name", "gName")}${fld2("Guardian email", "gEmail")}${fld2("Guardian phone", "phone")}
         ${sendSel("Primary Need for Placement", "placementReason", PLACEMENT_REASONS, s)}
-        ${sendSel("Primary SEND", "primarySend", PRIMARY_SENDS, s)}${stuReqFields(s, (k) => this._reqShown(k, s._id, s[k]))}
+        ${sendSel("Primary SEND", "primarySend", PRIMARY_SENDS, s)}${stuReqFields(s, (k) => this._reqShown(k, s._id, s[k]), this._usSchool)}
         <div class="pr-field" style="justify-content:flex-end"><button class="enr-rm" data-premove="${s._id}" aria-label="Remove ${esc(fullName(s) || "this student")} from pool">Remove</button></div>
       </div></div>`;
     }
