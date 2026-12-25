@@ -232,8 +232,13 @@
   // src/school-home/common/support.js
   var SUPPORT_EMAIL = "support@purpleruler.com";
 
-  // src/school-home/common/grpadd.js
-  var GRP_FULL_SAY = "No group can take a new pupil right now";
+  // src/school-home/common/add-support-face.js
+  var ADDSUP_GENERIC = "Support can\u2019t be added right now.";
+  var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
+
+  // src/school-home/common/scr-say.js
+  var SCR_READ_FAIL_T = "We couldn\u2019t read the teacher records";
+  var SCR_READ_FAIL_SAY = "Please try again in a moment. This is a problem on our side, not a statement about any teacher\u2019s checks.";
 
   // src/shared/pages-base.js
   var PAGES_BASE = "https://ce.purpleruler.com/";
@@ -241,6 +246,66 @@
     if (typeof p !== "string" || !/^(assets|custom-element)\//.test(p) || p.split("/").includes("..")) throw new Error("PAGES_URL_BAD");
     return PAGES_BASE + p;
   }
+
+  // src/school-home/common/leg-state.js
+  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var MODULE_KEYS = {
+    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
+    roster: ["pupilsPreview"],
+    attendance: ["attendanceOverview", "attendance"],
+    provisions: ["pupils", "provisions", "groups"],
+    recentlyEnded: ["recentlyEnded"],
+    // 2026-12-06 规格勘误 e1(velo 增补 A1):近期结束拆成第十个模块
+    feedback: ["feedback"],
+    tickets: ["tickets"],
+    finance: ["finance", "credits"],
+    safeguarding: ["safeguarding"],
+    familyTimetables: ["familyTimetables"]
+  };
+  var ACCESS_ITEMS = ["pupilsPreview", "attendanceOverview", "attendance", "pupils", "provisions", "groups", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+  var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+  function snapModeOf(snap) {
+    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
+    return isObj(snap.moduleAccess) ? "thin" : "bad";
+  }
+  var legRetryable = (access, kind) => access === "call" && kind === "failed";
+  function moduleAccessOf(access, mod) {
+    const keys = (MODULE_KEYS[mod] || []).filter((x) => ACCESS_ITEMS.includes(x));
+    if (!keys.length || mod === "shell" || !isObj(access)) return "shape";
+    let vis = false;
+    for (const k of keys) {
+      const a = own(access, k) ? access[k] : void 0;
+      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
+      if (a.visible) vis = true;
+    }
+    return vis ? "call" : "hidden";
+  }
+  function legInit() {
+    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
+  }
+  function legReset() {
+    return legInit();
+  }
+  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
+  function legOk(st) {
+    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
+    const s = st.settled;
+    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
+    if (new Set(s).size !== s.length) return false;
+    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
+    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
+    if (st.phase === "loading" && s.includes(st.sent)) return false;
+    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
+    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
+  }
+  function legBegin(st) {
+    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
+    const seq = cur.sent + 1;
+    const phase = cur.phase === "ok" ? "ok" : "loading";
+    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
+  }
+  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
 
   // src/school-home/common/misc.js
   var ENROL_URL = "/course-enrolment";
@@ -328,28 +393,10 @@
     if (proto === Object.prototype || proto === null) err.data = data;
     return err;
   };
-  var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-    FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
-    NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
-    ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-    ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-    SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-    STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-    UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-  });
-  var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-    FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
-    NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
-    UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-  });
   var CAL_RETRY_BTN = '<div style="margin-top:12px"><button type="button" class="pr2-btn quiet" data-cal-retry>Try again</button></div>';
   var partRetryBtn = (k) => CAL_RETRY_BTN.replace("data-cal-retry", `data-part-retry="${k}"`);
   var loadFail = (what, extra) => `<div class="pr2-empty" style="margin-top:16px"><div class="disc">${ic("i-warn")}</div><h3>We couldn&rsquo;t load ${what}</h3><p>Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.</p>${extra || ""}</div>`;
   var money = (n) => n == null || isNaN(+n) ? "\u2014" : "\xA3" + (+n % 1 ? (+n).toFixed(2) : +n);
-  var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
-    week: "/ student / week ex-VAT",
-    month: "/ student / month ex-VAT"
-  });
   var gbp = (n) => n == null || isNaN(+n) ? "\u2014" : "\xA3" + Number(n).toLocaleString("en-GB", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
   var PRODUCT_NAME = { a: "Academy", b: "Blueprint", c: "Compass", d: "Distinction", e: "Evolve", g: "Growth" };
   var PR_SHELL_URL = /* @__PURE__ */ pagesUrl("assets/pr-shell.v2.js");
@@ -387,306 +434,7 @@
   var DRILL_GATE_TITLE = "View unavailable";
   var DRILL_GATE_SAY = "We can\u2019t confirm whose view this is, so we\u2019re not showing this school\u2019s data.";
   var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
-  var a002Btn = (on, can, why, off = !can || !!why) => on ? `${off ? "<div>" : ""}<button class="pr2-btn quiet"${off ? ` disabled title="${!can ? "View only" : why === "Loading\u2026" ? why : GRP_FULL_SAY}" aria-describedby="a002Why"` : ' data-write data-open="groupAdd"'}>Add a pupil to a group</button>` + (off ? `<span class="pr2-why" id="a002Why">${can ? why : "Only a School Admin can do this \u2014 ask yours, or contact the Purple Ruler team"}</span></div>` : "") : "";
   var fbPublishable = (q) => !!q && Number.isInteger(q.total) && q.total > 0 && ["enjoyed", "noTechIssues", "needsMet"].every((k) => ((v) => Number.isInteger(v) && v >= 0 && v <= 100)(q[k]));
-
-  // src/shared/date-fmt.js
-  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var DMY = new RegExp("^(\\d{1,2}) (" + MON.join("|") + ") (\\d{4})(?: \xB7 (?:[01]\\d|2[0-3]):[0-5]\\d)?$");
-  var dayOk = (y, mi, d, t = new Date(Date.UTC(y, mi, d))) => t.getUTCMonth() === mi && t.getUTCDate() === d;
-  var YMD = /^(\d{4})[/-](\d{2})[/-](\d{2})(?:[ T]((?:[01]\d|2[0-3]):[0-5]\d)(?::[0-5]\d)?)?$/;
-  function fmtDateStr(v) {
-    if (typeof v !== "string") return null;
-    const s = v.trim();
-    const k = DMY.exec(s);
-    if (k) return dayOk(+k[3], MON.indexOf(k[2]), +k[1]) ? s : null;
-    const m = YMD.exec(s);
-    if (!m || !dayOk(+m[1], +m[2] - 1, +m[3])) return null;
-    return `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}${m[4] ? ` \xB7 ${m[4]}` : ""}`;
-  }
-
-  // src/school-home/common/scope.js
-  var SCOPE_COPY = /* @__PURE__ */ Object.freeze({ none: "No pupils assigned to you yet", emptyT: "No pupils are assigned to you yet", emptyB: "Your school admin chooses which pupils you look after, in Team & access. They will appear here as soon as they are assigned." });
-  function scopeOf(s) {
-    const v = s !== null && typeof s === "object" ? s.viewerScope : void 0;
-    return v === null || typeof v !== "object" || v.scoped !== true || !Number.isSafeInteger(v.managedCount) || v.managedCount < 0 ? null : { count: v.managedCount };
-  }
-  var scopeText = (sc) => sc.count ? `Showing your ${sc.count} ${sc.count === 1 ? "pupil" : "pupils"}` : SCOPE_COPY.none;
-
-  // src/school-home/common/pupils.js
-  var msNum = (v) => {
-    if (typeof v === "number") return isFinite(v) && v >= 0 ? v : null;
-    if (typeof v === "string" && /^\d{1,15}$/.test(v.trim())) {
-      const n = Number(v.trim());
-      return isFinite(n) ? n : null;
-    }
-    return null;
-  };
-  var msShape = (v) => v == null ? "none" : msDate(v) === "" ? "bad" : "";
-  var START_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
-    none: "No start date recorded for this pupil yet",
-    bad: "We couldn\u2019t read this pupil\u2019s start date \u2014 it arrived in a format we don\u2019t recognise"
-  });
-  var msDate = (ms) => {
-    const n = msNum(ms);
-    if (n === null) return "";
-    const d = new Date(n);
-    if (isNaN(d.getTime())) return "";
-    return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
-  };
-  var onboardStateOf = (p) => {
-    const raw = p && p.onboardingStatus != null ? p.onboardingStatus : "";
-    if (typeof raw !== "string") return "unknown";
-    if (raw === "") return "active";
-    if (raw === "pending") return "pending";
-    if (raw === "active") return "active";
-    if (raw === "cancelled") return "cancelled";
-    return "unknown";
-  };
-  var onboardVisible = (st) => st === "pending" || st === "active";
-  var attOfRow = (a, o = !!a && typeof a === "object" && !Array.isArray(a), r = o ? a.ratePct : null) => ({
-    attPct: Number.isInteger(r) && r >= 0 && r <= 100 ? r : null,
-    attPending: o && a.pending === true
-  });
-  var adaptPupil = (p) => {
-    p = p || {};
-    const status = p.status != null ? String(p.status) : "";
-    return Object.assign({}, p, {
-      name: p.name != null ? p.name : p.displayName != null ? p.displayName : "",
-      /* 🔴 SCH-PUP-YEAR(2026-08-14 · #750)· 判空必须 **trim 后判**,`!= null` 与 `!== ''` 都不够。
-         病:后端 `shapers.js:45` 是 `row.yearGroup || ''`,而 Students **没有 yearGroup 列**
-         ⇒ 恒发空串;原判据 `!= null` 为真 ⇒ **`p.grade` 从没被读过**,这一列与唯一真源脱节。
-         gate r1 再补:纯空白同样是缺值(`'   '` 会阻断兜底 / 原样上屏)。
-         ⚠️ 同族对照:`programme` / `startStr` 写的是 `!= null && !== ''` —— 仍不认空白。
-         🔴 判空用 trim,**取值逐字透传**(年级是自由文本,后端刻意不做枚举校验)。
-         ✅ 2026-08-14 20:5x 兑现:MJ 改完 BulkSave 流后 **Students.grade 已全量点亮**
-         (编排者实测非空 6122 = 全表,形状 Year 10 / Grade 5,源 ST0 Year/Grade)⇒ 这一列已有真数据。
-         🔴 当初刻意【不把「恒空」写进实现或用例】,所以数据点亮时**零返工、用例一条没改** ——
-         用例是夹具驱动且两态都覆盖(源有值 / 两源皆空)。判据:**别把「当前的数据现实」写成断言**。 */
-      yearGroup: p.yearGroup != null && String(p.yearGroup).trim() !== "" ? p.yearGroup : p.grade != null && String(p.grade).trim() !== "" ? p.grade : "",
-      statusKey: p.statusKey || pupilStatusKey(status),
-      statusLabel: p.statusLabel || status,
-      subjects: p.subjects != null ? p.subjects : "",
-      startStr: p.startStr != null && p.startStr !== "" ? p.startStr : msDate(p.startDateMs),
-      /* SCH-PUP-START(MJ 批 Q4=a)· 这一格为什么是 `—`,要说得出来。
-         「还没有开始日期」与「开始日期读不出来」原来在屏幕上**逐字节相同**,
-         于是一条整列全空的缝活了三周没人报。富字段 startStr 直通时不标注(那是后端给的成品)。 */
-      startNote: p.startStr != null && p.startStr !== "" ? "" : START_NOTE[msShape(p.startDateMs)] || "",
-      programme: p.programme != null && p.programme !== "" ? p.programme : p.curriculum != null ? p.curriculum : "",
-      /* STU-CREATE:身份阶段在 adapter 里算一次,渲染与过滤读同一个值。
-         两处各算一次是本文件反复吃过亏的形状(msShape/msDate 那条疤)。 */
-      onboard: onboardStateOf(p)
-    }, attOfRow(p.attendance));
-  };
-  var LOGIN_NONE = "Not set up for login yet";
-
-  // src/school-home/common/attendance.js
-  var CSV_MARK = Object.assign(/* @__PURE__ */ Object.create(null), { attended: "\u2713", absent: "\u2717", none: "\u2014" });
-  var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
-  var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
-  var wfWhen = (v, d = wfDate(v)) => d && Number.isFinite(d.getTime()) ? ((p) => `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`)(Object.fromEntries(WF_FMT.formatToParts(d).map((x) => [x.type, x.value]))) : "\u2014";
-
-  // src/shared/wf-call-copy.js
-  var WF_CALL_DESC = "From time to time we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
-  var DESC_STYLE = "display:block;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--pr2-ink-500);font-family:inherit";
-  var wfCallDescHtml = (tag = "span", pad = "", text = WF_CALL_DESC) => text ? `<${tag} data-wfdesc style="${DESC_STYLE}${pad}">${text}</${tag}>` : "";
-
-  // src/school-home/common/subjects.js
-  var SUBJ_DEPT = {
-    english: [
-      "english",
-      "english language",
-      "english lang",
-      "english literature",
-      "english lit",
-      "literacy",
-      "media studies",
-      "media",
-      "journalism",
-      "creative writing",
-      // ↓ 2026-08-06 生产实测(Import74)补入,不是猜的
-      "english combined",
-      "english literacy",
-      "esol"
-    ],
-    maths: [
-      "maths",
-      "math",
-      "mathematics",
-      "further maths",
-      "further mathematics",
-      "numeracy",
-      "statistics",
-      "stats"
-    ],
-    science: [
-      "science",
-      "combined science",
-      "science combined",
-      "triple science",
-      "biology",
-      "chemistry",
-      "physics",
-      "computing",
-      "computer science",
-      "ict",
-      "information technology",
-      "engineering"
-    ],
-    humanities: [
-      "history",
-      "geography",
-      "religious studies",
-      "religious education",
-      "re",
-      "rs",
-      "sociology",
-      "psychology",
-      "citizenship",
-      "politics",
-      "government and politics",
-      "economics",
-      "business studies",
-      "business",
-      "law",
-      "philosophy",
-      "classics",
-      "french",
-      "spanish",
-      "german",
-      "italian",
-      "latin",
-      "mandarin",
-      "mfl",
-      "modern foreign languages"
-    ],
-    "arts-pe": [
-      "art",
-      "art and design",
-      "fine art",
-      "photography",
-      "music",
-      "drama",
-      "theatre studies",
-      "performing arts",
-      "dance",
-      "pe",
-      "physical education",
-      "sport",
-      "design technology",
-      "dt",
-      "food technology",
-      "food preparation and nutrition",
-      "textiles",
-      "graphics",
-      "product design"
-    ]
-  };
-  var subjNorm = (v) => String(v == null ? "" : v).trim().toLowerCase().replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ");
-  var SUBJ_LOOKUP = (() => {
-    const m = /* @__PURE__ */ new Map();
-    Object.keys(SUBJ_DEPT).forEach((dept) => SUBJ_DEPT[dept].forEach((s) => m.set(subjNorm(s), dept)));
-    return m;
-  })();
-
-  // src/school-home/common/welfare-recent.js
-  var WF_SUBJECT = "welfare call";
-  var WF_RECENT_MAX = 10;
-  var WF_FOLD = 5;
-  var WF_FOLD_W = 640;
-  var WF_ROW_STYLE = "width:100%;min-height:var(--pr2-tap);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer";
-  var WF_SPAN_STYLE = "display:block";
-  var WF_COPY = { empty: "No welfare calls yet", fail: "We couldn\u2019t load recent welfare calls." };
-  var subjOf = (it) => it && typeof it.subject === "string" ? it.subject.trim().toLowerCase() : "";
-  var isWelfareRow = (it) => subjOf(it) === WF_SUBJECT;
-  var wfRecentOf = (att) => {
-    if (!att || att.visible !== true) return null;
-    const r = att.recentWelfareCalls;
-    if (r === null) return { fail: true, items: [] };
-    if (!r || typeof r !== "object" || !Array.isArray(r.items)) return null;
-    return { fail: false, items: r.items.filter((c) => !!c && typeof c === "object").slice(0, WF_RECENT_MAX) };
-  };
-  var wfCallId = (c) => typeof c.callId === "string" && c.callId !== "" ? c.callId : "";
-  var wfFolded = (w) => typeof w === "number" && Number.isFinite(w) && w > 0 && w <= WF_FOLD_W;
-  var wfRowInner = (c, t, st = t === "span" ? ` style="${WF_SPAN_STYLE}"` : "") => `<${t} class="tb"><${t} class="t1"${st}>${esc(typeof c.pupilDisplayName === "string" && c.pupilDisplayName.trim() ? c.pupilDisplayName.trim() : "\u2014")}</${t}><${t} class="t2"${st}>${esc(wfWhen(c.callDate))}</${t}></${t}>${WF_OUTCOMES.has(c.outcome) ? `<span class="pr2-pill${c.outcome === "Answered" ? "" : " ghost"}">${esc(c.outcome)}</span>` : ""}`;
-  var wfRecentRow = (c, canOpen) => canOpen ? `<button type="button" class="tkmini wfrow" data-wfrow data-wfcall="${esc(wfCallId(c))}" aria-haspopup="dialog" style="${WF_ROW_STYLE}">${wfRowInner(c, "span")}</button>` : `<div class="tkmini" data-wfrow>${wfRowInner(c, "div")}</div>`;
-  var wfRows = (items) => items.map((c, i) => wfRecentRow(c, wfCallId(c) !== "" && items.findIndex((x) => wfCallId(x) === wfCallId(c)) === i));
-  var wfRecentCard = (w, folded, rows = w && !w.fail ? wfRows(w.items) : [], cut = folded === true && rows.length > WF_FOLD) => !w ? "" : `<section class="pr2-card" id="ovWelfare"${w.fail ? ' data-fail="wf:recent-unavailable"' : ""}><div class="pr2-card-h"><h2>Latest welfare calls</h2></div>${wfCallDescHtml("p", ";padding:8px var(--pr2-pad) 0")}
-  <div style="padding:6px var(--pr2-pad) 8px">${w.fail ? `<div class="pr2-msg" data-st="err">${WF_COPY.fail}</div>` : (cut ? rows.slice(0, WF_FOLD) : rows).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${WF_COPY.empty}</div></div></div>`}${cut ? `<button type="button" class="pr2-btn quiet" data-wfall>Show all ${rows.length}</button>` : ""}</div><div class="pr2-card-f"><a data-goto="attendance">All welfare calls \u2192</a></div></section>`;
-  var lrCardOf = (fb, lessons) => fb.connected && Array.isArray(fb.recent) ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Latest lesson reports</h2><span class="meta">last 7 days</span></div>
-              <div style="padding:6px var(--pr2-pad) 8px">${lessons.map((it) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(it.pupilDisplayName || "")} \u2014 ${esc(it.subject || "")}</div><div class="t2">${esc(it.lessonTime || "")}</div></div>${lessonStatusPill(it.status)}</div>`).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No lesson reports in the last 7 days</div></div></div>`}</div><div class="pr2-card-f"><a data-goto="feedback">All lesson reports \u2192</a></div></section>` : "";
-
-  // src/school-home/common/add-support-face.js
-  var ADDSUP_GENERIC = "Support can\u2019t be added right now.";
-  var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
-  function wfRecentFor(snap, att, folded) {
-    return ukSchool(snap) ? wfRecentCard(wfRecentOf(att), folded) : "";
-  }
-
-  // src/school-home/common/scr-say.js
-  var SCR_READ_FAIL_T = "We couldn\u2019t read the teacher records";
-  var SCR_READ_FAIL_SAY = "Please try again in a moment. This is a problem on our side, not a statement about any teacher\u2019s checks.";
-
-  // src/school-home/common/leg-state.js
-  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  var MODULE_KEYS = {
-    shell: ["school", "viewer", "viewerScope", "usClient", "degraded", "degradedReason", "reviewMeetingUrl", "enrolment", "team", "calendar", "reports", "are", "aiReports", "teacherScr", "behaviour"],
-    roster: ["pupilsPreview"],
-    attendance: ["attendanceOverview", "attendance"],
-    provisions: ["pupils", "provisions", "groups"],
-    recentlyEnded: ["recentlyEnded"],
-    // 2026-12-06 规格勘误 e1(velo 增补 A1):近期结束拆成第十个模块
-    feedback: ["feedback"],
-    tickets: ["tickets"],
-    finance: ["finance", "credits"],
-    safeguarding: ["safeguarding"],
-    familyTimetables: ["familyTimetables"]
-  };
-  var ACCESS_ITEMS = ["pupilsPreview", "attendanceOverview", "attendance", "pupils", "provisions", "groups", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
-  var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
-  function snapModeOf(snap) {
-    if (!isObj(snap) || own(snap, "actingFor") || !own(snap, "moduleAccess")) return "whole";
-    return isObj(snap.moduleAccess) ? "thin" : "bad";
-  }
-  var legRetryable = (access, kind) => access === "call" && kind === "failed";
-  function moduleAccessOf(access, mod) {
-    const keys = (MODULE_KEYS[mod] || []).filter((x) => ACCESS_ITEMS.includes(x));
-    if (!keys.length || mod === "shell" || !isObj(access)) return "shape";
-    let vis = false;
-    for (const k of keys) {
-      const a = own(access, k) ? access[k] : void 0;
-      if (!isObj(a) || typeof a.visible !== "boolean") return "shape";
-      if (a.visible) vis = true;
-    }
-    return vis ? "call" : "hidden";
-  }
-  function legInit() {
-    return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
-  }
-  function legReset() {
-    return legInit();
-  }
-  var PHASES = ["idle", "loading", "ok", "failed", "gate"];
-  function legOk(st) {
-    if (!isObj(st) || typeof st.gen !== "symbol" || !Number.isSafeInteger(st.sent) || st.sent < 0 || !Array.isArray(st.settled) || !PHASES.includes(st.phase)) return false;
-    const s = st.settled;
-    for (let i = 0; i < s.length; i++) if (!Number.isSafeInteger(s[i]) || s[i] < 1 || s[i] > st.sent) return false;
-    if (new Set(s).size !== s.length) return false;
-    if (!Number.isSafeInteger(st.okSeq) || st.okSeq < 0 || st.okSeq > 0 && !s.includes(st.okSeq)) return false;
-    if (st.okSeq > 0 !== (st.phase === "ok") || st.sent === 0 !== (st.phase === "idle")) return false;
-    if (st.phase === "loading" && s.includes(st.sent)) return false;
-    if ((st.phase === "failed" || st.phase === "gate") && !s.includes(st.sent)) return false;
-    return st.phase !== "ok" || isObj(st.data) && Array.isArray(st.data.unavailable);
-  }
-  function legBegin(st) {
-    const cur = legOk(st) && Number.isSafeInteger(st.sent + 1) ? st : legReset(st);
-    const seq = cur.sent + 1;
-    const phase = cur.phase === "ok" ? "ok" : "loading";
-    return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
-  }
-  var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
 
   // src/school-home/shell/legs.js
   var SEC_MOD = { pupils: ["roster", "pupilsPreview", "Pupils"], groups: ["provisions", "groups", "Groups"], attendance: ["attendance", "attendance", "Attendance"], feedback: ["feedback", "feedback", "Lesson reports"], tickets: ["tickets", "tickets", "Tickets"], credit: ["finance", "finance", "Billing"], safeguarding: ["safeguarding", "safeguarding", "Safeguarding"] };
@@ -1279,6 +1027,88 @@
   var STYLE_BOOT = ":host { display:flex; flex-direction:column; }\n:host([data-css-pending]) { visibility:hidden; }\n";
   var CSS_REVEAL_TIMEOUT_MS = 2500;
 
+  // src/shared/date-fmt.js
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DMY = new RegExp("^(\\d{1,2}) (" + MON.join("|") + ") (\\d{4})(?: \xB7 (?:[01]\\d|2[0-3]):[0-5]\\d)?$");
+  var dayOk = (y, mi, d, t = new Date(Date.UTC(y, mi, d))) => t.getUTCMonth() === mi && t.getUTCDate() === d;
+  var YMD = /^(\d{4})[/-](\d{2})[/-](\d{2})(?:[ T]((?:[01]\d|2[0-3]):[0-5]\d)(?::[0-5]\d)?)?$/;
+  function fmtDateStr(v) {
+    if (typeof v !== "string") return null;
+    const s = v.trim();
+    const k = DMY.exec(s);
+    if (k) return dayOk(+k[3], MON.indexOf(k[2]), +k[1]) ? s : null;
+    const m = YMD.exec(s);
+    if (!m || !dayOk(+m[1], +m[2] - 1, +m[3])) return null;
+    return `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}${m[4] ? ` \xB7 ${m[4]}` : ""}`;
+  }
+
+  // src/school-home/common/pupils.js
+  var msNum = (v) => {
+    if (typeof v === "number") return isFinite(v) && v >= 0 ? v : null;
+    if (typeof v === "string" && /^\d{1,15}$/.test(v.trim())) {
+      const n = Number(v.trim());
+      return isFinite(n) ? n : null;
+    }
+    return null;
+  };
+  var msShape = (v) => v == null ? "none" : msDate(v) === "" ? "bad" : "";
+  var START_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
+    none: "No start date recorded for this pupil yet",
+    bad: "We couldn\u2019t read this pupil\u2019s start date \u2014 it arrived in a format we don\u2019t recognise"
+  });
+  var msDate = (ms) => {
+    const n = msNum(ms);
+    if (n === null) return "";
+    const d = new Date(n);
+    if (isNaN(d.getTime())) return "";
+    return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+  };
+  var onboardStateOf = (p) => {
+    const raw = p && p.onboardingStatus != null ? p.onboardingStatus : "";
+    if (typeof raw !== "string") return "unknown";
+    if (raw === "") return "active";
+    if (raw === "pending") return "pending";
+    if (raw === "active") return "active";
+    if (raw === "cancelled") return "cancelled";
+    return "unknown";
+  };
+  var onboardVisible = (st) => st === "pending" || st === "active";
+  var attOfRow = (a, o = !!a && typeof a === "object" && !Array.isArray(a), r = o ? a.ratePct : null) => ({
+    attPct: Number.isInteger(r) && r >= 0 && r <= 100 ? r : null,
+    attPending: o && a.pending === true
+  });
+  var adaptPupil = (p) => {
+    p = p || {};
+    const status = p.status != null ? String(p.status) : "";
+    return Object.assign({}, p, {
+      name: p.name != null ? p.name : p.displayName != null ? p.displayName : "",
+      /* 🔴 SCH-PUP-YEAR(2026-08-14 · #750)· 判空必须 **trim 后判**,`!= null` 与 `!== ''` 都不够。
+         病:后端 `shapers.js:45` 是 `row.yearGroup || ''`,而 Students **没有 yearGroup 列**
+         ⇒ 恒发空串;原判据 `!= null` 为真 ⇒ **`p.grade` 从没被读过**,这一列与唯一真源脱节。
+         gate r1 再补:纯空白同样是缺值(`'   '` 会阻断兜底 / 原样上屏)。
+         ⚠️ 同族对照:`programme` / `startStr` 写的是 `!= null && !== ''` —— 仍不认空白。
+         🔴 判空用 trim,**取值逐字透传**(年级是自由文本,后端刻意不做枚举校验)。
+         ✅ 2026-08-14 20:5x 兑现:MJ 改完 BulkSave 流后 **Students.grade 已全量点亮**
+         (编排者实测非空 6122 = 全表,形状 Year 10 / Grade 5,源 ST0 Year/Grade)⇒ 这一列已有真数据。
+         🔴 当初刻意【不把「恒空」写进实现或用例】,所以数据点亮时**零返工、用例一条没改** ——
+         用例是夹具驱动且两态都覆盖(源有值 / 两源皆空)。判据:**别把「当前的数据现实」写成断言**。 */
+      yearGroup: p.yearGroup != null && String(p.yearGroup).trim() !== "" ? p.yearGroup : p.grade != null && String(p.grade).trim() !== "" ? p.grade : "",
+      statusKey: p.statusKey || pupilStatusKey(status),
+      statusLabel: p.statusLabel || status,
+      subjects: p.subjects != null ? p.subjects : "",
+      startStr: p.startStr != null && p.startStr !== "" ? p.startStr : msDate(p.startDateMs),
+      /* SCH-PUP-START(MJ 批 Q4=a)· 这一格为什么是 `—`,要说得出来。
+         「还没有开始日期」与「开始日期读不出来」原来在屏幕上**逐字节相同**,
+         于是一条整列全空的缝活了三周没人报。富字段 startStr 直通时不标注(那是后端给的成品)。 */
+      startNote: p.startStr != null && p.startStr !== "" ? "" : START_NOTE[msShape(p.startDateMs)] || "",
+      programme: p.programme != null && p.programme !== "" ? p.programme : p.curriculum != null ? p.curriculum : "",
+      /* STU-CREATE:身份阶段在 adapter 里算一次,渲染与过滤读同一个值。
+         两处各算一次是本文件反复吃过亏的形状(msShape/msDate 那条疤)。 */
+      onboard: onboardStateOf(p)
+    }, attOfRow(p.attendance));
+  };
+  var LOGIN_NONE = "Not set up for login yet";
+
   // src/school-home/common/tickets.js
   var TICKET_STATUS_BUCKET = {
     "open": "tkloop-open",
@@ -1290,17 +1120,6 @@
   var TICKET_STATUS_UNKNOWN = "ticket-open";
   var normStatus = (s) => String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ");
   var ticketStatusKey = (s) => TICKET_STATUS_BUCKET[normStatus(s)] || TICKET_STATUS_UNKNOWN;
-  var TKT_CATEGORIES = [
-    ["Lesson Access", "Lesson access"],
-    ["Scheduling", "Scheduling"],
-    ["Student Information", "Student information"],
-    ["Teaching Quality", "Teaching quality"],
-    ["Safeguarding", "Safeguarding"],
-    ["Invoicing and Financing", "Invoicing and financing"],
-    ["Audio/Video/Playback", "Audio / video / playback"],
-    ["Other", "Other"]
-  ];
-  var TKT_CAT_VALUES = new Set(TKT_CATEGORIES.map((r) => r[0]));
   var TICKET_STATUS_DOT = {
     "open": "0",
     "in progress": "1",
@@ -1706,6 +1525,14 @@
   var ADMIN_DATA_CODES = ["ADMIN_ROW_CONFLICT", "ADMIN_ROW_PROBE_SATURATED"];
   var gateErrorCopy = (code) => ADMIN_DATA_CODES.indexOf(code) !== -1 ? { title: "Account setup problem", msg: "There's a problem with how your account is set up, so we can't open your dashboard. Please contact " + SUPPORT_EMAIL + " and we'll sort it out.", refresh: false } : { title: "Something went wrong", msg: "We couldn't load your dashboard just now. This isn't a problem with your account \u2014 please refresh, and contact " + SUPPORT_EMAIL + " if it keeps happening.", refresh: true };
 
+  // src/school-home/common/scope.js
+  var SCOPE_COPY = /* @__PURE__ */ Object.freeze({ none: "No pupils assigned to you yet" });
+  function scopeOf(s) {
+    const v = s !== null && typeof s === "object" ? s.viewerScope : void 0;
+    return v === null || typeof v !== "object" || v.scoped !== true || !Number.isSafeInteger(v.managedCount) || v.managedCount < 0 ? null : { count: v.managedCount };
+  }
+  var scopeText = (sc) => sc.count ? `Showing your ${sc.count} ${sc.count === 1 ? "pupil" : "pupils"}` : SCOPE_COPY.none;
+
   // src/school-home/shell/render.js
   var M_shell_render = methodsOf(class {
     /* 日历筛选:科目(多选 chips)× 年级(单选 seg),**两维取交集**。
@@ -1824,7 +1651,7 @@
     }
   });
 
-  // src/school-home/common/att-overview.js
+  // src/school-home/sections/overview/att-overview.js
   var attOvFromPayload = (d) => {
     const ok = !!d && typeof d.attendedSessions === "number" && typeof d.totalSessions === "number";
     return ok ? { a: d.attendedSessions, t: d.totalSessions, label: typeof d.academicYear === "string" ? d.academicYear : "", th: d.totalHideBelowPct } : { code: d && typeof d.degradedReason === "string" && d.degradedReason || "attendance_overview_unavailable" };
@@ -1848,6 +1675,153 @@
     const s = v.trim();
     return /^\d{4}\/\d{2}\/\d{2}$/.test(s) ? s.replace(/\//g, "-") : "";
   };
+
+  // src/school-home/common/attendance.js
+  var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
+  var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
+  var wfWhen = (v, d = wfDate(v)) => d && Number.isFinite(d.getTime()) ? ((p) => `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`)(Object.fromEntries(WF_FMT.formatToParts(d).map((x) => [x.type, x.value]))) : "\u2014";
+
+  // src/school-home/common/subjects.js
+  var SUBJ_DEPT = {
+    english: [
+      "english",
+      "english language",
+      "english lang",
+      "english literature",
+      "english lit",
+      "literacy",
+      "media studies",
+      "media",
+      "journalism",
+      "creative writing",
+      // ↓ 2026-08-06 生产实测(Import74)补入,不是猜的
+      "english combined",
+      "english literacy",
+      "esol"
+    ],
+    maths: [
+      "maths",
+      "math",
+      "mathematics",
+      "further maths",
+      "further mathematics",
+      "numeracy",
+      "statistics",
+      "stats"
+    ],
+    science: [
+      "science",
+      "combined science",
+      "science combined",
+      "triple science",
+      "biology",
+      "chemistry",
+      "physics",
+      "computing",
+      "computer science",
+      "ict",
+      "information technology",
+      "engineering"
+    ],
+    humanities: [
+      "history",
+      "geography",
+      "religious studies",
+      "religious education",
+      "re",
+      "rs",
+      "sociology",
+      "psychology",
+      "citizenship",
+      "politics",
+      "government and politics",
+      "economics",
+      "business studies",
+      "business",
+      "law",
+      "philosophy",
+      "classics",
+      "french",
+      "spanish",
+      "german",
+      "italian",
+      "latin",
+      "mandarin",
+      "mfl",
+      "modern foreign languages"
+    ],
+    "arts-pe": [
+      "art",
+      "art and design",
+      "fine art",
+      "photography",
+      "music",
+      "drama",
+      "theatre studies",
+      "performing arts",
+      "dance",
+      "pe",
+      "physical education",
+      "sport",
+      "design technology",
+      "dt",
+      "food technology",
+      "food preparation and nutrition",
+      "textiles",
+      "graphics",
+      "product design"
+    ]
+  };
+  var subjNorm = (v) => String(v == null ? "" : v).trim().toLowerCase().replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ");
+  var SUBJ_LOOKUP = (() => {
+    const m = /* @__PURE__ */ new Map();
+    Object.keys(SUBJ_DEPT).forEach((dept) => SUBJ_DEPT[dept].forEach((s) => m.set(subjNorm(s), dept)));
+    return m;
+  })();
+
+  // src/school-home/common/welfare-recent.js
+  var WF_SUBJECT = "welfare call";
+  var WF_RECENT_MAX = 10;
+  var subjOf = (it) => it && typeof it.subject === "string" ? it.subject.trim().toLowerCase() : "";
+  var isWelfareRow = (it) => subjOf(it) === WF_SUBJECT;
+  var wfRecentOf = (att) => {
+    if (!att || att.visible !== true) return null;
+    const r = att.recentWelfareCalls;
+    if (r === null) return { fail: true, items: [] };
+    if (!r || typeof r !== "object" || !Array.isArray(r.items)) return null;
+    return { fail: false, items: r.items.filter((c) => !!c && typeof c === "object").slice(0, WF_RECENT_MAX) };
+  };
+  var wfCallId = (c) => typeof c.callId === "string" && c.callId !== "" ? c.callId : "";
+
+  // src/shared/wf-call-copy.js
+  var WF_CALL_DESC = "From time to time we call the family to ask how the pupil is getting on and whether any support would help them attend their lessons.";
+  var DESC_STYLE = "display:block;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--pr2-ink-500);font-family:inherit";
+  var wfCallDescHtml = (tag = "span", pad = "", text = WF_CALL_DESC) => text ? `<${tag} data-wfdesc style="${DESC_STYLE}${pad}">${text}</${tag}>` : "";
+
+  // src/school-home/sections/overview/wf-recent-for.js
+  function wfRecentFor(snap, att, folded) {
+    return ukSchool(snap) ? wfRecentCard(wfRecentOf(att), folded) : "";
+  }
+  var WF_FOLD = 5;
+  var WF_FOLD_W = 640;
+  var WF_ROW_STYLE = "width:100%;min-height:var(--pr2-tap);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer";
+  var WF_SPAN_STYLE = "display:block";
+  var WF_COPY = { empty: "No welfare calls yet", fail: "We couldn\u2019t load recent welfare calls." };
+  var wfFolded = (w) => typeof w === "number" && Number.isFinite(w) && w > 0 && w <= WF_FOLD_W;
+  var wfRowInner = (c, t, st = t === "span" ? ` style="${WF_SPAN_STYLE}"` : "") => `<${t} class="tb"><${t} class="t1"${st}>${esc(typeof c.pupilDisplayName === "string" && c.pupilDisplayName.trim() ? c.pupilDisplayName.trim() : "\u2014")}</${t}><${t} class="t2"${st}>${esc(wfWhen(c.callDate))}</${t}></${t}>${WF_OUTCOMES.has(c.outcome) ? `<span class="pr2-pill${c.outcome === "Answered" ? "" : " ghost"}">${esc(c.outcome)}</span>` : ""}`;
+  var wfRecentRow = (c, canOpen) => canOpen ? `<button type="button" class="tkmini wfrow" data-wfrow data-wfcall="${esc(wfCallId(c))}" aria-haspopup="dialog" style="${WF_ROW_STYLE}">${wfRowInner(c, "span")}</button>` : `<div class="tkmini" data-wfrow>${wfRowInner(c, "div")}</div>`;
+  var wfRows = (items) => items.map((c, i) => wfRecentRow(c, wfCallId(c) !== "" && items.findIndex((x) => wfCallId(x) === wfCallId(c)) === i));
+  var wfRecentCard = (w, folded, rows = w && !w.fail ? wfRows(w.items) : [], cut = folded === true && rows.length > WF_FOLD) => !w ? "" : `<section class="pr2-card" id="ovWelfare"${w.fail ? ' data-fail="wf:recent-unavailable"' : ""}><div class="pr2-card-h"><h2>Latest welfare calls</h2></div>${wfCallDescHtml("p", ";padding:8px var(--pr2-pad) 0")}
+  <div style="padding:6px var(--pr2-pad) 8px">${w.fail ? `<div class="pr2-msg" data-st="err">${WF_COPY.fail}</div>` : (cut ? rows.slice(0, WF_FOLD) : rows).join("") || `<div class="tkmini"><div class="tb"><div class="t2">${WF_COPY.empty}</div></div></div>`}${cut ? `<button type="button" class="pr2-btn quiet" data-wfall>Show all ${rows.length}</button>` : ""}</div><div class="pr2-card-f"><a data-goto="attendance">All welfare calls \u2192</a></div></section>`;
+  var lrCardOf = (fb, lessons) => fb.connected && Array.isArray(fb.recent) ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Latest lesson reports</h2><span class="meta">last 7 days</span></div>
+              <div style="padding:6px var(--pr2-pad) 8px">${lessons.map((it) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(it.pupilDisplayName || "")} \u2014 ${esc(it.subject || "")}</div><div class="t2">${esc(it.lessonTime || "")}</div></div>${lessonStatusPill(it.status)}</div>`).join("") || `<div class="tkmini"><div class="tb"><div class="t2">No lesson reports in the last 7 days</div></div></div>`}</div><div class="pr2-card-f"><a data-goto="feedback">All lesson reports \u2192</a></div></section>` : "";
+
+  // src/school-home/common/grpadd.js
+  var GRP_FULL_SAY = "No group can take a new pupil right now";
+
+  // src/school-home/sections/overview/add-btn.js
+  var a002Btn = (on, can, why, off = !can || !!why) => on ? `${off ? "<div>" : ""}<button class="pr2-btn quiet"${off ? ` disabled title="${!can ? "View only" : why === "Loading\u2026" ? why : GRP_FULL_SAY}" aria-describedby="a002Why"` : ' data-write data-open="groupAdd"'}>Add a pupil to a group</button>` + (off ? `<span class="pr2-why" id="a002Why">${can ? why : "Only a School Admin can do this \u2014 ask yours, or contact the Purple Ruler team"}</span></div>` : "") : "";
 
   // src/school-home/sections/overview/overview-sec.js
   var M_overview_sec = methodsOf(class {
@@ -2336,8 +2310,8 @@
         return;
       }
     }
-    /* SCHOOL-HOME-SLIM2:跟进状态的重置留在页内 —— 上面三条喂 snapshot 的分支每次都调它,而跟进腿本体已随 render/hide3.js 休眠。
-       原文从 wire/behavfollow.js 挪来,只改缩进;全树只许这一份(休眠模块挂上时 Object.assign 写实例属性,两份会盖掉这一份)。 */
+    /* SCHOOL-HOME-SLIM2:跟进状态的重置留在页内 —— 上面三条喂 snapshot 的分支每次都调它,而跟进腿本体已随 shell/hide3.js 休眠。
+       原文从 shell/behavfollow-wire.js 挪来,只改缩进;全树只许这一份(休眠模块挂上时 Object.assign 写实例属性,两份会盖掉这一份)。 */
     /* 换 snapshot ⇒ 三个位一起动。**代次**那一条照 #853 r3 判例:
        回包核对必须用**单调递增且每发唯一**的代次,不能用学校签名 ——
        学校签名挡不住 ABA(切走再切回同一所学校,迟到的旧回包签名与"现在"逐字相同)。 */
@@ -3422,7 +3396,6 @@
   });
 
   // src/school-home/common/tz.js
-  var TZ_MSG = Object.assign(/* @__PURE__ */ Object.create(null), { school_calendar_tz_unavailable: "We could not read your school\u2019s timezone record", school_calendar_tz_unmapped: "Your school\u2019s timezone is not one we recognise", school_calendar_tz_row_ambiguous: "More than one school matches your name, so we cannot tell which timezone is yours", school_calendar_tz_row_unresolved: "We could not match your school to a timezone record" });
   var TZ_DEFAULT = "Europe/London";
   var tzOf = (sc) => sc && typeof sc.timezone === "string" && sc.timezone.trim() ? sc.timezone.trim() : "";
   var effTz = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc) || TZ_DEFAULT;

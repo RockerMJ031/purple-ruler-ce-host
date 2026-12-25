@@ -25,96 +25,7 @@ var sliceVis = (s, k) => {
   return x.visible === true ? x : {};
 };
 
-// src/school-home/common/grpadd.js
-var NEW_PUPIL_VAL = "__new__";
-var NAME_MAX = 80;
-var YG_MAX = 20;
-var newPupilOf = (first, last, email, yg) => {
-  const y = typeof yg === "string" ? yg.trim() : "";
-  return Object.assign({ firstName: first, lastName: last, email }, y && y.length <= YG_MAX ? { yearGroup: y } : {});
-};
-var GRP_ADD_NEW_MULTI = false;
-var grpRetryable = (code) => code === "LARK_SYNC_FAILED" || code === "INTERNAL" || !code;
-var ENROL_EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
-var ENROL_EMAIL_MAX = 254;
-var enrolEmailProblem = (v) => {
-  const e = String(v == null ? "" : v).trim();
-  if (e.length > ENROL_EMAIL_MAX) return `That pupil email is too long (max ${ENROL_EMAIL_MAX} characters) \u2014 please check it.`;
-  return ENROL_EMAIL_RE.test(e) ? "" : "Please enter a valid pupil email address.";
-};
-
-// src/school-home/common/grpadd-deact.js
-var DEACT_VAL = "dk:";
-var DEACT_KEY_RE = /^DK-[0-9a-f]{24}$/;
-var DEACT_TAG = "Deactivated";
-var REENROL_GO = "Re-enrol & add";
-var DEACT_GONE_SAY = "This pupil can\u2019t be re-enrolled from this list any more \u2014 please close and reopen Add pupil.";
-var ALREADY_REQ_SAY = "A re-enrol request for this pupil is already open \u2014 our team will be in touch.";
-function deactItemsOf(raw) {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter((c) => c !== null && typeof c === "object" && typeof c.deactivatedKey === "string" && DEACT_KEY_RE.test(c.deactivatedKey) && typeof c.studentName === "string" && c.studentName.trim() !== "" && c.status === "Deactivated");
-}
-function deactUnion(lists) {
-  const seen = /* @__PURE__ */ new Set(), out = [];
-  lists.forEach((l) => l.forEach((c) => {
-    if (!seen.has(c.deactivatedKey)) {
-      seen.add(c.deactivatedKey);
-      out.push(c);
-    }
-  }));
-  return out;
-}
-function mixCands(acts, deacts) {
-  if (!deacts.length) return acts;
-  const nm2 = (c) => String(c && c.studentName || "");
-  return acts.concat(deacts).sort((a, b) => nm2(a).localeCompare(nm2(b), "en", { sensitivity: "base" }));
-}
-function deactKeyOfVal(v) {
-  if (typeof v !== "string" || v.indexOf(DEACT_VAL) !== 0) return "";
-  const k = v.slice(DEACT_VAL.length);
-  return DEACT_KEY_RE.test(k) ? k : "";
-}
-
-// src/shared/date-fmt.js
-var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var DMY = new RegExp("^(\\d{1,2}) (" + MON.join("|") + ") (\\d{4})(?: \xB7 (?:[01]\\d|2[0-3]):[0-5]\\d)?$");
-
-// src/school-home/common/pupils.js
-var START_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
-  none: "No start date recorded for this pupil yet",
-  bad: "We couldn\u2019t read this pupil\u2019s start date \u2014 it arrived in a format we don\u2019t recognise"
-});
-var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-var rowIdOf = (v) => typeof v === "string" && UUID_RE.test(v) ? v : "";
-var WIX_VAL = "wix:";
-var candValue = (c) => {
-  const sid = c && c.studentId != null ? String(c.studentId) : "";
-  if (sid) return sid;
-  const rid = rowIdOf(c && c.wixRowId);
-  return rid ? WIX_VAL + rid : "";
-};
-var candIdentity = (v) => {
-  const s = typeof v === "string" ? v : "";
-  if (s.indexOf(WIX_VAL) === 0) {
-    const r = rowIdOf(s.slice(WIX_VAL.length));
-    return r ? { wixRowId: r } : {};
-  }
-  return s ? { studentId: s } : {};
-};
-var grpCandOptions = (list, preRow) => {
-  const want = rowIdOf(preRow) ? WIX_VAL + rowIdOf(preRow) : "";
-  let hit = false;
-  const opts = list.map((c) => {
-    if (c && c.status === "Deactivated" && typeof c.deactivatedKey === "string") return `<option value="${esc(DEACT_VAL + c.deactivatedKey)}" data-deact data-name="${esc(c.studentName)}" style="color:var(--pr2-ink-500)">${esc(c.studentName)} \u2014 ${DEACT_TAG}</option>`;
-    const v = candValue(c);
-    const on = !!want && v === want;
-    if (on) hit = true;
-    return `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(c.studentName)}</option>`;
-  }).join("");
-  return `<select class="pr2-input" name="pupil"><option value="">Select\u2026</option>${opts}<option value="${NEW_PUPIL_VAL}">+ New pupil (not in this list)</option></select>` + (want && !hit ? `<span class="pr2-mono" data-stumiss style="font-size:11px;color:var(--pr2-amber);display:block;margin-top:5px">This pupil isn\u2019t available to add yet \u2014 their enrolment is still being set up.</span>` : "");
-};
-
-// src/school-home/common/grpadd-reenrol.js
+// src/school-home/sections/groups/grpadd-reenrol.js
 var REENROL_YEARS = Object.freeze([
   "Year 1",
   "Year 2",
@@ -158,6 +69,95 @@ function reenrolEndHint(ends) {
   return ends.length > 1 ? "Leave blank to use each group\u2019s last lesson." : `Leave blank to use the group\u2019s last lesson${one}.`;
 }
 var reenrolPupil = (dk, yearGroup, endDate) => Object.assign({ deactivatedKey: dk, yearGroup }, endDate ? { endDate } : {});
+
+// src/school-home/sections/groups/grpadd-deact-pure.js
+var REENROL_GO = "Re-enrol & add";
+var DEACT_GONE_SAY = "This pupil can\u2019t be re-enrolled from this list any more \u2014 please close and reopen Add pupil.";
+var ALREADY_REQ_SAY = "A re-enrol request for this pupil is already open \u2014 our team will be in touch.";
+function deactItemsOf(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((c) => c !== null && typeof c === "object" && typeof c.deactivatedKey === "string" && DEACT_KEY_RE.test(c.deactivatedKey) && typeof c.studentName === "string" && c.studentName.trim() !== "" && c.status === "Deactivated");
+}
+function deactUnion(lists) {
+  const seen = /* @__PURE__ */ new Set(), out = [];
+  lists.forEach((l) => l.forEach((c) => {
+    if (!seen.has(c.deactivatedKey)) {
+      seen.add(c.deactivatedKey);
+      out.push(c);
+    }
+  }));
+  return out;
+}
+function mixCands(acts, deacts) {
+  if (!deacts.length) return acts;
+  const nm2 = (c) => String(c && c.studentName || "");
+  return acts.concat(deacts).sort((a, b) => nm2(a).localeCompare(nm2(b), "en", { sensitivity: "base" }));
+}
+function deactKeyOfVal(v) {
+  if (typeof v !== "string" || v.indexOf(DEACT_VAL) !== 0) return "";
+  const k = v.slice(DEACT_VAL.length);
+  return DEACT_KEY_RE.test(k) ? k : "";
+}
+var DEACT_KEY_RE = /^DK-[0-9a-f]{24}$/;
+var DEACT_VAL = "dk:";
+var DEACT_TAG = "Deactivated";
+
+// src/shared/date-fmt.js
+var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var DMY = new RegExp("^(\\d{1,2}) (" + MON.join("|") + ") (\\d{4})(?: \xB7 (?:[01]\\d|2[0-3]):[0-5]\\d)?$");
+
+// src/school-home/common/pupils.js
+var START_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
+  none: "No start date recorded for this pupil yet",
+  bad: "We couldn\u2019t read this pupil\u2019s start date \u2014 it arrived in a format we don\u2019t recognise"
+});
+var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var rowIdOf = (v) => typeof v === "string" && UUID_RE.test(v) ? v : "";
+
+// src/school-home/sections/groups/grpadd-pure.js
+var NAME_MAX = 80;
+var YG_MAX = 20;
+var newPupilOf = (first, last, email, yg) => {
+  const y = typeof yg === "string" ? yg.trim() : "";
+  return Object.assign({ firstName: first, lastName: last, email }, y && y.length <= YG_MAX ? { yearGroup: y } : {});
+};
+var GRP_ADD_NEW_MULTI = false;
+var grpRetryable = (code) => code === "LARK_SYNC_FAILED" || code === "INTERNAL" || !code;
+var ENROL_EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+var ENROL_EMAIL_MAX = 254;
+var enrolEmailProblem = (v) => {
+  const e = String(v == null ? "" : v).trim();
+  if (e.length > ENROL_EMAIL_MAX) return `That pupil email is too long (max ${ENROL_EMAIL_MAX} characters) \u2014 please check it.`;
+  return ENROL_EMAIL_RE.test(e) ? "" : "Please enter a valid pupil email address.";
+};
+var WIX_VAL = "wix:";
+var candValue = (c) => {
+  const sid = c && c.studentId != null ? String(c.studentId) : "";
+  if (sid) return sid;
+  const rid = rowIdOf(c && c.wixRowId);
+  return rid ? WIX_VAL + rid : "";
+};
+var candIdentity = (v) => {
+  const s = typeof v === "string" ? v : "";
+  if (s.indexOf(WIX_VAL) === 0) {
+    const r = rowIdOf(s.slice(WIX_VAL.length));
+    return r ? { wixRowId: r } : {};
+  }
+  return s ? { studentId: s } : {};
+};
+var grpCandOptions = (list, preRow) => {
+  const want = rowIdOf(preRow) ? WIX_VAL + rowIdOf(preRow) : "";
+  let hit = false;
+  const opts = list.map((c) => {
+    if (c && c.status === "Deactivated" && typeof c.deactivatedKey === "string") return `<option value="${esc(DEACT_VAL + c.deactivatedKey)}" data-deact data-name="${esc(c.studentName)}" style="color:var(--pr2-ink-500)">${esc(c.studentName)} \u2014 ${DEACT_TAG}</option>`;
+    const v = candValue(c);
+    const on = !!want && v === want;
+    if (on) hit = true;
+    return `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(c.studentName)}</option>`;
+  }).join("");
+  return `<select class="pr2-input" name="pupil"><option value="">Select\u2026</option>${opts}<option value="${NEW_PUPIL_VAL}">+ New pupil (not in this list)</option></select>` + (want && !hit ? `<span class="pr2-mono" data-stumiss style="font-size:11px;color:var(--pr2-amber);display:block;margin-top:5px">This pupil isn\u2019t available to add yet \u2014 their enrolment is still being set up.</span>` : "");
+};
+var NEW_PUPIL_VAL = "__new__";
 
 // src/school-home/sections/groups/grpadd-cands.js
 var M_wire_grpadd_cands = methodsOf(class {
@@ -245,7 +245,7 @@ var grpLiveMark = (entries, d) => {
   });
 };
 
-// src/school-home/common/grpadd-parent.js
+// src/school-home/sections/groups/grpadd-parent.js
 var PARENT_EMAIL_BAD = "Please enter a valid email address.";
 var PARENT_PHONE_BAD = "Please enter a valid phone number \u2014 digits, spaces and an optional + are fine.";
 var PARENT_NAME_BAD = "Guardian name must be 80 characters or fewer.";

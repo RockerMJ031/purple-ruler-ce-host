@@ -16,7 +16,25 @@ var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g,
 // src/school-home/common/grpadd.js
 var GRP_FULL_SAY = "No group can take a new pupil right now";
 
-// src/school-home/common/tickets.js
+// src/school-home/common/recently-ended.js
+function recentRowsOf(slice) {
+  if (slice === null || typeof slice !== "object") return null;
+  if (slice.visible !== true) return null;
+  if (slice.connected !== true) return null;
+  if (!Array.isArray(slice.recentlyEnded)) return null;
+  const seen = /* @__PURE__ */ new Set();
+  const rows = slice.recentlyEnded.filter((it) => it !== null && typeof it === "object" && typeof it.provisionKey === "string" && !seen.has(it.provisionKey) && seen.add(it.provisionKey)).filter((it) => it.recentlyEnded === true && (it.band === "ended" || it.band === "amber" || it.band === "red" || it.band === null) && typeof it.displayName === "string" && it.displayName.trim() !== "" && !(it.extendTarget && it.extendTarget.kind === "group"));
+  if (rows.length === 0) return null;
+  return { rows };
+}
+
+// src/school-home/common/leg-state.js
+var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
+var legRetryable = (access, kind) => access === "call" && kind === "failed";
+var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
+var RECENT_DOWN_SAY = "We couldn\u2019t load recently ended provisions this time. Please refresh the page to try again.";
+
+// src/school-home/sections/tickets/tkt-pure.js
 var TKT_CATEGORIES = [
   ["Lesson Access", "Lesson access"],
   ["Scheduling", "Scheduling"],
@@ -30,24 +48,6 @@ var TKT_CATEGORIES = [
 var TKT_CAT_VALUES = new Set(TKT_CATEGORIES.map((r) => r[0]));
 var TKT_SUBJECT_MAX = 200;
 var TKT_DESC_MAX = 2e3;
-
-// src/school-home/common/recently-ended.js
-function recentRowsOf(slice2) {
-  if (slice2 === null || typeof slice2 !== "object") return null;
-  if (slice2.visible !== true) return null;
-  if (slice2.connected !== true) return null;
-  if (!Array.isArray(slice2.recentlyEnded)) return null;
-  const seen = /* @__PURE__ */ new Set();
-  const rows = slice2.recentlyEnded.filter((it) => it !== null && typeof it === "object" && typeof it.provisionKey === "string" && !seen.has(it.provisionKey) && seen.add(it.provisionKey)).filter((it) => it.recentlyEnded === true && (it.band === "ended" || it.band === "amber" || it.band === "red" || it.band === null) && typeof it.displayName === "string" && it.displayName.trim() !== "" && !(it.extendTarget && it.extendTarget.kind === "group"));
-  if (rows.length === 0) return null;
-  return { rows };
-}
-
-// src/school-home/common/leg-state.js
-var LEG_MODULES = ["roster", "attendance", "provisions", "recentlyEnded", "feedback", "tickets", "finance", "safeguarding", "familyTimetables"];
-var legRetryable = (access, kind) => access === "call" && kind === "failed";
-var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
-var RECENT_DOWN_SAY = "We couldn\u2019t load recently ended provisions this time. Please refresh the page to try again.";
 
 // src/school-home/sections/tickets/tkraise.js
 var TKT_TRIAGE = [

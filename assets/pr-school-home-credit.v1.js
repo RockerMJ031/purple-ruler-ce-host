@@ -26,24 +26,6 @@ var SUPPORT_EMAIL = "support@purpleruler.com";
 var ENROL_URL = "/course-enrolment";
 var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
 var emptyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-grid")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
-var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
-  ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
-  week: "/ student / week ex-VAT",
-  month: "/ student / month ex-VAT"
-});
 var gbp = (n) => n == null || isNaN(+n) ? "\u2014" : "\xA3" + Number(n).toLocaleString("en-GB", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
 

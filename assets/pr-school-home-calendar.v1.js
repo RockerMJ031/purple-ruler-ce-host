@@ -116,31 +116,8 @@ var placeholder = (msg) => `<div class="pr2-empty"><div class="disc">${ic("i-soo
 var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
 var degradedState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-warn")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
 var denyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-shield")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
-var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
-  ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
 var CAL_RETRY_BTN = '<div style="margin-top:12px"><button type="button" class="pr2-btn quiet" data-cal-retry>Try again</button></div>';
-var calFailHtml = (e) => {
-  const say = CAL_ERR[e && typeof e.code === "string" ? e.code : ""];
-  return say ? denyState(say[0], say[1]) : loadFail("the calendar", CAL_RETRY_BTN);
-};
-var calShapeOk = (x) => !!x && typeof x.month === "string" && /^\d{4}-\d{2}$/.test(x.month) && Array.isArray(x.sessions);
 var loadFail = (what, extra) => `<div class="pr2-empty" style="margin-top:16px"><div class="disc">${ic("i-warn")}</div><h3>We couldn&rsquo;t load ${what}</h3><p>Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.</p>${extra || ""}</div>`;
-var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
-  week: "/ student / week ex-VAT",
-  month: "/ student / month ex-VAT"
-});
 var PR_CALENDAR_URL = /* @__PURE__ */ pagesUrl("assets/pr-calendar.v1.js");
 var _calModP = null;
 var loadCalMod = (n) => {
@@ -156,26 +133,12 @@ var loadCalMod = (n) => {
 var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
 
 // src/school-home/common/tz.js
-var TZ_MSG = Object.assign(/* @__PURE__ */ Object.create(null), { school_calendar_tz_unavailable: "We could not read your school\u2019s timezone record", school_calendar_tz_unmapped: "Your school\u2019s timezone is not one we recognise", school_calendar_tz_row_ambiguous: "More than one school matches your name, so we cannot tell which timezone is yours", school_calendar_tz_row_unresolved: "We could not match your school to a timezone record" });
 var TZ_DEFAULT = "Europe/London";
 var tzOf = (sc) => sc && typeof sc.timezone === "string" && sc.timezone.trim() ? sc.timezone.trim() : "";
 var effTz = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc) || TZ_DEFAULT;
-var effTzOrBlank = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc);
-var tzNote = (sc) => {
-  const c = sc && sc.degraded === true && typeof sc.degradedReason === "string" ? sc.degradedReason.trim() : "";
-  return c ? degradedState("Times may be wrong", `${typeof TZ_MSG[c] === "string" ? TZ_MSG[c] : `Timezone unavailable \u2014 ${c.replace(/^school_calendar_/, "")}`}. Times below are shown in ${effTz(sc)} until this is fixed.`) : "";
-};
 
 // src/school-home/common/cal-adapt.js
 var calNamesOf = (x) => (Array.isArray(x && x.studentNames) ? x.studentNames : []).filter((n) => typeof n === "string" && n.trim() !== "").map((n) => n.trim());
-var calAdaptSessions = (data, pupil) => {
-  const src = data && Array.isArray(data.sessions) ? data.sessions : [];
-  return Object.assign({}, data, {
-    sessions: (pupil ? src.filter((x) => calNamesOf(x).includes(pupil)) : src).map((x) => Object.assign({}, x, {
-      studentCount: Array.isArray(x && x.studentNames) ? x.studentNames.length : x && Number.isSafeInteger(x.studentCount) && x.studentCount >= 0 ? x.studentCount : null
-    }))
-  });
-};
 
 // src/shared/cal-bar-short.js
 var SHORT = { "All pupils": "Pupil", "All years": "Year", "All grades": "Grade", "All subjects": "Subject" };
@@ -197,6 +160,36 @@ function calBarShort(root) {
     o.textContent = mq && mq.matches ? SHORT[full] : full;
   }
 }
+
+// src/school-home/sections/calendar/cal-sessions.js
+var calAdaptSessions = (data, pupil) => {
+  const src = data && Array.isArray(data.sessions) ? data.sessions : [];
+  return Object.assign({}, data, {
+    sessions: (pupil ? src.filter((x) => calNamesOf(x).includes(pupil)) : src).map((x) => Object.assign({}, x, {
+      studentCount: Array.isArray(x && x.studentNames) ? x.studentNames.length : x && Number.isSafeInteger(x.studentCount) && x.studentCount >= 0 ? x.studentCount : null
+    }))
+  });
+};
+
+// src/school-home/sections/calendar/tz-note.js
+var TZ_MSG = Object.assign(/* @__PURE__ */ Object.create(null), { school_calendar_tz_unavailable: "We could not read your school\u2019s timezone record", school_calendar_tz_unmapped: "Your school\u2019s timezone is not one we recognise", school_calendar_tz_row_ambiguous: "More than one school matches your name, so we cannot tell which timezone is yours", school_calendar_tz_row_unresolved: "We could not match your school to a timezone record" });
+var effTzOrBlank = (sc) => sc && sc.degraded === true ? TZ_DEFAULT : tzOf(sc);
+var tzNote = (sc) => {
+  const c = sc && sc.degraded === true && typeof sc.degradedReason === "string" ? sc.degradedReason.trim() : "";
+  return c ? degradedState("Times may be wrong", `${typeof TZ_MSG[c] === "string" ? TZ_MSG[c] : `Timezone unavailable \u2014 ${c.replace(/^school_calendar_/, "")}`}. Times below are shown in ${effTz(sc)} until this is fixed.`) : "";
+};
+
+// src/school-home/sections/calendar/cal-shape.js
+var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
+  FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
+  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
+  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
+});
+var calFailHtml = (e) => {
+  const say = CAL_ERR[e && typeof e.code === "string" ? e.code : ""];
+  return say ? denyState(say[0], say[1]) : loadFail("the calendar", CAL_RETRY_BTN);
+};
+var calShapeOk = (x) => !!x && typeof x.month === "string" && /^\d{4}-\d{2}$/.test(x.month) && Array.isArray(x.sessions);
 
 // src/school-home/sections/calendar/calendar-sec.js
 var calPupilNode = (names, cur) => ((s) => (s.setAttribute("aria-label", "Filter by pupil"), s.append(new Option("All pupils", ""), ...names.map((n) => new Option(n, n, false, n === cur))), s))(Object.assign(document.createElement("select"), { className: "pr2-input", id: "calPupilFilter", disabled: !names.length }));

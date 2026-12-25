@@ -47,7 +47,11 @@ function step3Part({
   valAria,
   valBox,
   valErr,
-  yearMissing
+  yearMissing,
+  yearOptions = () => YEARS,
+  yearLabel = () => "Year group",
+  yearAsk = () => YEAR_REQUIRED
+  // 缺省只给缓存里的旧主包:它不传这三个,照旧列 Year
 }) {
   const routeSeed = (h, s) => {
     if (h._routeSeedFor !== h._expandedNeeds) h._routeSeedFor = h._expandedNeeds, h._routeSeeded = /* @__PURE__ */ new Set();
@@ -243,7 +247,7 @@ function step3Part({
     }
     poolRow(s) {
       const fld2 = (label, key) => `<div class="pr-field"><label>${esc(label)}</label><input class="pr-input" value="${esc(s[key])}" data-pedit="${s._id}" data-pkey="${key}"${valAria(key, s[key])}>${valBox(key, s[key])}</div>`;
-      const ym = yearMissing(s) && this._reqShown("year", s._id, s.year), yr = `<div class="pr-field"><label>Year group</label><select class="pr-select pr2-input" data-pedit="${s._id}" data-pkey="year" data-touch="year:${s._id}"${ym ? ' aria-invalid="true"' : ""}><option value="">\u2014</option>${YEARS.map((y) => `<option ${y === s.year ? "selected" : ""}>${esc(y)}</option>`).join("")}</select>${ym ? `<div class="enr-card-err" role="alert" data-val-err="year">${esc(YEAR_REQUIRED)}</div>` : ""}</div>`;
+      const us = this._usSchool, ym = yearMissing(s, us) && this._reqShown("year", s._id, s.year), yr = `<div class="pr-field"><label>${yearLabel(us)}</label><select class="pr-select pr2-input" data-pedit="${s._id}" data-pkey="year" data-touch="year:${s._id}"${ym ? ' aria-invalid="true"' : ""}><option value="">\u2014</option>${yearOptions(us).map((y) => `<option ${y === s.year ? "selected" : ""}>${esc(y)}</option>`).join("")}</select>${ym ? `<div class="enr-card-err" role="alert" data-val-err="year">${esc(yearAsk(us))}</div>` : ""}</div>`;
       return `<div class="enr-srow enr-prow" data-pid-row="${s._id}"><div class="enr-srow-head"><span class="nm" data-pool-no>Student ${this.state.students.indexOf(s) + 1}</span></div><div class="enr-srow-body" style="border-top:0">
         ${fld2("First name", "first")}${fld2("Last name", "last")}${fld2("Student email", "email")}
         ${yr}${fld2("Guardian name", "gName")}${fld2("Guardian email", "gEmail")}${fld2("Guardian phone", "phone")}
@@ -265,7 +269,7 @@ function step3Part({
             const s2 = this.state.students.find((x) => x._id === e2.dataset.pedit);
             if (s2 && !this._reErr(e2, "email", valErr("email", s2.email) || poolEmailDup(this.state.students, s2), raise || e2 !== inp)) this.renderNeeds();
           });
-          else if (!this._reErr(inp, k, k === "year" ? yearMissing(s) ? YEAR_REQUIRED : "" : valErr(k, s[k]), raise)) this.renderNeeds();
+          else if (!this._reErr(inp, k, k === "year" ? yearMissing(s, this._usSchool) ? yearAsk(this._usSchool) : "" : valErr(k, s[k]), raise)) this.renderNeeds();
         };
         inp.oninput = () => on(false);
         inp.onchange = () => on(true);

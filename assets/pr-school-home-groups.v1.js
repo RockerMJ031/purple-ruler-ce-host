@@ -46,14 +46,6 @@ var rmvConfirm = (dlg, text) => {
   return true;
 };
 
-// src/school-home/common/grmcan.js
-var grmCan = (it, canWrite) => {
-  if (canWrite !== true) return false;
-  if (!it || typeof it !== "object") return false;
-  if (it.canRemove !== true) return false;
-  return true;
-};
-
 // src/school-home/common/groups.js
 var ADVICE_SAY = Object.assign(/* @__PURE__ */ Object.create(null), {
   evolve: "Consider <b>Evolve</b> for this pupil.",
@@ -68,18 +60,6 @@ var ADVICE_NONE_SAY = Object.assign(/* @__PURE__ */ Object.create(null), {
   cat_unknown: "We can\u2019t tell which programme this pupil is on, so we\u2019re not suggesting an upgrade.",
   no_data: "No lessons on record yet \u2014 there\u2019s nothing to calculate from."
 });
-var ddMmmYyyyOK = (v) => {
-  if (typeof v !== "string") return false;
-  const m = /^(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/.exec(v);
-  if (!m) return false;
-  const mi = MON.indexOf(m[2]);
-  if (mi < 0) return false;
-  const d = Number(m[1]), y = Number(m[3]);
-  const dt = new Date(y, mi, d);
-  return dt.getFullYear() === y && dt.getMonth() === mi && dt.getDate() === d;
-};
-var hhmmOK = (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-var grpStarts = (it) => it && ddMmmYyyyOK(it.startDateStr) ? `<span class="date">${esc(it.startDateStr)}${hhmmOK(it.startTimeStr) ? ` \xB7 ${esc(it.startTimeStr)}` : ""}</span>` : `<span class="pr2-mono" style="color:var(--pr2-ink-300)">\u2014</span>`;
 var ADD_WHY = {
   full: "This group is full.",
   not_own: "This group belongs to another school.",
@@ -94,6 +74,53 @@ var addWhyOf = (it) => {
   const k = it && it.addReason;
   return typeof k === "string" && Object.prototype.hasOwnProperty.call(ADD_WHY, k) ? ADD_WHY[k] : ADD_WHY_FALLBACK;
 };
+var grpDetail = (it) => [it && it.subject, it && it.yearGroup].map((v) => typeof v === "string" ? v.trim() : "").filter(Boolean).join(" \xB7 ");
+var grpLabel = (it, withDetail) => esc(it && it.groupId != null ? it.groupId : it && it.name || "Group") + (withDetail && grpDetail(it) ? ` \u2014 ${esc(grpDetail(it))}` : "");
+
+// src/shared/methods-of.js
+function methodsOf(cls) {
+  const out = {};
+  for (const k of Object.getOwnPropertyNames(cls.prototype)) {
+    if (k === "constructor") continue;
+    out[k] = Object.getOwnPropertyDescriptor(cls.prototype, k).value;
+  }
+  return out;
+}
+
+// src/school-home/common/misc.js
+var ENROL_URL = "/course-enrolment";
+var placeholder = (msg) => `<div class="pr2-empty"><div class="disc">${ic("i-soon")}</div><h3>Coming soon</h3><p>${esc(msg)}</p></div>`;
+var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
+var emptyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-grid")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
+var degradedState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-warn")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
+var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
+
+// src/school-home/common/grpadd.js
+var nnInt = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+var regOf = (st) => st === "failed" ? ["failed", "Couldn't add \u2014 our team will contact you", " red"] : st === "delayed" ? ["delayed", "Delayed \u2014 our team is on it", " amber"] : ["pending", "Registering", ""];
+var GRP_FULL_SAY = "No group can take a new pupil right now";
+
+// src/school-home/sections/groups/grmcan.js
+var grmCan = (it, canWrite) => {
+  if (canWrite !== true) return false;
+  if (!it || typeof it !== "object") return false;
+  if (it.canRemove !== true) return false;
+  return true;
+};
+
+// src/school-home/sections/groups/group-row.js
+var ddMmmYyyyOK = (v) => {
+  if (typeof v !== "string") return false;
+  const m = /^(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/.exec(v);
+  if (!m) return false;
+  const mi = MON.indexOf(m[2]);
+  if (mi < 0) return false;
+  const d = Number(m[1]), y = Number(m[3]);
+  const dt = new Date(y, mi, d);
+  return dt.getFullYear() === y && dt.getMonth() === mi && dt.getDate() === d;
+};
+var hhmmOK = (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+var grpStarts = (it) => it && ddMmmYyyyOK(it.startDateStr) ? `<span class="date">${esc(it.startDateStr)}${hhmmOK(it.startTimeStr) ? ` \xB7 ${esc(it.startTimeStr)}` : ""}</span>` : `<span class="pr2-mono" style="color:var(--pr2-ink-300)">\u2014</span>`;
 var grpAddBtn = (it, can, i, fullSay = (e, o, p, sh) => "Full \xB7 " + [e > 0 && `${e} on roll`, o > 0 && `${o} pending${sh ? " from your school" : ""}`, p > 0 && `${p} registering`].filter(Boolean).join(" + ")) => {
   if (!can) return `<button class="pr2-btn quiet" disabled title="View only">Add pupil</button>`;
   if (!it || it.canAdd !== true) {
@@ -121,8 +148,6 @@ var JOINED_DEG = ["groups-joined:joined_shape", "groups-joined:ownEnrolled_shape
 var grpSharedTag = (it) => (grpIsShared(it) && it.shared.ownerLabel ? ` <span class="pr2-pill" data-grp-shared title="Shared by ${esc(it.shared.ownerLabel)}">Shared</span>` : "") + ((n) => n == null ? "" : ` <span class="pr2-pill green" data-grp-joined>Joined (${esc(n)} pupil${n === 1 ? "" : "s"})</span>`)(grpJoined(it).n);
 var grpSharedSay = (g) => typeof g.degradedReason === "string" && g.degradedReason.split(",").includes("shared_visibility_unavailable") ? "Groups shared with you by your trust can\u2019t be loaded right now \u2014 this list shows your school\u2019s own groups only." : "";
 var grpJoinedSay = (g) => typeof g.degradedReason === "string" && g.degradedReason.split(",").includes("joined_unavailable") ? "We can\u2019t check right now which trust groups already include your pupils, so some \u201CJoined\u201D badges may be missing." : "";
-var grpDetail = (it) => [it && it.subject, it && it.yearGroup].map((v) => typeof v === "string" ? v.trim() : "").filter(Boolean).join(" \xB7 ");
-var grpLabel = (it, withDetail) => esc(it && it.groupId != null ? it.groupId : it && it.name || "Group") + (withDetail && grpDetail(it) ? ` \u2014 ${esc(grpDetail(it))}` : "");
 var grpEnds = (it) => it && it.endDateStr ? `<span class="date">${esc(it.endDateStr)}</span>` : `<span class="pr2-mono" style="color:var(--pr2-ink-300)">\u2014</span>`;
 var grpRowBtn = (kind, label, can, i, it) => {
   const cls = kind === "groupRemove" ? "pr2-btn quiet danger" : kind === "groupNowExtend" ? "pr2-btn primary sm" : "pr2-btn quiet";
@@ -137,20 +162,14 @@ var grpShareRmvMenu = (it, canWrite, i) => canWrite === true && grpJoined(it).n 
 var grpRmvFromMenu = (it, canWrite, i) => grmCan(it, canWrite) ? grpRowBtn("groupRemoveFrom", "Remove from this group", true, i, it) : "";
 var grpExtendBtn = (it, canWrite, i) => canWrite === true && typeof it.groupId === "string" && it.groupId && it.extendState !== "extended" ? grpRowBtn("groupNowExtend", "Extend", true, i, it) : "";
 
-// src/shared/methods-of.js
-function methodsOf(cls) {
-  const out = {};
-  for (const k of Object.getOwnPropertyNames(cls.prototype)) {
-    if (k === "constructor") continue;
-    out[k] = Object.getOwnPropertyDescriptor(cls.prototype, k).value;
-  }
-  return out;
-}
+// src/school-home/common/pupils.js
+var START_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
+  none: "No start date recorded for this pupil yet",
+  bad: "We couldn\u2019t read this pupil\u2019s start date \u2014 it arrived in a format we don\u2019t recognise"
+});
 
-// src/school-home/common/grpadd.js
-var nnInt = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+// src/school-home/sections/groups/grpadd-pure.js
 var nnNum = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
-var regOf = (st) => st === "failed" ? ["failed", "Couldn't add \u2014 our team will contact you", " red"] : st === "delayed" ? ["delayed", "Delayed \u2014 our team is on it", " amber"] : ["pending", "Registering", ""];
 var grpHeadcount = (it, added, names, own) => {
   const base = nnNum(it && it.enrolled);
   if (base == null) return `<span class="pr2-mono" style="color:var(--pr2-ink-300)">\u2014</span>`;
@@ -165,36 +184,6 @@ var grpRegLine = (it, added) => {
   const more = pc ? list.length ? ` \xB7 +${pc} more registering` : `${pc} registering` : "";
   return `<div class="pr2-tnote" data-grp-reg style="white-space:normal;overflow-wrap:anywhere">${list.length ? `Registering: ${names}` : ""}${more}. Usually a few minutes. Refresh to update.</div>`;
 };
-var GRP_FULL_SAY = "No group can take a new pupil right now";
-
-// src/school-home/common/support.js
-var SUPPORT_EMAIL = "support@purpleruler.com";
-
-// src/school-home/common/misc.js
-var ENROL_URL = "/course-enrolment";
-var placeholder = (msg) => `<div class="pr2-empty"><div class="disc">${ic("i-soon")}</div><h3>Coming soon</h3><p>${esc(msg)}</p></div>`;
-var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
-var emptyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-grid")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
-var degradedState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-warn")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
-var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
-  ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
-  week: "/ student / week ex-VAT",
-  month: "/ student / month ex-VAT"
-});
-var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
 
 // src/school-home/sections/groups/groups-sec.js
 var M_groups_sec = methodsOf(class {

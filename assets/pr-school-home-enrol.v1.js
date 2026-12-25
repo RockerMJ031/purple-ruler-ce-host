@@ -25,105 +25,11 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/school-home/common/support.js
-var SUPPORT_EMAIL = "support@purpleruler.com";
-
 // src/school-home/common/misc.js
 var ENROL_URL = "/course-enrolment";
 var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
-var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
-  ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
 var money = (n) => n == null || isNaN(+n) ? "\u2014" : "\xA3" + (+n % 1 ? (+n).toFixed(2) : +n);
-var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
-  week: "/ student / week ex-VAT",
-  month: "/ student / month ex-VAT"
-});
-var unitTextOf = (units, key) => {
-  const raw = units && typeof units === "object" && !Array.isArray(units) ? units[key] : null;
-  if (typeof raw !== "string" || !raw) return "";
-  const txt = UNIT_TEXT[raw];
-  return typeof txt === "string" ? txt : "";
-};
 var PRODUCT_NAME = { a: "Academy", b: "Blueprint", c: "Compass", d: "Distinction", e: "Evolve", g: "Growth" };
-var PRODUCT_COPY = {
-  a: {
-    tag: "48-hour Alternative Provision Online School",
-    priceKey: "academyWeek",
-    unit: "/ student / week ex-VAT",
-    badges: ["48h guarantee"],
-    desc: "A fast-start online Alternative Provision route for UK schools and Local Authorities that need suitable education arranged quickly. Standard delivery is a 1:6 live group model; Purple Ruler allocates each student to the right Academy group.",
-    best: ["UK schools needing a rapid AP start", "Local Authorities arranging suitable education quickly", "Students suited to a standard online provision route"],
-    inc: ["48-hour onboarding target", "Minimum 4-week structure", "Standard 1:6 live group teaching model", "Attendance and onboarding visibility"],
-    std: ["Enrichment (PSHE, PE &amp; Careers), elective lessons, or therapeutic support are requested", "A weekly welfare &amp; attendance call is requested", "Client requests work beyond standard group allocation"],
-    alt: ["Bespoke curriculum design", "School timetable synchronisation", "Exclusive cohort requests"],
-    addons: [["Elective Lessons (2/week)", "electiveWeek"], ["Enrichment: PSHE, PE &amp; Careers (3 lessons/week)", "enrichWeek"], ["Therapeutic Support (1 hr/week)", "therapyWeek"], ["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
-  },
-  b: {
-    tag: "Curriculum-aligned bespoke provision",
-    priceKey: "hour",
-    unit: "/ hour ex-VAT",
-    badges: ["Best value", "Setup fee \xB7 &lt;10 groups / &lt;200h", "+20% custom times"],
-    desc: "Bespoke provision aligned to timetable, scheme of work, level data, and reintegration pathway.",
-    best: ["Timetable-aligned provision", "Scheme-of-work continuity", "Reintegration pathway support"],
-    inc: ["Curriculum-aligned setup", "Scheme-of-work mapping", "Reintegration-oriented design", "Stakeholder coordination"],
-    std: ["Fewer than 10 classes and fewer than 200 total hours", "Custom start/end times outside :00 or :30 are requested (+20%)", "1:1 mentoring, therapeutic support, or a weekly welfare call are requested", "Timetable changes are requested after setup"],
-    alt: ["Ad-hoc one-off tutoring", "No curriculum alignment need", "Very small requests avoiding setup"],
-    addons: [["1:1 Mentoring (1 hr/week)", "hour"], ["Therapeutic Support (1 hr/week)", "therapyWeek"], ["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
-  },
-  c: {
-    tag: "SEND-informed specialist tutoring",
-    priceKey: "hour",
-    unit: "/ hour ex-VAT",
-    badges: ["SEND-informed"],
-    desc: "Specialist tutoring informed by SEND, ESOL, learning gaps, and support intensity. It is not therapy.",
-    best: ["SEND-informed tutoring", "ESOL or learning gaps", "Specialist engagement support"],
-    inc: ["Default 1:1 support model", "Minimum 8-week structure", "SEND-informed teaching approach", "Structured communication boundaries"],
-    std: ["1:1 mentoring or therapeutic support is requested", "A weekly welfare &amp; attendance call is requested"],
-    alt: ["Therapy or clinical intervention", "Unbounded parent support", "Medical or diagnostic provision"],
-    addons: [["1:1 Mentoring (1 hr/week)", "hour"], ["Therapeutic Support (1 hr/week)", "therapyWeek"], ["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
-  },
-  d: {
-    tag: "Outcome-focused academic tutoring",
-    priceKey: "hour",
-    unit: "/ hour ex-VAT",
-    badges: ["30% uplift &lt;200h", "+20% custom times"],
-    desc: "Targeted tutoring with explicit academic outcomes, bounded scope, and clear success criteria.",
-    best: ["Defined grade outcomes", "Subject intervention", "Retention-focused academic support"],
-    inc: ["Outcome-led academic tutoring", "Subject-specific intervention", "Progress against defined academic goal", "Clear product boundary"],
-    std: ["Total enrolment is below 200 hours (30% uplift)", "Custom start/end times outside :00 or :30 are requested (+20%)", "A weekly welfare &amp; attendance call is requested"],
-    alt: ["Unlimited bespoke schooling", "Unbounded academic support", "Broad timetable replacement"],
-    addons: [["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
-  },
-  /* SCH-EVOLVE-UNIT(2026-08-11 P0):Evolve 的单位**不再硬编码**,改由 CMS 经
-     `priceUnits.evolveMonth` 驱动(见 unitTextOf)。`unitFrom` 在场时 `unit` 被忽略,
-     所以这里刻意**不留** unit —— MJ 08-10 裁定「读不到单位就只显示价格、零单位文案,
-     禁止回落旧硬编码」,留一个 fallback 就等于留一条说错话的路。 */
-  e: {
-    tag: "Therapy &amp; wellbeing support (EBSA) \xB7 add-on",
-    priceKey: "evolveMonth",
-    unitFrom: "evolveMonth",
-    badges: ["Add-on"],
-    desc: "Therapy and wellbeing support (EBSA) that runs alongside any programme.",
-    best: ["EBSA re-engagement", "Wellbeing support alongside provision", "Pupils needing regular therapeutic input"],
-    inc: ["Weekly therapeutic sessions", "Wellbeing practitioner allocation", "Progress notes shared with school"],
-    std: ["Additional sessions beyond the weekly plan are requested"],
-    alt: ["Standalone clinical treatment", "Crisis intervention"],
-    addons: []
-  },
-  g: { tag: "Small online group courses with a set academic goal, start date and end date", priceKey: "growthHour", badges: ["One GCSE grade up, or 40% back"], desc: "Live online GCSE in small groups. Each group starts at one grade and aims for the next.", best: ["Year 10 or 11"], inc: ["Two one-hour lessons a week", "If a pupil attends more than 80% of lessons and still misses the target grade, we refund 40% of the price"], std: [], alt: [] }
-};
 var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
 
 // src/shared/us-face.js
@@ -224,6 +130,85 @@ var M_enrol_sec = methodsOf(class {
     this.$("pdSales").style.display = this.S.strategyContract === true ? "none" : "";
   }
 });
+
+// src/school-home/sections/enrol/unit-text.js
+var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
+  week: "/ student / week ex-VAT",
+  month: "/ student / month ex-VAT"
+});
+var unitTextOf = (units, key) => {
+  const raw = units && typeof units === "object" && !Array.isArray(units) ? units[key] : null;
+  if (typeof raw !== "string" || !raw) return "";
+  const txt = UNIT_TEXT[raw];
+  return typeof txt === "string" ? txt : "";
+};
+var PRODUCT_COPY = {
+  a: {
+    tag: "48-hour Alternative Provision Online School",
+    priceKey: "academyWeek",
+    unit: "/ student / week ex-VAT",
+    badges: ["48h guarantee"],
+    desc: "A fast-start online Alternative Provision route for UK schools and Local Authorities that need suitable education arranged quickly. Standard delivery is a 1:6 live group model; Purple Ruler allocates each student to the right Academy group.",
+    best: ["UK schools needing a rapid AP start", "Local Authorities arranging suitable education quickly", "Students suited to a standard online provision route"],
+    inc: ["48-hour onboarding target", "Minimum 4-week structure", "Standard 1:6 live group teaching model", "Attendance and onboarding visibility"],
+    std: ["Enrichment (PSHE, PE &amp; Careers), elective lessons, or therapeutic support are requested", "A weekly welfare &amp; attendance call is requested", "Client requests work beyond standard group allocation"],
+    alt: ["Bespoke curriculum design", "School timetable synchronisation", "Exclusive cohort requests"],
+    addons: [["Elective Lessons (2/week)", "electiveWeek"], ["Enrichment: PSHE, PE &amp; Careers (3 lessons/week)", "enrichWeek"], ["Therapeutic Support (1 hr/week)", "therapyWeek"], ["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
+  },
+  b: {
+    tag: "Curriculum-aligned bespoke provision",
+    priceKey: "hour",
+    unit: "/ hour ex-VAT",
+    badges: ["Best value", "Setup fee \xB7 &lt;10 groups / &lt;200h", "+20% custom times"],
+    desc: "Bespoke provision aligned to timetable, scheme of work, level data, and reintegration pathway.",
+    best: ["Timetable-aligned provision", "Scheme-of-work continuity", "Reintegration pathway support"],
+    inc: ["Curriculum-aligned setup", "Scheme-of-work mapping", "Reintegration-oriented design", "Stakeholder coordination"],
+    std: ["Fewer than 10 classes and fewer than 200 total hours", "Custom start/end times outside :00 or :30 are requested (+20%)", "1:1 mentoring, therapeutic support, or a weekly welfare call are requested", "Timetable changes are requested after setup"],
+    alt: ["Ad-hoc one-off tutoring", "No curriculum alignment need", "Very small requests avoiding setup"],
+    addons: [["1:1 Mentoring (1 hr/week)", "hour"], ["Therapeutic Support (1 hr/week)", "therapyWeek"], ["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
+  },
+  c: {
+    tag: "SEND-informed specialist tutoring",
+    priceKey: "hour",
+    unit: "/ hour ex-VAT",
+    badges: ["SEND-informed"],
+    desc: "Specialist tutoring informed by SEND, ESOL, learning gaps, and support intensity. It is not therapy.",
+    best: ["SEND-informed tutoring", "ESOL or learning gaps", "Specialist engagement support"],
+    inc: ["Default 1:1 support model", "Minimum 8-week structure", "SEND-informed teaching approach", "Structured communication boundaries"],
+    std: ["1:1 mentoring or therapeutic support is requested", "A weekly welfare &amp; attendance call is requested"],
+    alt: ["Therapy or clinical intervention", "Unbounded parent support", "Medical or diagnostic provision"],
+    addons: [["1:1 Mentoring (1 hr/week)", "hour"], ["Therapeutic Support (1 hr/week)", "therapyWeek"], ["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
+  },
+  d: {
+    tag: "Outcome-focused academic tutoring",
+    priceKey: "hour",
+    unit: "/ hour ex-VAT",
+    badges: ["30% uplift &lt;200h", "+20% custom times"],
+    desc: "Targeted tutoring with explicit academic outcomes, bounded scope, and clear success criteria.",
+    best: ["Defined grade outcomes", "Subject intervention", "Retention-focused academic support"],
+    inc: ["Outcome-led academic tutoring", "Subject-specific intervention", "Progress against defined academic goal", "Clear product boundary"],
+    std: ["Total enrolment is below 200 hours (30% uplift)", "Custom start/end times outside :00 or :30 are requested (+20%)", "A weekly welfare &amp; attendance call is requested"],
+    alt: ["Unlimited bespoke schooling", "Unbounded academic support", "Broad timetable replacement"],
+    addons: [["Weekly Welfare &amp; Attendance Call", "welfareWeek"]]
+  },
+  /* SCH-EVOLVE-UNIT(2026-08-11 P0):Evolve 的单位**不再硬编码**,改由 CMS 经
+     `priceUnits.evolveMonth` 驱动(见 unitTextOf)。`unitFrom` 在场时 `unit` 被忽略,
+     所以这里刻意**不留** unit —— MJ 08-10 裁定「读不到单位就只显示价格、零单位文案,
+     禁止回落旧硬编码」,留一个 fallback 就等于留一条说错话的路。 */
+  e: {
+    tag: "Therapy &amp; wellbeing support (EBSA) \xB7 add-on",
+    priceKey: "evolveMonth",
+    unitFrom: "evolveMonth",
+    badges: ["Add-on"],
+    desc: "Therapy and wellbeing support (EBSA) that runs alongside any programme.",
+    best: ["EBSA re-engagement", "Wellbeing support alongside provision", "Pupils needing regular therapeutic input"],
+    inc: ["Weekly therapeutic sessions", "Wellbeing practitioner allocation", "Progress notes shared with school"],
+    std: ["Additional sessions beyond the weekly plan are requested"],
+    alt: ["Standalone clinical treatment", "Crisis intervention"],
+    addons: []
+  },
+  g: { tag: "Small online group courses with a set academic goal, start date and end date", priceKey: "growthHour", badges: ["One GCSE grade up, or 40% back"], desc: "Live online GCSE in small groups. Each group starts at one grade and aims for the next.", best: ["Year 10 or 11"], inc: ["Two one-hour lessons a week", "If a pupil attends more than 80% of lessons and still misses the target grade, we refund 40% of the price"], std: [], alt: [] }
+};
 
 // src/school-home/sections/enrol/enrol-state.js
 var M_enrol_state = methodsOf(class {

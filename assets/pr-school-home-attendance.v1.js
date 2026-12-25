@@ -9,6 +9,16 @@ var sliceVis = (s, k) => {
   return x.visible === true ? x : {};
 };
 
+// src/shared/methods-of.js
+function methodsOf(cls) {
+  const out = {};
+  for (const k of Object.getOwnPropertyNames(cls.prototype)) {
+    if (k === "constructor") continue;
+    out[k] = Object.getOwnPropertyDescriptor(cls.prototype, k).value;
+  }
+  return out;
+}
+
 // src/school-home/common/support.js
 var SUPPORT_EMAIL = "support@purpleruler.com";
 
@@ -23,25 +33,7 @@ var placeholder = (msg) => `<div class="pr2-empty"><div class="disc">${ic("i-soo
 var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
 var emptyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-grid")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
 var degradedState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-warn")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
-var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
-  ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
 var loadFail = (what, extra) => `<div class="pr2-empty" style="margin-top:16px"><div class="disc">${ic("i-warn")}</div><h3>We couldn&rsquo;t load ${what}</h3><p>Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.</p>${extra || ""}</div>`;
-var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
-  week: "/ student / week ex-VAT",
-  month: "/ student / month ex-VAT"
-});
 var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
 
 // src/shared/date-fmt.js
@@ -69,12 +61,9 @@ var msDate = (ms) => {
   return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
 };
 var pctClass = (n) => typeof n !== "number" ? "" : n >= 90 ? "g" : n >= 75 ? "a" : "r";
-var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-var ATT_PAGE_SIZE = 25;
 
-// src/school-home/common/attendance.js
+// src/school-home/sections/attendance/att-pure.js
 var ATT_WEEK_MAX = 104;
-var ATT_UNIT = { half: "half-day sessions", pct: "half-day sessions attended", lsn: "lessons attended" };
 var attEchoOK = (d, want) => !!d && Number.isInteger(d.weekOffset) && d.weekOffset === want;
 var attWeekLabel = (off) => off === 0 ? "This week" : off === -1 ? "Last week" : off === 1 ? "Next week" : off < 0 ? `${-off} weeks ago` : `In ${off} weeks`;
 var attWeekPossessive = (off) => off === 0 ? "this week&rsquo;s" : off === -1 ? "last week&rsquo;s" : off === 1 ? "next week&rsquo;s" : "that week&rsquo;s";
@@ -106,20 +95,9 @@ var attStaleNote = (d) => {
   const when = msDate(v);
   return `<div class="spec-note">${when ? `<b>Attendance data last updated ${esc(when)}.</b> Newer lessons may be missing from the register below.` : "<b>Attendance data update time unknown.</b> The register below may be out of date."}</div>`;
 };
-var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
-var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
-var wfWhen = (v, d = wfDate(v)) => d && Number.isFinite(d.getTime()) ? ((p) => `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`)(Object.fromEntries(WF_FMT.formatToParts(d).map((x) => [x.type, x.value]))) : "\u2014";
-
-// src/shared/methods-of.js
-function methodsOf(cls) {
-  const out = {};
-  for (const k of Object.getOwnPropertyNames(cls.prototype)) {
-    if (k === "constructor") continue;
-    out[k] = Object.getOwnPropertyDescriptor(cls.prototype, k).value;
-  }
-  return out;
-}
+var ATT_PAGE_SIZE = 25;
+var ATT_UNIT = { half: "half-day sessions", pct: "half-day sessions attended", lsn: "lessons attended" };
+var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 // src/school-home/sections/attendance/attload.js
 var M_wire_attload = methodsOf(class {
@@ -248,6 +226,12 @@ var M_render_attbody = methodsOf(class {
   }
 });
 
+// src/school-home/common/attendance.js
+var WF_OUTCOMES = /* @__PURE__ */ new Set(["Answered", "Not Answered"]);
+var WF_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+var wfDate = (v, m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(v)) => v instanceof Date ? v : m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === v.slice(0, 10) ? new Date(v) : null;
+var wfWhen = (v, d = wfDate(v)) => d && Number.isFinite(d.getTime()) ? ((p) => `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`)(Object.fromEntries(WF_FMT.formatToParts(d).map((x) => [x.type, x.value]))) : "\u2014";
+
 // src/school-home/common/subjects.js
 var SUBJ_DEPT = {
   english: [
@@ -358,10 +342,20 @@ var wfCallBlock = (c, name) => {
 // src/school-home/common/add-support-face.js
 var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
 
-// src/school-home/common/add-support.js
+// src/school-home/sections/attendance/addsup-pick.js
+var MAX_ROWS = 4;
+function pickSuggested(pupils) {
+  if (!Array.isArray(pupils)) return [];
+  const rows = [];
+  for (const p of pupils) {
+    const item = suggestOf(p);
+    if (item !== null) rows.push({ pupil: p, item });
+  }
+  rows.sort((x, y) => x.pupil.weekPct - y.pupil.weekPct);
+  return rows.slice(0, MAX_ROWS);
+}
 var LOW_BELOW = 80;
 var EVOLVE_BELOW = 50;
-var MAX_ROWS = 4;
 function pctOk(v) {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100;
 }
@@ -372,16 +366,6 @@ function suggestOf(p) {
   if (!pctOk(a) || !pctOk(b)) return null;
   if (a >= LOW_BELOW || b >= LOW_BELOW) return null;
   return a < EVOLVE_BELOW && b < EVOLVE_BELOW ? "evolve" : "welfare";
-}
-function pickSuggested(pupils) {
-  if (!Array.isArray(pupils)) return [];
-  const rows = [];
-  for (const p of pupils) {
-    const item = suggestOf(p);
-    if (item !== null) rows.push({ pupil: p, item });
-  }
-  rows.sort((x, y) => x.pupil.weekPct - y.pupil.weekPct);
-  return rows.slice(0, MAX_ROWS);
 }
 
 // src/school-home/sections/attendance/att-helpers.js

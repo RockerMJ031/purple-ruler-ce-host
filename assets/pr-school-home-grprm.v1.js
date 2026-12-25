@@ -10,7 +10,7 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/school-home/common/grmcan.js
+// src/school-home/sections/groups/grmcan.js
 var grmCan = (it, canWrite) => {
   if (canWrite !== true) return false;
   if (!it || typeof it !== "object") return false;

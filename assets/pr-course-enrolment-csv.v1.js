@@ -159,7 +159,7 @@ var csvPart = ({ PAGE, PLACEMENT_REASONS, PRIMARY_NEEDS, SEND_CODES, normYear, s
         first: at(c, "firstName"),
         last: at(c, "surname"),
         email: at(c, "email"),
-        year: normYear(at(c, "yearGroup")),
+        year: normYear(at(c, "yearGroup"), this._usSchool),
         primaryNeed: !both && pn && PRIMARY_NEEDS.includes(pn) ? pn : "",
         gName: at(c, "parentName"),
         gEmail: at(c, "parentEmail"),

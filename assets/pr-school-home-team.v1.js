@@ -12,9 +12,6 @@ var sliceVis = (s, k) => {
 var roleLabels = (roles) => [...new Set((Array.isArray(roles) ? roles : []).filter((r) => typeof r === "string" && r.trim() !== ""))].map((r) => Object.prototype.hasOwnProperty.call(ROLE_LABEL, r) ? ROLE_LABEL[r] : r);
 var dashCell = (v) => v == null || String(v).trim() === "" ? "\u2014" : esc(v);
 
-// src/school-home/common/scope.js
-var ASSIGN_WRITE = "submitManagedStudents";
-
 // src/shared/methods-of.js
 function methodsOf(cls) {
   const out = {};
@@ -35,26 +32,11 @@ var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead 
 var emptyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-grid")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
 var degradedState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-warn")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
 var denyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-shield")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
-var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
-  ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
 var loadFail = (what, extra) => `<div class="pr2-empty" style="margin-top:16px"><div class="disc">${ic("i-warn")}</div><h3>We couldn&rsquo;t load ${what}</h3><p>Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.</p>${extra || ""}</div>`;
-var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
-  week: "/ student / week ex-VAT",
-  month: "/ student / month ex-VAT"
-});
 var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
+
+// src/school-home/sections/team/assign-write.js
+var ASSIGN_WRITE = "submitManagedStudents";
 
 // src/school-home/sections/team/team-sec.js
 var M_team_sec = methodsOf(class {
@@ -91,7 +73,17 @@ var M_team_sec = methodsOf(class {
   }
 });
 
-// src/school-home/common/listshape.js
+// src/school-home/sections/team/resend-say.js
+function resendFailMsg(e) {
+  const code = e && e.code || "";
+  const base = code === "FORBIDDEN" ? "You can\u2019t send invitations for this school. If you think that\u2019s wrong, reply by email." : code === "VALIDATION_FAILED" ? "We couldn\u2019t identify that colleague\u2019s request \u2014 please refresh the page and try again." : code === "EMAIL_SEND_FAILED" ? "We couldn\u2019t send the email just now \u2014 try again in a few minutes." : code === "INTERNAL" ? "Something went wrong on our side \u2014 please try again." : code === "UNKNOWN_METHOD" ? "Invitations aren\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team." : "Could not send the invitation \u2014 please try again, and tell us if it keeps failing.";
+  const raw = e && e.data && typeof e.data.lastSentAt === "string" ? e.data.lastSentAt.trim() : "";
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? /* @__PURE__ */ new Date(`${raw}T00:00:00Z`) : null;
+  const last = d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === raw ? raw : "";
+  return `${base} ${last ? `Last sent ${last}.` : "Never sent."}`;
+}
+
+// src/school-home/sections/team/list-shape.js
 function listShapeBad(d) {
   return !d || typeof d !== "object" || !Array.isArray(d.items);
 }
@@ -105,15 +97,16 @@ var TEAM_DEG = Object.freeze({
   admRead: "team-read:admins"
 });
 
-// src/school-home/common/failmsg.js
-function resendFailMsg(e) {
-  const code = e && e.code || "";
-  const base = code === "FORBIDDEN" ? "You can\u2019t send invitations for this school. If you think that\u2019s wrong, reply by email." : code === "VALIDATION_FAILED" ? "We couldn\u2019t identify that colleague\u2019s request \u2014 please refresh the page and try again." : code === "EMAIL_SEND_FAILED" ? "We couldn\u2019t send the email just now \u2014 try again in a few minutes." : code === "INTERNAL" ? "Something went wrong on our side \u2014 please try again." : code === "UNKNOWN_METHOD" ? "Invitations aren\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team." : "Could not send the invitation \u2014 please try again, and tell us if it keeps failing.";
-  const raw = e && e.data && typeof e.data.lastSentAt === "string" ? e.data.lastSentAt.trim() : "";
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? /* @__PURE__ */ new Date(`${raw}T00:00:00Z`) : null;
-  const last = d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === raw ? raw : "";
-  return `${base} ${last ? `Last sent ${last}.` : "Never sent."}`;
-}
+// src/school-home/sections/team/team-err.js
+var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
+  FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
+  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
+  ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
+  ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
+  SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
+  STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
+  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
+});
 
 // src/school-home/sections/team/team-state.js
 var M_team_state = methodsOf(class {

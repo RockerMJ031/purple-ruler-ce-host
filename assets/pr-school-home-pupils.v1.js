@@ -26,47 +26,11 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/school-home/common/grpadd.js
-var nnInt = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
-var regOf = (st) => st === "failed" ? ["failed", "Couldn't add \u2014 our team will contact you", " red"] : st === "delayed" ? ["delayed", "Delayed \u2014 our team is on it", " amber"] : ["pending", "Registering", ""];
-var regTag = (st) => ((x) => `<span class="pr2-pill${x[2]}" data-reg-st="${x[0]}">${x[1]}</span>`)(regOf(st));
-var pupRegItems = (v) => (Array.isArray(v) ? v : []).filter((r) => r && typeof r.studentName === "string" && r.studentName.trim());
-var pupRegGroups = (r) => {
-  const n = nnInt(r.classCount);
-  return n ? `${n} group${n === 1 ? "" : "s"}` : "\u2014";
-};
-var pupRegHtml = (v) => {
-  const rows = pupRegItems(v);
-  if (!rows.length) return "";
-  return `<section class="pr2-card" data-pupreg style="margin-top:16px"><div class="pr2-card-h"><h2>Registering (${rows.length})</h2><span class="meta">Added to a group \u2014 account still being set up</span></div><div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Pupil</th><th>Groups</th><th>Status</th></tr></thead><tbody>` + rows.map((r) => `<tr><td style="overflow-wrap:anywhere">${esc(r.studentName)}</td><td>${pupRegGroups(r)}</td><td>${regTag(r.syncStatus)}</td></tr>`).join("") + `</tbody></table></div><div class="pr2-pcards">` + rows.map((r) => `<div class="pr2-pc"><div class="r1"><span class="nm" style="overflow-wrap:anywhere">${esc(r.studentName)}</span>${regTag(r.syncStatus)}</div><div class="pr2-mono" style="font-size:11px;color:var(--pr2-ink-400)">${pupRegGroups(r)}</div></div>`).join("") + `</div></section>`;
-};
-
-// src/school-home/common/support.js
-var SUPPORT_EMAIL = "support@purpleruler.com";
-
 // src/school-home/common/misc.js
 var ENROL_URL = "/course-enrolment";
 var placeholder = (msg) => `<div class="pr2-empty"><div class="disc">${ic("i-soon")}</div><h3>Coming soon</h3><p>${esc(msg)}</p></div>`;
 var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
 var emptyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-grid")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
-var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
-  ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
-  week: "/ student / week ex-VAT",
-  month: "/ student / month ex-VAT"
-});
 var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
 
 // src/shared/date-fmt.js
@@ -84,13 +48,6 @@ function fmtDateStr(v) {
   return `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}${m[4] ? ` \xB7 ${m[4]}` : ""}`;
 }
 
-// src/school-home/common/scope.js
-var SCOPE_COPY = /* @__PURE__ */ Object.freeze({ none: "No pupils assigned to you yet", emptyT: "No pupils are assigned to you yet", emptyB: "Your school admin chooses which pupils you look after, in Team & access. They will appear here as soon as they are assigned." });
-function scopeOf(s) {
-  const v = s !== null && typeof s === "object" ? s.viewerScope : void 0;
-  return v === null || typeof v !== "object" || v.scoped !== true || !Number.isSafeInteger(v.managedCount) || v.managedCount < 0 ? null : { count: v.managedCount };
-}
-
 // src/school-home/common/pupils.js
 var msNum = (v) => {
   if (typeof v === "number") return isFinite(v) && v >= 0 ? v : null;
@@ -101,11 +58,6 @@ var msNum = (v) => {
   return null;
 };
 var msShape = (v) => v == null ? "none" : msDate(v) === "" ? "bad" : "";
-var startCell = (p) => {
-  const note = p && p.startNote ? String(p.startNote) : "";
-  const attrs = note ? ` title="${esc(note)}" aria-label="${esc(note)}"` : "";
-  return `<span class="date"${attrs}>${dashCell(p ? p.startStr : "")}</span>`;
-};
 var START_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
   none: "No start date recorded for this pupil yet",
   bad: "We couldn\u2019t read this pupil\u2019s start date \u2014 it arrived in a format we don\u2019t recognise"
@@ -127,38 +79,13 @@ var onboardStateOf = (p) => {
   return "unknown";
 };
 var onboardVisible = (st) => st === "pending" || st === "active";
-var END_BAD = ' title="We couldn\u2019t read this pupil\u2019s last lesson date"';
-var endCell = (v, f = fmtDateStr(v)) => f ? `<span class="date"${f.includes(" \xB7 ") ? ` title="${esc(f)}"` : ""}>${esc(f.split(" \xB7 ")[0])}</span>` : `<span class="date na"${v == null || String(v).trim() === "" ? "" : END_BAD}>\u2014</span>`;
-var endPick = (r, sl, sid, v = r ? r.endTime : void 0, ok = !fmtDateStr(v) && typeof sid === "string" && sid.trim() !== "" && !!sl && sl.visible === true && sl.connected === true && Array.isArray(sl.items), b = ok ? sl.items.reduce((m, it) => it && it.studentId === sid && it.endSource === "timetable" && Number.isInteger(it.endDateMs) && (!m || it.endDateMs > m.endDateMs) ? it : m, null) : null) => b && typeof b.endDateStr === "string" ? b.endDateStr : v;
-var pctOK = (v) => Number.isFinite(v) && v >= 0 && v <= 100;
 var pctClass = (n) => typeof n !== "number" ? "" : n >= 90 ? "g" : n >= 75 ? "a" : "r";
 var attOfRow = (a, o = !!a && typeof a === "object" && !Array.isArray(a), r = o ? a.ratePct : null) => ({
   attPct: Number.isInteger(r) && r >= 0 && r <= 100 ? r : null,
   attPending: o && a.pending === true
 });
-var attCell = (p, k = "att") => p.attPending ? `<span class="pr2-att" data-st="${k}-loading"><i></i>Loading\u2026</span>` : typeof p.attPct === "number" ? `<span class="pr2-att" data-st="${{ g: "att-high", a: "att-watch", r: "att-risk" }[pctClass(p.attPct)]}"><i></i>${p.attPct}%</span>` : '<span class="pr2-att" data-st="att-none"><i></i>\u2014</span>';
-var pupKey = (x, i, e, attOf, s = !!x && x.statusKey === "off" ? 2 : Number.isInteger(e) ? 0 : 1, a = s === 1 ? attOf(x) : null) => ({ x, i, s, e: s === 0 ? e : 0, a: pctOK(a) ? a : -1, n: String(x && x.name || "").toLowerCase() });
-var pupOrder = (xs, endsOf, attOf) => xs.map((x, i) => pupKey(x, i, !!x && x.statusKey === "on" ? endsOf(x) : null, attOf)).sort((p, q) => p.s - q.s || p.e - q.e || q.a - p.a || (p.n < q.n ? -1 : p.n > q.n ? 1 : 0) || p.i - q.i).map((o) => o.x);
-var pupOneStatus = (items) => items.length && (items[0].statusKey === "on" || items[0].statusKey === "off") && !items.some((p) => p.onboard === "pending" || p.statusKey !== items[0].statusKey) ? items[0].statusKey === "on" ? "active" : "inactive" : null;
-var pupStatus = (p, k = p.statusKey, kn = k === "on" || k === "off") => `<span class="pr2-status${kn ? ` ${k}` : ""}"${kn ? ` data-st="status-${k === "on" ? "active" : "inactive"}"` : ""} title="${esc(p.statusLabel)}"><i></i>${k === "on" ? "Active" : k === "off" ? "Inactive" : "\u2014"}</span>`;
-var ONBOARDING_PILL = `<span class="pr2-pill" data-st="ticket-in-progress">Onboarding</span>`;
 var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var rowIdOf = (v) => typeof v === "string" && UUID_RE.test(v) ? v : "";
-var dupBadge = (p) => {
-  if (!p || p.duplicateSuspect !== true) return "";
-  return p.dupCancelled === true ? `<span class="pr2-badge">Duplicate of a withdrawn pupil</span>` : `<span class="pr2-badge">Possible duplicate</span>`;
-};
-var dupCancelledOf = (p, cancelledRowIds) => {
-  if (!p || p.duplicateSuspect !== true || !cancelledRowIds || !cancelledRowIds.size) return false;
-  const refs = Array.isArray(p.duplicateOf) ? p.duplicateOf : [];
-  return refs.some((id) => typeof id === "string" && cancelledRowIds.has(id));
-};
-var addPupilBtn = (p, cls, canAdd) => {
-  const rid = rowIdOf(p && p.wixRowId);
-  if (!rid) return `<button class="${cls}" disabled title="No enrolment record id \u2014 we can\u2019t add this pupil to a group yet">Add pupil</button>`;
-  if (!canAdd) return `<button class="${cls}" disabled title="View only">Add pupil</button>`;
-  return `<button class="${cls}" data-write data-open="groupAdd" data-sturow="${esc(rid)}" data-stuname="${esc(p && p.name || "")}">Add pupil</button>`;
-};
 var adaptPupil = (p) => {
   p = p || {};
   const status = p.status != null ? String(p.status) : "";
@@ -188,6 +115,54 @@ var adaptPupil = (p) => {
        两处各算一次是本文件反复吃过亏的形状(msShape/msDate 那条疤)。 */
     onboard: onboardStateOf(p)
   }, attOfRow(p.attendance));
+};
+
+// src/school-home/common/grpadd.js
+var nnInt = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+var regOf = (st) => st === "failed" ? ["failed", "Couldn't add \u2014 our team will contact you", " red"] : st === "delayed" ? ["delayed", "Delayed \u2014 our team is on it", " amber"] : ["pending", "Registering", ""];
+
+// src/school-home/sections/pupils/pup-pure.js
+var SCOPE_COPY = /* @__PURE__ */ Object.freeze({ emptyT: "No pupils are assigned to you yet", emptyB: "Your school admin chooses which pupils you look after, in Team & access. They will appear here as soon as they are assigned." });
+var regTag = (st) => ((x) => `<span class="pr2-pill${x[2]}" data-reg-st="${x[0]}">${x[1]}</span>`)(regOf(st));
+var pupRegItems = (v) => (Array.isArray(v) ? v : []).filter((r) => r && typeof r.studentName === "string" && r.studentName.trim());
+var pupRegGroups = (r) => {
+  const n = nnInt(r.classCount);
+  return n ? `${n} group${n === 1 ? "" : "s"}` : "\u2014";
+};
+var pupRegHtml = (v) => {
+  const rows = pupRegItems(v);
+  if (!rows.length) return "";
+  return `<section class="pr2-card" data-pupreg style="margin-top:16px"><div class="pr2-card-h"><h2>Registering (${rows.length})</h2><span class="meta">Added to a group \u2014 account still being set up</span></div><div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Pupil</th><th>Groups</th><th>Status</th></tr></thead><tbody>` + rows.map((r) => `<tr><td style="overflow-wrap:anywhere">${esc(r.studentName)}</td><td>${pupRegGroups(r)}</td><td>${regTag(r.syncStatus)}</td></tr>`).join("") + `</tbody></table></div><div class="pr2-pcards">` + rows.map((r) => `<div class="pr2-pc"><div class="r1"><span class="nm" style="overflow-wrap:anywhere">${esc(r.studentName)}</span>${regTag(r.syncStatus)}</div><div class="pr2-mono" style="font-size:11px;color:var(--pr2-ink-400)">${pupRegGroups(r)}</div></div>`).join("") + `</div></section>`;
+};
+var startCell = (p) => {
+  const note = p && p.startNote ? String(p.startNote) : "";
+  const attrs = note ? ` title="${esc(note)}" aria-label="${esc(note)}"` : "";
+  return `<span class="date"${attrs}>${dashCell(p ? p.startStr : "")}</span>`;
+};
+var END_BAD = ' title="We couldn\u2019t read this pupil\u2019s last lesson date"';
+var endCell = (v, f = fmtDateStr(v)) => f ? `<span class="date"${f.includes(" \xB7 ") ? ` title="${esc(f)}"` : ""}>${esc(f.split(" \xB7 ")[0])}</span>` : `<span class="date na"${v == null || String(v).trim() === "" ? "" : END_BAD}>\u2014</span>`;
+var endPick = (r, sl, sid, v = r ? r.endTime : void 0, ok = !fmtDateStr(v) && typeof sid === "string" && sid.trim() !== "" && !!sl && sl.visible === true && sl.connected === true && Array.isArray(sl.items), b = ok ? sl.items.reduce((m, it) => it && it.studentId === sid && it.endSource === "timetable" && Number.isInteger(it.endDateMs) && (!m || it.endDateMs > m.endDateMs) ? it : m, null) : null) => b && typeof b.endDateStr === "string" ? b.endDateStr : v;
+var pctOK = (v) => Number.isFinite(v) && v >= 0 && v <= 100;
+var attCell = (p, k = "att") => p.attPending ? `<span class="pr2-att" data-st="${k}-loading"><i></i>Loading\u2026</span>` : typeof p.attPct === "number" ? `<span class="pr2-att" data-st="${{ g: "att-high", a: "att-watch", r: "att-risk" }[pctClass(p.attPct)]}"><i></i>${p.attPct}%</span>` : '<span class="pr2-att" data-st="att-none"><i></i>\u2014</span>';
+var pupKey = (x, i, e, attOf, s = !!x && x.statusKey === "off" ? 2 : Number.isInteger(e) ? 0 : 1, a = s === 1 ? attOf(x) : null) => ({ x, i, s, e: s === 0 ? e : 0, a: pctOK(a) ? a : -1, n: String(x && x.name || "").toLowerCase() });
+var pupOrder = (xs, endsOf, attOf) => xs.map((x, i) => pupKey(x, i, !!x && x.statusKey === "on" ? endsOf(x) : null, attOf)).sort((p, q) => p.s - q.s || p.e - q.e || q.a - p.a || (p.n < q.n ? -1 : p.n > q.n ? 1 : 0) || p.i - q.i).map((o) => o.x);
+var pupOneStatus = (items) => items.length && (items[0].statusKey === "on" || items[0].statusKey === "off") && !items.some((p) => p.onboard === "pending" || p.statusKey !== items[0].statusKey) ? items[0].statusKey === "on" ? "active" : "inactive" : null;
+var pupStatus = (p, k = p.statusKey, kn = k === "on" || k === "off") => `<span class="pr2-status${kn ? ` ${k}` : ""}"${kn ? ` data-st="status-${k === "on" ? "active" : "inactive"}"` : ""} title="${esc(p.statusLabel)}"><i></i>${k === "on" ? "Active" : k === "off" ? "Inactive" : "\u2014"}</span>`;
+var ONBOARDING_PILL = `<span class="pr2-pill" data-st="ticket-in-progress">Onboarding</span>`;
+var dupBadge = (p) => {
+  if (!p || p.duplicateSuspect !== true) return "";
+  return p.dupCancelled === true ? `<span class="pr2-badge">Duplicate of a withdrawn pupil</span>` : `<span class="pr2-badge">Possible duplicate</span>`;
+};
+var dupCancelledOf = (p, cancelledRowIds) => {
+  if (!p || p.duplicateSuspect !== true || !cancelledRowIds || !cancelledRowIds.size) return false;
+  const refs = Array.isArray(p.duplicateOf) ? p.duplicateOf : [];
+  return refs.some((id) => typeof id === "string" && cancelledRowIds.has(id));
+};
+var addPupilBtn = (p, cls, canAdd) => {
+  const rid = rowIdOf(p && p.wixRowId);
+  if (!rid) return `<button class="${cls}" disabled title="No enrolment record id \u2014 we can\u2019t add this pupil to a group yet">Add pupil</button>`;
+  if (!canAdd) return `<button class="${cls}" disabled title="View only">Add pupil</button>`;
+  return `<button class="${cls}" data-write data-open="groupAdd" data-sturow="${esc(rid)}" data-stuname="${esc(p && p.name || "")}">Add pupil</button>`;
 };
 var PUP_PAGE_SIZE = 25;
 var pupilActive = (p) => !!p && p.statusKey === "on";
@@ -285,6 +260,12 @@ var M_pupils_sec = methodsOf(class {
      数据来源 = `this.S.pstatById` 里**已经躺着**的那条 stats 记录(懒加载链存的是整条
      记录,不是只存 END/ATTEND 两格)⇒ 打开面板不发任何请求、不改取数范围。 */
 });
+
+// src/school-home/common/scope.js
+function scopeOf(s) {
+  const v = s !== null && typeof s === "object" ? s.viewerScope : void 0;
+  return v === null || typeof v !== "object" || v.scoped !== true || !Number.isSafeInteger(v.managedCount) || v.managedCount < 0 ? null : { count: v.managedCount };
+}
 
 // src/school-home/sections/pupils/pupil-body.js
 var M_render_pupil_body = methodsOf(class {

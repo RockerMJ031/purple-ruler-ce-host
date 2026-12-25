@@ -10,7 +10,7 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/school-home/common/rmvreason.js
+// src/school-home/sections/groups/rmvreason-copy.js
 var REMOVAL_REASONS = [
   "Returning to school",
   "New placement (other provider)",

@@ -14,7 +14,7 @@ function methodsOf(cls) {
 var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 var ic = (id, w) => `<svg class="pr2-icon"${w ? ` style="width:${w}px;height:${w}px"` : ""}><use href="#${id}"/></svg>`;
 
-// src/school-home/common/leave-read.js
+// src/school-home/sections/overview/leave-read.js
 var LEAVE_LIST = "listPendingLessonLeaves";
 var LEAVE_DECIDE = "decideLessonLeave";
 var LEAVE_CODES = Object.freeze(["I", "M", "C", "R", "T"]);

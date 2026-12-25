@@ -14,7 +14,7 @@ function methodsOf(cls) {
 var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 var ic = (id, w) => `<svg class="pr2-icon"${w ? ` style="width:${w}px;height:${w}px"` : ""}><use href="#${id}"/></svg>`;
 
-// src/school-home/common/scope.js
+// src/school-home/sections/team/assign-write.js
 var ASSIGN_WRITE = "submitManagedStudents";
 
 // src/school-home/sections/team/assign.js

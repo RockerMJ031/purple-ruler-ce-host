@@ -24,7 +24,7 @@ function ownKey(o, k) {
   return !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
 }
 
-// src/school-home/common/billing-read.js
+// src/school-home/sections/credit/billing-read.js
 var DASH = "\u2014";
 var BLOCK_OK = "ok";
 var BLOCK_NEUTRAL = "neutral";

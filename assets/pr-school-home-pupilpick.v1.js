@@ -10,7 +10,7 @@ function methodsOf(cls) {
   return out;
 }
 
-// src/school-home/common/pupilpick.js
+// src/school-home/sections/feedback/pupilpick-pure.js
 function ppMatch(opts, q) {
   const list = Array.isArray(opts) ? opts.filter((o) => o && typeof o.id === "string" && typeof o.name === "string") : [];
   const k = typeof q === "string" ? q.trim().toLowerCase() : "";

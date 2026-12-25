@@ -27,142 +27,13 @@ function methodsOf(cls) {
 
 // src/school-home/common/support.js
 var SUPPORT_EMAIL = "support@purpleruler.com";
-var supportMailto = (subject, body) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}` + (body ? `&body=${encodeURIComponent(body)}` : "");
 
 // src/school-home/common/misc.js
 var ENROL_URL = "/course-enrolment";
-var soon = () => `<span class="soon">Coming soon</span>`;
 var placeholder = (msg) => `<div class="pr2-empty"><div class="disc">${ic("i-soon")}</div><h3>Coming soon</h3><p>${esc(msg)}</p></div>`;
 var RPT_BLOCK_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr td th caption blockquote pre figure figcaption hr".split(" "));
 var degradedState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-warn")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
-var TEAM_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to team accounts", "Your role doesn\u2019t include team accounts. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see your colleagues."],
-  ADMIN_ROW_CONFLICT: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  ADMIN_ROW_PROBE_SATURATED: ["We can\u2019t confirm your account", `Please email ${SUPPORT_EMAIL} so we can check your account.`],
-  SCHOOL_UNRESOLVED: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  STORE_MISSING: ["We can\u2019t show your team right now", `Please email ${SUPPORT_EMAIL} and we\u2019ll sort it out.`],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var CAL_ERR = Object.assign(/* @__PURE__ */ Object.create(null), {
-  FORBIDDEN: ["You don\u2019t have access to the timetable", "Your role doesn\u2019t include the school timetable. Contact the Purple Ruler team if that looks wrong."],
-  NOT_LOGGED_IN: ["Please sign in again", "Your session has ended. Sign in again to see the timetable."],
-  UNKNOWN_METHOD: ["Not switched on for your school yet", "Please contact the Purple Ruler team."]
-});
-var UNIT_TEXT = Object.assign(/* @__PURE__ */ Object.create(null), {
-  week: "/ student / week ex-VAT",
-  month: "/ student / month ex-VAT"
-});
 var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
-
-// src/school-home/common/subjects.js
-var catLabel = (v) => {
-  const t = String(v == null ? "" : v).trim();
-  if (!t) return "";
-  return t.replace(/\S+/g, (w) => /[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1));
-};
-var catHue = (v) => {
-  const k = catLabel(v).toLowerCase();
-  let h = 0;
-  for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 360;
-  return h;
-};
-var SUBJ_DEPT = {
-  english: [
-    "english",
-    "english language",
-    "english lang",
-    "english literature",
-    "english lit",
-    "literacy",
-    "media studies",
-    "media",
-    "journalism",
-    "creative writing",
-    // ↓ 2026-08-06 生产实测(Import74)补入,不是猜的
-    "english combined",
-    "english literacy",
-    "esol"
-  ],
-  maths: [
-    "maths",
-    "math",
-    "mathematics",
-    "further maths",
-    "further mathematics",
-    "numeracy",
-    "statistics",
-    "stats"
-  ],
-  science: [
-    "science",
-    "combined science",
-    "science combined",
-    "triple science",
-    "biology",
-    "chemistry",
-    "physics",
-    "computing",
-    "computer science",
-    "ict",
-    "information technology",
-    "engineering"
-  ],
-  humanities: [
-    "history",
-    "geography",
-    "religious studies",
-    "religious education",
-    "re",
-    "rs",
-    "sociology",
-    "psychology",
-    "citizenship",
-    "politics",
-    "government and politics",
-    "economics",
-    "business studies",
-    "business",
-    "law",
-    "philosophy",
-    "classics",
-    "french",
-    "spanish",
-    "german",
-    "italian",
-    "latin",
-    "mandarin",
-    "mfl",
-    "modern foreign languages"
-  ],
-  "arts-pe": [
-    "art",
-    "art and design",
-    "fine art",
-    "photography",
-    "music",
-    "drama",
-    "theatre studies",
-    "performing arts",
-    "dance",
-    "pe",
-    "physical education",
-    "sport",
-    "design technology",
-    "dt",
-    "food technology",
-    "food preparation and nutrition",
-    "textiles",
-    "graphics",
-    "product design"
-  ]
-};
-var subjNorm = (v) => String(v == null ? "" : v).trim().toLowerCase().replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ");
-var SUBJ_LOOKUP = (() => {
-  const m = /* @__PURE__ */ new Map();
-  Object.keys(SUBJ_DEPT).forEach((dept) => SUBJ_DEPT[dept].forEach((s) => m.set(subjNorm(s), dept)));
-  return m;
-})();
 
 // src/school-home/common/tickets.js
 var TICKET_STATUS_BUCKET = {
@@ -175,46 +46,6 @@ var TICKET_STATUS_BUCKET = {
 var TICKET_STATUS_UNKNOWN = "ticket-open";
 var normStatus = (s) => String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ");
 var ticketStatusKey = (s) => TICKET_STATUS_BUCKET[normStatus(s)] || TICKET_STATUS_UNKNOWN;
-var cut = (v, n) => {
-  const t = String(v == null ? "" : v).trim();
-  return t.length > n ? t.slice(0, n) + "\u2026" : t;
-};
-var ticketClosed = (x) => !!x && x.statusKey === "tkloop-closed";
-var TKT_PENDING_CLOSE = "ticket-pending-close";
-var TKT_REASON_MAX = 500;
-var TKT_DECISIONS = ["confirm", "reject", "unknown"];
-var tktDecision = (x) => {
-  const v = x && x.respondedDecision;
-  return typeof v === "string" && (v === "" || TKT_DECISIONS.includes(v)) ? v : "unknown";
-};
-var tktCanRespond = (x) => !!x && x.statusKey === TKT_PENDING_CLOSE && tktDecision(x) === "";
-var TKT_CATEGORIES = [
-  ["Lesson Access", "Lesson access"],
-  ["Scheduling", "Scheduling"],
-  ["Student Information", "Student information"],
-  ["Teaching Quality", "Teaching quality"],
-  ["Safeguarding", "Safeguarding"],
-  ["Invoicing and Financing", "Invoicing and financing"],
-  ["Audio/Video/Playback", "Audio / video / playback"],
-  ["Other", "Other"]
-];
-var TKT_CAT_VALUES = new Set(TKT_CATEGORIES.map((r) => r[0]));
-var tktCanReopen = (x) => !!x && x.canReopen === true;
-var TKT_REOPEN_STATES = ["requested", "unknown"];
-var tktReopenState = (x) => {
-  if (!x || typeof x.reopenRequested === "undefined") return "";
-  const v = x.reopenRequested;
-  if (v === "") return "";
-  return TKT_REOPEN_STATES.includes(v) ? v : "unknown";
-};
-var ticketReplyHref = (x) => supportMailto(
-  `Ticket ${cut(x.ref, 40)} \u2014 ${cut(x.subject, 120)}`,
-  `Ref: ${cut(x.ref, 40)}
-Subject: ${cut(x.subject, 300)}
-
-(Please describe what still needs attention, and we will pick this up.)
-`
-);
 var TICKET_STATUS_DOT = {
   "open": "0",
   "in progress": "1",
@@ -266,6 +97,22 @@ var adaptTicket = (t) => {
   });
 };
 
+// src/school-home/sections/tickets/subject-cat.js
+var catLabel = (v) => {
+  const t = String(v == null ? "" : v).trim();
+  if (!t) return "";
+  return t.replace(/\S+/g, (w) => /[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1));
+};
+var catHue = (v) => {
+  const k = catLabel(v).toLowerCase();
+  let h = 0;
+  for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 360;
+  return h;
+};
+
+// src/school-home/sections/tickets/soon.js
+var soon = () => `<span class="soon">Coming soon</span>`;
+
 // src/school-home/sections/tickets/tickets-sec.js
 var M_tickets_sec = methodsOf(class {
   _secTickets(s) {
@@ -307,13 +154,48 @@ function ownKey(o, k) {
   return !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
 }
 
-// src/school-home/common/listshape.js
-var TEAM_DEG = Object.freeze({
-  reqShape: "team-shape:requests",
-  reqRead: "team-read:requests",
-  admShape: "team-shape:admins",
-  admRead: "team-read:admins"
-});
+// src/school-home/sections/tickets/tkt-pure.js
+var cut = (v, n) => {
+  const t = String(v == null ? "" : v).trim();
+  return t.length > n ? t.slice(0, n) + "\u2026" : t;
+};
+var ticketClosed = (x) => !!x && x.statusKey === "tkloop-closed";
+var TKT_PENDING_CLOSE = "ticket-pending-close";
+var TKT_REASON_MAX = 500;
+var TKT_DECISIONS = ["confirm", "reject", "unknown"];
+var tktDecision = (x) => {
+  const v = x && x.respondedDecision;
+  return typeof v === "string" && (v === "" || TKT_DECISIONS.includes(v)) ? v : "unknown";
+};
+var tktCanRespond = (x) => !!x && x.statusKey === TKT_PENDING_CLOSE && tktDecision(x) === "";
+var TKT_CATEGORIES = [
+  ["Lesson Access", "Lesson access"],
+  ["Scheduling", "Scheduling"],
+  ["Student Information", "Student information"],
+  ["Teaching Quality", "Teaching quality"],
+  ["Safeguarding", "Safeguarding"],
+  ["Invoicing and Financing", "Invoicing and financing"],
+  ["Audio/Video/Playback", "Audio / video / playback"],
+  ["Other", "Other"]
+];
+var TKT_CAT_VALUES = new Set(TKT_CATEGORIES.map((r) => r[0]));
+var tktCanReopen = (x) => !!x && x.canReopen === true;
+var TKT_REOPEN_STATES = ["requested", "unknown"];
+var tktReopenState = (x) => {
+  if (!x || typeof x.reopenRequested === "undefined") return "";
+  const v = x.reopenRequested;
+  if (v === "") return "";
+  return TKT_REOPEN_STATES.includes(v) ? v : "unknown";
+};
+var ticketReplyHref = (x) => supportMailto(
+  `Ticket ${cut(x.ref, 40)} \u2014 ${cut(x.subject, 120)}`,
+  `Ref: ${cut(x.ref, 40)}
+Subject: ${cut(x.subject, 300)}
+
+(Please describe what still needs attention, and we will pick this up.)
+`
+);
+var supportMailto = (subject, body) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}` + (body ? `&body=${encodeURIComponent(body)}` : "");
 
 // src/school-home/sections/tickets/tickets-state.js
 var M_tickets_state = methodsOf(class {
