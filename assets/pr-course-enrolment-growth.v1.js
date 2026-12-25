@@ -384,8 +384,9 @@ function pupilsPart({ esc, send, env, head, say, q, tap, GRW_SAY: GRW_SAY2 }) {
       return isObj(c) && !!c.ctx.tc && c.ctx.pay.length > 0 && grwSubjects(grwVis(c)).length > 0;
     }
     _grwStep2(body) {
-      const g = this._g;
-      if (g.cat === void 0) this._grwLoadCat();
+      const g = this._g, seed = this._ogSeed;
+      this._ogSeed = null;
+      if (g.cat === void 0 || seed && g.cat === "loading") this._grwLoadCat(seed);
       if (g.cands === void 0) this._grwLoadCands();
       const rows = grwVis(g.cat), subjects = grwSubjects(rows), cl = isObj(g.cands) && g.cands.ok ? g.cands.list : [];
       const cands = g.cands === "loading" ? say("cands-loading", GRW_SAY2.candsLoading, ' aria-busy="true"') : !g.cands.ok ? say("cands-fail", OGJN_SAY.candsFail) + `<button type="button" class="pr2-btn quiet sm" data-grw-cretry style="min-height:var(--pr2-tap)">${GRW_SAY2.tryAgain}</button>` : cl.length ? cl.map((c, i) => candHtml(c, i, g.cs[i], subjects, rows)).join("") : say("cands-empty", OGJN_SAY.empty);
@@ -730,15 +731,14 @@ function growthPart({ esc, REQ_TIMEOUT, HPW }) {
     _grwFromPh() {
       return this._grwPh !== void 0 || this._grwPhP ? this._grwPh : (this._grwPhP = true, send(this, "listOpenGroupCatalogue", [], (r, v = grwCatOf(grwEnv(r), this._us && this._us.face), ph = v.st === "ok" ? v.rows.map((x) => ogPerHour(x.r, "gbp")).filter(Boolean).map((x) => x.v) : []) => (this._grwPh = ph.length ? Math.min(...ph) : null, this.state.step === 1 && this.renderAll())), this._grwPh);
     }
-    _grwLoadCat() {
-      const g = this._g;
+    _grwLoadCat(seed) {
+      const g = this._g, of = (r) => grwCatOf(grwEnv(r), this._us && this._us.face), sv = seed && of({ ok: true, data: seed[0] }), hit = !!sv && sv.st === "ok", stop = hit && this._grwLive && this._grwLive.get(g.catReq);
+      const land = (v, ok = v.st === "ok") => (g.cat = ok ? v : v.st, ok && [["bad", "row"], ["badJoin", "join"], ["badTc", "tc"]].forEach(([key, w]) => v[key] && this._degrade("enrol:og-bad-" + w)), this._grwLater(g));
+      if (seed && !hit && (this._degrade("enrol:og-seed-bad"), g.cat === "loading")) return;
       Object.assign(g, { cat: "loading", ch: /* @__PURE__ */ Object.create(null), inc: /* @__PURE__ */ Object.create(null) });
-      send(this, "listOpenGroupCatalogue", [], (r) => {
-        const v = grwCatOf(grwEnv(r), this._us && this._us.face), ok = v.st === "ok";
-        g.cat = ok ? v : v.st;
-        if (ok) [["bad", "row"], ["badJoin", "join"], ["badTc", "tc"]].forEach(([key, w]) => v[key] && this._degrade("enrol:og-bad-" + w));
-        this._grwLater(g);
-      });
+      if (stop) stop();
+      if (hit) land(sv);
+      else g.catReq = send(this, "listOpenGroupCatalogue", [], (r) => land(of(r)));
     }
     _grwCatHtml() {
       const c = this._g.cat;

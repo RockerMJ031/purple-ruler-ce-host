@@ -1196,7 +1196,7 @@ export function makeQuoter(opts) {
   let fillAsk = [], subOpts = [], sentFill = '', fillOk = new Set();
   const P = esiShell({ dlg: o.dlg, flow, href: o.enrolHref, gate: () => gate(), resend: () => send(last.preset, last.newEndDate) }); let pw = null;   // pw:2026-12-04 EXT-PW 本发回包的课表态(pwStateOf);'bad' ⇒ 不出价、不可确认
   const fillOpen = () => fillAsk.some((k) => !fillOk.has(k));
-  const fillValues = () => (F ? F.values(fillAsk) : {});
+  const fillValues = () => (F ? F.values(fillAsk) : {}), fillLab = (k) => (F && F.label ? F.label(k) : FILL_LABEL[k]);   // fillLab:美国学校的年级格叫 Grade(US-GRADE-ENTRY);补项件是缓存里的旧版 ⇒ 照旧名
   const fillCheck = () => { fillOk = F ? F.check(fillAsk) : new Set(); };
   const onFill = (commit) => {
     fillCheck();
@@ -1209,7 +1209,7 @@ export function makeQuoter(opts) {
   const endWhy = () => { const c = cust(), m = c && /^\d{4}-\d{2}-\d{2}$/.test(c.min) ? new Date(c.min + 'T00:00:00Z') : null; if (m) m.setUTCDate(m.getUTCDate() - 1); return m ? fill(COPY.endWhy, ymd(m.toISOString().slice(0, 10)), '<d>') : COPY.pickEnd; };
   const gate = () => {
     const fm = P.contactsMissing(), ask = lfhOpen() || routeOpen(), need = !!priced && !(tick && tick.checked), open = fillOpen() || fm.length > 0, pwq = P.pwOpen();
-    const miss = (partSt ? [] : fillAsk.filter((k) => !fillOk.has(k)).map((k) => FILL_LABEL[k])).concat(fm).join(', ');   // gate r4:补项件在取 / 取不到 ⇒ 补项输入没画,不点名补项(状态句由下面 waitWhy / noPriceWhy 说)
+    const miss = (partSt ? [] : fillAsk.filter((k) => !fillOk.has(k)).map(fillLab)).concat(fm).join(', ');   // gate r4:补项件在取 / 取不到 ⇒ 补项输入没画,不点名补项(状态句由下面 waitWhy / noPriceWhy 说)
     const exactGate = flow.needsExact ? !!priced : true;   // 2026-11-22 PR-A:精确价闸由 ready 行的两项拆成具名量(取流程件 needsExact),原注见下一行
     const ok = !partSt && !held && brOk && !need && !ask && !open && exactGate && !(!priced && fillAsk.length > 0) && !(wait && priced) && !(wait && flow.grayFirst && !seen) && !noEnd && !pwq && pw !== 'bad' && !pkBad();   // 2026-12-09 gate r1(pages#2809):学生型 / 组型一次包都没回过、首发在途 ⇒ 灰(原来只靠 grayFirst 那一下撑着,need() 点击重算会放开);回过包后无精确价的重报价在途照旧可点(Q3 人工路,PXR-TCR-NOPRICE-INFLIGHT-OPEN);补项清单在而还没出价(补项未齐,或补齐后那一发被拒 / 失败)⇒ 提交钮灰;EXT-PW-CONFIRM:确认并进这一道门;addSupport / groupNow:没出精确价就不可确认;PXR-TC-ROUTE:屏上是精确价、新一发在途 ⇒ 灰,回包前不许拿旧价提交
     whyLine(o.dlg, ok || held ? '' : miss ? fill(COPY.fillWhy, miss) : pwq ? COPY.pwWhy : ask ? (lfhOpen() ? COPY.lfhRequired : ROUTE_ASK.why) : need ? COPY.tcWhy : noEnd ? endWhy() : wait || partSt === 'wait' ? COPY.waitWhy : COPY.noPriceWhy);
@@ -1222,7 +1222,7 @@ export function makeQuoter(opts) {
     if (!d) return false;
     if (e.desc) add(COPY.missDesc, e.desc);
     if (e.end || noEnd) add(COPY.missEnd, e.end || cust());
-    for (const k of fillAsk) if (!fillOk.has(k)) add(FILL_LABEL[k], d.querySelector(`[data-fill="${k}"]`));
+    for (const k of fillAsk) if (!fillOk.has(k)) add(fillLab(k), d.querySelector(`[data-fill="${k}"]`));
     const fm = P.contactsMissing();
     for (const k of CONTACT_FIELDS) if (fm.includes(CONTACT_LABEL[k])) add(CONTACT_LABEL[k], d.querySelector(`[data-fin="${k}"]`), 'grpWho');
     if (P.pwOpen()) add(COPY.pwOk, d.querySelector('[data-pw-ok]'));

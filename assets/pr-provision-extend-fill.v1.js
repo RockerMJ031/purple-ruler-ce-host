@@ -13,6 +13,10 @@ export function fillPartOf(S) {
 /* 2026-12-10 组续不再问隔周(CT-056 v0.1.59;规格 docs/specs/SPEC-SCH-GROUPNOW-PASTWEEK-CE-r0.md GNP-NO-AB):隔周输入的画、读、校验整段删,组续只剩每周课表。 */
 const SUBJECT_RE = /^[\p{L}\p{N}](?:[\p{L}\p{N} &'(),.\/+\-]*[\p{L}\p{N}&'(),.\/+\-])?$/u;   // 照抄后端 subjectText.js 的判形
 const startOk = (v) => { const m = /^(\d{2}):([03]0)$/.exec(typeof v === 'string' ? v : ''); return !!m && +m[1] < 24 && +m[1] * 60 + +m[2] + 60 <= 1440; };   // 问 3 已裁(MJ 11-18):只许整点 / 半点
+/* US-GRADE-ENTRY(2026-12-23,cma 规格 SPEC-US-GRADE-ENTRY-2026-12-23 D3):补年级列哪一套只看回包顶层 yearGroupSystem,严格等于 grade 才列美国十三项(值即字面),
+   其余每一种值与缺键都列 Year。本件不能 import,这份闭集逐字同 src/shared/year-system.js 的 GRADES(USG-CE-FILL-SYSTEM 守)。 */
+export const FILL_GRADES = Object.freeze(['Grade K', 'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12']);
+export const fillYears = (yearGroupSystem) => (yearGroupSystem === 'grade' ? FILL_GRADES.map((g) => ({ id: g, label: g })) : Array.from({ length: 13 }, (_, i) => ({ id: `Y${i + 1}`, label: `Year ${i + 1}` })));
 /* GROUPNOW-C(v0.1.28 第七节):group.memberCount 只读一句;不合形 / 键不在 / 非 groupNow ⇒ 不出。 */
 function grpLine(dlg, n) {
   if (!n) return esiDrop(dlg, 'pxr-grp');
@@ -20,10 +24,10 @@ function grpLine(dlg, n) {
   box.className = 'pxr-grp pr2-field full', box.setAttribute('data-group-count', ''), (box.textContent = fill(COPY.groupCount, n));
 }
 /* 补项输入:清单(按名)不变就不重建 —— 已填的值留着;清单变了按名留旧值。 */
-function fillControl(k, opts, onFill) {
+function fillControl(k, opts, onFill, years, label) {
   const w = el('div', 'pr2-field full pxr-fillf'), id = `pxrFill_${k}`;
   w.setAttribute('data-fill', k);
-  const lab = el('label', null, FILL_LABEL[k]);
+  const lab = el('label', null, label(k));
   lab.htmlFor = id;
   w.appendChild(lab);
   const hook = (n) => { n.addEventListener('input', () => onFill(false)); n.addEventListener('change', () => onFill(true)); };
@@ -61,7 +65,7 @@ function fillControl(k, opts, onFill) {
     if (k === 'yearGroup' || k === 'subCategory') {
       const sel = el('select', 'pr2-input');
       sel.appendChild(el('option', null, '—')).value = '';
-      const list = k === 'yearGroup' ? Array.from({ length: 13 }, (_, i) => ({ id: `Y${i + 1}`, label: `Year ${i + 1}` })) : opts;
+      const list = k === 'yearGroup' ? years : opts;
       for (const r of list) sel.appendChild(el('option', null, r.label)).value = r.id;
       sel.value = '';   // 不替学校选第 0 条(v0.1.24 §二)
       n = sel;
@@ -79,14 +83,14 @@ function fillControl(k, opts, onFill) {
   w.appendChild(err);
   return w;
 }
-function fillBox(dlg, asked, opts, onFill) {
+function fillBox(dlg, asked, opts, onFill, years, label) {
   if (!asked.length) return esiDrop(dlg, 'pxr-fill');
   const box = esiPart(dlg, 'pxr-fill');
   const have = [...box.querySelectorAll(':scope > [data-fill]')].map((n) => n.getAttribute('data-fill'));
   if (have.join() === asked.join()) return;
   const keep = new Map([...box.querySelectorAll(':scope > [data-fill]')].map((n) => [n.getAttribute('data-fill'), n]));
   box.textContent = '';
-  for (const k of asked) box.appendChild(keep.get(k) || fillControl(k, opts, onFill));
+  for (const k of asked) box.appendChild(keep.get(k) || fillControl(k, opts, onFill, years, label));
 }
 /* 读某一项的值(送进 fill 的形):课表 ⇒ 填全了的行 [{ day, start }](有半行 ⇒ null,判不合格);其余 ⇒ 剥空白的串。 */
 function fillRead(dlg, k) {
@@ -116,8 +120,10 @@ function fillMark(dlg, k, bad) {
 /* 补项件:c = { dlg, flow, ask(), grp(), subOpts() }。check(ask) ⇒ 本地校验合格的项(并标红不合格的原文);values(ask) ⇒ 各项原值;
    draw(q, ask, onFill) ⇒ 人数句、补项输入。2026-11-22 PR-B 裁甲:PR-A 的 fillPart(c) 一分为二,派生、加购、联系人回壳(esiShell)。 */
 function fillPart(c) {
+  let years = fillYears();   // 画那一格时定下;之后的回包不再要补年级、也就不带 yearGroupSystem,不许因此换回 Year
+  const label = (k) => (k === 'yearGroup' && years[0].id === FILL_GRADES[0] ? 'Grade' : FILL_LABEL[k]);
   const FILL_CHECK = {
-    yearGroup: (v) => /^Y([1-9]|1[0-3])$/.test(v),
+    yearGroup: (v) => years.some((r) => r.id === v),
     subject: (v) => v.length >= 2 && v.length <= 64 && v !== '__other' && SUBJECT_RE.test(v),
     subCategory: (v) => c.subOpts().some((r) => r.id === v),
     startDate: (v) => isIsoDay(v) && v >= londonToday(),
@@ -125,6 +131,7 @@ function fillPart(c) {
     customTiming: (v) => typeof v === 'boolean',
   };
   return {
+    label,
     check: (ask) => {
       const okSet = new Set();
       for (const k of ask) {
@@ -138,7 +145,8 @@ function fillPart(c) {
     values: (ask) => Object.fromEntries(ask.map((k) => [k, fillRead(c.dlg, k)])),
     draw: (q, ask, onFill) => {
       grpLine(c.dlg, c.flow.group && isObj(c.grp()) ? c.grp().memberCount : 0);
-      fillBox(c.dlg, ask, c.subOpts(), onFill);
+      if (!c.dlg.querySelector('.pxr-fill [data-fill="yearGroup"]')) years = fillYears(q.yearGroupSystem);
+      fillBox(c.dlg, ask, c.subOpts(), onFill, years, label);
     },
   };
 }

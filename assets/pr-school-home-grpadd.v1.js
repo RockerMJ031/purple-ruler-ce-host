@@ -25,8 +25,8 @@ var sliceVis = (s, k) => {
   return x.visible === true ? x : {};
 };
 
-// src/school-home/sections/groups/grpadd-reenrol.js
-var REENROL_YEARS = Object.freeze([
+// src/shared/year-system.js
+var YEARS = Object.freeze([
   "Year 1",
   "Year 2",
   "Year 3",
@@ -39,7 +39,9 @@ var REENROL_YEARS = Object.freeze([
   "Year 10",
   "Year 11",
   "Year 12",
-  "Year 13",
+  "Year 13"
+]);
+var GRADES = Object.freeze([
   "Grade K",
   "Grade 1",
   "Grade 2",
@@ -54,8 +56,14 @@ var REENROL_YEARS = Object.freeze([
   "Grade 11",
   "Grade 12"
 ]);
+var isUsSchool = (usClient) => usClient === true;
+var yearOptions = (us) => us ? GRADES : YEARS;
+var yearLabel = (us) => us ? "Grade" : "Year group";
+var yearMissing = (year, us) => yearOptions(us).indexOf(year) < 0;
+
+// src/school-home/sections/groups/grpadd-reenrol.js
 var REENROL_REJECT_MSG = "Please choose a valid year group and an end date no later than the group end date";
-var reenrolFieldsHtml = () => `<div class="pr2-field" hidden data-reenrol-f><label for="groupAddReYg">Year group</label><select class="pr2-input" name="reYearGroup" id="groupAddReYg" style="min-height:var(--pr2-tap)"><option value="">Select\u2026</option>${REENROL_YEARS.map((y) => `<option>${y}</option>`).join("")}</select></div><div class="pr2-field" hidden data-reenrol-f><label for="groupAddReEnd">End date <span class="opt">(optional)</span></label><input class="pr2-input" type="date" name="reEndDate" id="groupAddReEnd" style="min-height:var(--pr2-tap)" autocomplete="off"><span class="pr2-mono" id="groupAddReEndHint" style="font-size:11px;display:block;margin-top:5px;overflow-wrap:anywhere"></span></div>`;
+var reenrolFieldsHtml = () => `<div class="pr2-field" hidden data-reenrol-f><label for="groupAddReYg">Year group</label><select class="pr2-input" name="reYearGroup" id="groupAddReYg" style="min-height:var(--pr2-tap)"></select></div><div class="pr2-field" hidden data-reenrol-f><label for="groupAddReEnd">End date <span class="opt">(optional)</span></label><input class="pr2-input" type="date" name="reEndDate" id="groupAddReEnd" style="min-height:var(--pr2-tap)" autocomplete="off"><span class="pr2-mono" id="groupAddReEndHint" style="font-size:11px;display:block;margin-top:5px;overflow-wrap:anywhere"></span></div>`;
 var MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function isoOfDmy(s) {
   const m = typeof s === "string" ? /^(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/.exec(s) : null;
@@ -323,6 +331,7 @@ var M_grpadd_own = methodsOf(class {
   }
   /* 每次开弹窗:新学生四栏清空收起、重发态作废、钮文案复位。 */
   _prepGrpAddNew() {
+    this._grpYgSync();
     NEW_IDS.forEach((id) => {
       const i = this.$(id);
       if (i) i.value = "";
@@ -335,6 +344,20 @@ var M_grpadd_own = methodsOf(class {
     this._grpReClear();
     this._grpAddShowNew(false);
     this._grpAddRetryOff();
+  }
+  /* US-GRADE-ENTRY(2026-12-23,cma 规格 SPEC-US-GRADE-ENTRY-2026-12-23 D3):加学生与重新入组两处年级下拉只列本校那一套十三项,字段名同换。
+     每次开弹窗按当下快照重填(件装好时快照可能还没到)。 */
+  _grpUs() {
+    return isUsSchool(this.S.snap ? this.S.snap.usClient : void 0);
+  }
+  _grpYgSync() {
+    const us = this._grpUs(), html = `<option value="">Select\u2026</option>${yearOptions(us).map((y) => `<option>${y}</option>`).join("")}`;
+    ["groupAddYg", "groupAddReYg"].forEach((id) => {
+      const i = this.$(id);
+      if (!i) return;
+      i.innerHTML = html;
+      i.closest(".pr2-field").querySelector("label").firstChild.data = yearLabel(us) + (id === "groupAddYg" ? " " : "");
+    });
   }
   /* parentOn:家长三格显示与否(ADD-PUPIL-PARENT-CONTACT §3.5:New pupil 与已有学生显示,停用学生不显示);缺省跟新学生四栏同态。 */
   _grpAddShowNew(on, parentOn = on) {
@@ -527,24 +550,24 @@ var M_grpadd_own = methodsOf(class {
     }
     const parent = pv ? parentPayload(pv) : {};
     if (isNew) {
-      const yi = this.$("groupAddYg");
+      const yi = this.$("groupAddYg"), yv = yi && !yearMissing(yi.value, this._grpUs()) ? yi.value : "";
       return {
         groups,
         key: "new:" + email.toLowerCase(),
         name: `${first} ${last}`,
-        pupil: { newPupil: { ...newPupilOf(first, last, email, yi ? yi.value : ""), ...parent } }
+        pupil: { newPupil: { ...newPupilOf(first, last, email, yv), ...parent } }
       };
     }
     if (v.indexOf(DEACT_VAL) === 0) {
       const dk = deactKeyOfVal(v);
       if (!dk) return say(DEACT_GONE_SAY);
       const ygEl = this.$("groupAddReYg"), yg = ygEl ? ygEl.value : "";
-      if (REENROL_YEARS.indexOf(yg) < 0) {
+      if (yearMissing(yg, this._grpUs())) {
         if (ygEl) {
           ygEl.setAttribute("aria-invalid", "true");
           ygEl.focus();
         }
-        return say("Still need a year group.");
+        return say(`Still need a ${yearLabel(this._grpUs()).toLowerCase()}.`);
       }
       const dopt = sel.selectedOptions && sel.selectedOptions[0];
       return { groups, key: "dk:" + dk, name: dopt && dopt.getAttribute("data-name") || "Pupil", reEnrol: true, pupil: reenrolPupil(dk, yg, val("groupAddReEnd")) };
