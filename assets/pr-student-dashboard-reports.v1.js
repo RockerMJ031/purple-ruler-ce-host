@@ -435,7 +435,7 @@ var REPORT_DIALOG = `<!-- report viewer \xB7 native <dialog>.showModal() \xB7 AD
 var REPORTS_CSS_A = `/* My Reports \u2014 filter bar (v2.3) */
 .repfilter{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;padding:12px var(--pr2-pad) 4px}
 .repfilter[hidden]{display:none}
-.repfilter .pr2-field{flex:1 1 150px;min-width:120px}
+.repfilter .pr2-field{flex:1 1 150px;min-width:120px} .repfilter .pr2-input{min-height:var(--pr2-tap)}
 .repfilter .rfclear{flex:0 0 auto;margin-bottom:1px}
 .repfilter .rfnote{flex:1 1 100%;margin:0;font-size:12px;line-height:1.4;color:var(--pr2-ink-500)} .repfilter .rfnote:empty{display:none}
 @media (max-width:640px){ .repfilter .pr2-field{flex:1 1 45%} }
