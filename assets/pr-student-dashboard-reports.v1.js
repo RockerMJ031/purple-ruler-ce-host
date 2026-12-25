@@ -105,14 +105,13 @@ var M_render_reports = methodsOf(class {
     if (!subjEl) return;
     const f = this.S.repFilter;
     const subjects = [...new Set(allItems.map((r) => r.subject).filter(Boolean))].sort();
-    const statuses = [...new Set(allItems.map((r) => r.status).filter(Boolean))].sort();
     if (f.subject && !subjects.includes(f.subject)) f.subject = "";
-    if (f.status && !statuses.includes(f.status)) f.status = "";
     const opts = (arr, all) => `<option value="">${all}</option>` + arr.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
     subjEl.innerHTML = opts(subjects, "All subjects");
     subjEl.value = f.subject;
-    statEl.innerHTML = opts(statuses, "All statuses");
+    statEl.innerHTML = opts(["Attended", "Missed"], "All statuses");
     statEl.value = f.status;
+    this.$("rfSubjNote").textContent = this.S.data.reports.hasMore !== true ? "" : `Subjects from the ${allItems.length} report${allItems.length === 1 ? "" : "s"} loaded so far. Earlier reports may have more.`;
     fromEl.value = f.from || "";
     toEl.value = f.to || "";
     if (clearEl) clearEl.hidden = !(f.subject || f.status || f.from || f.to);
@@ -400,11 +399,12 @@ var REPORTS_MARKUP = `      <!-- \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u250
             <div class="pr2-card-h"><h2>Lesson reports</h2><span class="meta" id="repMeta"></span>
               <button type="button" class="repfiltbtn" id="repFiltBtn" aria-expanded="false">Filter <svg class="pr2-icon"><use href="#i-arrow"/></svg></button></div>
             <div class="repfilter" id="repFilter" hidden>
-              <div class="pr2-field"><label for="rfSubject">Subject</label><select class="pr2-input" id="rfSubject"></select></div>
+              <div class="pr2-field"><label for="rfSubject">Subject</label><select class="pr2-input" id="rfSubject" aria-describedby="rfSubjNote"></select></div>
               <div class="pr2-field"><label for="rfStatus">Status</label><select class="pr2-input" id="rfStatus"></select></div>
               <div class="pr2-field"><label for="rfFrom">From</label><input class="pr2-input" type="date" id="rfFrom"></div>
               <div class="pr2-field"><label for="rfTo">To</label><input class="pr2-input" type="date" id="rfTo"></div>
               <button type="button" class="pr2-btn ghost sm rfclear" id="rfClear" hidden>Clear filters</button>
+              <p class="rfnote" id="rfSubjNote"></p>
             </div>
             <div class="rrows" id="repRows"></div>
             <div class="pgfoot" id="repPager" hidden></div>
@@ -437,6 +437,7 @@ var REPORTS_CSS_A = `/* My Reports \u2014 filter bar (v2.3) */
 .repfilter[hidden]{display:none}
 .repfilter .pr2-field{flex:1 1 150px;min-width:120px}
 .repfilter .rfclear{flex:0 0 auto;margin-bottom:1px}
+.repfilter .rfnote{flex:1 1 100%;margin:0;font-size:12px;line-height:1.4;color:var(--pr2-ink-500)} .repfilter .rfnote:empty{display:none}
 @media (max-width:640px){ .repfilter .pr2-field{flex:1 1 45%} }
 `;
 var REPORTS_CSS_B = `/* \u2014\u2014\u2014 My Reports (v2.2.1: term stats + latest spotlight + quiet month-grouped log) \u2014\u2014\u2014 */
