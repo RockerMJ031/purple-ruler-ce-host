@@ -2309,6 +2309,13 @@ ${ICONS}
     }
   });
 
+  // src/parent-dashboard/common/kid-year.js
+  var KNOWN = /^(?:(?:year|grade)\s*\d{1,2}|grade\s*k|y\s*\d{1,2})$/i;
+  function kidYear(v) {
+    const s = typeof v === "string" ? v.trim() : "";
+    return KNOWN.test(s) ? s : "";
+  }
+
   // src/parent-dashboard/shell/chrome.js
   var M_render_chrome = methodsOf(class {
     _renderClockNote() {
@@ -2397,7 +2404,8 @@ ${ICONS}
         this.sr.querySelectorAll(".kidname").forEach((el) => {
           el.textContent = kid.firstName || "your child";
         });
-        this.$("ovSub").innerHTML = `<span class="kidname">${esc(kid.firstName || "your child")}</span> &mdash; here&rsquo;s what matters today`;
+        const yr = kidYear(kid.yearGroup);
+        this.$("ovSub").innerHTML = `<span class="kidname">${esc(kid.firstName || "your child")}</span>${yr ? ` &middot; ${esc(yr)}` : ""} &mdash; here&rsquo;s what matters today`;
       }
       const rep = this.S.snap.child.reports.items;
       const rf = this.S.snap.readFailures;
@@ -2419,18 +2427,22 @@ ${ICONS}
         return;
       }
       const ini = (k) => ((k.firstName ? k.firstName[0] : "") + ((k.displayName || "").trim().split(/\s+/).pop() || " ")[0]).toUpperCase();
+      const sub = (k) => {
+        const t = [kidYear(k.yearGroup), k.school].filter(Boolean).join(" \xB7 ");
+        return t ? `<br><span class="ky">${esc(t)}</span>` : "";
+      };
       if (s.children.length === 1) {
         const k = s.children[0];
         host.innerHTML = `<div class="kid kid-static">
           <span class="kav">${esc(ini(k))}</span>
-          <span class="kb"><span class="kn">${esc(k.displayName || k.firstName)}</span>${k.school ? `<br><span class="ky">${esc(k.school)}</span>` : ""}</span>
+          <span class="kb"><span class="kn">${esc(k.displayName || k.firstName)}</span>${sub(k)}</span>
         </div>`;
         return;
       }
       host.innerHTML = s.children.map((k) => {
         return `<button class="kid${this.S.switching ? " busy" : ""}" data-kid="${esc(k.childId)}" aria-pressed="${String(k.childId === s.activeChildId)}">
           <span class="kav">${esc(ini(k))}</span>
-          <span class="kb"><span class="kn">${esc(k.displayName || k.firstName)}</span>${k.school ? `<br><span class="ky">${esc(k.school)}</span>` : ""}</span>
+          <span class="kb"><span class="kn">${esc(k.displayName || k.firstName)}</span>${sub(k)}</span>
         </button>`;
       }).join("");
     }

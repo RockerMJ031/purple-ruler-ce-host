@@ -174,7 +174,7 @@
   var PRICING_MAX_TRIES = 1;
   var PRICING_BACKOFF_MS = [];
   var SEC_SLICE = { pupils: "pupils", are: "are", aireports: "aiReports", calendar: "calendar", attendance: "attendance", feedback: "feedback", groups: "groups", credit: "finance", tickets: "tickets", safeguarding: "safeguarding", enrol: "enrolment", team: "team", behaviour: "behaviour", teacherscr: "teacherScr" };
-  var SEC_TITLE = { groups: "Groups \xB7 Blueprint and Distinction", attendance: "Attendance &amp; welfare", tickets: "Tickets", team: "Team &amp; access", calendar: "Lesson calendar", safeguarding: "Safeguarding reports", are: "Pupil progress", teacherscr: "Teachers &amp; safeguarding checks", enrol: "Enrol pupils", credit: "Billing &amp; Credits", feedback: "Lesson reports" };
+  var SEC_TITLE = { pupils: "Pupils", groups: "Groups \xB7 Blueprint and Distinction", attendance: "Attendance &amp; welfare", tickets: "Tickets", team: "Team &amp; access", calendar: "Lesson calendar", safeguarding: "Safeguarding reports", are: "Pupil progress", teacherscr: "Teachers &amp; safeguarding checks", enrol: "Enrol pupils", credit: "Billing &amp; Credits", feedback: "Lesson reports" };
   var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   var ic = (id, w) => `<svg class="pr2-icon"${w ? ` style="width:${w}px;height:${w}px"` : ""}><use href="#${id}"/></svg>`;
   var slice = (s, k) => s && s[k] || {};
@@ -183,7 +183,6 @@
     return x.visible === true ? x : {};
   };
   var roleLabels = (roles) => [...new Set((Array.isArray(roles) ? roles : []).filter((r) => typeof r === "string" && r.trim() !== ""))].map((r) => Object.prototype.hasOwnProperty.call(ROLE_LABEL, r) ? ROLE_LABEL[r] : r);
-  var dashCell = (v) => v == null || String(v).trim() === "" ? "\u2014" : esc(v);
   var PLACEHOLDER_VALS = /* @__PURE__ */ new Set(["no comments", "no comment", "n/a", "na", "none", "nil", "-", "--", "tbc"]);
   var realVal = (v) => {
     const t = String(v == null ? "" : v).trim();
@@ -234,34 +233,6 @@
   var SUPPORT_EMAIL = "support@purpleruler.com";
 
   // src/school-home/common/grpadd.js
-  var nnInt = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
-  var nnNum = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
-  var regOf = (st) => st === "failed" ? ["failed", "Couldn't add \u2014 our team will contact you", " red"] : st === "delayed" ? ["delayed", "Delayed \u2014 our team is on it", " amber"] : ["pending", "Registering", ""];
-  var regTag = (st) => ((x) => `<span class="pr2-pill${x[2]}" data-reg-st="${x[0]}">${x[1]}</span>`)(regOf(st));
-  var grpHeadcount = (it, added, names, own2) => {
-    const base = nnNum(it && it.enrolled);
-    if (base == null) return `<span class="pr2-mono" style="color:var(--pr2-ink-300)">\u2014</span>`;
-    const sh = !!(it.shared && typeof it.shared === "object"), pc = nnInt(it.pendingCount) || 0, a = Array.isArray(added) ? added : [], reg = pc + a.length, regN = pc + a.filter((e) => !(e && e.done)).length, tot = base + (sh ? a.length : reg), cnt = sh ? nnInt(own2) : base, pu = names && cnt != null && Array.isArray(it.pupils) && (it.pupils.length || cnt) ? it.pupils : null, ov = it.otherPupils, otherOk = (o) => !!o && typeof o === "object" && !Array.isArray(o) && typeof o.initials === "string" && /^(?:[^\s.]\.){0,2}$/u.test(o.initials) && Object.keys(o).every((k) => k === "initials" || k === "schoolName") && (!Object.prototype.hasOwnProperty.call(o, "schoolName") || typeof o.schoolName === "string" && o.schoolName.trim() !== ""), oth = names && sh && Array.isArray(ov) && ov.length ? `<span data-grp-others style="color:var(--pr2-ink-400);font-size:12px">Pupils from other schools</span>` + (ov.every(otherOk) ? ov.map((o) => `<span data-grp-other style="white-space:normal;overflow-wrap:anywhere">${esc(o.initials || "\u2014")}${Object.prototype.hasOwnProperty.call(o, "schoolName") ? ` \xB7 ${esc(o.schoolName)}` : ""}</span>`).join("") : "<span>\u2014</span>") : "";
-    return (pu || oth ? `<details class="grp-more grp-pup"><summary data-grp-pup aria-label="${esc(tot)} enrolled, show pupils">` : "") + `<span class="pr2-mono">${esc(tot)}${sh && nnInt(it.capacity) ? ` / ${esc(it.capacity)}` : ""}</span>` + (pu || oth ? `</summary><div class="grp-more-p">${pu ? `${sh ? `<span data-grp-own style="color:var(--pr2-ink-400);font-size:12px">Your school\u2019s pupils in this group (${cnt})</span>` : ""}${pu.length === cnt && (!sh || pu.every((p) => p && typeof p.name === "string")) ? pu.map((p) => `<span>${esc(p && typeof p.name === "string" && p.name.trim() ? p.name : "\u2014")}</span>`).join("") : "<span>\u2014</span>"}` : ""}${oth}</div></details>` : "") + (regN ? ` <span class="pr2-mono" data-grp-reg-n style="color:var(--pr2-ink-400)">(${regN} registering)</span>` : "");
-  };
-  var grpRegLine = (it, added) => {
-    const list = (Array.isArray(added) ? added : []).filter((e) => !(e && e.done));
-    const pc = nnInt(it && it.pendingCount) || 0;
-    if (!list.length && !pc) return "";
-    const names = list.map((a) => `${esc(a.name)}${a.failed ? " (couldn't add \u2014 our team will contact you)" : ""}`).join(" \xB7 ");
-    const more = pc ? list.length ? ` \xB7 +${pc} more registering` : `${pc} registering` : "";
-    return `<div class="pr2-tnote" data-grp-reg style="white-space:normal;overflow-wrap:anywhere">${list.length ? `Registering: ${names}` : ""}${more}. Usually a few minutes. Refresh to update.</div>`;
-  };
-  var pupRegItems = (v) => (Array.isArray(v) ? v : []).filter((r) => r && typeof r.studentName === "string" && r.studentName.trim());
-  var pupRegGroups = (r) => {
-    const n = nnInt(r.classCount);
-    return n ? `${n} group${n === 1 ? "" : "s"}` : "\u2014";
-  };
-  var pupRegHtml = (v) => {
-    const rows = pupRegItems(v);
-    if (!rows.length) return "";
-    return `<section class="pr2-card" data-pupreg style="margin-top:16px"><div class="pr2-card-h"><h2>Registering (${rows.length})</h2><span class="meta">Added to a group \u2014 account still being set up</span></div><div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th>Pupil</th><th>Groups</th><th>Status</th></tr></thead><tbody>` + rows.map((r) => `<tr><td style="overflow-wrap:anywhere">${esc(r.studentName)}</td><td>${pupRegGroups(r)}</td><td>${regTag(r.syncStatus)}</td></tr>`).join("") + `</tbody></table></div><div class="pr2-pcards">` + rows.map((r) => `<div class="pr2-pc"><div class="r1"><span class="nm" style="overflow-wrap:anywhere">${esc(r.studentName)}</span>${regTag(r.syncStatus)}</div><div class="pr2-mono" style="font-size:11px;color:var(--pr2-ink-400)">${pupRegGroups(r)}</div></div>`).join("") + `</div></section>`;
-  };
   var GRP_FULL_SAY = "No group can take a new pupil right now";
 
   // src/shared/pages-base.js
@@ -340,7 +311,6 @@
     if (box && box.childNodes.length > 0) dst.appendChild(box);
   };
   var rptHasText = (host) => String(host.textContent || "").trim() !== "";
-  var emptyState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-grid")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
   var degradedState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-warn")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
   var UNKNOWN_METHOD_RE = /^\s*unknown method\b/i;
   var normalizeErr = (r) => {
@@ -453,11 +423,6 @@
     return null;
   };
   var msShape = (v) => v == null ? "none" : msDate(v) === "" ? "bad" : "";
-  var startCell = (p) => {
-    const note = p && p.startNote ? String(p.startNote) : "";
-    const attrs = note ? ` title="${esc(note)}" aria-label="${esc(note)}"` : "";
-    return `<span class="date"${attrs}>${dashCell(p ? p.startStr : "")}</span>`;
-  };
   var START_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
     none: "No start date recorded for this pupil yet",
     bad: "We couldn\u2019t read this pupil\u2019s start date \u2014 it arrived in a format we don\u2019t recognise"
@@ -479,38 +444,10 @@
     return "unknown";
   };
   var onboardVisible = (st) => st === "pending" || st === "active";
-  var END_BAD = ' title="We couldn\u2019t read this pupil\u2019s last lesson date"';
-  var endCell = (v, f = fmtDateStr(v)) => f ? `<span class="date"${f.includes(" \xB7 ") ? ` title="${esc(f)}"` : ""}>${esc(f.split(" \xB7 ")[0])}</span>` : `<span class="date na"${v == null || String(v).trim() === "" ? "" : END_BAD}>\u2014</span>`;
-  var endPick = (r, sl, sid, v = r ? r.endTime : void 0, ok = !fmtDateStr(v) && typeof sid === "string" && sid.trim() !== "" && !!sl && sl.visible === true && sl.connected === true && Array.isArray(sl.items), b = ok ? sl.items.reduce((m, it) => it && it.studentId === sid && it.endSource === "timetable" && Number.isInteger(it.endDateMs) && (!m || it.endDateMs > m.endDateMs) ? it : m, null) : null) => b && typeof b.endDateStr === "string" ? b.endDateStr : v;
-  var pctOK = (v) => Number.isFinite(v) && v >= 0 && v <= 100;
-  var pctClass = (n) => typeof n !== "number" ? "" : n >= 90 ? "g" : n >= 75 ? "a" : "r";
   var attOfRow = (a, o = !!a && typeof a === "object" && !Array.isArray(a), r = o ? a.ratePct : null) => ({
     attPct: Number.isInteger(r) && r >= 0 && r <= 100 ? r : null,
     attPending: o && a.pending === true
   });
-  var attCell = (p, k = "att") => p.attPending ? `<span class="pr2-att" data-st="${k}-loading"><i></i>Loading\u2026</span>` : typeof p.attPct === "number" ? `<span class="pr2-att" data-st="${{ g: "att-high", a: "att-watch", r: "att-risk" }[pctClass(p.attPct)]}"><i></i>${p.attPct}%</span>` : '<span class="pr2-att" data-st="att-none"><i></i>\u2014</span>';
-  var pupKey = (x, i, e, attOf, s = !!x && x.statusKey === "off" ? 2 : Number.isInteger(e) ? 0 : 1, a = s === 1 ? attOf(x) : null) => ({ x, i, s, e: s === 0 ? e : 0, a: pctOK(a) ? a : -1, n: String(x && x.name || "").toLowerCase() });
-  var pupOrder = (xs, endsOf, attOf) => xs.map((x, i) => pupKey(x, i, !!x && x.statusKey === "on" ? endsOf(x) : null, attOf)).sort((p, q) => p.s - q.s || p.e - q.e || q.a - p.a || (p.n < q.n ? -1 : p.n > q.n ? 1 : 0) || p.i - q.i).map((o) => o.x);
-  var pupOneStatus = (items) => items.length && (items[0].statusKey === "on" || items[0].statusKey === "off") && !items.some((p) => p.onboard === "pending" || p.statusKey !== items[0].statusKey) ? items[0].statusKey === "on" ? "active" : "inactive" : null;
-  var pupStatus = (p, k = p.statusKey, kn = k === "on" || k === "off") => `<span class="pr2-status${kn ? ` ${k}` : ""}"${kn ? ` data-st="status-${k === "on" ? "active" : "inactive"}"` : ""} title="${esc(p.statusLabel)}"><i></i>${k === "on" ? "Active" : k === "off" ? "Inactive" : "\u2014"}</span>`;
-  var ONBOARDING_PILL = `<span class="pr2-pill" data-st="ticket-in-progress">Onboarding</span>`;
-  var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  var rowIdOf = (v) => typeof v === "string" && UUID_RE.test(v) ? v : "";
-  var dupBadge = (p) => {
-    if (!p || p.duplicateSuspect !== true) return "";
-    return p.dupCancelled === true ? `<span class="pr2-badge">Duplicate of a withdrawn pupil</span>` : `<span class="pr2-badge">Possible duplicate</span>`;
-  };
-  var dupCancelledOf = (p, cancelledRowIds) => {
-    if (!p || p.duplicateSuspect !== true || !cancelledRowIds || !cancelledRowIds.size) return false;
-    const refs = Array.isArray(p.duplicateOf) ? p.duplicateOf : [];
-    return refs.some((id) => typeof id === "string" && cancelledRowIds.has(id));
-  };
-  var addPupilBtn = (p, cls, canAdd) => {
-    const rid = rowIdOf(p && p.wixRowId);
-    if (!rid) return `<button class="${cls}" disabled title="No enrolment record id \u2014 we can\u2019t add this pupil to a group yet">Add pupil</button>`;
-    if (!canAdd) return `<button class="${cls}" disabled title="View only">Add pupil</button>`;
-    return `<button class="${cls}" data-write data-open="groupAdd" data-sturow="${esc(rid)}" data-stuname="${esc(p && p.name || "")}">Add pupil</button>`;
-  };
   var adaptPupil = (p) => {
     p = p || {};
     const status = p.status != null ? String(p.status) : "";
@@ -541,15 +478,7 @@
       onboard: onboardStateOf(p)
     }, attOfRow(p.attendance));
   };
-  var PUP_PAGE_SIZE = 25;
-  var pupilActive = (p) => !!p && p.statusKey === "on";
-  var LOGIN_EMAIL_RE = /^[^\s@]+@[^\s@]+$/;
   var LOGIN_NONE = "Not set up for login yet";
-  var loginEmailOf = (p) => {
-    const e = p && typeof p.loginEmail === "string" ? p.loginEmail.trim() : "";
-    return LOGIN_EMAIL_RE.test(e) ? e : "";
-  };
-  var progWords = (v, a = typeof v === "string" ? v.split(",") : Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === "string") ? v : []) => a.map((t) => t.trim()).filter(Boolean);
 
   // src/school-home/common/attendance.js
   var CSV_MARK = Object.assign(/* @__PURE__ */ Object.create(null), { attended: "\u2713", absent: "\u2717", none: "\u2014" });
@@ -940,6 +869,18 @@
       exp: "M_wire_detail",
       need: ["_openCalDay", "_openHalfTermReport", "_openSafeguardingReport", "_openLessonReport", "_openAdvice", "_wfOpen"]
     },
+    pupils: {
+      url: pagesUrl("assets/pr-school-home-pupils.v1.js"),
+      exp: "M_wire_pupilspart",
+      // 学校-9b
+      need: ["_secPupils", "_pupOrder", "_renderPupilStatsNote", "_pupFoot", "_pupilBodyHtml", "_renderPupilBody", "_filterPupils", "_pupilRow", "_pupilCard", "_fillPupilStats", "_refreshAdviceIfOpen", "_paintPupilStats", "_loadPupilStats", "_pupilsClick", "_pupilsChange", "_pupilsInput"]
+    },
+    groups: {
+      url: pagesUrl("assets/pr-school-home-groups.v1.js"),
+      exp: "M_wire_groupspart",
+      // 学校-9b
+      need: ["_secGroups", "_grpJoinedTrace", "_groupCard", "_grpRmvPrepDate", "_openGrpPupilRmv", "_grpRmvFill", "_grmPop", "_wireGrpMenu"]
+    },
     are: { url: pagesUrl("assets/pr-school-home-are.v1.js"), exp: "M_wire_arepart", need: ["_secAre"] },
     // 学校-9(NO.9768)
     enrol: { url: pagesUrl("assets/pr-school-home-enrol.v1.js"), exp: "M_wire_enrolpart", need: ["_secEnrol", "_renderProd", "_usPrice", "_product", "_pdLi", "_openProd"] },
@@ -992,6 +933,8 @@
   var ARE_FAIL_SAY = `We couldn\u2019t load pupil progress. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
   var CAL_FAIL_SAY = `We couldn\u2019t load the calendar. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
   var SCR_FAIL_SAY = SCR_READ_FAIL_T + ". " + SCR_READ_FAIL_SAY + " [renderer-unavailable]";
+  var PUP_FAIL_SAY = `We couldn\u2019t load pupils. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
+  var GRP_FAIL_SAY = `We couldn\u2019t load groups. Please refresh the page, or email ${SUPPORT_EMAIL} if it keeps happening.`;
   var TK_FAIL_SAY = "We couldn\u2019t load your tickets just now. Please try again in a moment.";
   var ATT_FAIL_SAY = "Attendance couldn\u2019t load. Please refresh the page to try again.";
   var M_wire_lazyparts = methodsOf(class {
@@ -1019,6 +962,7 @@
           wrapLegMarks(Object.getPrototypeOf(this), ms);
           wrapLegSecs(Object.getPrototypeOf(this), ms);
           if (key === "grpadd") this._wireGrpAdd();
+          if (key === "groups") this._wireGrpMenu(this.sr);
           done(true);
         }, () => done(false));
       });
@@ -1186,13 +1130,13 @@
   // src/school-home/shell/registry.js
   var REGISTRY = Object.freeze([
     { id: "overview", first: true, pre: "_lvKick", enter: "_ovEnter", late: "_famttPaint", render: "_secOverview", on: { click: ["sec-overview", "_overviewClick"] } },
-    { id: "pupils", key: "pupils", enter: "_loadPupilStats", render: "_secPupils", on: { click: ["sec-pupils", "_pupilsClick"], change: ["sec-pupils", "_pupilsChange"], input: ["sec-pupils", "_pupilsInput"] } },
+    { id: "pupils", key: "pupils", enter: "_loadPupilStats", render: "_secPupils", on: { click: ["sec-pupils", "_pupilsClick"], change: ["sec-pupils", "_pupilsChange"], input: ["sec-pupils", "_pupilsInput"] }, lazy: { part: "pupils", failSay: PUP_FAIL_SAY } },
     { id: "are", key: "are", render: "_secAre", lazy: { part: "are", failSay: ARE_FAIL_SAY } },
     { id: "calendar", key: "calendar", enter: "_calEnter", render: "_secCalendar", on: { click: ["sec-calendar", "_calendarClick"] }, lazy: { part: "calendar", failSay: CAL_FAIL_SAY } },
     { id: "attendance", key: "attendance", enter: "_attEnter", render: "_secAttendance", on: { click: ["sec-attendance", "_attendanceClick"] }, lazy: { part: "attendance", failSay: ATT_FAIL_SAY } },
     { id: "feedback", key: "feedback", late: "_feedbackLate", away: "_lrxDrop", render: "_secFeedback", on: { click: ["sec-feedback", "_feedbackClick"], change: ["sec-feedback", "_feedbackChange"] }, lazy: { part: "feedback", failSay: LR_FAIL_SAY } },
     { id: "safeguarding", key: "safeguarding", render: "_secSafeguarding", on: { click: ["sec-safeguarding", "_safeguardingClick"] }, lazy: { part: "safeguarding", failSay: SG_FAIL_SAY } },
-    { id: "groups", key: "groups", enter: "_ogEnter", render: "_secGroups" },
+    { id: "groups", key: "groups", enter: "_ogEnter", render: "_secGroups", lazy: { part: "groups", failSay: GRP_FAIL_SAY } },
     { id: "enrol", key: "enrolment", allow: "_newCourseAllowed", enter: "_ogEnter", render: "_secEnrol", lazy: { part: "enrol", failSay: ENR_NO_UNIT } },
     { id: "credit", key: "finance", enter: "_creditEnter", render: "_secCredit", lazy: { part: "credit", failSay: SBP_FAIL_SAY } },
     { id: "tickets", key: "tickets", late: "_loadTickets", render: "_secTickets", on: { click: ["sec-tickets", "_ticketsClick"] }, lazy: { part: "tickets", failSay: TK_FAIL_SAY } },
@@ -1962,431 +1906,6 @@
     }
     /* row cells fail-safe (SCH-P1): every column the backend didn't send renders an em-dash —
        never a blank shell, never a crash. Rich fields (harness / future enrichment) light up as-is. */
-  });
-
-  // src/school-home/sections/pupils/pupils-sec.js
-  var M_pupils_sec = methodsOf(class {
-    _secPupils(s) {
-      const p = sliceVis(s, "pupils");
-      const head = this._mast(
-        "pupils",
-        "School \xB7 pupils",
-        "Pupils",
-        `Your pupils on Purple Ruler \xB7 view logins &amp; send secure reset links`,
-        (this._newCourseAllowed() ? A001_LEAVES : "") + (this._sectionVisible(s, "teacherscr") ? this._scrPupilLink() : "")
-      );
-      if (!p.connected) return head + placeholder("Your pupil roll is being connected \u2014 names, attendance, ratings and status will appear here shortly.") + `</section>`;
-      const raw = p.items || [];
-      const cancelledRowIds = new Set(raw.filter((x) => onboardStateOf(x) === "cancelled").map((x) => rowIdOf(x && x.wixRowId)).filter(Boolean));
-      const items = raw.map(adaptPupil).map((x) => Object.assign(x, { dupCancelled: dupCancelledOf(x, cancelledRowIds) })).filter((x) => onboardVisible(x.onboard));
-      const canReset = p.canResetCredential === true;
-      const canCancel = this._canWrite("submitPupilRemoval");
-      const ordered = this._pupOrder(items);
-      this.S.pupAll = ordered.map((x, gi) => ({ x, gi }));
-      this.S.pupCan = { canReset, canCancel, canAddGrp: this._grpAddVis() };
-      this.S.pupPage = 1;
-      this.S.pupF = { p: "all", sub: "all", st: "all", q: "" };
-      this._pupOneSt = pupOneStatus(items);
-      const body = this._pupilBodyHtml();
-      const cats = [...ordered.flatMap((x) => progWords(x.programme)).reduce((m, w) => m.has(w.toLowerCase()) ? m : m.set(w.toLowerCase(), w), /* @__PURE__ */ new Map()).values()];
-      const subjs = [...new Set(ordered.flatMap((x) => String(x.subjects == null ? "" : x.subjects).split(",").map((t) => t.trim()).filter(Boolean)))].sort();
-      const subjFilterEl = `<select class="pr2-input" id="pupilSubjFilter" aria-label="Filter by subject"${subjs.length ? "" : " disabled"}><option value="all">All subjects</option>` + subjs.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("") + `</select>`;
-      const filter = `<select class="pr2-input" id="pupilFilter" aria-label="Filter by programme"${cats.length ? "" : " disabled"}><option value="all">All programmes</option>` + cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("") + `</select>`;
-      const searchEl = `<div class="pupsearch"><input class="pr2-input" type="text" id="pupilSearch" autocomplete="off" spellcheck="false" placeholder="Search pupils by name" aria-label="Search pupils by name"><button type="button" class="px" id="pupilSearchClear" aria-label="Clear search" title="Clear search">${ic("i-x", 14)}</button></div>`;
-      const ST_LABEL = { on: "Active", off: "Inactive" };
-      const stKeys = ["on", "off"].filter((k) => ordered.some((x) => x.statusKey === k));
-      const stUsable = stKeys.length > 1;
-      const statusFilterEl = `<select class="pr2-input" id="pupilStatusFilter" aria-label="Filter by status"${stUsable ? "" : " disabled"}><option value="all">All statuses</option>` + (stUsable ? stKeys.map((k) => `<option value="${esc(k)}">${esc(ST_LABEL[k])}</option>`).join("") : "") + `</select>`;
-      return head + pupRegHtml(p.registering) + this._pxrRecent() + `<section class="pr2-card pr2-tcard" data-fold data-tc="pupils" style="margin-top:16px">
-          <div class="pr2-card-h"><h2>All pupils</h2><span class="meta">${items.length} on roll${this._pupOneSt ? ` \xB7 all ${this._pupOneSt}` : ""}</span></div>${p.truncated === true ? '<p class="pr2-tnote" id="pupilTrunc" style="margin:0;padding:8px var(--pr2-pad) 0">Showing the first 1,000 pupils. Some pupils are not listed.</p>' : ""}
-          <div class="pr2-toolbar pupbar">${searchEl}${filter}${subjFilterEl}${statusFilterEl}</div>
-          <div class="pr2-twrap collapsible${body.empty ? " pup-off" : ""}" id="pupilTwrap"><table class="pr2-table bulk"><thead><tr><th class="pr2-c-id">Pupil</th><th class="pr2-c-desc">Programme</th><th class="pr2-c-grow">Subjects</th><th class="pr2-c-date">Start</th><th class="pr2-c-date">Last lesson</th><th class="pr2-c-num">Attendance</th>${this._pupOneSt ? "" : '<th class="pr2-c-act">Status</th>'}<th class="pr2-c-act">Actions</th></tr></thead><tbody id="pupilRows">${body.rows}</tbody></table></div>
-          <div class="pr2-pcards${body.empty ? " pup-off" : ""}" id="pupilCards">${body.cards}</div>
-          <!-- SCH-PUP-SEARCH \xB7 \u7A7A\u7ED3\u679C\u6001\u843D\u70B9\u3002\u9996\u6B21\u6E32\u67D3\u8FD9\u91CC\u5FC5\u4E3A\u7A7A(\u56DB\u7EF4\u521A\u5F52\u96F6),
-               \u5B83\u7531 _renderPupilBody \u5728\u6BCF\u6B21\u641C\u7D22/\u7B5B\u9009\u540E\u91CD\u5199 \u2014\u2014 \u4E0E rows/cards/count/pager
-               \u540C\u4E00\u6B21\u8C03\u7528\u91CC\u6539,\u4E0D\u8BB8\u53E6\u5F00\u4E00\u6761\u8DEF\u5F84(\u4E24\u6761\u8DEF\u5F84\u4F1A\u957F\u51FA\u4E24\u5957\u6E32\u67D3,\u5176\u4E2D\u4E00\u5957\u6CA1\u4EBA\u6D4B)\u3002 -->
-          <div id="pupilEmpty">${body.empty}</div>
-          <!-- SCH-PUPILS-FILTER:\u8BA1\u6570\u5355\u72EC\u5305\u4E00\u4E2A id,\u7531 _renderPupilBody \u91CD\u5199\u3002
-               \u6539\u4E4B\u524D\u4E24\u4E2A\u6570\u90FD\u662F items.length \u21D2 \u7B5B\u6389 140 \u4EBA\u540E\u4ECD\u5199 Showing 163 of 163,
-               \u4E0E 971-B \u90A3\u6761\u300C\u683C\u5B50\u7A7A\u7740\u5374\u5199 +n more\u300D\u540C\u65CF:**\u6570\u5B57\u4E0E\u6240\u89C1\u4E0D\u7B26**\u3002
-               SCH-PUPILS-PAGER(2026-08-06):\u300Cpager appears above 25 rows\u300D\u90A3\u534A\u53E5**\u5DF2\u5220** \u2014\u2014
-               \u5B83\u5F53\u5E74\u662F\u4E00\u53E5\u9519\u8BEF\u9648\u8FF0(\u672C\u9875\u538B\u6839\u6CA1\u6709\u5206\u9875\u5668),\u800C\u73B0\u5728\u5206\u9875\u5668\u5C31\u5728\u53F3\u8FB9\u3001\u770B\u5F97\u89C1,
-               \u7559\u7740\u8981\u4E48\u662F\u5E9F\u8BDD\u8981\u4E48\u8FD8\u662F\u5047\u8BDD\u3002#486 \u7684\u6CE8\u91CA\u91CC\u5DF2\u5199\u660E\u8FD9\u534A\u53E5\u5F52\u672C\u5355\u5904\u7406\u3002 -->
-          <!-- SCH-PUP-RPTADV(2026-08-15)\xB7 \u8FD9\u53E5\u6A2A\u5E45\u539F\u6587\u662F Report / Advice \u2014 coming soon,
-               \u800C Report \u4ECE 2026-08-06 \u8D77\u5C31\u5728\u540C\u5C4F\u80FD\u70B9\u3001Advice \u672C\u5355\u4E5F\u70B9\u4EAE\u4E86 \u21D2 \u5B83\u662F\u4E00\u53E5**\u5F53\u7740
-               \u7528\u6237\u7684\u9762\u88AB\u81EA\u5DF1\u5C4F\u5E55\u53CD\u9A73**\u7684\u8BDD\u3002Report / Advice \u4E24\u4E2A\u8BCD\u6574\u4E2A\u62FF\u6389\u3002
-               \u{1F534} Cancel \u90A3\u534A\u53E5\u540C\u6837\u6539\u53E3\u5F84:\u65E0\u5199\u6743\u4E0D\u662F\u300C\u529F\u80FD\u6CA1\u505A\u300D,\u662F**\u4F60\u8FD9\u4E2A\u89D2\u8272\u53EA\u8BFB** \u2014\u2014
-                  \u4E0E\u540C\u4E00\u884C Login / Cancel \u6309\u94AE\u7684 title="View only" \u7EDF\u4E00(SCH-BATCH3 A9 \u540C\u5224\u636E)\u3002 -->
-          <div class="pr2-tfoot"><span class="pr2-tnote" id="pupilCount">${body.count}</span><span class="pr2-pager" id="pupPager">${body.pager}</span><span class="pr2-tnote pr2-why" id="pupilRoWhy">${canCancel ? "" : "Only a School Admin can do this \u2014 ask yours, or contact the Purple Ruler team"}</span></div>
-          <!-- SCH-P5-b \u7559\u75D5\u4F4D:\u964D\u7EA7 / \u622A\u65AD / \u300C\u7A97\u53E3\u4E0E\u5468register \u4E0D\u540C\u300D\u7684\u8BF4\u660E\u90FD\u843D\u5728\u8FD9\u91CC -->
-          <div class="pr2-tfoot"><span class="pr2-tnote" id="pupilFoot">${this._pupFoot(null)}</span></div>
-        </section></section>`;
-    }
-    _pupOrder(xs) {
-      const sl = (this.S.snap || {}).provisions, m = this._pxrMod, ok = !!m && typeof m.endsKey === "function" && !!sl && sl.visible === true && sl.connected === true && Array.isArray(sl.items);
-      return pupOrder(xs, (x) => ok && x.studentId != null ? m.endsKey(sl.items, String(x.studentId)) : null, (x) => x.attPct);
-    }
-    /* SCH-D4 · fetch the weekly register once per school (pr-call getSchoolAttendance) then render.
-       Fields nullable → graceful degrade. connected:false is gated before we ever get here. */
-    /* ── SCH-P5-b · Pupils 的 END / ATTEND 两列(契约 MSG-0106)──
-       `getSchoolPupilLessonStats({ studentIds })`,**每批 ≤ 25**(后端硬限,超了直接
-       VALIDATION_FAILED、不静默 clamp)。分批**串行**发,不是一次并发几十个请求 ——
-       这是懒加载的全部意义:别为没人看的行抽干后端。 */
-    _renderPupilStatsNote(degraded) {
-      const foot = this.$("pupilFoot");
-      if (foot) foot.innerHTML = this._pupFoot(degraded);
-    }
-    _pupFoot(degraded) {
-      const bits = [], pu = (this.S.snap || {}).pupils || {}, c = pu.degraded === true && typeof pu.degradedReason === "string" ? pu.degradedReason.trim() : "", ST = ["attendance_store_miss", "attendance_store_unavailable"];
-      if (c && c !== ST[0]) bits.push("Attendance couldn&rsquo;t be loaded this time \u2014 it shows as &ldquo;\u2014&rdquo;. Please try again shortly." + (c !== ST[1] && /^\w+$/.test(c) ? ` <span class="pr2-ref">Ref: ${esc(c)}</span>` : ""));
-      if (this.S.pstatTruncated) bits.push("Last lesson couldn&rsquo;t be loaded for some pupils this time \u2014 please try again shortly.");
-      const rs = degraded && Array.isArray(degraded.reasons) ? degraded.reasons : [], kept = rs.filter((x) => !ST.includes(x)), cut = kept.length < rs.length;
-      if (degraded && degraded.on && !(cut && !kept.length)) {
-        const n = !cut && degraded.count > 0 ? `<b>${esc(degraded.count)}</b> pupil${degraded.count === 1 ? "" : "s"}` : "Some pupils";
-        bits.push(`${n} had incomplete lesson records \u2014 shown as &ldquo;\u2014&rdquo;. ` + (/^\w+(,\s*\w+)*$/.test(kept.join(", ")) ? `<span class="pr2-ref">Ref: ${esc(kept.join(", "))}</span>` : ""));
-      }
-      return bits.join(" &middot; ");
-    }
-    /* ── SCH-PUP-RPTADV · Advice 面板(纯文字,零动作)────────────────────────
-       数据来源 = `this.S.pstatById` 里**已经躺着**的那条 stats 记录(懒加载链存的是整条
-       记录,不是只存 END/ATTEND 两格)⇒ 打开面板不发任何请求、不改取数范围。 */
-  });
-
-  // src/shared/grp-feedback.js
-  var RMV_FOOT = "Removal takes effect after each pupil\u2019s notice period (up to 14 days) \xB7 extensions are confirmed by the Purple Ruler team";
-  var nm = (s) => typeof s === "string" ? s.trim() : "";
-  var YMD2 = /^\d{4}-\d{2}-\d{2}$/;
-  var rmvOkSay = (name, ymd) => {
-    const day = typeof ymd === "string" && YMD2.test(ymd) ? fmtDateStr(ymd) : null;
-    return `\u2713 Removal confirmed. ${day ? `${nm(name) || "The pupil"}\u2019s last lesson is on ${day}. ` : ""}Nothing more you need to do.`;
-  };
-  var rmvConfirm = (dlg, text) => {
-    const b = dlg && dlg.querySelector(".pr2-sheet-b"), f = dlg && dlg.querySelector(".pr2-sheet-f");
-    if (!b || !f || !dlg.open) return false;
-    const ok = document.createElement("div"), p = document.createElement("p");
-    ok.setAttribute("data-rmv-ok", "");
-    p.setAttribute("role", "status"), p.className = "pr2-sheet-b", p.style.margin = "0", p.textContent = text;
-    ok.innerHTML = '<div class="pr2-sheet-f"><button value="cancel" class="pr2-btn primary">Done</button></div>';
-    ok.prepend(p), b.style.display = f.style.display = "none", f.after(ok);
-    dlg.addEventListener("close", () => (ok.remove(), b.style.display = f.style.display = ""), { once: true });
-    ok.querySelector("button").focus();
-    return true;
-  };
-
-  // src/school-home/common/grmcan.js
-  var grmCan = (it, canWrite) => {
-    if (canWrite !== true) return false;
-    if (!it || typeof it !== "object") return false;
-    if (it.canRemove !== true) return false;
-    return true;
-  };
-
-  // src/school-home/common/groups.js
-  var ADVICE_SAY = Object.assign(/* @__PURE__ */ Object.create(null), {
-    evolve: "Consider <b>Evolve</b> for this pupil.",
-    welfare_call: "Add a <b>Weekly Welfare &amp; Attendance Call</b>.",
-    addon_subject: "Consider adding a <b>subject add-on</b>.",
-    upgrade_cat_d: "Consider <b>upgrading to Cat D</b>."
-  });
-  var ADVICE_NONE_SAY = Object.assign(/* @__PURE__ */ Object.create(null), {
-    // 无原型,三重理由同上表(gate r1 ①)
-    ok: "No action needed.",
-    insufficient_history: "Not enough recent lessons to advise \u2014 we need at least one lesson in each of the last two completed weeks.",
-    cat_unknown: "We can\u2019t tell which programme this pupil is on, so we\u2019re not suggesting an upgrade.",
-    no_data: "No lessons on record yet \u2014 there\u2019s nothing to calculate from."
-  });
-  var ddMmmYyyyOK = (v) => {
-    if (typeof v !== "string") return false;
-    const m = /^(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/.exec(v);
-    if (!m) return false;
-    const mi = MON.indexOf(m[2]);
-    if (mi < 0) return false;
-    const d = Number(m[1]), y = Number(m[3]);
-    const dt = new Date(y, mi, d);
-    return dt.getFullYear() === y && dt.getMonth() === mi && dt.getDate() === d;
-  };
-  var hhmmOK = (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-  var grpStarts = (it) => it && ddMmmYyyyOK(it.startDateStr) ? `<span class="date">${esc(it.startDateStr)}${hhmmOK(it.startTimeStr) ? ` \xB7 ${esc(it.startTimeStr)}` : ""}</span>` : `<span class="pr2-mono" style="color:var(--pr2-ink-300)">\u2014</span>`;
-  var ADD_WHY = {
-    full: "This group is full.",
-    not_own: "This group belongs to another school.",
-    roster_unknown: "We couldn\u2019t read this group\u2019s roster, so we can\u2019t tell how many places are left. Please try again shortly.",
-    no_group_id: "This group has no ID yet \u2014 we can\u2019t route the request safely. Contact the Purple Ruler team.",
-    product_unknown: "This group isn\u2019t set up for adding pupils here yet. Contact the Purple Ruler team.",
-    shared_read_only: "Adding pupils to shared groups is coming soon \u2014 this group belongs to another school in your trust.",
-    capacity_unknown: "We couldn\u2019t check this group\u2019s pending requests, so we can\u2019t confirm how many places are left. Please try again shortly."
-  };
-  var ADD_WHY_FALLBACK = "You can\u2019t add a pupil to this group right now. Contact the Purple Ruler team.";
-  var addWhyOf = (it) => {
-    const k = it && it.addReason;
-    return typeof k === "string" && Object.prototype.hasOwnProperty.call(ADD_WHY, k) ? ADD_WHY[k] : ADD_WHY_FALLBACK;
-  };
-  var grpAddBtn = (it, can, i, fullSay = (e, o, p, sh) => "Full \xB7 " + [e > 0 && `${e} on roll`, o > 0 && `${o} pending${sh ? " from your school" : ""}`, p > 0 && `${p} registering`].filter(Boolean).join(" + ")) => {
-    if (!can) return `<button class="pr2-btn quiet" disabled title="View only">Add pupil</button>`;
-    if (!it || it.canAdd !== true) {
-      const why = addWhyOf(it);
-      if (it && it.addReason === "full") {
-        const n = typeof it.enrolled === "number" ? it.enrolled : null, say = ((sh = grpIsShared(it), e = it.enrolled, o = it.openAddCount, c = it.capacity, p = sh || !Object.prototype.hasOwnProperty.call(it, "pendingCount") ? 0 : it.pendingCount, ok = (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0) => [e, o, c, p].every(ok) && c > 0 && !(o === 0 && p === 0) && Number.isSafeInteger(e + o + p) && e + o + p >= c ? fullSay(e, o, p, sh) : null)();
-        return `<span class="pr2-pill amber" data-grp-full title="${esc(why)}">${say !== null ? say : `Full${n != null ? ` (${n} pupil${n === 1 ? "" : "s"})` : ""}`}</span>`;
-      }
-      return `<button class="pr2-btn quiet" disabled title="${esc(why)}">Add pupil</button>`;
-    }
-    return `<button class="pr2-btn ghost" data-write data-open="groupAdd" data-group="${i}">Add pupil</button>`;
-  };
-  var grpMoreMenu = (inner) => inner ? `<details class="grp-more"><summary aria-label="More actions" title="More actions">\u22EF</summary><div class="grp-more-p">${inner}</div></details>` : "";
-  var grpIsShared = (it) => !!(it && it.shared && typeof it.shared === "object");
-  var grpJoined = (it) => {
-    if (!grpIsShared(it) || !("joined" in it) && !("ownEnrolled" in it)) return { n: null, codes: [] };
-    const j = it.joined, o = it.ownEnrolled, codes = [];
-    const oInt = Number.isInteger(o) && o >= 0;
-    if (j !== true && j !== false && j !== null) codes.push("joined_shape");
-    if (o !== null && (!oInt || typeof it.enrolled === "number" && o > it.enrolled)) codes.push("ownEnrolled_shape");
-    if (j === null !== (o === null) || j === true && !(oInt && o >= 1) || j === false && o !== 0 || !("joined" in it) || !("ownEnrolled" in it)) codes.push("joined_pair_shape");
-    return { n: !codes.length && j === true ? o : null, codes };
-  };
-  var JOINED_DEG = ["groups-joined:joined_shape", "groups-joined:ownEnrolled_shape", "groups-joined:joined_pair_shape", "groups-read:joined_unavailable"];
-  var grpSharedTag = (it) => (grpIsShared(it) && it.shared.ownerLabel ? ` <span class="pr2-pill" data-grp-shared title="Shared by ${esc(it.shared.ownerLabel)}">Shared</span>` : "") + ((n) => n == null ? "" : ` <span class="pr2-pill green" data-grp-joined>Joined (${esc(n)} pupil${n === 1 ? "" : "s"})</span>`)(grpJoined(it).n);
-  var grpSharedSay = (g) => typeof g.degradedReason === "string" && g.degradedReason.split(",").includes("shared_visibility_unavailable") ? "Groups shared with you by your trust can\u2019t be loaded right now \u2014 this list shows your school\u2019s own groups only." : "";
-  var grpJoinedSay = (g) => typeof g.degradedReason === "string" && g.degradedReason.split(",").includes("joined_unavailable") ? "We can\u2019t check right now which trust groups already include your pupils, so some \u201CJoined\u201D badges may be missing." : "";
-  var grpDetail = (it) => [it && it.subject, it && it.yearGroup].map((v) => typeof v === "string" ? v.trim() : "").filter(Boolean).join(" \xB7 ");
-  var grpLabel = (it, withDetail) => esc(it && it.groupId != null ? it.groupId : it && it.name || "Group") + (withDetail && grpDetail(it) ? ` \u2014 ${esc(grpDetail(it))}` : "");
-  var grpEnds = (it) => it && it.endDateStr ? `<span class="date">${esc(it.endDateStr)}</span>` : `<span class="pr2-mono" style="color:var(--pr2-ink-300)">\u2014</span>`;
-  var grpRowBtn = (kind, label, can, i, it) => {
-    const cls = kind === "groupRemove" ? "pr2-btn quiet danger" : kind === "groupNowExtend" ? "pr2-btn primary sm" : "pr2-btn quiet";
-    const usable = can && !!it && it.groupId != null;
-    if (!usable) {
-      const why = can && it && it.groupId == null ? "This group has no ID yet \u2014 we can\u2019t route the request safely. Contact the Purple Ruler team." : "View only";
-      return `<button class="${cls}" disabled title="${esc(why)}">${label}</button>`;
-    }
-    return `<button class="${cls}" data-write data-open="${kind}" data-group="${i}">${label}</button>`;
-  };
-  var grpShareRmvMenu = (it, canWrite, i) => canWrite === true && grpJoined(it).n > 0 ? grpRowBtn("groupPupilRemove", "Remove pupil", true, i, it) : "";
-  var grpRmvFromMenu = (it, canWrite, i) => grmCan(it, canWrite) ? grpRowBtn("groupRemoveFrom", "Remove from this group", true, i, it) : "";
-  var grpExtendBtn = (it, canWrite, i) => canWrite === true && typeof it.groupId === "string" && it.groupId && it.extendState !== "extended" ? grpRowBtn("groupNowExtend", "Extend", true, i, it) : "";
-
-  // src/school-home/sections/groups/groups-sec.js
-  var M_groups_sec = methodsOf(class {
-    /** 汇总本次快照的 `joined` 留痕,命中的挂、没命中的**逐个精确**摘(别人的 token 不动)。
-        只有「已连通且 items 是非空数组」才算有行;其余一律视为零行 ⇒ 四个全摘。 */
-    _grpJoinedTrace(g) {
-      const rows = g.connected && Array.isArray(g.items) && g.items.length ? g.items : null;
-      const on = new Set(rows ? rows.flatMap((it) => grpJoined(it).codes.map((c) => "groups-joined:" + c)) : []);
-      if (rows && grpJoinedSay(g)) on.add("groups-read:joined_unavailable");
-      JOINED_DEG.forEach((t) => on.has(t) ? this._markDegraded(t) : this._dropDegraded([t]));
-    }
-    _secGroups(s) {
-      const g = sliceVis(s, "groups");
-      this._grpJoinedTrace(g);
-      const head = this._mast("groups", "Manage \xB7 groups", SEC_TITLE.groups, "Seats fill to lower your per-pupil share");
-      if (!g.connected) {
-        const msg = s.groupsSource === "INSUFFICIENT_CMS" ? "Small-group provision \u2014 seats, schedules and self-serve add \u2014 is being set up alongside the Trust rollout. Your groups will appear here once connected." : "Your groups are being connected \u2014 seats, schedules and self-serve add will appear here.";
-        return head + placeholder(msg) + `</section>`;
-      }
-      const items = g.items || [];
-      if (!items.length) return head + (grpSharedSay(g) ? degradedState("We can\u2019t show all your groups right now", grpSharedSay(g)) : emptyState("No live groups right now", "Groups are part of Blueprint and Distinction only. Pupils on Academy, Compass or Evolve are taught 1:1 and are listed under Pupils.")) + this._ogBody(g) + `</section>`;
-      const canRemove = this._canWrite("submitGroupRemoval");
-      const canAdd = this._grpAddVis();
-      const rows = items.map((it, i) => {
-        const gidAttr = it.groupId != null ? ` data-gid="${esc(it.groupId)}"` : "";
-        const own2 = !grpIsShared(it);
-        const added = this._grpAddedOf(it.groupId);
-        return `<tr${gidAttr}><td class="pr2-c-grow" title="${grpDetail(it) ? `${esc(grpDetail(it))} \xB7 ` : ""}${grpLabel(it)}"><span class="pr2-pname">${grpDetail(it) ? `<span class="nm" data-grp-detail>${esc(grpDetail(it))}</span><span class="yr pr2-mono" data-grp-code>${grpLabel(it)}</span>` : `<span class="nm pr2-mono" data-grp-code-only>${grpLabel(it)}</span>`}${grpSharedTag(it)}</span>${grpRegLine(it, added)}</td><td class="pr2-c-date">${grpStarts(it)}</td><td class="pr2-c-num">${grpHeadcount(it, added, this._drillState() === "off", grpJoined(it).n)}</td><td class="pr2-c-date">${grpEnds(it)}</td><td class="pr2-c-act"><span class="pr2-rowacts">${grpAddBtn(it, canAdd, i)}${own2 ? grpExtendBtn(it, this._canWrite("submitProvisionExtension"), i) : ""}${grpMoreMenu(own2 ? "" + grpRmvFromMenu(it, this._canWrite("removeGroupStudent"), i) + grpRowBtn("groupRemove", "Remove group", canRemove, i, it) : grpShareRmvMenu(it, this._canWrite("submitPupilRemoval"), i))}</span></td></tr>`;
-      }).join("");
-      const newOK = items.some((x) => x.groupId != null && x.canAdd === true);
-      const hdrNew = !canAdd ? `<button class="pr2-btn quiet" disabled title="View only">Enrol pupils</button>` : !newOK ? `<button class="pr2-btn quiet" disabled title="${GRP_FULL_SAY}">Enrol pupils</button>` : `<button class="pr2-btn primary" data-write data-open="groupAdd" data-newpupil>Enrol pupils</button>`;
-      return head + `<section class="pr2-card pr2-tcard" data-fold="sm" data-tc="groups" style="margin-top:16px">
-          <div class="pr2-card-h"><h2>Your groups</h2><span class="meta">${items.length} live</span><span class="pr2-rowacts" style="margin-left:auto">${hdrNew}</span></div>${grpSharedSay(g) ? `<div class="pr2-mono" data-grp-shared-off style="color:var(--pr2-ink-400);margin-top:10px">${ic("i-warn", 14)} ${esc(grpSharedSay(g))}</div>` : ""}${grpJoinedSay(g) ? `<div class="pr2-mono" data-grp-joined-off style="color:var(--pr2-ink-400);margin-top:10px">${ic("i-warn", 14)} ${esc(grpJoinedSay(g))}</div>` : ""}
-          <div class="pr2-twrap collapsible"><table class="pr2-table"><thead><tr><th class="pr2-c-grow">Class</th><th class="pr2-c-date">Next lesson</th><th class="pr2-c-num">Enrolled</th><th class="pr2-c-date">Ends</th><th class="pr2-c-act">Actions</th></tr></thead><tbody>${rows}</tbody></table></div>
-          <div class="pr2-pcards">${items.map((it, i) => this._groupCard(it, i, canRemove, canAdd)).join("")}</div>
-          <div class="pr2-tfoot"><span class="pr2-tnote">${RMV_FOOT}</span></div>
-        </section>${this._ogBody(g)}</section>`;
-    }
-  });
-
-  // src/school-home/sections/pupils/pupil-body.js
-  var M_render_pupil_body = methodsOf(class {
-    _pupilBodyHtml() {
-      const all = this.S.pupAll || [];
-      const f = this.S.pupF || { p: "all", sub: "all", st: "all", q: "" };
-      const can = this.S.pupCan || { canReset: false, canCancel: false };
-      const hitSubj = (v) => f.sub === "all" || String(v || "").split(",").map((t) => t.trim()).includes(f.sub);
-      const hitSt = (v) => f.st === "all" || String(v || "") === f.st;
-      const q = String(f.q || "");
-      const hitName = (v) => !q || typeof v === "string" && v.toLowerCase().replace(/\s+/g, " ").trim().indexOf(q) !== -1;
-      const shown = all.filter((o) => (f.p === "all" || progWords(o.x.programme).some((w) => w.toLowerCase() === String(f.p).toLowerCase())) && hitSubj(o.x.subjects) && hitSt(o.x.statusKey) && hitName(o.x.name));
-      const total = shown.length, pages = Math.max(1, Math.ceil(total / PUP_PAGE_SIZE));
-      const page = Math.min(Math.max(1, this.S.pupPage || 1), pages);
-      this.S.pupPage = page;
-      const sliceP = shown.slice((page - 1) * PUP_PAGE_SIZE, page * PUP_PAGE_SIZE);
-      const rows = sliceP.map((o) => this._pupilRow(o.x, o.gi, can.canReset, can.canCancel, can.canAddGrp)).join("");
-      const cards = sliceP.map((o) => this._pupilCard(o.x, o.gi, can.canReset, can.canCancel, can.canAddGrp)).join("");
-      const count = pages > 1 ? `Showing ${(page - 1) * PUP_PAGE_SIZE + 1}\u2013${(page - 1) * PUP_PAGE_SIZE + sliceP.length} of ${total} pupils` : `Showing ${total} of ${total} pupils`;
-      const pager = pages > 1 ? `<button class="pr2-btn quiet" data-puppage="${page - 1}"${page <= 1 ? " disabled" : ""}>${ic("i-arrow", 13)}Prev</button><span class="pr2-mono" style="align-self:center">Page ${page} of ${pages}</span><button class="pr2-btn quiet" data-puppage="${page + 1}"${page >= pages ? " disabled" : ""}>Next${ic("i-arrow", 13)}</button>` : "";
-      const sco = scopeOf(this.S.snap), empty = sco && sco.count === 0 && all.length === 0 ? emptyState(SCOPE_COPY.emptyT, SCOPE_COPY.emptyB) : total === 0 && all.length > 0 ? q ? emptyState(
-        "No pupils match your search",
-        "Try a shorter part of the name, or clear the search to see everyone."
-      ) : emptyState(
-        "No pupils match these filters",
-        "Set the dropdowns above back to All to see everyone."
-      ) : "";
-      return { rows, cards, count, pager, empty, hasQ: !!q };
-    }
-    _renderPupilBody() {
-      const b = this._pupilBodyHtml();
-      const rowsEl = this.$("pupilRows");
-      if (rowsEl) rowsEl.innerHTML = b.rows;
-      const cardsEl = this.$("pupilCards");
-      if (cardsEl) cardsEl.innerHTML = b.cards;
-      const cnt = this.$("pupilCount");
-      if (cnt) cnt.textContent = b.count;
-      const pg = this.$("pupPager");
-      if (pg) pg.innerHTML = b.pager;
-      const em = this.$("pupilEmpty");
-      if (em) em.innerHTML = b.empty;
-      const tw = this.$("pupilTwrap");
-      if (tw) tw.classList.toggle("pup-off", !!b.empty);
-      if (cardsEl) cardsEl.classList.toggle("pup-off", !!b.empty);
-      const sx = this.$("pupilSearchClear");
-      if (sx) sx.classList.toggle("on", b.hasQ);
-      this._paintPupilStats([...(this.S.pstatById || /* @__PURE__ */ new Map()).keys()]), this._pxrSentMark();
-    }
-  });
-
-  // src/shared/grp-leaving.js
-  var YMD3 = /^\d{4}-\d{2}-\d{2}$/;
-  var nm2 = (s) => typeof s === "string" ? s.trim() : "";
-  var leavingSay = (lv) => {
-    if (!lv || typeof lv !== "object" || Array.isArray(lv)) return "";
-    const day = typeof lv.effectiveFrom === "string" && YMD3.test(lv.effectiveFrom) ? fmtDateStr(lv.effectiveFrom) : null;
-    return day ? `Leaving \xB7 last lesson ${day}` : "Leaving";
-  };
-  var markLeaving = (box, d) => {
-    if (!box) return;
-    box.querySelectorAll("[data-leaving]").forEach((x) => x.remove());
-    if (!d || d.listWithheld === true || !Array.isArray(d.members) || String(d.degradedReason || "").split(",").some((x) => x.trim() === "leaving_unavailable")) return;
-    const rows = d.members.filter((m) => m && nm2(m.studentId) && nm2(m.studentName)), cnt = (a, n) => a.filter((x) => x === n).length;
-    const spans = [...box.querySelectorAll("span")], names = spans.map((s) => nm2(s.textContent)), back = rows.map((m) => nm2(m.studentName));
-    spans.forEach((s, i) => {
-      const n = names[i], m = cnt(names, n) === 1 && cnt(back, n) === 1 && rows[back.indexOf(n)], say = m ? leavingSay(m.leaving) : "";
-      if (!say) return;
-      const t = document.createElement("span");
-      t.setAttribute("data-leaving", ""), t.className = "pr2-pill amber", t.style.marginLeft = "6px", t.textContent = say;
-      s.append(t);
-    });
-  };
-  var loadLeaving = (d, read) => {
-    const box = d && d.querySelector(".grp-more-p"), seq = d.__lvSeq = (d.__lvSeq || 0) + 1, cur = () => d.open && seq === d.__lvSeq;
-    markLeaving(box, null);
-    read().then((r) => cur() && markLeaving(box, r), () => 0);
-  };
-
-  // src/school-home/sections/groups/grpmenu.js
-  var GRM_FAIL_SAY = "Couldn\u2019t load. Close and reopen to try again.";
-  var M_wire_grpmenu = methodsOf(class {
-    /**
-     * 组下拉的**锁定**(CT-017 ②):行内入口带下标 ⇒ 只出那一个组并 selected、
-     * 整个 Group 字段隐藏、组名改在弹窗标题的 ctx 上显示;无下标(分诊等入口)⇒ 全下拉可选。
-     * 🔴 **不是「预选但仍可换」**:用户从某一行点进来却能换成另一个组,
-     *    那是换掉了他表达过的意图,而屏幕上不会提示他换过。
-     * ⚠️ 这段本来写在 `_prepGrpAddDlg` 里,因 ARCH-023 行数上限挪来这里(挪注释与逻辑,不动豁免值)。
-     */
-    _grpApplyLock(kind, isAdd, lockIdx) {
-      const items = sliceVis(this.S.snap, "groups").items || [];
-      const lockIt = isAdd && lockIdx != null ? items[lockIdx] || null : null;
-      const locked = !!(lockIt && lockIt.groupId != null);
-      this.$("groupAddGrps").innerHTML = this._grpGroupOptions(locked ? lockIt : null);
-      const ctx = this.$("groupAddCtx");
-      if (ctx) ctx.textContent = locked ? lockIt.name || "Group" : "Group";
-      const ti = this.$("groupAddTitle");
-      if (ti) ti.textContent = locked ? "Add a pupil to this group" : "Add a pupil to a group";
-    }
-    /** 一次性接线:任何 `details.grp-more` 打开时按可用空间决定向上还是向下。 */
-    /* RMV-UI ② · 打开组内减员弹窗前把它准备好(判据见 spec v1.0 §三)。 */
-    _openGrpPupilRmv(rawGi) {
-      if (!this._rrOpen) return this._openLazy("rmvreason", () => this._openGrpPupilRmv(rawGi));
-      const gs = sliceVis(this.S.snap, "groups").items || [], it = rawGi != null && /^\d+$/.test(rawGi) ? gs[parseInt(rawGi, 10)] : null;
-      this.$("grpRmvCtx").textContent = it && (it.groupId != null ? it.groupId : it.name) || "this group", this._prepDateField("grpRmvDate", "grpRmvDateNote", this._rmvNoticeDays(null)), this._rrOpen("pupil");
-      this._grpRmvFill(it), this.$("grpPupilRmvDlg").showModal();
-    }
-    _grpRmvFill(it) {
-      const w = this.$("grpRmvWho"), go = this.$("grpRmvGo"), note = this.$("grpRmvWhoNote"), seq = this._grpRmvSeq = (this._grpRmvSeq || 0) + 1;
-      const say = (t) => (note.textContent = t, note.hidden = !t), lock = (on) => (this._grpRmvLocked = on, w.disabled = this.$("grpRmvDate").disabled = on, this._rrSync("pupil"));
-      w.innerHTML = "", lock(true), say("Loading pupils\u2026"), w.removeAttribute("aria-invalid"), w.style.borderColor = "";
-      if (!it || it.groupId == null) return void say("We can\u2019t identify this group \u2014 please contact the Purple Ruler team.");
-      const done = (fn) => (d) => void (seq === this._grpRmvSeq && this.$("grpPupilRmvDlg").open && fn(d)), failed = () => say("We couldn\u2019t load the pupil list \u2014 please try again.");
-      this._bridgeCall("listGroupMembers", { group: it.groupId }).then(done((d) => {
-        if (d && d.listWithheld === true) return void say("We couldn\u2019t read this group\u2019s roster in full, so we\u2019re not showing a partial list. Please try again shortly.");
-        if (!Array.isArray(d && d.members)) return void failed();
-        const rows = d.members.filter((m) => m && typeof m.studentId === "string" && m.studentId.trim() && typeof m.studentName === "string" && m.studentName.trim());
-        const regs = d.members.filter((m) => m && m.status === "pending" && m.studentId === void 0 && typeof m.studentName === "string" && m.studentName.trim());
-        const dc = d.degradedCount, who = Number.isInteger(dc) && dc > 0 ? `${dc} pupil${dc === 1 ? "" : "s"}` : "Some pupils";
-        if (!rows.length && !regs.length) return void (d.members.length ? failed() : say(d.degraded === true ? `${who} on this group can\u2019t be matched to your school\u2019s records, so they can\u2019t be removed here \u2014 please contact the Purple Ruler team.` : "No pupils are on this group yet."));
-        const pend = (m) => !!leavingSay(m.leaving);
-        w.innerHTML = rows.map((m) => `<option value="${esc(m.studentId)}"${pend(m) ? " disabled" : ""}>${esc(m.studentName)}${pend(m) ? " \u2014 " + leavingSay(m.leaving) : ""}</option>`).join("") + regs.map((m) => `<option value="" disabled data-reg-st="${regOf(m.syncStatus)[0]}">${esc(m.studentName)} \u2014 ${regOf(m.syncStatus)[1]}</option>`).join("");
-        if (!rows.length) return void (w.disabled = false, say("Pupils still registering can\u2019t be removed yet."));
-        if (rows.every(pend)) return void say("Every pupil on this group already has a removal request in review.");
-        this._grpRmvPrepDate(w.value);
-        lock(false), say(d.degraded === true ? `Heads up: this list may be incomplete (${Number(d.degradedCount) || 0} could not be matched).` : "");
-      }), done(failed));
-    }
-    /* SCH-GROUP-REMOVE-CE R1 / R4:人数弹层点开先藏本会话已移出的名字(快照重画不复活),名单回来后满足写能力与 canRemove 才取件挂 Remove(判定在 wire/grprm.js)。 */
-    _grmPop(d, gid, r) {
-      d.querySelectorAll(".grp-more-p > span").forEach((s) => this._grmGone && this._grmGone.has(gid + "#" + (s.firstChild ? s.firstChild.textContent.trim() : "")) && (s.hidden = true));
-      const it = r && (sliceVis(this.S.snap, "groups").items || []).find((x) => x && String(x.groupId) === gid);
-      grmCan(it, this._canWrite("removeGroupStudent")) && this._lazyPart("grprm").then((ok) => {
-        const p = d.querySelector(".grp-more-p"), f = p && p.querySelector("[data-grm-fail]");
-        if (ok) return void (f && f.remove(), this._grmPaint(d, it, r));
-        if (p && !f) p.insertAdjacentHTML("beforeend", `<p data-grm-fail role="status" class="pxr-note" style="margin:8px 0 0">${GRM_FAIL_SAY}</p>`);
-      });
-    }
-    _wireGrpMenu(root) {
-      if (this._grpMenuWired || !root) return;
-      this.$("grpRmvWho").addEventListener("change", (e) => (e.target.removeAttribute("aria-invalid"), e.target.style.borderColor = "", this._grpRmvPrepDate(e.target.value, true)));
-      this.$("grpPupilRmvDlg").addEventListener("close", (e) => void (e.target.open || (this._grpRmvSeq = (this._grpRmvSeq || 0) + 1)));
-      this.$("grpRmvGo").addEventListener("click", () => {
-        if (this._rmvBusy) return;
-        const w = this.$("grpRmvWho"), go = this.$("grpRmvGo"), d = this.$("grpPupilRmvDlg"), studentId = w.value, sent = this._rmvSent || (this._rmvSent = /* @__PURE__ */ new Set()), who = w.selectedOptions[0] && w.selectedOptions[0].textContent, mark = (on) => (w.setAttribute("aria-invalid", on ? "true" : "false"), w.style.borderColor = on ? "var(--pr2-red)" : ""), rrP = this._rrArgs ? this._rrArgs("pupil") : null;
-        if (!rrP) return;
-        if (!studentId) return void mark(1);
-        if (sent.has(studentId)) return void (mark(1), this._toast("Already requested for this pupil \u2014 no new request was sent.", true));
-        const gen = this._grpRmvSeq, cur = () => gen === this._grpRmvSeq && d.open;
-        mark(0), this._rmvBusy = go.disabled = true;
-        this._submitProvision("submitPupilRemoval", Object.assign({ studentId, endDate: this.$("grpRmvDate").value || this.$("grpRmvDate").min }, rrP), null).then((r) => r && r.ok ? (sent.add(studentId), cur() && rmvConfirm(d, rmvOkSay(who, r.d && r.d.effectiveFrom)) || this._toast(rmvOkSay(who, r.d && r.d.effectiveFrom))) : cur() && mark(1), () => cur() && mark(1)).then(() => (this._rmvBusy = false, cur() && this._rrSync("pupil")));
-      });
-      root.addEventListener("toggle", (e) => {
-        const d = e.target && e.target.closest && e.target.closest("details.grp-more");
-        if (!d) return;
-        d.classList.remove("grp-more-up", "grp-more-fix");
-        if (!d.open) return;
-        root.querySelectorAll("details.grp-more[open]").forEach((o) => {
-          if (o !== d) o.open = false;
-        }), d.classList.contains("grp-pup") && ((g) => g && (this._grmPop(d, g), loadLeaving(d, () => this._bridgeCall("listGroupMembers", { group: g }).then((r) => (this._grmPop(d, g, r), r)))))(((x) => x && x.getAttribute("data-gid"))(d.closest("[data-gid]")));
-        const sum = d.querySelector("summary");
-        if (sum && typeof sum.focus === "function") setTimeout(() => {
-          if (d.open) sum.focus({ preventScroll: true });
-        }, 0);
-        const p = d.querySelector(".grp-more-p");
-        const box = d.closest(".pr2-twrap") || d.closest(".pr2-pcards");
-        if (!p || !box) return;
-        const pr = (d.style.setProperty("--gm-sx", `${d.getBoundingClientRect().right}px`), p.getBoundingClientRect()), br = box.getBoundingClientRect();
-        ((t, up, fix) => up ? (d.classList.add("grp-more-up"), ((q) => q.top < t && q.top >= br.top && box.matches(".pr2-twrap") && window.scrollBy(0, q.top - t - 8))(p.getBoundingClientRect())) : fix && this._grpFixPlace(d))(((h) => h ? h.getBoundingClientRect().bottom : 0)(d.getRootNode().querySelector(".pr2-top")), pr.bottom > br.bottom && (box.matches(".pr2-twrap") ? sum.getBoundingClientRect().top - 4 - pr.height : pr.top - pr.height - 8) > br.top, pr.bottom > br.bottom && box.matches(".pr2-twrap"));
-      }, true);
-      const closeAllMenus = (except) => root.querySelectorAll("details.grp-more[open]").forEach((o) => {
-        if (o !== except) o.open = false;
-      });
-      root.addEventListener("click", (e) => {
-        const inside = e.target && e.target.closest && e.target.closest("details.grp-more");
-        closeAllMenus(inside || null);
-      }, true);
-      root.addEventListener("keydown", (e) => {
-        const open = e.key === "Escape" && root.querySelector("details.grp-more[open]");
-        if (!open) return;
-        closeAllMenus(null);
-        const sum = open.querySelector("summary");
-        if (sum && typeof sum.focus === "function") sum.focus();
-      }, true);
-      this._grpFixPlace = (d, p = d.querySelector(".grp-more-p"), s = d.querySelector("summary").getBoundingClientRect(), q = p.getBoundingClientRect(), t = ((h) => h ? h.getBoundingClientRect().bottom : 0)(d.getRootNode().querySelector(".pr2-top"))) => (d.classList.add("grp-more-fix"), d.style.setProperty("--gm-t", (s.bottom + 4 + q.height <= innerHeight - 8 ? s.bottom + 4 : Math.max(t + 8, s.top - 4 - q.height)) + "px"), d.style.setProperty("--gm-l", Math.max(8, Math.min(innerWidth - q.width - 8, s.right - q.width)) + "px")), this._grpFixAll = () => root.querySelectorAll("details.grp-more-fix[open]").forEach((o) => this._grpFixPlace(o)), root.addEventListener("scroll", this._grpFixAll, true), window.addEventListener("scroll", this._grpFixAll, { passive: true }), window.addEventListener("resize", this._grpFixAll), this._grpMenuWired = true;
-    }
   });
 
   // src/school-home/shell/stickynote.js
@@ -3328,87 +2847,8 @@
     return v.filter((g) => !seen.has(g.groupId) && seen.add(g.groupId)).map((g) => typeof g.groupName === "string" && g.groupName !== "" ? g.groupName : g.groupId);
   }
 
-  // src/school-home/sections/pupils/pupils-state.js
-  var M_pupils_state = methodsOf(class {
-    /* 两个维度(programme / subject)**取交集**,不是互相覆盖。
-       ⚠️ 各自独立地 toggle `is-hidden` 会互相打架:先按科目筛完、再点 programme,
-       第二次的 toggle 会把第一次隐藏的行又放出来。所以**每次都从两个维度重算**。 */
-    /* SCH-PUPILS-FILTER(2026-08-06)· 三个筛选从 pr2-seg 按钮条改成 select ⇒
-           选中态从 aria-pressed 搬到 select.value,原来的 pressed() 读法一并退役。
-    
-           🔴 **这里刻意【不】改成「渲染期过滤」** —— 和日历那单(971-B)的结论相反,
-              而这不是疏漏,是前提不同:
-              · 日历必须渲染期过滤,因为月格有「+n more」cap 截断,**cap 之外的课不在 DOM**,
-                切 class 救不回来一节排在折叠里的 Year 9;
-              · Pupils 表把 ordered 里**全部** items 都渲染进 #pupilRows(无 cap、**无分页器**)
-                ⇒ 所有行都在 DOM ⇒ class 式隐藏是**完备**的。
-              判据(LR-QUIZ 那次入库):**「逻辑一样」指的是呈现,不是那段代码。**
-              照抄会把一次 O(n) 的类切换换成整段重渲染,零收益。
-    
-           ⚠️ **护栏:哪天给 Pupils 加了分页器,这个方法当场变成日历那个错。**
-              DESIGN-PRINCIPLES §2 对 50–500 行明写「客户端分页 25 行/页,**搜索筛选作用于全集**」,
-              而一旦只有当前页在 DOM,下面这三行 querySelectorAll 就只筛得到当前页
-              ⇒ 「第 2 页有 5 个 English,但筛完显示 0 个」。
-              ⇒ 加分页器的那一单**必须同时**把这里改成「先过滤全集、再分页」,不是「先分页、再筛当页」。 */
-    _filterPupils() {
-      const val = (sel) => {
-        const el = this.sr.querySelector(sel);
-        return el && el.value || "all";
-      };
-      let q = "";
-      try {
-        const box = this.sr.querySelector("#pupilSearch");
-        q = String(box && box.value || "").toLowerCase().replace(/\s+/g, " ").trim();
-      } catch (e) {
-        q = "";
-      }
-      this.S.pupF = { p: val("#pupilFilter"), sub: val("#pupilSubjFilter"), st: val("#pupilStatusFilter"), q };
-      this.S.pupPage = 1;
-      this._renderPupilBody();
-    }
-    _pupilRow(p, i, canReset, canCancel, canAdd) {
-      const pend = p.onboard === "pending";
-      const prog = p.programme || p.cat ? `<span class="pr2-prog">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}<span class="pn">${dashCell(p.programme)}</span></span>` : `<span class="date na">\u2014</span>`;
-      const sid = p.studentId != null ? String(p.studentId) : "";
-      const wsid = typeof p.studentId === "string" ? p.studentId : "";
-      const att = p.attPending ? attCell(p) : !pupilActive(p) ? `<span class="date na">\u2014</span>` : attCell(p);
-      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : `<span class="date na">\u2014</span>`, end = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || (this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? '<span class="date na" data-pend="end">\u2026</span>' : '<span class="date na">\u2014</span>') : this._pxrEnd(sid, endB) || endB;
-      const login = canReset ? `<button class="pr2-btn quiet" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn quiet" disabled title="View only">Login</button>`;
-      const cancel = canCancel ? `<button class="pr2-btn quiet danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn quiet danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
-      const acts = pend ? `<span class="pr2-rowacts">${addPupilBtn(p, "pr2-btn quiet", canAdd)}</span>` : `<span class="pr2-rowacts">` + (pupilActive(p) ? login : "") + (sid ? `<button class="pr2-btn quiet" data-lrpupil="${esc(sid)}" data-lrname="${esc(p.name || "")}" title="See this pupil\u2019s lesson reports">Report</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t open their reports">Report</button>`) + (!pupilActive(p) ? "" : sid ? `<button class="pr2-btn quiet" data-advice="${esc(sid)}" data-advname="${esc(p.name || "")}" title="See the suggested next step for this pupil">Advice</button>` : `<button class="pr2-btn quiet" disabled title="No pupil record id \u2014 we can\u2019t look up their advice">Advice</button>`) + (pupilActive(p) ? cancel : "") + `</span>`;
-      return `<tr data-prog="${esc(p.programme || "")}" data-subj="${esc(p.subjects || "")}" data-st="${p.statusKey === "on" || p.statusKey === "off" ? p.statusKey : ""}"><td class="pr2-c-id" title="${esc(p.name)}"><span class="pr2-pname"><span class="nm">${esc(p.name)}</span><span class="yr">${dashCell(p.yearGroup)}</span>${p.ehcp ? '<span class="pr2-badge">EHCP</span>' : ""}${dupBadge(p)}</span></td>
-        <td class="pr2-c-desc" title="${esc(p.programme)}">${prog}</td>
-        <td class="pr2-c-grow" title="${esc(p.subjects)}"><span class="subj">${dashCell(p.subjects)}</span></td><td class="pr2-c-date">${startCell(p)}</td><td class="pr2-c-date">${end}</td>
-        <td class="pr2-c-num">${att}</td>
-        ${this._pupOneSt ? "" : `<td class="pr2-c-act">${pend ? ONBOARDING_PILL : pupStatus(p)}</td>`}<td class="pr2-c-act">${acts}</td></tr>`;
-    }
-    _pupilCard(p, i, canReset, canCancel, canAdd) {
-      const pend = p.onboard === "pending";
-      const sid = p.studentId != null ? String(p.studentId) : "";
-      const wsid = typeof p.studentId === "string" ? p.studentId : "";
-      const login = canReset ? `<button class="pr2-btn ghost" data-open="reset" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}" data-pupil-email="${esc(loginEmailOf(p))}">Login</button>` : `<button class="pr2-btn ghost" disabled title="View only">Login</button>`;
-      const cancel = canCancel ? `<button class="pr2-btn ghost danger" data-write data-open="cancel" data-pupil-sid="${esc(wsid)}" data-pupil-name="${esc(p.name)}">Cancel</button>` : `<button class="pr2-btn ghost danger" disabled title="View only" aria-describedby="pupilRoWhy">Cancel</button>`;
-      const endB = p.endStr ? endCell(p.endStr) : sid ? `<span class="pstat" data-pstat="end" data-sid="${esc(sid)}">\u2026</span>` : '<span style="color:var(--pr2-ink-300)">\u2014</span>', endV = p.attPending ? attCell(p, "end") : !pupilActive(p) ? this._pxrEnd(sid, "", true) || (this._legKind("recentlyEnded", "recentlyEnded") === "loading" ? '<span style="color:var(--pr2-ink-300)" data-pend="end">\u2026</span>' : '<span style="color:var(--pr2-ink-300)">\u2014</span>') : this._pxrEnd(sid, endB) || endB;
-      const attV = p.attPending ? attCell(p) : !pupilActive(p) ? '<span style="color:var(--pr2-ink-300)">\u2014</span>' : attCell(p);
-      return `<div class="pr2-pc" data-prog="${esc(p.programme || "")}" data-subj="${esc(p.subjects || "")}" data-st="${p.statusKey === "on" || p.statusKey === "off" ? p.statusKey : ""}"><div class="r1"><span class="nm">${esc(p.name)}</span><span class="yr">${dashCell(p.yearGroup)}</span>${p.ehcp ? '<span class="pr2-badge">EHCP</span>' : ""}${dupBadge(p)}${pend ? ONBOARDING_PILL : pupStatus(p)}</div>
-        <div class="r2">${p.cat ? `<span class="pr2-cat sm ${esc(p.cat)}">${esc(String(p.cat).toUpperCase())}</span>` : ""}${dashCell(p.programme)}<span class="sep">\xB7</span>${dashCell(p.subjects)}</div>
-        <div class="stats"><div class="st"><div class="l">Attendance</div><div class="v">${attV}</div></div><div class="st"><div class="l">Start</div><div class="v">${startCell(p)}</div></div><div class="st"><div class="l">Last lesson</div><div class="v">${endV}</div></div></div>
-        <div class="acts">${pend ? addPupilBtn(p, "pr2-btn ghost", canAdd) : `${pupilActive(p) ? login : ""}${sid ? `<button class="pr2-btn ghost" data-lrpupil="${esc(sid)}" data-lrname="${esc(p.name || "")}" title="See this pupil\u2019s lesson reports">Report</button>` : `<button class="pr2-btn ghost" disabled title="No pupil record id \u2014 we can\u2019t open their reports">Report</button>`}${!pupilActive(p) ? "" : sid ? `<button class="pr2-btn ghost" data-advice="${esc(sid)}" data-advname="${esc(p.name || "")}" title="See the suggested next step for this pupil">Advice</button>` : `<button class="pr2-btn ghost" disabled title="No pupil record id \u2014 we can\u2019t look up their advice">Advice</button>`}${pupilActive(p) ? cancel : ""}`}</div></div>`;
-    }
-    _fillPupilStats(batch, stats, truncated) {
-      const byId = new Map((stats || []).map((r) => [String(r && r.studentId), r]));
-      if (!this.S.pstatById) this.S.pstatById = /* @__PURE__ */ new Map();
-      batch.forEach((id) => this.S.pstatById.set(String(id), byId.get(String(id)) || null));
-      if (truncated) this.S.pstatTruncated = true;
-      this._paintPupilStats(batch.map(String));
-      this._refreshAdviceIfOpen(batch.map(String));
-    }
-    /* 把缓存里的结果画到**当前**在 DOM 里的占位符上。批次到达时画一次,
-       此后每次重渲染(翻页/筛选)重放一次 —— 两条路径共用这一段,不复制渲染逻辑。 */
-    /* gate r1 ① · 弹窗开着且讲的正是这一批里的某个人 ⇒ 用最新缓存重画。
-       ⚠️ 只在【它开着】时动它:关掉的弹窗不该被后台数据重新填内容。
-       ⚠️ 重画走的是与首次打开**同一个** _openAdvice —— 两条路径会长出两套渲染,
-          而其中一套(后台重画那套)永远没人手动点得到。 */
+  // src/school-home/shell/pupilacts.js
+  var M_shell_pupilacts = methodsOf(class {
     /* 已经开着的 <dialog> 再调 showModal() 会抛 InvalidStateError ——
        而重画路径正是「开着的时候再走一遍 _openAdvice」,所以这里必须判一下。
        (不判的话第一次后台重画就把整个回调链炸掉,而症状是「弹窗不再更新」,
@@ -3438,25 +2878,6 @@
       this.S.advOpenName = "";
       const d = this.$("advDlg");
       if (d && d.open) d.close("cancel");
-    }
-    _refreshAdviceIfOpen(ids) {
-      const d = this.$("advDlg");
-      const key = this.S.advOpenFor;
-      if (!d || !d.open || !key) return;
-      if (!(ids || []).map(String).includes(String(key))) return;
-      this._openAdvice(key, this.S.advOpenName || "");
-    }
-    _paintPupilStats(ids) {
-      const host = this.$("sec-pupils") || this.$("pupilRows");
-      if (!host) return;
-      const cache = this.S.pstatById || /* @__PURE__ */ new Map();
-      (ids || []).forEach((id) => {
-        if (!cache.has(String(id))) return;
-        const r = cache.get(String(id));
-        host.querySelectorAll(`[data-pstat="end"][data-sid="${id.replace(/"/g, '\\"')}"]`).forEach((el) => {
-          el.outerHTML = endCell(endPick(r, (this.S.snap || {}).provisions, String(id)));
-        });
-      });
     }
     /* 降级/截断留痕:未知 reason code **也要显示出来**(别 switch 里 default 静默丢掉)——
        对端加新码的速度快过我更新查表,静默丢弃 = 每个新码默认隐形。 */
@@ -3494,99 +2915,6 @@
         quiet || this._toast(why || f.msg, !why || k !== "EXTEND_ORDER_HANDED_OVER");
         return { ok: false, code: f.code, detail: f.detail, why, k, msg: f.msg };
       });
-    }
-    _loadPupilStats() {
-      const pu = sliceVis(this.S.snap, "pupils");
-      if (pu.connected !== true) return;
-      const host = this.$("pupilRows");
-      if (!host) return;
-      const ids = [...new Set((this.S.pupAll || []).map((o) => o.x).filter((x) => x && x.studentId != null && String(x.studentId) !== "" && pupilActive(x)).map((x) => String(x.studentId)))];
-      if (!ids.length) return;
-      const sid = (this.S.snap && this.S.snap.school || {}).schoolId || "";
-      if (this.S.pstatFor === sid) return void this._paintPupilStats([...(this.S.pstatById || /* @__PURE__ */ new Map()).keys()]);
-      this.S.pstatFor = sid;
-      const gen = this._pstatGen = (this._pstatGen || 0) + 1;
-      const batches = [];
-      for (let k = 0; k < ids.length; k += 25) batches.push(ids.slice(k, k + 25));
-      const degraded = { on: false, reasons: [], count: 0 };
-      const chain = batches.reduce((prev, batch) => prev.then(() => {
-        if (gen !== this._pstatGen) return null;
-        return this._bridgeCall("getSchoolPupilLessonStats", { studentIds: batch }).then((d) => {
-          if (gen !== this._pstatGen) return;
-          const data = d && d.data || d || {};
-          if (data.truncated === true) return this._fillPupilStats(batch, null, true);
-          this._fillPupilStats(batch, Array.isArray(data.stats) ? data.stats : [], false);
-          const env = d || {};
-          if (env.degraded === true) {
-            degraded.on = true;
-            String(env.degradedReason || "").split(",").map((x) => x.trim()).filter(Boolean).forEach((c) => {
-              if (!degraded.reasons.includes(c)) degraded.reasons.push(c);
-            });
-            if (typeof env.degradedCount === "number") degraded.count += env.degradedCount;
-          }
-        }).catch(() => gen === this._pstatGen && this._fillPupilStats(batch, null, false));
-      }), Promise.resolve());
-      chain.then(() => gen === this._pstatGen && this._renderPupilStatsNote(degraded));
-    }
-    /* 回填一批。stats=null 表示这一批没拿到(桥失败或 truncated)⇒ 两格都给 —。
-       ⚠️ **缺席的 id 不是错误**:不属本校 / 身份歧义的学生后端【直接不放进 stats】,
-       不是错误码。所以「传了 25 个、回来 23 个」是正常的,那 2 个走 dashCell 显 —,
-       不重试、不报错(契约 MSG-0106 第 1 条)。 */
-    /* 🔴 SCH-PUPILS-PAGER(2026-08-06)· 拆成「**先存缓存,再画**」。
-       为什么必须拆:分页把行节点变成会被**反复重建**的东西(翻页 / 筛选都会重渲染),
-       而原实现只在拿到响应的那一刻往 DOM 里画一次。重渲染之后:
-         · 新行是带「…」占位符的全新节点;
-         · 而 `this.S.pstatFor === sid` 那道「同一所校只取一次」的闸**阻止重新取数**;
-       ⇒ 结果是**翻到第 2 页,END/ATTEND 永远停在省略号**。
-       而本文件自己写过:「还在取」与「取到了但没有」必须长得不一样 ——
-       永远省略号等于把「取到了」谎报成「还在取」。
-       ⇒ 缓存一份 studentId → 结果,`_renderPupilBody()` 每次重渲染后重放(_paintPupilStats)。 */
-    /* SCH-N135 N5 · 取某一周的登记表。`weekOffset` 相对本周(0=本周,-1=上周,+1=下周),
-       后端 SCH-ATT2 负责把它翻成 Europe/London 的周窗口(lib/schoolPortal/attendanceQuery.js)。
-       ⚠️ 缓存键必须**带上周次**:原来只按 schoolId 缓存,换周会命中上一周那份直接返回,
-          屏幕纹丝不动而用户以为点坏了。 */
-    /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
-    _pupilsClick(e) {
-      const psx = e.target.closest("#pupilSearchClear");
-      if (psx) {
-        e.preventDefault();
-        const sb = this.sr.querySelector("#pupilSearch");
-        if (sb) {
-          sb.value = "";
-          sb.focus();
-        }
-        this._filterPupils();
-        return true;
-      }
-      const pp = e.target.closest("#pupPager [data-puppage]");
-      if (pp && !pp.disabled) {
-        this.S.pupPage = parseInt(pp.getAttribute("data-puppage"), 10) || 1;
-        this._renderPupilBody();
-        return true;
-      }
-      const lrp = e.target.closest("[data-lrpupil]");
-      if (lrp && !lrp.disabled) {
-        e.preventDefault();
-        this.S.lrFilter = { studentId: lrp.getAttribute("data-lrpupil") || "", fromDate: "", toDate: "" };
-        this._show("feedback");
-        return true;
-      }
-      const adv = e.target.closest("[data-advice]");
-      if (adv && !adv.disabled) {
-        e.preventDefault();
-        this._openDetail("_openAdvice", adv.getAttribute("data-advice") || "", adv.getAttribute("data-advname") || "");
-        return true;
-      }
-    }
-    /* 学校-5(NO.9764):#content 整页 change / input 委托里 Pupils 的分支,原样搬来。 */
-    _pupilsChange(e) {
-      if (e.target.id === "pupilFilter" || e.target.id === "pupilSubjFilter" || e.target.id === "pupilStatusFilter") {
-        this._filterPupils();
-        return true;
-      }
-    }
-    _pupilsInput(e) {
-      if (e.target.id === "pupilSearch") return this._filterPupils(), true;
     }
   });
 
@@ -3756,8 +3084,8 @@
     }
   });
 
-  // src/school-home/sections/groups/groups-state.js
-  var M_groups_state = methodsOf(class {
+  // src/school-home/shell/grpacts.js
+  var M_shell_grpacts = methodsOf(class {
     /* SCH-GROUP-ADD 两态(#1318 线上回归:后端加人开关关着时 writes 不含新写口 ⇒ 所有 Add pupil 整块灰、零入口)。
        页桥在同一道 enrolment 写权闸下按开关二选一自述:开 ⇒ submitGroupPupilAdd;关 ⇒ 旧口 submitGroupStudentAddition。
        ⇒ 任一在 = 有加人权限 ⇒ Add pupil 可点;开/关由 _grpAddGate 在点下去时判(关 ⇒ 明示暂不可用、零调用)。
@@ -3775,33 +3103,6 @@
     _grpAddVis() {
       return this._canWrite("submitGroupPupilAdd") || this._canWrite("submitGroupStudentAddition");
     }
-    /* Safeguarding —— 最高敏感度段。后端【早就做完了】(schoolPortal.web.js 真查
-           SafeguardingSubmissions),而这里长期只 return placeholder:函数连参数都没接,
-           调用处传的 s 被忽略。所以线上显示的 "will be connected ... in a later release"
-           是一句【错误陈述】——不是没数据,是 CE 结构上没接。
-    
-           ⚠️ 本段的规矩比别处严:
-           ① 只渲染后端白名单已经吐出的 4 个字段。details(披露正文)/ okToContact /
-              syncStatus / 裸 studentId 【后端故意不放进白名单】,这里也【绝不】去读 ——
-              即使哪天 payload 里出现了也不读(下面的哨兵用例守这条)。
-           ② connected:false 才说 Coming soon;connected:true 而 items 为空 → 真空态。
-              把"已接通但没记录"说成"功能还没上线"属于本文件 507-512 行注释里那句
-              「把 degraded 说成 Coming soon 是最恶劣的一种」。线上这所校【现在就是】
-              visible:true / connected:true / items:0,所以这不是假设,是正在发生的错误陈述。
-           ③ 零 PII 进 console(本 CE 全局法律)。 */
-    _groupCard(it, i, canRemove, canAdd) {
-      const gidAttr = it.groupId != null ? ` data-gid="${esc(it.groupId)}"` : "";
-      const own2 = !grpIsShared(it);
-      const added = this._grpAddedOf(it.groupId);
-      return `<div class="pr2-pc"${gidAttr}>
-        <div class="r1">${grpDetail(it) ? `<span class="nm" data-grp-detail>${esc(grpDetail(it))}</span><span class="yr pr2-mono" data-grp-code>${grpLabel(it)}</span>` : `<span class="nm pr2-mono" data-grp-code-only>${grpLabel(it)}</span>`}${grpSharedTag(it)}</div>
-        ${grpRegLine(it, added)}
-        <div class="stats"><div class="st"><div class="l">Next lesson</div><div class="v">${grpStarts(it)}</div></div><div class="st"><div class="l">Enrolled</div><div class="v">${grpHeadcount(it, added, this._drillState() === "off", grpJoined(it).n)}</div></div><div class="st"><div class="l">Ends</div><div class="v">${grpEnds(it)}</div></div></div>
-        <div class="acts">${grpAddBtn(it, canAdd, i)}${own2 ? grpExtendBtn(it, this._canWrite("submitProvisionExtension"), i) : ""}${grpMoreMenu(own2 ? "" + grpRmvFromMenu(it, this._canWrite("removeGroupStudent"), i) + grpRowBtn("groupRemove", "Remove group", canRemove, i, it) : grpShareRmvMenu(it, this._canWrite("submitPupilRemoval"), i))}</div></div>`;
-    }
-    _grpRmvPrepDate(sid, keep) {
-      this._prepDateField("grpRmvDate", "grpRmvDateNote", this._rmvNoticeDays(sid), keep);
-    }
     /* ══════ SCH-GRP-1 增员两口 ══════
        Programme 是【裸字母 A–E】—— 与后端 PROGRAMMES 同一份枚举。**不显示名称、不硬编码名称**
        (Q1 MJ 拍板;要名称另立单从 CMS 取)。硬编码 AP/Tutoring 那类映射在 MJ retire 它们那天
@@ -3817,6 +3118,23 @@
       }
       this._loadGrpCands(kind);
     }
+    /**
+     * 组下拉的**锁定**(CT-017 ②):行内入口带下标 ⇒ 只出那一个组并 selected、
+     * 整个 Group 字段隐藏、组名改在弹窗标题的 ctx 上显示;无下标(分诊等入口)⇒ 全下拉可选。
+     * 🔴 **不是「预选但仍可换」**:用户从某一行点进来却能换成另一个组,
+     *    那是换掉了他表达过的意图,而屏幕上不会提示他换过。
+     * ⚠️ 这段本来写在 `_prepGrpAddDlg` 里,因 ARCH-023 行数上限挪来这里(挪注释与逻辑,不动豁免值)。
+     */
+    _grpApplyLock(kind, isAdd, lockIdx) {
+      const items = sliceVis(this.S.snap, "groups").items || [];
+      const lockIt = isAdd && lockIdx != null ? items[lockIdx] || null : null;
+      const locked = !!(lockIt && lockIt.groupId != null);
+      this.$("groupAddGrps").innerHTML = this._grpGroupOptions(locked ? lockIt : null);
+      const ctx = this.$("groupAddCtx");
+      if (ctx) ctx.textContent = locked ? lockIt.name || "Group" : "Group";
+      const ti = this.$("groupAddTitle");
+      if (ti) ti.textContent = locked ? "Add a pupil to this group" : "Add a pupil to a group";
+    }
     /* 学校-4 登记表 groups / enrol.enter:开放小组目录件按上一段判要不要取(_ogKick 的入参是切段前的段)。 */
     _ogEnter() {
       this._ogKick(this.__ogPrev);
@@ -3824,7 +3142,38 @@
     // SCH-OPEN-GROUP-CATALOGUE-CE:openGroups 键在才取开放小组目录件(wire/lazyparts.js)
   });
 
-  // src/school-home/sections/groups/helpers-grp.js
+  // src/school-home/common/groups.js
+  var ADVICE_SAY = Object.assign(/* @__PURE__ */ Object.create(null), {
+    evolve: "Consider <b>Evolve</b> for this pupil.",
+    welfare_call: "Add a <b>Weekly Welfare &amp; Attendance Call</b>.",
+    addon_subject: "Consider adding a <b>subject add-on</b>.",
+    upgrade_cat_d: "Consider <b>upgrading to Cat D</b>."
+  });
+  var ADVICE_NONE_SAY = Object.assign(/* @__PURE__ */ Object.create(null), {
+    // 无原型,三重理由同上表(gate r1 ①)
+    ok: "No action needed.",
+    insufficient_history: "Not enough recent lessons to advise \u2014 we need at least one lesson in each of the last two completed weeks.",
+    cat_unknown: "We can\u2019t tell which programme this pupil is on, so we\u2019re not suggesting an upgrade.",
+    no_data: "No lessons on record yet \u2014 there\u2019s nothing to calculate from."
+  });
+  var ADD_WHY = {
+    full: "This group is full.",
+    not_own: "This group belongs to another school.",
+    roster_unknown: "We couldn\u2019t read this group\u2019s roster, so we can\u2019t tell how many places are left. Please try again shortly.",
+    no_group_id: "This group has no ID yet \u2014 we can\u2019t route the request safely. Contact the Purple Ruler team.",
+    product_unknown: "This group isn\u2019t set up for adding pupils here yet. Contact the Purple Ruler team.",
+    shared_read_only: "Adding pupils to shared groups is coming soon \u2014 this group belongs to another school in your trust.",
+    capacity_unknown: "We couldn\u2019t check this group\u2019s pending requests, so we can\u2019t confirm how many places are left. Please try again shortly."
+  };
+  var ADD_WHY_FALLBACK = "You can\u2019t add a pupil to this group right now. Contact the Purple Ruler team.";
+  var addWhyOf = (it) => {
+    const k = it && it.addReason;
+    return typeof k === "string" && Object.prototype.hasOwnProperty.call(ADD_WHY, k) ? ADD_WHY[k] : ADD_WHY_FALLBACK;
+  };
+  var grpDetail = (it) => [it && it.subject, it && it.yearGroup].map((v) => typeof v === "string" ? v.trim() : "").filter(Boolean).join(" \xB7 ");
+  var grpLabel = (it, withDetail) => esc(it && it.groupId != null ? it.groupId : it && it.name || "Group") + (withDetail && grpDetail(it) ? ` \u2014 ${esc(grpDetail(it))}` : "");
+
+  // src/school-home/shell/helpers-grp.js
   var M_state_helpers_grp = methodsOf(class {
     /* SCH-GRP-SEM · 组下拉的选项。只列【有真 groupId】的组 —— 与 gidOK 同一条判据
        (拿行号当 courseId 发出去 = 一次注定 FORBIDDEN 的调用,见 data-gid 那条注释)。
@@ -4455,11 +3804,30 @@
     }
   });
 
+  // src/shared/grp-feedback.js
+  var nm = (s) => typeof s === "string" ? s.trim() : "";
+  var YMD2 = /^\d{4}-\d{2}-\d{2}$/;
+  var rmvOkSay = (name, ymd) => {
+    const day = typeof ymd === "string" && YMD2.test(ymd) ? fmtDateStr(ymd) : null;
+    return `\u2713 Removal confirmed. ${day ? `${nm(name) || "The pupil"}\u2019s last lesson is on ${day}. ` : ""}Nothing more you need to do.`;
+  };
+  var rmvConfirm = (dlg, text) => {
+    const b = dlg && dlg.querySelector(".pr2-sheet-b"), f = dlg && dlg.querySelector(".pr2-sheet-f");
+    if (!b || !f || !dlg.open) return false;
+    const ok = document.createElement("div"), p = document.createElement("p");
+    ok.setAttribute("data-rmv-ok", "");
+    p.setAttribute("role", "status"), p.className = "pr2-sheet-b", p.style.margin = "0", p.textContent = text;
+    ok.innerHTML = '<div class="pr2-sheet-f"><button value="cancel" class="pr2-btn primary">Done</button></div>';
+    ok.prepend(p), b.style.display = f.style.display = "none", f.after(ok);
+    dlg.addEventListener("close", () => (ok.remove(), b.style.display = f.style.display = ""), { once: true });
+    ok.querySelector("button").focus();
+    return true;
+  };
+
   // src/school-home/shell/wire-static.js
   var M_wire_actions__wireStatic = methodsOf(class {
     _wireStatic() {
       const app = this.$("app");
-      this._wireGrpMenu(this.sr);
       this.$("menuBtn").addEventListener("click", () => app.classList.add("nav-open"));
       this.$("gateRefresh").addEventListener("click", () => {
         try {
@@ -4812,7 +4180,7 @@
     }
   });
 
-  // src/school-home/sections/groups/grpadd-core.js
+  // src/school-home/shell/grpadd-core.js
   var HOLD_SAY = "Still adding \u2014 you can close this once it finishes.";
   var GRP_ADD_OFF_SAY = "Adding pupils to groups is temporarily unavailable. Please try again later.";
   var M_wire_grpadd_core = methodsOf(class {
@@ -4846,7 +4214,7 @@
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open", "pr-ce-ping"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_shell_scrgate, M_wire_grpmenu, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_pupils_state, M_shell_reports, M_shell_calgen, M_groups_state, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_render_pupil_body, M_pupils_sec, M_groups_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_shell_scrgate, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_shell_pupilacts, M_shell_reports, M_shell_calgen, M_shell_grpacts, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
   installLazySecs(SchoolHome.prototype, REGISTRY);
   installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {
