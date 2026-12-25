@@ -235,6 +235,7 @@
   // src/school-home/common/add-support-face.js
   var ADDSUP_GENERIC = "Support can\u2019t be added right now.";
   var ukSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === false;
+  var usSchool = (snap) => !!snap && typeof snap === "object" && snap.usClient === true;
 
   // src/school-home/common/scr-say.js
   var SCR_READ_FAIL_T = "We couldn\u2019t read the teacher records";
@@ -4058,9 +4059,10 @@
   var PR_PO_BASE = SELF ? new URL("../assets/", SELF).href : pagesUrl("assets/");
   var M_wire_po = methodsOf(class {
     /* 能力闸只认严格 `true`(缺键 / `[true]` / `"true"` 都不算)—— 后端把标量发成单元素数组是本仓老毛病。 */
+    /* 2026-12-25 NO.9975(MJ 859 甲):美国学校是合同制、不要采购单号 ⇒ 账单页区块与首页提示格都不出,共享件也不取。四个用处都过这一个判定。 */
     _poOn() {
       const f = sliceVis(this.S.snap, "finance");
-      return !!f && f.canSubmitPo === true;
+      return !!f && f.canSubmitPo === true && !usSchool(this.S.snap);
     }
     /* 壳+信封一起加载,任一缺失即整体作废:壳没信封就判不出附件面可不可用,而那时画的「未上传」可能其实是「状态不可用」,含义相反。
        退避编排走共享 importWithRetry(刀 B);★「同 URL 重试是 no-op / 换 URL 得到另一实例故须幂等闸」两条坑住 src/shared/loader.js
