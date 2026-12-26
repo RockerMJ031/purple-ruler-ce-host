@@ -982,7 +982,7 @@ const PRICE_UNIT = Object.freeze({ per_student_per_week: ' / week', per_student_
   per_cohort_per_month: ' / cohort / month', per_cohort: ' / cohort', flat: '' });
 const priceFace = (r) => (Object.prototype.hasOwnProperty.call(PRICE_UNIT, r.priceUnit) && typeof r.priceGbp === 'number' && Number.isFinite(r.priceGbp) && r.priceGbp >= 0
   ? `${r.priceUnit === 'per_hour_uplift' ? '+' : ''}£${r.priceGbp.toLocaleString('en-GB', Number.isInteger(r.priceGbp) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${PRICE_UNIT[r.priceUnit]}` : '');
-function addonBox(dlg, list, sel, onToggle) {
+function addonBox(dlg, list, sel, onToggle, gbp) {
   if (!list || !list.length) return esiDrop(dlg, 'pxr-addons');
   const box = esiPart(dlg, 'pxr-addons');
   box.className = 'pxr-addons pr2-field full';
@@ -993,7 +993,7 @@ function addonBox(dlg, list, sel, onToggle) {
     lab.setAttribute('data-addon', '');
     b.type = 'checkbox', (b.value = r.addonId), (b.checked = sel.has(r.addonId));
     b.addEventListener('change', () => { if (b.checked) sel.add(r.addonId); else sel.delete(r.addonId); onToggle(); });
-    const pr = lay(dlg) ? priceFace(r) : '';
+    const pr = lay(dlg) && gbp ? priceFace(r) : '';
     lab.append(b, pr ? el('span', 'pxr-aname', ' ' + r.displayName) : ' ' + r.displayName);   // 有单价 ⇒ 名字包一层可收窄折行(字不变),单价贴右;名字留不足 120px 或单价放不下本行(值域内的极大有限数)⇒ 单价整块换到下一行再折(PXR-LAYOUT-LONGEST,2790 r1)
     if (pr) lab.appendChild(el('span', 'pxr-aprice', pr));   // 2026-12-08 PXR-DIALOG-LAYOUT:单价(不含 VAT),白名单外 / 负价不出
     box.appendChild(lab);
@@ -1104,7 +1104,7 @@ function esiShell(c) {
       if (F) F.draw(q, ask, onFill); else esiDrop(c.dlg, 'pxr-grp'), esiDrop(c.dlg, 'pxr-fill');
       addonOff = addonsOf(q); if (!addonOff) addonSel.clear();
       else for (const id of [...addonSel]) if (!addonOff.some((r) => r.addonId === id)) addonSel.delete(id);
-      addonBox(c.dlg, addonOff, addonSel, () => c.resend());
+      addonBox(c.dlg, addonOff, addonSel, () => c.resend(), c.gbp !== false && !(isObj(q) && isObj(q.credit)));   // 2026-12-26 US-ADDON-PRICE(US-CREDIT-DASHBOARD UC3):宿主说不是英镑面(美国 / 判不出)、或回包带 credit 面 ⇒ 不出英镑单价;宿主没给这一位(旧包)⇒ 照旧出
       fin = finBox(c.dlg, c.flow.contacts && isObj(q), financePrefillOf(q)); if (fin) for (const k of CONTACT_FIELDS) fin[k].oninput = () => c.gate();
       esiTidy(c.dlg);
     },
@@ -1194,7 +1194,7 @@ export function makeQuoter(opts) {
      2026-11-22 PR-A(拆分规格 SPEC-PXR-EXTEND-SPLIT-r0):addonOff / fin 两项随补项件搬进 fillPart(c);要补哪几项仍由壳按闭集判(esi),画、读、校验单格归补项件。
      2026-11-22 PR-B(编排者 NO.8238 裁甲):addonOff / fin 回到壳里的 esiShell(c)(P),补项件 F 只剩补项输入与人数句;F 没到时 fillValues 回 {}、fillOk 为空。 */
   let fillAsk = [], subOpts = [], sentFill = '', fillOk = new Set();
-  const P = esiShell({ dlg: o.dlg, flow, href: o.enrolHref, gate: () => gate(), resend: () => send(last.preset, last.newEndDate) }); let pw = null;   // pw:2026-12-04 EXT-PW 本发回包的课表态(pwStateOf);'bad' ⇒ 不出价、不可确认
+  const P = esiShell({ dlg: o.dlg, flow, href: o.enrolHref, gbp: o.gbp, gate: () => gate(), resend: () => send(last.preset, last.newEndDate) }); let pw = null;   // pw:2026-12-04 EXT-PW 本发回包的课表态(pwStateOf);'bad' ⇒ 不出价、不可确认
   const fillOpen = () => fillAsk.some((k) => !fillOk.has(k));
   const fillValues = () => (F ? F.values(fillAsk) : {}), fillLab = (k) => (F && F.label ? F.label(k) : FILL_LABEL[k]);   // fillLab:美国学校的年级格叫 Grade(US-GRADE-ENTRY);补项件是缓存里的旧版 ⇒ 照旧名
   const fillCheck = () => { fillOk = F ? F.check(fillAsk) : new Set(); };

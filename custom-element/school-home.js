@@ -3631,7 +3631,7 @@
     }
     _pxrArm(target, it) {
       this._pxrItem = it || null, this._pxrC = { it: it || null, sid: this._pxrSid() }, this._pxrTarget = target, this.$("extGo").disabled = false, this.$("extGo").removeAttribute("aria-disabled");
-      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, pick: true, enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: () => this._toast("Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f) }) : null;
+      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, pick: true, gbp: ukSchool(this.S.snap), enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: () => this._toast("Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f) }) : null;
     }
     _pxrQuote(preset = this._extPreset || "6w", date = this.$("extCustomDate").value) {
       return this._pxrQ && (preset !== "custom" || date) ? this._pxrQ.quote(preset, preset === "custom" ? date : null) : null;
