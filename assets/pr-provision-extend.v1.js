@@ -539,7 +539,7 @@ export function financePrefillOf(q) {
 
 /* 回包里的 derived(v0.1.24.1 §一 / §三):恰四键(yearGroup / subject / subCategory 为非空串或 null,hoursPerWeek 为正整数或 null)⇒ 拷贝;其余 ⇒ null(只读区不出)。 */
 const DERIVED_KEYS = ['yearGroup', 'subject', 'subCategory', 'hoursPerWeek'];
-const DERIVED_SHOW = Object.freeze([['yearGroup', 'Year group'], ['subject', 'Subject'], ['hoursPerWeek', 'Hours per week']]);
+const DERIVED_SHOW = Object.freeze([['yearGroup', 'Year group'], ['subject', 'Subject'], ['hoursPerWeek', 'Hours per week']]);   // 年级那一行的名字跟着值走:值是 Grade 写法 ⇒ Grade(US-GRADE-ENTRY;年级已知时回包不带 yearGroupSystem)
 export function derivedOf(q) {
   const v = isObj(q) ? q.derived : null;
   if (!isObj(v) || Object.keys(v).length !== DERIVED_KEYS.length || !DERIVED_KEYS.every((k) => Object.prototype.hasOwnProperty.call(v, k))) return null;
@@ -943,7 +943,7 @@ function esiTidy(dlg) { const h = dlg.querySelector('.pxr-esi'); if (h && !h.chi
 function derivedBox(dlg, der, asked, wm) {
   /* 2026-11-24 PXR-WEEKLY-MINUTES:hoursPerWeek 为 null、weeklyMinutes 合形 ⇒ 那一行按分钟写;补项在问课表(schedule)时不出,同后端整小时那一支(问课表 ⇒ hoursPerWeek 置 null)。 */
   const val = (k) => (der[k] !== null ? String(der[k]) : k === 'hoursPerWeek' && wm !== null && !asked.includes('schedule') ? fmtWeekMin(wm) : null);
-  const rows = der ? DERIVED_SHOW.filter(([k]) => !asked.includes(k) && val(k) !== null && val(k).trim() !== '') : [], ctx = lay(dlg) && dlg.querySelector('#groupExtendCtx'), old = dlg.querySelector('.pxr-tags');
+  const rows = der ? DERIVED_SHOW.filter(([k]) => !asked.includes(k) && val(k) !== null && val(k).trim() !== '').map(([k, t]) => [k, k === 'yearGroup' && /^Grade /.test(val(k)) ? 'Grade' : t]) : [], ctx = lay(dlg) && dlg.querySelector('#groupExtendCtx'), old = dlg.querySelector('.pxr-tags');
   if (old) old.remove();
   if (ctx) {   // 2026-12-08 PXR-DIALOG-LAYOUT:学生型续期 ⇒ 标题下一行标签(名字留给读屏);科目逗号分开各一枚;时长写「1 hr / week」
     esiDrop(dlg, 'pxr-derived');
