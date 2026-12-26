@@ -3056,7 +3056,7 @@ ${ICONS}
 
   // src/parent-dashboard/common/leave/leave-dialog.js
   var REASON_CAP = 2e3;
-  var LEAVE_CSS = ".leave-dlg .leave-form{padding:20px 22px}.leave-dlg .leave-ta{width:100%;box-sizing:border-box;font:inherit;margin-top:4px;padding:8px;border:1px solid var(--pr2-ink-300);border-radius:8px}.leave-dlg .leave-cnt{font-size:11.5px;color:var(--pr2-ink-500);margin-top:4px}.leave-dlg .leave-msg{font-size:13px;margin:10px 0 0;color:var(--pr2-ink-700)}.leave-dlg .leave-act{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}@media (max-width:640px){.leave-go{min-height:var(--pr2-tap,44px)}}";
+  var LEAVE_CSS = ".leave-dlg .leave-form{padding:20px 22px}.leave-dlg .leave-ta{width:100%;box-sizing:border-box;font:inherit;margin-top:4px;padding:8px;border:1px solid var(--pr2-ink-300);border-radius:8px}.leave-dlg .leave-cnt{font-size:11.5px;color:var(--pr2-ink-500);margin-top:4px}.leave-dlg .leave-msg{font-size:13px;margin:10px 0 0;color:var(--pr2-ink-700)}.leave-dlg .leave-act{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:10px 0;margin-top:12px;background:var(--pr2-card,#fff);border-top:1px solid var(--pr2-line)}@media (max-width:640px){.leave-go,.leave-dlg .leave-act .pr2-btn{min-height:var(--pr2-tap,44px)}.leave-dlg .leave-act .pr2-btn{flex:1 1 40%}}";
   var line = (r) => {
     const s = r && typeof r.leaveStatus === "string" ? r.leaveStatus : "";
     if (s === "ticketed") return LEAVE_TICKETED;
