@@ -2167,7 +2167,7 @@
         }, 3e4);
         const ent = { resolve, reject, timer, rs: [], m: method }, send = () => this.dispatchEvent(new CustomEvent("pr-call", { detail: { reqId, method, args }, bubbles: true, composed: true }));
         this._pending.set(reqId, ent);
-        if (!this._hostAlive && BRIDGE_RESEND.has(method)) ent.rs = BRIDGE_RESEND_MS.map((ms) => setTimeout(() => this._pending.get(reqId) === ent && send(), ms));
+        if (!this._hostAlive && BRIDGE_RESEND.has(method)) ent.send = send, ent.rs = BRIDGE_RESEND_MS.map((ms) => setTimeout(() => this._pending.get(reqId) === ent && send(), ms));
         send();
       });
       this._bridgeCall = bridgeCall;
@@ -2267,8 +2267,19 @@
     
            首发用**裸 pin URL**（保住 HTTP 缓存命中，也是 ce-shell-guard 正则 /pr-shell\.v\d+\.js/ 看的那个；
            加 ?retry=N 不破该正则，已核）。重试线性退避 [400, 1200, 2500]ms，全败才落内联兜底。 */
+    /* NO.10197 · 2026-12-27:ping 到了 = 页面刚接通监听。宿主还没答过时,把还在等的读请求同号各补发一份,只补一次,不必干等到下一次定时重发。
+       ent.send 只给重发名单里的读留着,补完就摘;rs 空 = 这条已停掉重发(换了快照),不补。补空了也不要紧:定时重发照旧在后面兜。
+       先一次选定 due 再逐份发:宿主在接第一份时可能当场换快照、停掉后面几条的重发,那也不改这一次的名单。 */
+    _pingResend() {
+      const due = [];
+      if (this._pending && !this._hostAlive) this._pending.forEach((p) => {
+        if (p.send && p.rs.length) due.push(p.send);
+        p.send = null;
+      });
+      for (const send of due) send();
+    }
     attributeChangedCallback(name, _o, val) {
-      if (name === "pr-ce-ping") return void setTimeout(() => this.dispatchEvent(new CustomEvent("pr-ce-ready", { detail: { ce: "school-home", ping: val }, bubbles: true, composed: true })), 0);
+      if (name === "pr-ce-ping") return void setTimeout(() => this.dispatchEvent(new CustomEvent("pr-ce-ready", { detail: { ce: "school-home", ping: val }, bubbles: true, composed: true })) && this._pingResend(), 0);
       if (!this.sr) return;
       if (name === "sh-open" || name === "tk-open") return;
       if (name === "pr-result" && val) {
