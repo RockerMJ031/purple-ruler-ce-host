@@ -61,7 +61,31 @@
     ended: "This lesson has ended.",
     materials: "Course materials",
     noMaterials: "There are no course materials here yet.",
-    newTab: " (opens in a new tab)"
+    newTab: " (opens in a new tab)",
+    classes: "My classes",
+    noClasses: "You have no classes in the last 4 weeks or the next 2 weeks.",
+    classesPartial: "There are more lessons than we can show here, so some of your classes may be missing.",
+    allClasses: "\u2190 All classes",
+    noStudents: "There are no active students in this class.",
+    reports: "Lesson reports",
+    noReports: "There are no lesson reports to show for this student.",
+    more: "Load more",
+    attended: "Attended",
+    missed: "Missed",
+    teacherReport: "Teacher's report",
+    noComment: "No comment written for this lesson.",
+    lessonContent: "Lesson content",
+    quiz: "Quiz",
+    assessment: "Assessment",
+    quizStarted: "Started",
+    quizEnded: "Ended",
+    score: "Score:",
+    therapyNote: "Reports for therapy lessons are not shown here.",
+    backToClass: "\u2190 Back to class",
+    unnamed: "Name not available",
+    needs: "Learning needs",
+    needsEmpty: "Not filled in",
+    needsUnknown: "We could not tell"
   });
   var NO_ROOM = "This lesson cannot be opened from here. Please join from your Lark Calendar.";
   var BLOCKED_COPY = Object.freeze({
@@ -78,14 +102,14 @@
   });
   var JOIN_UNKNOWN = "We could not open the lesson. Please try again.";
   var POPUP_BLOCKED = "Your browser stopped the new tab. Use this button instead:";
-
-  // src/tutor-dashboard/lib/dom.js
-  function el(tag, attrs, ...kids) {
-    const n = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== void 0 && v !== false) n.setAttribute(k, v === true ? "" : v);
-    n.append(...kids.filter((x) => x !== null && x !== ""));
-    return n;
-  }
+  var CLASS_COPY = Object.freeze({
+    TUT_NOT_YOUR_CLASS: "This class is not in your lessons from the last 4 weeks or the next 2 weeks.",
+    TUT_INPUT_BAD: "This class cannot be opened from here. Please tell the Purple Ruler team."
+  });
+  var REPORTS_COPY = Object.freeze({
+    TUT_NOT_YOUR_CLASS: CLASS_COPY.TUT_NOT_YOUR_CLASS,
+    TUT_INPUT_BAD: "This student is not on the active list for this class any more. Please open the class again."
+  });
 
   // src/tutor-dashboard/lib/view.js
   var MAX_MATERIALS = 20;
@@ -96,7 +120,13 @@
   var text = (v) => typeof v === "string" ? v.trim() : "";
   var isMs = (v) => Number.isSafeInteger(v) && v >= 0 && v <= MAX_DATE_MS;
   var isLessonTime = (v) => Number.isSafeInteger(v) && v >= TIME_FLOOR_MS && v <= TIME_CEIL_MS;
-  var sayFor = (table, key, otherwise) => typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : otherwise;
+  var hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var sayFor = (table, key, otherwise) => typeof key === "string" && hasOwn(table, key) ? table[key] : otherwise;
+  function needsText(student) {
+    if (!hasOwn(student, "needsNote")) return COPY.needsUnknown;
+    if (typeof student.needsNote !== "string") return COPY.needsUnknown;
+    return text(student.needsNote) || COPY.needsEmpty;
+  }
   function isHttps(v) {
     if (typeof v !== "string" || !v.startsWith("https://")) return false;
     try {
@@ -189,6 +219,95 @@
     return groups;
   }
 
+  // src/tutor-dashboard/lib/classes.js
+  var DAY_MS = 864e5;
+  var BACK_MS = 28 * DAY_MS;
+  var AHEAD_MS = 14 * DAY_MS;
+  var classesRange = (nowMs) => ({ fromMs: nowMs - BACK_MS, toMs: nowMs + AHEAD_MS });
+  function classesView(result, nowMs) {
+    if (!isPlain(result) || result.ok !== true || !Array.isArray(result.lessons)) return { screen: "error" };
+    const { fromMs, toMs } = classesRange(nowMs);
+    const byId = /* @__PURE__ */ new Map();
+    for (const l of result.lessons) {
+      if (!isPlain(l) || !text(l.classId) || !isLessonTime(l.startMs) || l.startMs < fromMs || l.startMs > toMs) continue;
+      const gap = Math.abs(l.startMs - nowMs), had = byId.get(l.classId);
+      if (had && had.gap <= gap) continue;
+      const title = text(l.title) || text(l.subject) || l.classId;
+      byId.set(l.classId, { gap, classId: l.classId, title, details: [text(l.subject), text(l.yearGroup), text(l.school)].filter((s, i, all) => s && s !== title && all.indexOf(s) === i) });
+    }
+    const classes = Array.from(byId.values(), ({ classId, title, details }) => ({ classId, title, details })).sort((a, b) => a.title.localeCompare(b.title, "en", { numeric: true }) || (a.classId < b.classId ? -1 : 1));
+    return { screen: "classes", classes, truncated: result.truncated !== false };
+  }
+  function refusedView(result, table) {
+    const say = isPlain(result) && result.ok === false ? sayFor(table, result.error, "") : "";
+    return say ? { screen: "final", say } : { screen: "error" };
+  }
+  function rosterView(result, classId) {
+    if (!isPlain(result) || result.ok !== true) return refusedView(result, CLASS_COPY);
+    if (result.classId !== classId || !Array.isArray(result.students) || !result.students.every((s) => isPlain(s) && text(s.key))) return { screen: "error" };
+    return { screen: "roster", students: result.students.map((s) => ({ key: s.key, name: text(s.name), yearGroup: text(s.yearGroup), needs: needsText(s) })) };
+  }
+  var inHundred = (v) => typeof v === "number" && v >= 0 && v <= 100;
+  function reportCells(r) {
+    const attendance = r.attendance === "Attended" || r.attendance === "Missed" ? r.attendance : "";
+    const comment = text(r.tutorFeedback), content = text(r.lessonContent), blocks = [];
+    if (comment || attendance !== "Missed") blocks.push({ kind: "comment", title: COPY.teacherReport, say: comment || COPY.noComment });
+    const quiz = [[COPY.quizStarted, r.quizStart], [COPY.quizEnded, r.quizEnd]].filter(([, v]) => inHundred(v)).map(([k, v]) => `${k} ${v}%`).join(" \xB7 ");
+    const score = inHundred(r.examScore) && r.examScore > 0 ? `${COPY.score} ${r.examScore}` : "";
+    if (quiz || score) blocks.push({ kind: "marks", title: text(r.examType) || (quiz ? COPY.quiz : COPY.assessment), say: [quiz, score].filter(Boolean).join("\n") });
+    if (content) blocks.push({ kind: "content", title: COPY.lessonContent, say: content });
+    return { attendance, blocks };
+  }
+  var LAST_PAGE = 50;
+  function reportsView(result, page = 0, had = []) {
+    if (!isPlain(result) || result.ok !== true) return refusedView(result, REPORTS_COPY);
+    if (typeof result.more !== "boolean" || !Array.isArray(result.reports) || !result.reports.every((r) => isPlain(r) && isLessonTime(r.lessonStartMs))) return { screen: "error" };
+    const seen = new Set(had.map((r) => r.atMs)), rows = had.slice();
+    for (const r of result.reports) {
+      if (seen.has(r.lessonStartMs)) continue;
+      seen.add(r.lessonStartMs);
+      rows.push({ atMs: r.lessonStartMs, details: [text(r.subject), text(r.teacherName)].filter(Boolean), ...reportCells(r) });
+    }
+    return { screen: "reports", rows, next: result.more && page < LAST_PAGE ? page + 1 : null };
+  }
+
+  // src/tutor-dashboard/lib/dom.js
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== void 0 && v !== false) n.setAttribute(k, v === true ? "" : v);
+    n.append(...kids.filter((x) => x !== null && x !== ""));
+    return n;
+  }
+  var note = (text2) => el("p", { class: "td-note" }, text2);
+  var refusal = (view) => [el("p", { class: "td-empty", role: "alert" }, view.say)];
+
+  // src/tutor-dashboard/render/classes.js
+  function whereBar(cls, stu) {
+    if (!cls) return null;
+    const back = stu ? COPY.backToClass : COPY.allClasses;
+    return el(
+      "div",
+      { class: "td-where" },
+      el("button", { type: "button", class: "pr2-btn quiet", "data-act": "back", "data-k": "back" }, back),
+      el("h3", { class: "td-title" }, stu ? stu.name : cls.title),
+      stu ? el("p", { class: "td-sub" }, `${COPY.reports} \xB7 ${cls.title}`) : null
+    );
+  }
+  function classesBody(view) {
+    const out = view.classes.length ? [el("ul", { class: "td-list" }, ...view.classes.map((c) => el(
+      "li",
+      {},
+      el(
+        "button",
+        { type: "button", class: "td-pick", "data-act": "class", "data-id": c.classId, "data-k": `class:${c.classId}` },
+        el("span", { class: "td-title" }, c.title),
+        c.details.length ? el("span", { class: "td-sub" }, c.details.join(" \xB7 ")) : null
+      )
+    )))] : [el("p", { class: "td-empty" }, COPY.noClasses)];
+    if (view.truncated) out.push(note(COPY.classesPartial));
+    return out;
+  }
+
   // src/tutor-dashboard/render/schedule.js
   var fmt = (opts) => {
     const f = new Intl.DateTimeFormat("en-GB", opts);
@@ -213,10 +332,10 @@
       "aria-label": `${label}: ${when}`
     }, label);
     const opens = l.opensAtMs === null ? "" : `${COPY.opensAt}${clock(l.opensAtMs)}${sameDay(l.opensAtMs, nowMs) ? "" : `, ${dayName(l.opensAtMs)}`}.`;
-    const note = el("p", { class: "td-note", role: "status" }, held ? POPUP_BLOCKED : join && join.note || l.note || opens);
-    if (held) cell.append(note, button("open", COPY.openHere));
-    else if (l.joinButton) cell.append(button("join", busy ? COPY.joining : COPY.join), note);
-    else cell.append(note);
+    const note2 = el("p", { class: "td-note", role: "status" }, held ? POPUP_BLOCKED : join && join.note || l.note || opens);
+    if (held) cell.append(note2, button("open", COPY.openHere));
+    else if (l.joinButton) cell.append(button("join", busy ? COPY.joining : COPY.join), note2);
+    else cell.append(note2);
     return cell;
   }
   function lessonRow(l, join, nowMs) {
@@ -258,13 +377,50 @@
     )))];
   }
 
+  // src/tutor-dashboard/render/reports.js
+  var rowKey = (r) => `report:${r.atMs}`;
+  function moreBit(view) {
+    if (view.next === null) return [];
+    const label = view.busy ? COPY.loading : view.failed ? COPY.retry : COPY.more;
+    return [
+      view.failed ? el("p", { class: "td-empty", role: "alert" }, COPY.readFailed) : null,
+      el("button", { type: "button", class: "pr2-btn", "data-act": "more", "data-k": "more", "aria-busy": view.busy ? "true" : null }, label)
+    ].filter(Boolean);
+  }
+  var pill = (a) => a ? el("span", { class: "pr2-pill", "data-st": a.toLowerCase() }, a === "Missed" ? COPY.missed : COPY.attended) : null;
+  var reportRow = (r) => el(
+    "li",
+    { class: "td-rep", "data-report": r.atMs, "data-k": rowKey(r), tabindex: "-1" },
+    el("p", { class: "td-title" }, `${dayYear(r.atMs)}, ${clock(r.atMs)}`),
+    r.details.length ? el("p", { class: "td-sub" }, r.details.join(" \xB7 ")) : null,
+    pill(r.attendance),
+    ...r.blocks.flatMap((b) => [el("h4", {}, b.title), el("p", { class: "td-say", "data-block": b.kind }, b.say)])
+  );
+  function reportsBody(view) {
+    if (view.screen === "final") return refusal(view);
+    const list = view.rows.length ? el("ul", { class: "td-list" }, ...view.rows.map(reportRow)) : el("p", { class: "td-empty" }, COPY.noReports);
+    return [list, ...moreBit(view), note(COPY.therapyNote)];
+  }
+
+  // src/tutor-dashboard/render/roster.js
+  function rosterBody(view) {
+    if (view.screen === "final") return refusal(view);
+    if (!view.students.length) return [el("p", { class: "td-empty" }, COPY.noStudents)];
+    return [el("ul", { class: "td-list" }, ...view.students.map((s) => el(
+      "li",
+      { class: "td-stu", "data-student": s.key },
+      el("div", { class: "td-what" }, el("p", { class: "td-title" }, s.name || COPY.unnamed), s.yearGroup ? el("p", { class: "td-sub" }, s.yearGroup) : null, el("p", { class: "td-sub", "data-needs": true }, `${COPY.needs}: ${s.needs}`)),
+      el("button", { type: "button", class: "pr2-btn ghost", "data-act": "student", "data-id": s.key, "data-k": `student:${s.key}`, "aria-label": `${COPY.reports}: ${s.name || COPY.unnamed}` }, COPY.reports)
+    )))];
+  }
+
   // src/tutor-dashboard/styles.js
   var STYLE_BOOT = `:host([data-css-pending]) { visibility:hidden; }
 :host { display:block; container-type:inline-size; }`;
   var STYLE = `
 .td-root.pr2-base { display:grid; gap:20px; max-width:960px; margin:0 auto; padding:16px; background:none; }
 .td-root[hidden] { display:none; }
-.td-root > *, .td-what { min-width:0; }
+.td-root > *, .td-what, .td-where > * { min-width:0; }
 .td-root .pr2-card-h h2 { font:600 20px/1.3 var(--pr2-serif); color:var(--pr2-ink-900); }
 .td-weeks { display:flex; flex-wrap:wrap; gap:8px; padding:12px var(--pr2-pad) 0; }
 .td-root .pr2-btn { min-height:var(--pr2-tap); }
@@ -286,7 +442,19 @@
 .td-body > .pr2-btn { margin-top:4px; }
 .td-link { display:inline-flex; align-items:center; min-height:var(--pr2-tap); font-size:14px; font-weight:500; overflow-wrap:anywhere; }
 .td-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.td-where { display:grid; justify-items:start; gap:8px; padding:12px var(--pr2-pad) 0; }
+.td-where .pr2-btn { margin-left:-9px; }
+.td-pick { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 12px; align-items:center; width:100%; min-height:var(--pr2-tap); padding:12px 0; border:0; background:none; font:inherit; text-align:left; cursor:pointer; }
+.td-pick:hover .td-title { text-decoration:underline; }
+.td-pick .td-sub { margin:0; grid-column:1; }
+.td-pick::after { content:'\u203A' / ''; grid-column:2; grid-row:1 / span 2; font-size:20px; color:var(--pr2-ink-500); }
+.td-stu { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 16px; align-items:center; padding:12px 0; }
+.td-rep { padding:12px 0; }
+.td-rep .pr2-pill { margin-top:6px; }
+.td-rep h4 { margin:10px 0 0; font-size:13px; font-weight:600; color:var(--pr2-ink-700); overflow-wrap:anywhere; }
+.td-say { margin:2px 0 0; font-size:14px; line-height:1.5; color:var(--pr2-ink-900); white-space:pre-line; overflow-wrap:anywhere; }
 @container (max-width: 640px) {
+  .td-stu { grid-template-columns:minmax(0,1fr); }
   .td-row { grid-template-columns:minmax(0,1fr); }
   .td-time:empty { display:none; }
   .td-join { justify-items:stretch; text-align:left; }
@@ -330,6 +498,9 @@
       this._live = false;
       this._sched = null;
       this._mats = null;
+      this._span = null;
+      this._cls = null;
+      this._stu = null;
     }
     connectedCallback() {
       if (!this.sr) this._build();
@@ -383,6 +554,7 @@
       this._week = week;
       this._live = true;
       this._sched = { result: board.first || { ok: false }, within: week };
+      this._span = this._sched.result;
       this._loadMaterials();
     }
     /* 收起:画出来的清掉,在等的当场了结(正等着的空白标签页随之关掉),之后才到的结果不画 */
@@ -396,6 +568,9 @@
       this._sched = null;
       this._mats = null;
       this._joins.clear();
+      this._span = null;
+      this._cls = null;
+      this._stu = null;
       this._settleAll();
       this.root.hidden = true;
       this.root.replaceChildren();
@@ -405,6 +580,13 @@
       if (act === "open") return this._openHeld(id);
       if (act === "retry-materials") return this._loadMaterials();
       if (act === "retry") return this._loadWeek();
+      if (act === "retry-classes") return this._loadSpan();
+      if (act === "class") return this._openClass(id);
+      if (act === "retry-class") return this._loadRoster();
+      if (act === "student") return this._openStudent(id);
+      if (act === "retry-reports") return this._loadReports();
+      if (act === "more") return this._moreReports();
+      if (act === "back") return this._back();
       this._go(act === "today" ? weekRange(Date.now(), 0) : weekRange(this._week.fromMs, act === "next" ? 1 : -1));
     }
     /* 去某一周:首屏那份画得出这一周就直接画,否则取一次 */
@@ -438,6 +620,64 @@
       if (life !== this._life) return;
       this._mats = v;
       this._paint();
+    }
+    /* 首屏没取到课表 ⇒ 班也列不出:重试取的是同一段时间 */
+    async _loadSpan() {
+      const life = this._life;
+      this._span = null;
+      this._paint();
+      const result = unwrap(await this._call("tutorSchedule", [classesRange(Date.now())], READ_TIMEOUT_MS));
+      if (life !== this._life) return;
+      this._span = result;
+      this._paint();
+    }
+    /* 正开着的班与学生各是一个对象,换一个就换对象:回来时已经不是当初那一个 ⇒ 晚到,不画 */
+    _openClass(classId) {
+      const c = this._span && classesView(this._span, Date.now()).classes.find((x) => x.classId === classId);
+      if (!c) return this._paint();
+      this._cls = { classId, title: c.title, view: null };
+      return this._loadRoster();
+    }
+    async _loadRoster() {
+      const at = this._cls;
+      at.view = null;
+      this._paint("back");
+      const v = rosterView(unwrap(await this._call("tutorClass", [{ classId: at.classId }], READ_TIMEOUT_MS)), at.classId);
+      if (this._cls !== at) return;
+      at.view = v;
+      this._paint();
+    }
+    _openStudent(key) {
+      const s = this._cls.view.students.find((x) => x.key === key);
+      this._stu = { key, name: s.name || COPY.unnamed, view: null };
+      return this._loadReports();
+    }
+    async _loadReports() {
+      const at = this._stu;
+      at.view = null;
+      this._paint("back");
+      const v = reportsView(unwrap(await this._call("tutorStudentReports", [{ classId: this._cls.classId, studentKey: at.key, page: 0 }], READ_TIMEOUT_MS)));
+      if (this._stu !== at) return;
+      at.view = v;
+      this._paint();
+    }
+    /* 下一页:已画的留着;等着时再按不重发;没取到就停在这一页,再按还是取它 */
+    async _moreReports() {
+      const at = this._stu, had = at.view;
+      if (had.busy) return;
+      at.view = { ...had, busy: true, failed: false };
+      this._paint();
+      const v = reportsView(unwrap(await this._call("tutorStudentReports", [{ classId: this._cls.classId, studentKey: at.key, page: had.next }], READ_TIMEOUT_MS)), had.next, had.rows);
+      if (this._stu !== at) return;
+      at.view = v.screen === "error" ? { ...had, failed: true } : v;
+      const active = this.sr.activeElement, fresh = v.rows && v.rows[had.rows.length];
+      this._paint(active && active.getAttribute("data-k") === "more" && !at.view.next && fresh ? rowKey(fresh) : null);
+    }
+    _back() {
+      const from = this._stu ? `student:${this._stu.key}` : `class:${this._cls.classId}`;
+      if (this._stu) this._stu = null;
+      else this._cls = null;
+      this._paint(from);
     }
     /* 时间走到了会变样的那一刻:重画一次;正看着本周而一周过完了,就换到新的一周 */
     _tick() {
@@ -488,8 +728,9 @@
       window.open(url, "_blank", "noopener,noreferrer");
       this._paint();
     }
-    _paint() {
-      const focus = this.sr.activeElement && this.sr.activeElement.getAttribute("data-k");
+    /* focusOn = 按下的那个按钮随这一次重画没了 ⇒ 焦点落到哪个按钮;不给就还给原来那一个 */
+    _paint(focusOn) {
+      const focus = focusOn || this.sr.activeElement && this.sr.activeElement.getAttribute("data-k");
       const nav = (act, label) => el("button", { type: "button", class: "pr2-btn", "data-act": act, "data-k": act }, label);
       const now = Date.now();
       const sched = this._sched && scheduleView(this._sched.result, now, this._sched.within);
@@ -504,6 +745,7 @@
           "retry",
           (v) => scheduleBody(v, this._joins, now)
         ),
+        this._classesCard(now),
         this._card("tdMaterials", COPY.materials, "", null, this._mats, "retry-materials", materialsBody)
       );
       if (focus) {
@@ -511,6 +753,12 @@
         if (b) b.focus();
       }
       this._arm(sched && sched.turnsAtMs || null);
+    }
+    _classesCard(now) {
+      const card = (view, retry, body) => this._card("tdClasses", COPY.classes, "", whereBar(this._cls, this._stu), view, retry, body);
+      if (this._stu) return card(this._stu.view, "retry-reports", reportsBody);
+      if (this._cls) return card(this._cls.view, "retry-class", rosterBody);
+      return card(this._span && classesView(this._span, now), "retry-classes", classesBody);
     }
     _card(id, title, meta, tools, view, retry, body) {
       const kids = !view ? [el("p", { class: "td-empty", role: "status" }, COPY.loading)] : view.screen === "error" ? [el("p", { class: "td-empty", role: "alert" }, COPY.readFailed), el("button", { type: "button", class: "pr2-btn quiet", "data-act": retry, "data-k": retry }, COPY.retry)] : body(view);
