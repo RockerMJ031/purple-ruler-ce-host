@@ -8,7 +8,7 @@
     signedOut: "Use your Purple Ruler Lark account to sign in.",
     busy: "Signing you in. This can take a few seconds.",
     error: "We could not sign you in. Please try again.",
-    sameBrowser: "Use the same browser from start to finish: sign in again in the one where you pressed the button.",
+    errorHint: "If you started signing in from another browser or app, go back to it. You may already be signed in there. If not, please try again.",
     signedIn: "You are signed in.",
     signedInAs: "You are signed in as "
   });
@@ -27,7 +27,7 @@
   function viewOf(state, name) {
     if (state === "signed-in") return { message: name ? COPY.signedInAs + name + "." : COPY.signedIn, hint: "", button: false, busy: false };
     if (state === "busy") return { message: COPY.busy, hint: "", button: true, busy: true };
-    if (state === "error") return { message: COPY.error, hint: COPY.sameBrowser, button: true, busy: false };
+    if (state === "error") return { message: COPY.error, hint: COPY.errorHint, button: true, busy: false };
     return { message: COPY.signedOut, hint: "", button: true, busy: false };
   }
 
