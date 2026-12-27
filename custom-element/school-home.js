@@ -282,6 +282,9 @@
     }
     return vis ? "call" : "hidden";
   }
+  var GATE_CODES = ["NOT_LOGGED_IN", "FORBIDDEN"];
+  var isGate = (c) => GATE_CODES.includes(c) || /^ADMIN_ROW_/.test(c);
+  var codeOf = (res) => isObj(res) && typeof res.error === "string" && res.error ? res.error : isObj(res) && isObj(res.error) && typeof res.error.code === "string" && res.error.code ? res.error.code : "UNKNOWN";
   function legInit() {
     return { gen: /* @__PURE__ */ Symbol("leg"), sent: 0, okSeq: 0, settled: [], phase: "idle", data: null, code: "", cause: "" };
   }
@@ -306,7 +309,72 @@
     const phase = cur.phase === "ok" ? "ok" : "loading";
     return { st: { ...cur, sent: seq, phase }, req: { gen: cur.gen, seq } };
   }
+  function moduleDataOk(mod, data) {
+    if (!isObj(data) || !Array.isArray(data.unavailable) || typeof data.forSchool !== "string") return false;
+    const keys = MODULE_KEYS[mod] || [];
+    return data.unavailable.every((k) => typeof k === "string" && keys.includes(k));
+  }
+  function legSettle(st, req, res, ctx) {
+    if (!legOk(st) || !isObj(req) || req.gen !== st.gen || !Number.isSafeInteger(req.seq) || req.seq < 1 || req.seq > st.sent || st.settled.includes(req.seq)) return st;
+    const base = { ...st, settled: st.settled.concat(req.seq) };
+    const last = req.seq === st.sent && st.okSeq === 0;
+    const fail = (cause, code2) => last ? { ...base, phase: "failed", data: null, cause, code: code2 } : base;
+    if (isObj(res) && res.ok === true) {
+      const mod = isObj(ctx) ? ctx.mod : "";
+      if (!moduleDataOk(mod, res.data)) return fail("shape", "shape");
+      if (!isObj(ctx) || res.data.forSchool !== ctx.schoolId) return fail("shape", "forSchool");
+      if (req.seq <= st.okSeq) return base;
+      return { ...base, phase: "ok", okSeq: req.seq, data: res.data, code: "", cause: "" };
+    }
+    const code = codeOf(res);
+    if (isGate(code)) return last ? { ...base, phase: "gate", data: null, cause: "denied", code } : base;
+    return fail("load-failed", code);
+  }
+  function legView(st, sub, countOf) {
+    if (!legOk(st)) return { kind: "failed", cause: "shape", code: "state" };
+    if (st.phase === "idle") return { kind: "unloaded" };
+    if (st.phase === "gate") return { kind: "gate", code: st.code };
+    if (st.phase === "failed") return { kind: "failed", cause: st.cause, code: st.code };
+    if (st.phase === "loading") return { kind: "loading" };
+    if (st.data.unavailable.includes(sub)) return { kind: "failed", cause: "unavailable", code: sub };
+    const n = countOf(st.data[sub]);
+    if (!Number.isInteger(n) || n < 0) return { kind: "failed", cause: "shape", code: sub };
+    return { kind: "ok", n };
+  }
+  var LEG_CAUSES = ["load-failed", "unavailable", "shape", "denied"];
   var LEG_BLOCKS = LEG_MODULES.concat(["pricing", "calendar", "attendance.overview"]);
+  function legStateToken(block, view) {
+    if (!view || !LEG_BLOCKS.includes(block)) return null;
+    if (view.kind === "loading") return block + ":loading";
+    if (view.kind === "ok") return block + ":ok";
+    if (view.kind === "failed") return block + ":failed:" + (LEG_CAUSES.includes(view.cause) ? view.cause : "load-failed");
+    if (view.kind === "gate") return block + ":failed:denied";
+    return null;
+  }
+  var rosterCountOf = (p) => isObj(p) && p.connected !== false && Array.isArray(p.items) ? p.items.length : -1;
+  var RECENT_STATES = ["ok", "b_cut", "cut", "failed"];
+  var RECENT_DOWN = ["cut", "failed"];
+  var RECENT_DOWN_SAY = "We couldn\u2019t load recently ended provisions this time. Please refresh the page to try again.";
+  var RECENT_BCUT_SAY = "Some recently ended provisions may be missing. Please refresh the page to see the full list.";
+  var strMapOk = (m) => isObj(m) && Object.keys(m).every((k) => typeof m[k] === "string" && m[k] !== "");
+  function recentSliceOk(sl) {
+    if (!isObj(sl) || sl.visible !== true) return false;
+    if (!RECENT_STATES.includes(sl.state) || typeof sl.connected !== "boolean") return false;
+    if (RECENT_DOWN.includes(sl.state) !== (sl.connected === false)) return false;
+    const dates = sl.stoppedDates, subs = sl.subjects;
+    return sl.connected === false || strMapOk(dates) && strMapOk(subs);
+  }
+  var recentCountOf = (sl, rowsOf) => isObj(sl) && Array.isArray(sl.rows) ? rowsOf(sl.rows).length : -1;
+  var recentViewOf = (sl, rowsOf) => !recentSliceOk(sl) ? -1 : sl.visible === false || sl.connected === false ? 0 : recentCountOf(sl, rowsOf);
+  var recentNoteOf = (sl) => recentViewOf(sl, (r) => r) >= 0 && sl.visible !== false ? RECENT_DOWN.includes(sl.state) ? RECENT_DOWN_SAY : sl.state === "b_cut" ? RECENT_BCUT_SAY : null : null;
+  function recentFillOf(snap, sl) {
+    if (!isObj(snap) || recentViewOf(sl, (r) => r) < 0 || sl.visible === false || sl.connected === false) return null;
+    const dates = sl.stoppedDates, subs = sl.subjects;
+    const out = {}, prov = snap.provisions, pup = snap.pupils;
+    if (isObj(prov)) out.provisions = { ...prov, recentlyEnded: sl.rows, items: Array.isArray(prov.items) ? prov.items.map((r) => isObj(r) && typeof r.provisionKey === "string" ? { ...r, stoppedDateStr: own(dates, r.provisionKey) ? dates[r.provisionKey] : r.stoppedDateStr } : r) : prov.items };
+    if (isObj(pup)) out.pupils = { ...pup, items: Array.isArray(pup.items) ? pup.items.map((p) => isObj(p) && typeof p.studentId === "string" ? { ...p, subjects: own(subs, p.studentId) ? subs[p.studentId] : p.subjects } : p) : pup.items };
+    return out;
+  }
 
   // src/school-home/common/misc.js
   var ENROL_URL = "/course-enrolment";
@@ -457,7 +525,7 @@
       if (typeof o !== "function" || ms && !Object.prototype.hasOwnProperty.call(ms, fn)) return;
       proto[fn] = function(...a) {
         const r = o.apply(this, a);
-        if (this._legMark) this._legMark();
+        if (snapModeOf(this.S && this.S.snap) === "thin") this._legMark();
         return r;
       };
     });
@@ -467,7 +535,7 @@
     const vis = proto._sectionVisible, ld = proto._loadAttOverview, ra = proto._retryAttOv, rd = proto._render, rc = proto._pxrRecent;
     proto._pxrRecent = function() {
       const k = this._legKind("recentlyEnded", "recentlyEnded");
-      const h = !k ? rc.call(this) : k !== "loading" && this._legRecentHtml ? this._legRecentHtml(rc.call(this), k) : null;
+      const h = !k ? rc.call(this) : k !== "loading" ? this._legRecentHtml(rc.call(this), k) : null;
       if (h !== null) return h;
       return k === "loading" ? '<p role="status" data-leg-wait="recentlyEnded" style="margin-top:16px">Loading recently ended provisions\u2026</p>' : loadFail("recently ended provisions", legRetryable((this._legAccess || {}).recentlyEnded, k) ? '<p><button type="button" class="pr2-btn quiet" data-leg-retry="recentlyEnded">Try again</button></p>' : "");
     };
@@ -499,7 +567,7 @@
         this._legs[m] = legReset(old[m]);
       });
       this._legAccess = {}, this._ovShown = false, clearTimeout(this._ovT), this._ovT = null, clearTimeout(this._pupHoldT), this._pupHoldT = null, this._pupHold = false;
-      this._legPartBad = false, (this._pending || /* @__PURE__ */ new Map()).forEach((p) => p.m === "getSchoolHomeModule" && (p.rs.forEach(clearTimeout), p.rs = []));
+      (this._pending || /* @__PURE__ */ new Map()).forEach((p) => p.m === "getSchoolHomeModule" && (p.rs.forEach(clearTimeout), p.rs = []));
     }
     _legsStart() {
       if (!this._legClick && this.sr) {
@@ -517,26 +585,20 @@
           this._legAccess[mod] = a;
           if (a === "call" && mod !== "recentlyEnded") this._legSend(mod);
         }
-        this._lazyPart("legs").then((ok) => ok && (!this._legAsk && this._legAccess.recentlyEnded === "call" && this._legSend("recentlyEnded"), this._legMark()));
       }
-      if (this._legMark) this._legMark();
+      this._legMark();
     }
     _legSend(mod) {
       if (this._legInflight(mod)) return;
       const b = legBegin(this._legs[mod]);
       this._legs[mod] = b.st;
       const sid = ((this.S.snap || {}).school || {}).schoolId || "";
-      const done = (res) => this._lazyPart("legs").then((ok) => {
-        if (ok) return this._legGot(mod, b.req, res, sid);
-        this._legPartBad = true, this._legRetrying && this._legRetrying.delete(mod);
-        this._markDegraded("legs:load-failed");
-        if (this.sr) this._render();
-      });
+      const done = (res) => this._legGot(mod, b.req, res, sid);
       setTimeout(() => this.isConnected && (this._legs[mod] || {}).gen === b.req.gen && this._bridgeCall("getSchoolHomeModule", { name: mod }).then(
         (data) => done({ ok: true, data }),
         (e) => done({ ok: false, error: { code: e && (e.code || e.message) || "INTERNAL" } })
       ), 0);
-      if (this._legMark) this._legMark();
+      this._legMark();
     }
     _legRetry(mod) {
       if (!(MODULE_KEYS[mod] || []).some((k) => legRetryable((this._legAccess || {})[mod], this._legKind(mod, k)))) return;
@@ -557,7 +619,7 @@
     _legKind(mod, sub) {
       const a = snapModeOf(this.S.snap) === "thin" ? (this._legAccess || {})[mod] : null;
       if (!a || a === "hidden") return null;
-      return a === "shape" ? "failed" : this._legRetrying && this._legRetrying.has(mod) && this._legInflight(mod) ? "loading" : this._legViewOf ? this._legViewOf(mod, sub).kind.replace("unloaded", "loading") : this._legPartBad ? "failed" : "loading";
+      return a === "shape" ? "failed" : this._legRetrying && this._legRetrying.has(mod) && this._legInflight(mod) ? "loading" : this._legViewOf(mod, sub).kind.replace("unloaded", "loading");
     }
     _legKpi(mod, sub, alt) {
       const k = alt && this._legKind(alt[0], alt[1]) === "ok" ? "ok" : this._legKind(mod, sub);
@@ -660,7 +722,6 @@
     rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
     login: { url: pagesUrl("assets/pr-school-home-login.v1.js"), exp: "M_wire_login", need: ["_loginOpen", "_loginRead", "_loginSend", "_loginLine", "_loginSay"] },
     leave: { url: pagesUrl("assets/pr-school-home-leave.v1.js"), exp: "M_wire_leave", need: ["_lvStart", "_lvHere", "_lvAsk", "_lvLoad", "_lvMark", "_lvPaint", "_lvOpen", "_lvSend"] },
-    legs: { url: pagesUrl("assets/pr-school-home-legs.v1.js"), exp: "M_wire_legsrecv", need: ["_legGot", "_legAfter", "_legFold", "_legViewOf", "_legRecentHtml", "_legMark"] },
     pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] },
     lessonreports: {
       url: pagesUrl("assets/pr-school-home-lessonreports.v1.js"),
@@ -1869,7 +1930,7 @@
           <div class="pr2-kpi"><div class="lab">Active pupils</div><div class="val"><b>${(_e = this._legKpi("roster", "pupilsPreview", ["provisions", "pupils"])) != null ? _e : active != null ? active : "\u2014"}</b></div><div class="sub">${active != null ? "of " + total + " on roll" : "roll pending"}</div></div>
         </section>
         <div class="duo">
-          <div id="ovLeft"${snapModeOf(s) === "thin" && !this._ovShown && !this._legPartBad && (this._ovRelease || !this._legViewOf) ? ' data-hold aria-busy="true"' : ""} style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)">
+          <div id="ovLeft"${snapModeOf(s) === "thin" && !this._ovShown ? ' data-hold aria-busy="true"' : ""} style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)">
             <section class="pr2-card" id="ovLeave" hidden></section><section class="pr2-card" id="enrProg" hidden><div class="pr2-card-h"><h2>Enrolment progress</h2></div><div id="enrProgBody" style="padding:8px var(--pr2-pad) 14px;min-width:0"></div></section><section class="pr2-card" id="famTt" hidden></section><section class="pr2-card" id="ovEnding" hidden></section>
             ${lrCard}
           </div>
@@ -3418,7 +3479,7 @@
       this._lvWant = true;
       this._lazyPart("leave").then((ok) => {
         this._lvWant = false, this._lvBad = !ok, this[ok ? "_dropDegraded" : "_markDegraded"](ok ? ["leave:load-failed"] : "leave:load-failed");
-        if (this.isConnected && this.S.sec === "overview") this._lvKick(), this._ovRelease && this._ovRelease();
+        if (this.isConnected && this.S.sec === "overview") this._lvKick(), this._ovRelease();
       });
     }
   });
@@ -3683,6 +3744,109 @@
     }
     _lrxDrop() {
       if (this._lrx) this._lrx.drop();
+    }
+  });
+
+  // src/school-home/shell/legsrecv.js
+  var recentView = (sl) => recentViewOf(sl, (r) => r);
+  var viewOf = (sub) => sub === "pupilsPreview" ? rosterCountOf : sub === "recentlyEnded" ? recentView : sub ? (v) => v === void 0 ? -1 : 0 : () => 0;
+  var OV_HOLD_MS = 8e3;
+  var PUP_HOLD_MS = 2e3;
+  var PUP_FONT_MS = 1e3;
+  var PUP_FONT_POLL_MS = 50;
+  var PUP_FONTS = ["Inter", "IBM Plex Mono"];
+  var pupFaceIn = (f, fam) => String(f.family).replace(/^["']|["']$/g, "") === fam && String(f.style) === "normal";
+  var pupFacesOf = (fs, a = []) => (fs.forEach((f) => a.push(f)), a);
+  var pupFaceAsk = (f, req) => (req.has(f) || (req.add(f), Promise.resolve(f.load()).catch(() => null)), false);
+  var pupFontOne = (fs, req, fam, faces = pupFacesOf(fs).filter((f) => pupFaceIn(f, fam))) => faces.length > 0 && faces.map((f) => f.status === "loaded" || f.status === "error" || pupFaceAsk(f, req)).every(Boolean);
+  var pupFontSettled = (fs, req) => PUP_FONTS.map((x) => pupFontOne(fs, req, x)).every(Boolean);
+  var M_wire_legsrecv = methodsOf(class {
+    _legGot(mod, req, res, sid) {
+      this._legs[mod] = legSettle(this._legs[mod], req, res, { mod, schoolId: sid });
+      this._legAfter(mod);
+    }
+    _legAfter(mod) {
+      const st = this._legs[mod];
+      if (st.phase === "gate" && !this.S.error) this.S.error = st.code;
+      if (mod === "provisions" && st.phase !== "loading" && st.phase !== "idle") this._pupHold = false, clearTimeout(this._pupHoldT);
+      if (st.phase === "ok") this._legFold(mod, st.data);
+      if (mod === "attendance") this.S.attOv = st.phase === "failed" ? { code: "attendance_overview_" + (st.cause === "shape" ? "shape" : "unavailable") } : null;
+      this._legMark();
+      if (this.sr) this._render();
+    }
+    _pupFontWait() {
+      if (this._pupFontDone) return false;
+      const fs = typeof document !== "undefined" ? document.fonts : null, req = this._pupFontReq || (this._pupFontReq = /* @__PURE__ */ new Set());
+      const ok = () => {
+        try {
+          return !fs || typeof fs.forEach !== "function" || pupFontSettled(fs, req);
+        } catch (e) {
+          return true;
+        }
+      };
+      const done = (draw) => this._pupFontDone || (this._pupFontDone = true, clearTimeout(this._pupFontT), clearTimeout(this._pupFontP), draw && this.sr && this._render());
+      const tick = () => ok() ? done(true) : this._pupFontDone || (this._pupFontP = setTimeout(tick, PUP_FONT_POLL_MS));
+      if (ok()) return done(false), false;
+      if (!this._pupFontT) this._pupFontT = setTimeout(() => done(true), PUP_FONT_MS), this._pupFontP = setTimeout(tick, PUP_FONT_POLL_MS);
+      return !this._pupFontDone;
+    }
+    _legFold(mod, data) {
+      const add = {};
+      MODULE_KEYS[mod].forEach((k) => {
+        if (k !== "pupilsPreview" && Object.prototype.hasOwnProperty.call(data, k)) add[k] = data[k];
+      });
+      if (mod === "roster" && (this._legs.provisions || {}).phase !== "ok" && data.pupilsPreview && Array.isArray(data.pupilsPreview.items)) {
+        add.pupils = Object.assign({}, data.pupilsPreview, { items: data.pupilsPreview.items.map((r) => Object.assign({}, r, { attendance: { pending: true } })) });
+        if (this._legInflight("provisions") && this._pupHoldT == null) this._pupHold = true, this._pupHoldT = setTimeout(() => {
+          this._pupHold = false;
+          if (this.sr) this._render();
+        }, PUP_HOLD_MS);
+        !this._pxrMod && !this._pxrModFailed && this._pxrLoad();
+      }
+      const sn = Object.assign({}, this.S.snap, add);
+      this.S.snap = Object.assign(sn, recentFillOf(sn, sn.recentlyEnded) || {});
+    }
+    _legViewOf(mod, sub) {
+      return legView(this._legs[mod], sub, viewOf(sub));
+    }
+    _legRecentHtml(orig, k) {
+      const sl = (this.S.snap || {}).recentlyEnded, note = recentNoteOf(sl);
+      if (!note && k !== "ok") return null;
+      return (note ? `<p class="pr2-msg" role="status" data-recent-note="${sl.state}" style="margin-top:16px">${note}</p>` : "") + (k === "ok" ? orig : "");
+    }
+    _legAsk() {
+      if ((this.S.sec === "pupils" || this._tkPicking && (this.$("ticketDlg") || {}).open === true) && (this._legAccess || {}).recentlyEnded === "call" && (this._legs.recentlyEnded || {}).phase === "idle") this._legSend("recentlyEnded");
+    }
+    _ovRelease() {
+      const box = this.$("ovLeft");
+      if (!box || !box.hasAttribute("data-hold") || this.S.sec !== "overview") return;
+      const busy = (m) => this._legKind(m, m) === "loading", pv = (this.S.snap || {}).provisions, env = this._eppEnv;
+      const wait = ["finance", "familyTimetables", "provisions", "feedback"].some(busy) || !env || this._poOn() && !this._poMod && !this._poModFailed || !!env && !!this._eppWant(env) && !this._eppMod && !this._eppModFailed || !!pv && pv.visible === true && !this._pxrMod && !this._pxrModFailed || !!this._lvWant || !!this._lv && !this._lv.list && this._lv.fail === null;
+      if (wait && this._ovT !== 0) {
+        this._ovT = this._ovT || setTimeout(() => {
+          this._ovT = 0;
+          this._ovRelease();
+        }, OV_HOLD_MS);
+        return;
+      }
+      clearTimeout(this._ovT), this._ovShown = true, box.removeAttribute("data-hold"), box.removeAttribute("aria-busy");
+    }
+    _legMark() {
+      const toks = [], acc = this._legAccess || {}, thin = LEG_MODULES.some((m) => acc[m]);
+      LEG_MODULES.map((m) => [m, !acc[m] || acc[m] === "hidden" ? null : acc[m] === "shape" ? { kind: "failed", cause: "shape" } : this._legViewOf(m, MODULE_KEYS[m].length === 1 ? MODULE_KEYS[m][0] : null)]).concat(thin ? [
+        ["attendance.overview", acc.attendance === "call" ? this._legViewOf("attendance", "attendanceOverview") : null],
+        ["pricing", { kind: this._pricingDone ? "ok" : this._pricingOut > 0 || this._pricingTimer ? "loading" : this._sticky && this._sticky.enr ? "failed" : "" }],
+        ["calendar", { kind: this._calLoading ? "loading" : this._calFailed ? "failed" : Object.keys(this._calCache || {}).length ? "ok" : "" }]
+      ] : []).forEach(([b, v]) => {
+        this._dropDegraded(LEG_CAUSES.map((c) => b + ":failed:" + c));
+        const t = legStateToken(b, v);
+        if (!t) return;
+        toks.push(t);
+        if (t.startsWith(b + ":failed:")) this._markDegraded(t);
+      });
+      if (toks.length) this.setAttribute("data-module-state", toks.join(" "));
+      else this.removeAttribute("data-module-state");
+      this._ovRelease(), this._legAsk();
     }
   });
 
@@ -4189,7 +4353,7 @@
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open", "pr-ce-ping"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_shell_scrgate, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_shell_pupilacts, M_shell_reports, M_shell_calgen, M_shell_grpacts, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_shell_scrgate, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_shell_pupilacts, M_shell_reports, M_shell_calgen, M_shell_grpacts, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs, M_wire_legsrecv);
   installLazySecs(SchoolHome.prototype, REGISTRY);
   installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {
