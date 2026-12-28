@@ -89,39 +89,93 @@ function place(parent, nodes) {
   });
 }
 
-// src/tutor-dashboard/lib/reportMessages.js
-var LINES = Object.freeze({
-  TRS_NOT_PILOT: { open: "Lesson reports are not open for your account yet." },
-  TRS_NOT_YOURS: { open: "This lesson is not assigned to you. If you taught it, please message us in the Lark group for this school, or use the chat on this website." },
-  TRS_NOT_ON_SITE: { open: COPY.readFailed },
-  TRS_TIME_NOT_READY: { open: "This lesson is new and its time is still being set up. You can write the report from tomorrow." },
-  TRS_TOO_EARLY: { open: "You can write this report once the lesson has started." },
-  TRS_ROSTER_UNUSABLE: { open: "We could not get the list of learners for this lesson. Please message us in the Lark group for this school, or use the chat on this website." },
-  TRS_INPUT_BAD: { open: COPY.readFailed },
-  TRS_FORM_BAD: { open: COPY.readFailed },
-  TRS_STALE: { open: COPY.readFailed },
-  TRS_REVISION_LIMIT: { open: COPY.readFailed },
-  TRS_CONCERN_NOT_SAVED: { open: COPY.readFailed }
+// src/tutor-dashboard/lib/reportCopy.js
+var LABEL = Object.freeze({
+  absentComment: "Absent learner comments",
+  lessonContent: "What did you cover?",
+  lessonOverview: "Lesson overview",
+  examLesson: "Is this the first or last lesson?",
+  examType: "What type of exam did the learners take?",
+  "students.schoolNote": "School notes",
+  "students.quizStart": "Quiz start (0\u2013100)",
+  "students.quizEnd": "Quiz end (0\u2013100)",
+  "students.examScore": "Exam result (0\u2013100)",
+  "students.examComment": "Exam comments",
+  behaviour: "Did you encounter any learner behaviour issues in your lesson?",
+  "behaviour.categories": "Which categories describe the behaviour?",
+  "behaviour.students": "Which learners were involved?",
+  "behaviour.likelihood": "Likelihood",
+  "behaviour.severity": "Severity",
+  "behaviour.removed": "Did you remove any learners from the lesson?",
+  "behaviour.removedStudents": "Which learners did you remove?",
+  "behaviour.note": "Please describe what happened.",
+  technical: "Did you experience any technical issues during this lesson?",
+  "technical.issues": "What were the issues?",
+  "technical.severity": "How severe were they?",
+  "technical.note": "Please describe the technical issues.",
+  conduct: "Were there any classroom management or conduct issues on your side?",
+  "conduct.situations": "Which of these happened?",
+  "conduct.note": "Please describe what happened.",
+  safeguarding: "Was there a safeguarding concern during the lesson?",
+  "safeguarding.concerns": "What is the concern about?",
+  "safeguarding.note": "Please describe the concern."
 });
-function openRefusal(error) {
-  const say = typeof error === "string" && Object.hasOwn(LINES, error) ? LINES[error].open : COPY.readFailed;
-  return { say, retry: say === COPY.readFailed };
-}
-var STATE_SAY = Object.freeze({
-  none: "You have not submitted this report yet.",
-  draft: "You have not submitted this report yet.",
-  pending: "Submitted. We are copying it to our records. Nothing to do now. You can still make changes and submit again.",
-  synced: "Submitted. You can still make changes and submit again.",
-  failed: "Submitted. We could not copy it to our records yet. You do not need to fill it in again."
+var SAY = Object.freeze({
+  whoAttended: "Who attended?",
+  nobody: "No learner is ticked. If nobody attended, explain below. If someone did, tick their name.",
+  leaving: (names) => `${names} is no longer in this class. If you remove them and save, you cannot add them back to this report.`,
+  gone: (names) => `${names} is no longer in this class and cannot be added back to this report.`,
+  remove: "Remove",
+  keep: "Keep",
+  yes: "Yes",
+  no: "No",
+  chooseOne: "Choose one",
+  shared: "The school and parents can see this.",
+  examPair: "Leave both exam boxes empty if this learner did not take the exam.",
+  quizOptional: "You can leave the quiz scores empty for this lesson.",
+  whenOther: "Required if you choose Other.",
+  danger: "If a child is in immediate danger, contact the emergency services now. Do not wait for this report.",
+  goesTo: "This goes to the Purple Ruler safeguarding team. Do not write it in the school notes.",
+  notInDraft: "Drafts do not keep what you write here. It is sent only when you submit this report.",
+  sentOnSubmit: "What you write here is sent only when you submit this report.",
+  startedBefore: "You started to write a concern earlier. Drafts do not keep it, and nothing has been sent. Please answer this question again.",
+  raised: (receipts) => `You raised a concern in this report. Reference: ${receipts}. It has been received and stays on record. Choose Yes only if you have something new to raise.`,
+  zone: (zone) => `School time zone: ${zone}`,
+  saveDraft: "Save draft",
+  saving: "Saving\u2026",
+  submit: "Submit report",
+  submitting: "Submitting\u2026",
+  untilSubmit: "Changes are not saved until you submit.",
+  loadLatest: "Load the latest version",
+  leaveTitle: "Leave this report?",
+  leaveBody: "Some of what you wrote has not been saved or submitted.",
+  keepEditing: "Keep editing",
+  leave: "Leave"
 });
-var TAKEN_OVER = "Another tutor submitted a report for this lesson before it moved to you. You cannot see what they wrote. If you submit this form, it becomes the latest report.";
-var READ_ONLY = "This report is read-only.";
-var AT_LIMIT = "This report has been submitted 20 times, which is the limit. You can read it, but changes can no longer be saved. To raise a safeguarding concern, answer Yes below and press Submit report.";
-function stateLines(view) {
-  if (!view.editable) return [READ_ONLY];
-  const state = view.takenOver ? TAKEN_OVER : view.atLimit ? "" : STATE_SAY[view.state];
-  return [view.atLimit ? AT_LIMIT : "", state].filter(Boolean);
-}
+var TOLD = Object.freeze({
+  draftSaved: (at) => `Draft saved at ${at}`,
+  draftUnsure: "We could not confirm that your draft was saved. Keep this page open. We will try again when you make another change, or you can press Save draft now.",
+  submitted: "Report submitted.",
+  concernReceived: (receipt) => `Report submitted. Your safeguarding concern has been received. Reference: ${receipt}`,
+  concernNoNumber: "Report submitted. Your safeguarding concern has been received. We cannot show the reference just now. Open this report again later to see it.",
+  unsure: "We could not confirm that your report was submitted. Copy anything you want to keep, then press Load the latest version. It will replace what you typed here and show whether your report was submitted. If it was not, complete the form and submit again.",
+  landed: "Your report was submitted. Anything you changed after that is not included. To make changes, copy anything you want to keep, then press Load the latest version.",
+  signInAgain: "If this keeps happening, copy what you wrote, then sign out and sign in again.",
+  concernUnknown: "We do not know yet whether your safeguarding concern was received. What you wrote about it will stay on this page when you load the latest version. After that, press Submit report again. It will not be recorded twice."
+});
+var FIX = Object.freeze({
+  fill: "Please fill this in.",
+  choose: "Please choose an answer.",
+  chooseSome: "Please choose at least one.",
+  whole: "Enter a whole number from 0 to 100.",
+  decimal: "Enter a number from 0 to 100, with no more than one decimal place.",
+  tooLong: (max) => `This is too long. The limit is ${max} characters.`,
+  bothExam: "Fill in both the exam result and the comments, or leave both empty.",
+  notInDraft: "This box is not in your draft yet. It will be saved once it is corrected.",
+  check: "Please check this answer.",
+  count: (n) => n === 1 ? "There is 1 thing to fix before you can submit." : `There are ${n} things to fix before you can submit.`,
+  general: "Some answers were not accepted. Please check the form and submit again."
+});
 
 // src/tutor-dashboard/lib/prefillView.js
 var COPY2 = Object.freeze({
@@ -275,13 +329,352 @@ function topKeys(count, examLesson) {
 }
 var distinct = (v) => new Set(v).size === v.length;
 var listOf = (v, allowed) => Array.isArray(v) && Array.from(v).every((x) => allowed.includes(x)) && distinct(v);
-function accepts(rule, value, floor, pupilKeys = []) {
+var isReceipt = (v) => typeof v === "string" && /^SG-\d{8}-[A-Z0-9]{4}$/.test(v);
+function accepts(rule, value, floor = ((_a) => (_a = rule.floor) != null ? _a : 1)(), pupilKeys = rule.keys || []) {
   if (rule.kind === "text") return typeof value === "string" && lengthOf(value) >= floor && lengthOf(value) <= rule.max;
   if (rule.kind === "score") return Number.isFinite(value) && value >= 0 && value <= 100 && Number(value.toFixed(rule.decimals)) === value;
   if (rule.kind === "one") return rule.options.includes(value);
   if (rule.kind === "many") return listOf(value, rule.options) && value.length >= floor;
   if (rule.kind === "pupils") return listOf(value, pupilKeys) && value.length >= floor;
+  if (rule.kind === "object") return isPlain(value) && Object.getPrototypeOf(value) === Object.prototype;
   return typeof value === "boolean";
+}
+var NONE = "none";
+var OBJECT = Object.freeze({ kind: "object" });
+var picksOther = (v) => Array.isArray(v) && v.includes(OTHER);
+var ANYONE = Object.freeze({ includes: () => true });
+function checkReport(form, { lesson, keys }) {
+  const quizNeeded = lesson.quizOptional !== true;
+  const faults = [];
+  const judge = (rule, value, path) => {
+    if (faults.includes(path)) return false;
+    if (!accepts(rule, value)) faults.push(path);
+    return !faults.includes(path);
+  };
+  const blame = (path) => judge(OBJECT, null, path);
+  const fit = (own, at, must, may) => own.filter((k) => !must.includes(k) && !may.includes(k)).concat(must.filter((k) => !own.includes(k))).forEach((k) => blame(at + k));
+  const each = (rules, from, at) => Object.keys(from).filter((k) => Object.hasOwn(rules, k)).forEach((k) => judge(rules[k], from[k], at + k));
+  function pupil(one2, at, exam) {
+    if (!judge(OBJECT, one2, at)) return;
+    const own = Object.keys(one2), { must, pair } = PUPIL_KEYS[exam || "none"];
+    const half = pair.filter((k) => own.includes(k)).length === 1 ? pair : [];
+    if (exam) fit(own, `${at}.`, must.filter((k) => quizNeeded || !QUIZ.includes(k)).concat(half), must.concat(pair));
+    each(PUPIL, one2, `${at}.`);
+  }
+  function question(q, value, attended) {
+    if (attended && attended.length === 0 && (q === "behaviour" || q === "conduct") && value !== NONE) return void blame(q);
+    if (value === NONE || !judge(OBJECT, value, q)) return;
+    const rules = { ...QUESTIONS[q] };
+    fit(Object.keys(value), `${q}.`, Object.keys(rules), []);
+    if (rules.note.neededWith) rules.note = { ...rules.note, floor: picksOther(value[rules.note.neededWith]) ? 1 : 0 };
+    if (q === "behaviour") {
+      const named = Object.hasOwn(value, "students") ? value.students : [];
+      rules.students = { ...pupils, keys: attended || ANYONE };
+      rules.removedStudents = value.removed === true ? { ...pupils, keys: Array.isArray(named) ? named : ANYONE } : { ...pupils, floor: 0 };
+    }
+    each(rules, value, `${q}.`);
+  }
+  function whole() {
+    const attended = judge({ ...pupils, floor: 0, keys }, form.attended, "attended") ? form.attended : null;
+    const asked = Object.hasOwn(form, "examLesson") || attended !== null && attended.length > 0;
+    const exam = asked && !judge(TOP.examLesson, form.examLesson, "examLesson") ? null : examOf(form.examLesson);
+    if (attended && exam) fit(Object.keys(form), "", topKeys(attended.length, form.examLesson).concat(Object.keys(QUESTIONS)), []);
+    each(TOP, form, "");
+    if (Object.hasOwn(form, "students")) judge(OBJECT, form.students, "students");
+    if (accepts(OBJECT, form.students)) {
+      const own = Object.keys(form.students);
+      if (attended && !(own.length === attended.length && own.every((k) => attended.includes(k)))) blame("students");
+      own.forEach((k) => pupil(form.students[k], `students.${k}`, exam));
+    }
+    Object.keys(QUESTIONS).filter((q) => Object.hasOwn(form, q)).forEach((q) => question(q, form[q], attended));
+  }
+  if (judge(OBJECT, form, "form")) whole();
+  return { ok: faults.length === 0, faults };
+}
+
+// src/tutor-dashboard/lib/reportForm.js
+var NOTHING = Object.freeze([]);
+var NONE2 = "none";
+var ANSWER = Object.freeze({ kind: "flag" });
+function reportForm({ view, words, panel, leaving }) {
+  const { lesson, roster } = view;
+  const showsShareLine = lesson.sharedWithSchool === true;
+  const share = showsShareLine ? SAY.shared : "";
+  const quizNote = lesson.quizOptional === true ? SAY.quizOptional : "";
+  const inRoster = (keys) => Array.isArray(keys) && Array.from(keys).every((k) => roster.some((s) => s.key === k)) && new Set(keys).size === keys.length;
+  const named = (keys) => roster.filter((s) => keys.includes(s.key));
+  const pupilCells = (key, exam) => {
+    const { must, pair } = PUPIL_KEYS[exam];
+    const more = (k) => k === "schoolNote" ? { hint: share } : k.startsWith("quiz") ? { pair: "quiz", pairNote: quizNote } : { pair: "exam", pairNote: exam === "part" ? SAY.examPair : "", either: exam === "part" };
+    return must.concat(pair).map((k) => ({ key: `students.${key}.${k}`, name: `students.${k}`, rule: PUPIL[k], group: key, pupil: true, shown: true, ...more(k) }));
+  };
+  const questionCells = (q, asked, attended) => {
+    const yes = asked && words[q] === "yes";
+    const chosen = named(words["behaviour.students"] || []).filter((s) => attended.includes(s.key));
+    const more = {
+      "behaviour.students": { options: named(attended) },
+      "behaviour.likelihood": { pair: "risk" },
+      "behaviour.severity": { pair: "risk" },
+      "behaviour.removedStudents": { options: chosen, shown: yes && words["behaviour.removed"] === "yes" },
+      "safeguarding.concerns": { lead: [SAY.danger, SAY.goesTo, view.canDraft ? SAY.notInDraft : SAY.sentOnSubmit] },
+      "safeguarding.note": { hint: SAY.whenOther },
+      "conduct.note": { hint: SAY.whenOther }
+    };
+    const lead = q !== "safeguarding" ? [] : [view.receipts.length ? SAY.raised(view.receipts.join(", ")) : "", view.startedConcern ? SAY.startedBefore : ""].filter(Boolean);
+    const { note } = QUESTIONS[q];
+    if (note.neededWith) {
+      const picked2 = words[`${q}.${note.neededWith}`] || [];
+      const noteNeeded = picked2.includes(OTHER);
+      more[`${q}.note`].sendEmpty = !noteNeeded;
+    }
+    return [
+      { key: q, name: q, rule: ANSWER, asks: true, group: q, shown: asked, lead },
+      ...Object.keys(QUESTIONS[q]).map((k) => ({ key: `${q}.${k}`, name: `${q}.${k}`, rule: QUESTIONS[q][k], group: q, shown: yes, ...more[`${q}.${k}`] }))
+    ];
+  };
+  function cellsFor(attended, examLesson) {
+    const some = attended.length > 0, many2 = attended.length > PER_STUDENT_MAX, exam = examOf(examLesson);
+    const top = (key, shown, more) => ({ key, name: key, rule: TOP[key], shown, ...more });
+    const cells2 = [
+      top("absentComment", !some),
+      top("lessonContent", some && !many2, { hint: share }),
+      top("lessonOverview", many2, { hint: share }),
+      top("examLesson", some, { pair: "lesson" }),
+      top("examType", some && exam !== "none", { pair: "lesson" }),
+      ...many2 ? [] : attended.flatMap((key) => pupilCells(key, exam)),
+      ...questionCells("behaviour", some, attended),
+      ...questionCells("technical", true, attended),
+      ...questionCells("conduct", some, attended),
+      ...questionCells("safeguarding", true, attended)
+    ];
+    return cells2.filter((c) => c.shown);
+  }
+  const VALUE = {
+    text: (v) => v || void 0,
+    score: (v) => {
+      const s = (v || "").trim();
+      return !s ? void 0 : /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : s;
+    },
+    one: (v) => v || void 0,
+    many: (v) => v && v.length ? v : void 0,
+    pupils: (v, cell) => {
+      const on = cell.options.map((s) => s.key).filter((k) => (v || []).includes(k));
+      return on.length ? on : void 0;
+    },
+    flag: (v, cell) => cell.asks ? { yes: {}, no: NONE2 }[v] : { yes: true, no: false }[v]
+  };
+  let who = [];
+  function cells() {
+    const attended = panel.attended();
+    const { examLesson } = words;
+    if (attended === null) return NOTHING;
+    if (!inRoster(attended)) return NOTHING;
+    who = leaving.counted(attended);
+    return cellsFor(who, examLesson);
+  }
+  return {
+    /** 到场那一块交不出合形的名单 ⇒ 一格都不画,不当成没人到。 */
+    cells,
+    /** 屏上看得见的格此刻要交什么 ⇒ { cells, out: { 路径: 值 }, base: 没有格子而恒带的那几个键 };一格都没画是 null。 */
+    read() {
+      const list = cells(), out = {};
+      if (!list.length) return null;
+      for (const cell of list) {
+        const value = VALUE[cell.rule.kind](words[cell.key], cell);
+        if (value !== void 0) {
+          out[cell.key] = value;
+          continue;
+        }
+        if (cell.sendEmpty) out[cell.key] = "";
+      }
+      const base = who.length === 0 ? { attended: who, behaviour: NONE2, conduct: NONE2 } : who.length > PER_STUDENT_MAX ? { attended: who } : { attended: who, students: Object.fromEntries(who.map((k) => [k, {}])) };
+      return { cells: list, out, base };
+    }
+  };
+}
+function nest({ out, base }) {
+  const form = structuredClone(base);
+  Object.entries(out).forEach(([path, value]) => {
+    const at = path.split("."), last = at.pop();
+    at.reduce((o, k) => o[k], form)[last] = structuredClone(value);
+  });
+  if (out["behaviour.removed"] === false) form.behaviour.removedStudents = [];
+  return form;
+}
+
+// src/tutor-dashboard/lib/reportDraft.js
+var IDLE_MS = 5e3;
+var STRETCH_MS = 3e4;
+var NONE3 = "none";
+var PERMANENT = Object.freeze(["TRS_NOT_PILOT", "TRS_NOT_YOURS", "TRS_TIME_NOT_READY", "TRS_TOO_EARLY", "TRS_ROSTER_UNUSABLE"]);
+function mayDraft({ revision, mustLoad, edits }) {
+  if (revision !== 0) return false;
+  if (mustLoad) return false;
+  return edits > 0;
+}
+function concernIn({ answer, marked, concern }) {
+  if (answer === "yes") return {};
+  if (answer === null && marked) return {};
+  return answer === "no" ? NONE3 : void 0;
+}
+function draftOf({ cells, out, base }, { answer, marked }) {
+  const kept = {};
+  const written = cells.filter((cell) => cell.group !== "safeguarding" && Object.hasOwn(out, cell.key));
+  const draftAccepts = (cell) => cell.asks || accepts(cell.rule, out[cell.key], 0, (cell.options || []).map((s) => s.key));
+  for (const cell of written) {
+    if (!draftAccepts(cell)) continue;
+    kept[cell.key] = out[cell.key];
+  }
+  const form = nest({ out: kept, base });
+  const concern = concernIn({ answer, marked, concern: nest({ out, base }).safeguarding });
+  if (concern !== void 0) form.safeguarding = concern;
+  return { form, bad: written.filter((cell) => !draftAccepts(cell)).map((cell) => cell.key) };
+}
+function createDraftClock(fire, fresh) {
+  let edits = fresh ? 1 : 0, tried = 0, saved = 0, halted = false;
+  let idle = 0, stretch = 0;
+  const quiet = () => {
+    clearTimeout(idle);
+    clearInterval(stretch);
+    stretch = 0;
+  };
+  return {
+    quiet,
+    edits: () => edits,
+    edit() {
+      edits += 1;
+      if (halted) return;
+      clearTimeout(idle);
+      if (!stretch) stretch = setInterval(fire, STRETCH_MS);
+      idle = setTimeout(() => {
+        quiet();
+        fire();
+      }, IDLE_MS);
+    },
+    /** 自动存还该不该发:有没发过的改动,而且没停掉。 */
+    due: () => !halted && edits > tried,
+    unsaved: () => edits > saved,
+    halted: () => halted,
+    /** 发出去这一刻叫;⇒ 存上了叫它。 */
+    sending() {
+      const mine = edits;
+      tried = mine;
+      return () => {
+        saved = mine;
+      };
+    },
+    refused(code) {
+      if (PERMANENT.includes(code)) halted = true;
+      if (halted) quiet();
+    }
+  };
+}
+function asksFirst(reasons) {
+  const unsent = Object.keys(reasons).filter((k) => reasons[k]);
+  const mustAsk = unsent.length > 0;
+  return mustAsk;
+}
+
+// src/tutor-dashboard/lib/reportMessages.js
+var NOT_SAVED = "Your draft was not saved.";
+var NOT_SENT = "Your report was not submitted.";
+var KEEP_COPY = "Copy anything you want to keep before you leave this page.";
+var NOT_PILOT = "Lesson reports are not open for your account yet.";
+var NOT_YOURS = "This lesson is not assigned to you. If you taught it, please message us in the Lark group for this school, or use the chat on this website.";
+var TIME_NOT_READY = "This lesson is new and its time is still being set up. You can submit this report from tomorrow.";
+var TOO_EARLY = "You can write this report once the lesson has started.";
+var NO_ROSTER = "We could not get the list of learners for this lesson. Please message us in the Lark group for this school, or use the chat on this website.";
+var REPLACES = "Load the latest version to carry on. It will replace what you typed here, so copy anything you want to keep first.";
+var CHANGED_ELSEWHERE = `This report was changed somewhere else after you opened it. ${REPLACES}`;
+var lasting = (say) => ({ draft: [NOT_SAVED, say, KEEP_COPY], submit: [NOT_SENT, say, KEEP_COPY] });
+var again = Object.freeze({
+  open: COPY.readFailed,
+  draft: [NOT_SAVED, "Please press Save draft again. If it still does not work, please message us in the Lark group for this school, or use the chat on this website."],
+  submit: [NOT_SENT, "What you wrote is still here. Please press Submit report again. If it still does not work, please message us in the Lark group for this school, or use the chat on this website."]
+});
+var LINES = Object.freeze({
+  TRS_NOT_PILOT: { open: NOT_PILOT, ...lasting(NOT_PILOT) },
+  TRS_NOT_YOURS: { open: NOT_YOURS, ...lasting(NOT_YOURS) },
+  TRS_NOT_ON_SITE: again,
+  TRS_TIME_NOT_READY: { open: "This lesson is new and its time is still being set up. You can write the report from tomorrow.", ...lasting(TIME_NOT_READY) },
+  TRS_TOO_EARLY: { open: TOO_EARLY, ...lasting(TOO_EARLY) },
+  TRS_ROSTER_UNUSABLE: { open: NO_ROSTER, ...lasting(NO_ROSTER) },
+  TRS_INPUT_BAD: again,
+  TRS_FORM_BAD: { open: COPY.readFailed, draft: [NOT_SAVED, "Please check the boxes marked below."], submit: [] },
+  TRS_STALE: { open: COPY.readFailed, draft: [NOT_SAVED, `This report was submitted somewhere else after you opened it. ${REPLACES}`], submit: [NOT_SENT, CHANGED_ELSEWHERE] },
+  TRS_REVISION_LIMIT: { open: COPY.readFailed, draft: [TOLD.draftUnsure], submit: [NOT_SENT, "This report has reached the limit of 20 versions. The last submitted version still stands."] },
+  TRS_CONCERN_NOT_SAVED: { open: COPY.readFailed, draft: [TOLD.draftUnsure], submit: [NOT_SENT, "Your safeguarding concern was NOT received. Please press Submit report again now. If it still does not work, message us in the Lark group for this school straight away and ask for the safeguarding team. Do not write any details of the concern there."] }
+});
+var CODES = Object.freeze(Object.keys(LINES));
+var lineOf = (code, moment) => {
+  const line2 = LINES[code][moment];
+  return line2;
+};
+function openRefusal(error) {
+  const say = CODES.includes(error) ? lineOf(error, "open") : COPY.readFailed;
+  return { say, retry: say === COPY.readFailed };
+}
+var draftRefusal = (error) => CODES.includes(error) ? lineOf(error, "draft") : [TOLD.draftUnsure];
+function submitRefusal({ error, receiptId }, concernSent) {
+  const more = [];
+  if (error === "TRS_STALE" && concernSent) more.push(TOLD.concernUnknown);
+  if (error === "TRS_REVISION_LIMIT") {
+    const received = isReceipt(receiptId);
+    if (received) more.push(`Your safeguarding concern has been received. Reference: ${receiptId}`);
+    else if (concernSent) more.push("We could not confirm that your safeguarding concern was received. Message us in the Lark group for this school straight away and ask for the safeguarding team. Do not write any details of the concern there.");
+  }
+  return lineOf(error, "submit").concat(more);
+}
+function unsettledLines(seen, concernSent) {
+  return [{ unsure: TOLD.unsure, landed: TOLD.landed, changed: CHANGED_ELSEWHERE }[seen]].concat(concernSent ? TOLD.concernUnknown : []);
+}
+var submittedLine = (concernSent, receiptId) => !concernSent ? TOLD.submitted : receiptId ? TOLD.concernReceived(receiptId) : TOLD.concernNoNumber;
+var isKey = (k) => /^[A-Za-z0-9_-]{1,64}$/.test(k);
+function isPath(path) {
+  if (path === "attended" || path === "students" || Object.hasOwn(TOP, path) || Object.hasOwn(QUESTIONS, path)) return true;
+  const [head, second, third, ...rest] = path.split(".");
+  if (head === "students") return isKey(second) && rest.length === 0 && (third === void 0 || Object.hasOwn(PUPIL, third));
+  return Object.hasOwn(QUESTIONS, head) && third === void 0 && Object.hasOwn(QUESTIONS[head], second);
+}
+function nearestShown(path, shown) {
+  if (typeof path !== "string" || !isPath(path)) return null;
+  for (let at = path; at; at = at.slice(0, Math.max(0, at.lastIndexOf(".")))) if (shown.includes(at)) return at;
+  return path.startsWith("students") ? "attended" : null;
+}
+function spotsOf(fields, shown) {
+  const spots = /* @__PURE__ */ new Set();
+  let general = !Array.isArray(fields) || fields.length === 0;
+  for (const path of Array.isArray(fields) ? fields : []) {
+    const spot = nearestShown(path, shown);
+    if (spot === null) general = true;
+    if (spot !== null) spots.add(spot);
+  }
+  return { spots: Array.from(spots), general };
+}
+function cellSays(cell, value, canDraft) {
+  const { kind, max, decimals } = cell.rule;
+  const wrong = (say) => canDraft ? [say, FIX.notInDraft] : [say];
+  if (value === void 0 || kind === "text" && lengthOf(value) === 0) {
+    if (cell.either) return [FIX.bothExam];
+    return [kind === "text" || kind === "score" ? FIX.fill : kind === "many" || kind === "pupils" ? FIX.chooseSome : FIX.choose];
+  }
+  if (kind === "score") return wrong(decimals === 0 ? FIX.whole : FIX.decimal);
+  return kind === "text" ? wrong(FIX.tooLong(max)) : [FIX.check];
+}
+var STATE_SAY = Object.freeze({
+  none: "You have not submitted this report yet.",
+  draft: "You have not submitted this report yet.",
+  pending: "Submitted. We are copying it to our records. Nothing to do now. You can still make changes and submit again.",
+  synced: "Submitted. You can still make changes and submit again.",
+  failed: "Submitted. We could not copy it to our records yet. You do not need to fill it in again."
+});
+var TAKEN_OVER = "Another tutor submitted a report for this lesson before it moved to you. You cannot see what they wrote. If you submit this form, it becomes the latest report.";
+var READ_ONLY = "This report is read-only.";
+var AT_LIMIT = "This report has been submitted 20 times, which is the limit. You can read it, but changes can no longer be saved. To raise a safeguarding concern, answer Yes below and press Submit report.";
+function stateLines(view) {
+  if (!view.editable) return [READ_ONLY];
+  const state = view.takenOver ? TAKEN_OVER : view.atLimit ? "" : STATE_SAY[view.state];
+  return [view.atLimit ? AT_LIMIT : "", state].filter(Boolean);
 }
 
 // src/tutor-dashboard/lib/view.js
@@ -293,13 +686,12 @@ var isLessonTime = (v) => Number.isSafeInteger(v) && v >= TIME_FLOOR_MS && v <= 
 var WAIT_MS = 3e4;
 var LAST_VERSION = 20;
 var MAY_LACK = ["quizStart", "quizEnd"];
-var NONE = "none";
+var NONE4 = "none";
 var STATES = Object.freeze(["none", "draft", "pending", "synced", "failed"]);
 var QUESTION_NAMES = Object.freeze(Object.keys(QUESTIONS));
 var UNKNOWN = Object.freeze({ screen: "unknown" });
 var has = (o, k) => Object.hasOwn(o, k);
 var uniq = (list) => Array.from(new Set(list));
-var isReceipt = (v) => typeof v === "string" && /^SG-\d{8}-[A-Z0-9]{4}$/.test(v);
 var isFlagOrMissing = (v) => v === void 0 || typeof v === "boolean";
 var isTrueOrMissing = (v) => v === void 0 || v === true;
 var isPupil = (s) => isPlain(s) && typeof s.key === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(s.key) && typeof s.name === "string" && s.name.trim() !== "" && (s.tag === void 0 || typeof s.tag === "string" && s.tag !== "") && isTrueOrMissing(s.left);
@@ -334,7 +726,7 @@ function concernOk(value, floor) {
   return floor === 0 ? Object.keys(value).length === 1 : Object.keys(value).length === 2 && isReceipt(value.receiptId);
 }
 function questionOk(name, value, attended, floor) {
-  if (value === NONE) return true;
+  if (value === NONE4) return true;
   if (name === "safeguarding") return concernOk(value, floor);
   const rules = QUESTIONS[name];
   if (!isPlain(value) || !keysFit(value, Object.keys(rules), floor, [])) return false;
@@ -349,7 +741,7 @@ function questionOk(name, value, attended, floor) {
   });
 }
 function formOk(form, state, roster) {
-  if (state === "none") return Object.keys(form).length === QUESTION_NAMES.length && QUESTION_NAMES.every((q) => has(form, q) && form[q] === NONE);
+  if (state === "none") return Object.keys(form).length === QUESTION_NAMES.length && QUESTION_NAMES.every((q) => has(form, q) && form[q] === NONE4);
   const floor = state === "draft" ? 0 : 1;
   const told = has(form, "attended");
   const attended = told || floor > 0 ? form.attended : [];
@@ -357,7 +749,7 @@ function formOk(form, state, roster) {
   if (!keysFit(form, topKeys(attended.length, form.examLesson).concat(QUESTION_NAMES), floor, [])) return false;
   if (!Object.keys(TOP).every((k) => !has(form, k) || accepts(TOP[k], form[k], floor))) return false;
   if (has(form, "students") && !pupilsOk(form.students, attended, form.examLesson, floor)) return false;
-  if (told && attended.length === 0 && ["behaviour", "conduct"].some((q) => has(form, q) && form[q] !== NONE)) return false;
+  if (told && attended.length === 0 && ["behaviour", "conduct"].some((q) => has(form, q) && form[q] !== NONE4)) return false;
   return QUESTION_NAMES.every((q) => !has(form, q) || questionOk(q, form[q], attended, floor));
 }
 var textBack = (v) => v;
@@ -370,8 +762,8 @@ function wordsOf(form, state) {
   put(TOP, form, "");
   Object.entries(form.students || {}).forEach(([key, one2]) => put(PUPIL, one2, `students.${key}.`));
   QUESTION_NAMES.forEach((q) => {
-    const saved = has(form, q) ? form[q] : q === "safeguarding" ? void 0 : NONE;
-    words[q] = saved === NONE ? "no" : q === "safeguarding" ? null : "yes";
+    const saved = has(form, q) ? form[q] : q === "safeguarding" ? void 0 : NONE4;
+    words[q] = saved === NONE4 ? "no" : q === "safeguarding" ? null : "yes";
     if (words[q] === "yes") put(QUESTIONS[q], saved, `${q}.`);
   });
   return words;
@@ -413,6 +805,169 @@ function openView(item, lessonId) {
     startedConcern: state === "draft" && isPlain(form.safeguarding),
     lesson: { ...lesson, endMs: endShown },
     words: wordsOf(form, state)
+  };
+}
+
+// src/tutor-dashboard/lib/reportSubmit.js
+var DONE = "done";
+var REFUSED = "refused";
+var HELD = "held";
+var RAISED = "raised";
+var ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+var newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => ALNUM[b % ALNUM.length]).join("");
+var replyOf = (item) => !isPlain(item) ? { ok: false } : item.ok === true ? { ok: true, data: item.data } : { ok: false, error: item.error, fields: item.fields, receiptId: item.receiptId };
+var isSaved = (data, revision, state) => isPlain(data) && data.ok === true && data.revision === revision && data.state === state && (!Object.hasOwn(data, "unsavedKeys") || JSON.stringify(data.unsavedKeys) === '["safeguarding"]');
+var isSubmitReply = (data, base) => isSaved(data, base + 1, "pending");
+var isDraftReply = (data) => isSaved(data, 0, "draft");
+var isUnsettled = (reply) => reply.ok || !CODES.includes(reply.error);
+var same = (a, b) => Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((x, i) => same(x, b[i])) : isPlain(a) ? isPlain(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => Object.hasOwn(b, k) && same(a[k], b[k])) : a === b;
+var flat = (form) => ({ ...form, safeguarding: isPlain(form.safeguarding) ? RAISED : form.safeguarding });
+var sameCells = (mine, theirs) => same(flat(mine), flat(theirs));
+function createReportSave({ call, lessonId, revision, fresh, draft, seen, tell, busy: moved }) {
+  let base = revision, mustLoad = false, stale = false, closed = false;
+  let busy = null, queued = false, due = false, token = newToken();
+  let sent = { base, form: {}, concern: false }, wanted = null;
+  let clock2 = createDraftClock(() => saveDraft(false), fresh);
+  const sendSave = (args, waitMs) => call("tutorReportSave", [args], waitMs);
+  async function send(args) {
+    const reply = await sendSave(args, WAIT_MS);
+    return replyOf(reply);
+  }
+  async function reopen() {
+    if (closed) return { known: false };
+    const item = await call("tutorReportOpen", [{ lessonId }], WAIT_MS);
+    const view = openView(item, lessonId);
+    if (view.screen !== "form") return { known: false };
+    seen(view);
+    return { known: true, revision: view.revision, form: item.data.form, view, reply: item.data };
+  }
+  function run(kind, work) {
+    busy = { kind };
+    busy.done = work().then((outcome) => {
+      busy = null;
+      if (closed) return;
+      tell({ kind, ...outcome });
+      if (due && !queued) saveDraft(false);
+    });
+    moved();
+  }
+  function saveDraft(asked) {
+    due = false;
+    if (closed || !mayDraft({ revision: base, mustLoad, edits: clock2.edits() })) return false;
+    if (!asked && !clock2.due()) return false;
+    if (busy) {
+      due = true;
+      return false;
+    }
+    const now = draft();
+    if (!now) return false;
+    const landed2 = clock2.sending();
+    run("draft", async () => {
+      const reply = await send({ lessonId, submit: false, baseRevision: base, form: now.form });
+      if (reply.ok && isDraftReply(reply.data)) {
+        landed2();
+        return { result: DONE, form: now.form, bad: now.bad };
+      }
+      if (reply.error === "TRS_STALE") {
+        mustLoad = true;
+        stale = true;
+      }
+      clock2.refused(reply.error);
+      return { result: REFUSED, reply, bad: now.bad };
+    });
+    return true;
+  }
+  async function waitThenSubmit() {
+    if (queued || !busy || busy.kind !== "draft") return;
+    queued = true;
+    moved();
+    await busy.done;
+    queued = false;
+    if (closed) return;
+    if (mustLoad) moved();
+    else submit(wanted);
+  }
+  function submit(payload) {
+    if (closed) return void 0;
+    if (!queued) wanted = payload;
+    if (busy) return waitThenSubmit();
+    if (mustLoad) return lookOnly();
+    return run("submit", async () => {
+      sent = { base, ...payload };
+      const reply = await send({ lessonId, submit: true, baseRevision: base, form: payload.form, ...payload.concern ? { submitToken: token } : {} });
+      const outcome = await settle(reply);
+      if (outcome === DONE) return landed();
+      return outcome === REFUSED ? { result: REFUSED, reply, concern: sent.concern } : outcome;
+    });
+  }
+  async function settle(reply) {
+    if (reply.ok && isSubmitReply(reply.data, base)) return DONE;
+    if (isUnsettled(reply)) mustLoad = true;
+    if (!CODES.includes(reply.error)) return recognise();
+    if (reply.error === "TRS_STALE") return holdStale();
+    return REFUSED;
+  }
+  async function landed() {
+    base += 1;
+    token = newToken();
+    seen({ lessonId, revision: base, takenOver: false });
+    const again2 = await reopen();
+    if (again2 && again2.known) base = again2.revision;
+    return { result: DONE, concern: sent.concern, sent: sent.form, again: again2 && again2.known ? again2 : null, revision: base };
+  }
+  function holdStale() {
+    mustLoad = true;
+    stale = true;
+    return { result: REFUSED, reply: { error: "TRS_STALE" }, concern: sent.concern };
+  }
+  async function recognise() {
+    const now = await reopen();
+    const landed2 = now.revision > sent.base && sameCells(sent.form, now.form);
+    const seenAs = !now.known || now.revision === sent.base || landed2 && sent.concern ? "unsure" : landed2 ? "landed" : "changed";
+    return { result: HELD, seen: seenAs, concern: sent.concern, read: now.known };
+  }
+  function lookOnly() {
+    return run("look", async () => {
+      const outcome = await recognise();
+      return stale ? { ...outcome, seen: "" } : outcome;
+    });
+  }
+  function loadLatest() {
+    if (closed || busy || !mustLoad) return;
+    run("load", async () => {
+      const loaded = await reopen();
+      if (loaded.known) base = loaded.revision;
+      if (loaded.known) mustLoad = false;
+      if (!mustLoad) stale = false;
+      return { result: loaded.known ? DONE : REFUSED, again: loaded };
+    });
+  }
+  return {
+    submit,
+    loadLatest,
+    saveDraft: () => saveDraft(true),
+    /** 换了一份底稿来画:从这里起是一次新的打开。 */
+    redrawn() {
+      clock2.quiet();
+      clock2 = createDraftClock(() => saveDraft(false), false);
+    },
+    /** 老师改了一格。 */
+    edited() {
+      clock2.edit();
+    },
+    /** 画面与离开时要问的。kind = 正在做哪一件(等草稿落定再交的也算在交)。 */
+    state: () => ({ kind: queued ? "submit" : busy ? busy.kind : "", mustLoad, revision: base, edits: clock2.edits(), unsaved: clock2.unsaved() }),
+    /** 离开之前:有没存的草稿先存,在路上的草稿等它落定;正在交、在读就不等,直接去问。 */
+    async flush() {
+      if (queued || busy && busy.kind !== "draft") return;
+      if (busy) await busy.done;
+      if (clock2.unsaved() && !clock2.halted() && saveDraft(true)) await busy.done;
+    },
+    /** 离开这一屏、登录掉了:之后什么都不发、不报;已经交出去的那一次仍认它交没交成,登录掉了的由 reportScreen 拦下、不报给课表。 */
+    close() {
+      closed = true;
+      clock2.quiet();
+    }
   };
 }
 
@@ -480,141 +1035,40 @@ function createAttendance() {
   };
 }
 
-// src/tutor-dashboard/lib/reportCopy.js
-var LABEL = Object.freeze({
-  absentComment: "Absent learner comments",
-  lessonContent: "What did you cover?",
-  lessonOverview: "Lesson overview",
-  examLesson: "Is this the first or last lesson?",
-  examType: "What type of exam did the learners take?",
-  "students.schoolNote": "School notes",
-  "students.quizStart": "Quiz start (0\u2013100)",
-  "students.quizEnd": "Quiz end (0\u2013100)",
-  "students.examScore": "Exam result (0\u2013100)",
-  "students.examComment": "Exam comments",
-  behaviour: "Did you encounter any learner behaviour issues in your lesson?",
-  "behaviour.categories": "Which categories describe the behaviour?",
-  "behaviour.students": "Which learners were involved?",
-  "behaviour.likelihood": "Likelihood",
-  "behaviour.severity": "Severity",
-  "behaviour.removed": "Did you remove any learners from the lesson?",
-  "behaviour.removedStudents": "Which learners did you remove?",
-  "behaviour.note": "Please describe what happened.",
-  technical: "Did you experience any technical issues during this lesson?",
-  "technical.issues": "What were the issues?",
-  "technical.severity": "How severe were they?",
-  "technical.note": "Please describe the technical issues.",
-  conduct: "Were there any classroom management or conduct issues on your side?",
-  "conduct.situations": "Which of these happened?",
-  "conduct.note": "Please describe what happened.",
-  safeguarding: "Was there a safeguarding concern during the lesson?",
-  "safeguarding.concerns": "What is the concern about?",
-  "safeguarding.note": "Please describe the concern."
-});
-var SAY = Object.freeze({
-  whoAttended: "Who attended?",
-  nobody: "No learner is ticked. If nobody attended, explain below. If someone did, tick their name.",
-  leaving: (names) => `${names} is no longer in this class. If you remove them and save, you cannot add them back to this report.`,
-  remove: "Remove",
-  keep: "Keep",
-  yes: "Yes",
-  no: "No",
-  chooseOne: "Choose one",
-  shared: "The school and parents can see this.",
-  examPair: "Leave both exam boxes empty if this learner did not take the exam.",
-  quizOptional: "You can leave the quiz scores empty for this lesson.",
-  whenOther: "Required if you choose Other.",
-  danger: "If a child is in immediate danger, contact the emergency services now. Do not wait for this report.",
-  goesTo: "This goes to the Purple Ruler safeguarding team. Do not write it in the school notes.",
-  notInDraft: "Drafts do not keep what you write here. It is sent only when you submit this report.",
-  sentOnSubmit: "What you write here is sent only when you submit this report.",
-  startedBefore: "You started to write a concern earlier. Drafts do not keep it, and nothing has been sent. Please answer this question again.",
-  raised: (receipts) => `You raised a concern in this report. Reference: ${receipts}. It has been received and stays on record. Choose Yes only if you have something new to raise.`,
-  zone: (zone) => `School time zone: ${zone}`
-});
-
-// src/tutor-dashboard/lib/reportForm.js
-var NOTHING = Object.freeze([]);
-var ANSWER = Object.freeze({ kind: "flag" });
-function reportForm({ view, words, panel, leaving }) {
-  const { lesson, roster } = view;
-  const showsShareLine = lesson.sharedWithSchool === true;
-  const share = showsShareLine ? SAY.shared : "";
-  const quizNote = lesson.quizOptional === true ? SAY.quizOptional : "";
-  const inRoster = (keys) => Array.isArray(keys) && Array.from(keys).every((k) => roster.some((s) => s.key === k)) && new Set(keys).size === keys.length;
-  const named = (keys) => roster.filter((s) => keys.includes(s.key));
-  const pupilCells = (key, exam) => {
-    const { must, pair } = PUPIL_KEYS[exam];
-    const more = (k) => k === "schoolNote" ? { hint: share } : k.startsWith("quiz") ? { pair: "quiz", pairNote: quizNote } : { pair: "exam", pairNote: exam === "part" ? SAY.examPair : "" };
-    return must.concat(pair).map((k) => ({ key: `students.${key}.${k}`, name: `students.${k}`, rule: PUPIL[k], group: key, pupil: true, shown: true, ...more(k) }));
-  };
-  const questionCells = (q, asked, attended) => {
-    const yes = asked && words[q] === "yes";
-    const chosen = named(words["behaviour.students"] || []).filter((s) => attended.includes(s.key));
-    const more = {
-      "behaviour.students": { options: named(attended) },
-      "behaviour.likelihood": { pair: "risk" },
-      "behaviour.severity": { pair: "risk" },
-      "behaviour.removedStudents": { options: chosen, shown: yes && words["behaviour.removed"] === "yes" },
-      "safeguarding.concerns": { lead: [SAY.danger, SAY.goesTo, view.canDraft ? SAY.notInDraft : SAY.sentOnSubmit] },
-      "safeguarding.note": { hint: SAY.whenOther },
-      "conduct.note": { hint: SAY.whenOther }
-    };
-    const lead = q !== "safeguarding" ? [] : [view.receipts.length ? SAY.raised(view.receipts.join(", ")) : "", view.startedConcern ? SAY.startedBefore : ""].filter(Boolean);
-    return [
-      { key: q, name: q, rule: ANSWER, group: q, shown: asked, lead },
-      ...Object.keys(QUESTIONS[q]).map((k) => ({ key: `${q}.${k}`, name: `${q}.${k}`, rule: QUESTIONS[q][k], group: q, shown: yes, ...more[`${q}.${k}`] }))
-    ];
-  };
-  function cellsFor(attended, examLesson) {
-    const some = attended.length > 0, many2 = attended.length > PER_STUDENT_MAX, exam = examOf(examLesson);
-    const top = (key, shown, more) => ({ key, name: key, rule: TOP[key], shown, ...more });
-    const cells = [
-      top("absentComment", !some),
-      top("lessonContent", some && !many2, { hint: share }),
-      top("lessonOverview", many2, { hint: share }),
-      top("examLesson", some, { pair: "lesson" }),
-      top("examType", some && exam !== "none", { pair: "lesson" }),
-      ...many2 ? [] : attended.flatMap((key) => pupilCells(key, exam)),
-      ...questionCells("behaviour", some, attended),
-      ...questionCells("technical", true, attended),
-      ...questionCells("conduct", some, attended),
-      ...questionCells("safeguarding", true, attended)
-    ];
-    return cells.filter((c) => c.shown);
-  }
-  return {
-    /** 到场那一块交不出合形的名单 ⇒ 一格都不画,不当成没人到。 */
-    cells() {
-      const attended = panel.attended();
-      const { examLesson } = words;
-      if (attended === null) return NOTHING;
-      if (!inRoster(attended)) return NOTHING;
-      return cellsFor(leaving.counted(attended), examLesson);
-    }
-  };
-}
-
 // src/tutor-dashboard/lib/reportLeft.js
+var HOLD = "hold";
 function createLeaving(roster) {
   const left = roster.filter((s) => s.left).map((s) => s.key);
   const agreed = /* @__PURE__ */ new Set();
+  const gone = /* @__PURE__ */ new Set();
   let ticked2 = /* @__PURE__ */ new Set();
   let waiting = [];
   return {
     /** 到场那一块此刻勾着谁(名单次序)⇒ 算谁到场:等老师答的那几名还算。 */
-    counted(keys) {
-      const now = new Set(keys);
+    counted(list) {
+      const now = new Set(list);
       left.filter((k) => now.has(k)).forEach((k) => agreed.delete(k));
-      waiting = left.filter((k) => !now.has(k) && !agreed.has(k) && (ticked2.has(k) || waiting.includes(k)));
+      waiting = left.filter((k) => !now.has(k) && !agreed.has(k) && !gone.has(k) && (ticked2.has(k) || waiting.includes(k)));
       ticked2 = now;
-      return roster.map((s) => s.key).filter((k) => now.has(k) || waiting.includes(k));
+      const keys = roster.map((s) => s.key).filter((k) => now.has(k) || waiting.includes(k));
+      return keys.filter((k) => !gone.has(k));
     },
     waiting: () => waiting.slice(),
     agree() {
       waiting.forEach((k) => agreed.add(k));
       waiting = [];
-    }
+    },
+    /** 存与交发之前都问这一句。 */
+    gate() {
+      if (waiting.length > 0) return HOLD;
+      return "clear";
+    },
+    /** 存成、交成的那一份里到场的是这几名。 */
+    stored(list) {
+      left.filter((k) => !list.includes(k)).forEach((k) => gone.add(k));
+    },
+    /** 已经加不回来、却又勾上的。 */
+    back: () => left.filter((k) => gone.has(k) && ticked2.has(k))
   };
 }
 
@@ -688,9 +1142,95 @@ var ATTENDANCE_STYLE = `
 .td-att-ask { margin:12px 0 4px; padding:12px 14px; border-radius:var(--pr2-r-ctl); background:var(--pr2-amber-bg); color:var(--pr2-amber); font-size:14px; line-height:1.45; }
 `;
 
+// src/tutor-dashboard/render/reportFoot.js
+var lines = (box, says) => box.replaceChildren(...says.map((say, i) => el("p", { class: i ? null : "td-lr-first" }, say)));
+function reportFoot({ onDraft, onSubmit, onLoad }) {
+  const button = (cls, act, press) => {
+    const b = el("button", { type: "button", class: `pr2-btn ${cls}`, "data-do": act });
+    b.addEventListener("click", press);
+    return b;
+  };
+  const save = button("ghost", "save-draft", onDraft), send = button("primary", "submit-report", onSubmit), load = button("ghost", "load-latest", onLoad);
+  const result = el("div", { class: "td-lr-told", "data-told": "submit", "aria-live": "assertive" }), draft = el("div", { class: "td-lr-told quiet", "data-told": "draft", "aria-live": "polite" });
+  const until = el("p", { class: "td-note" }, SAY.untilSubmit), acts = el("div", { class: "td-lr-send" });
+  const node = el("div", { class: "td-lr-foot" }, result, draft, until, acts);
+  const set = (b, label, busy) => {
+    b.textContent = label;
+    if (busy) b.setAttribute("aria-disabled", "true");
+    else b.removeAttribute("aria-disabled");
+  };
+  return {
+    node,
+    /** kind = 正在做哪一件;canDraft = 还没交过;atLimit = 已是最后一版(不写「提交才算数」);mustLoad = 停在「先载入」。 */
+    draw({ kind, canDraft, atLimit, mustLoad }) {
+      set(save, kind === "draft" ? SAY.saving : SAY.saveDraft, kind !== "");
+      set(send, kind === "submit" ? SAY.submitting : kind === "look" ? COPY.loading : SAY.submit, kind !== "" && kind !== "draft");
+      set(load, kind === "load" ? COPY.loading : SAY.loadLatest, kind !== "");
+      place(acts, canDraft ? [save, send] : [send]);
+      place(node, [result, ...mustLoad ? [load] : [], draft, ...canDraft || atLimit ? [] : [until], acts]);
+    },
+    /** 提交那一格写哪几句;tone = good 交上了、bad 没交上或说不准。 */
+    told(says, tone) {
+      lines(result, says);
+      result.setAttribute("data-tone", tone || "");
+    },
+    drafted(says) {
+      lines(draft, says);
+    }
+  };
+}
+function askLeave(host) {
+  let done = null;
+  const answer = new Promise((resolve) => {
+    done = resolve;
+  });
+  const button = (cls, label, value) => {
+    const b = el("button", { type: "button", class: `pr2-btn ${cls}` }, label);
+    b.addEventListener("click", () => shut(value));
+    return b;
+  };
+  const keep = button("primary", SAY.keepEditing, false);
+  const box = el("dialog", { class: "pr2-dialog", "aria-labelledby": "tdLrLeave" }, el(
+    "div",
+    { class: "pr2-sheet" },
+    el("div", { class: "pr2-sheet-h" }, el("h3", { id: "tdLrLeave" }, SAY.leaveTitle)),
+    el("p", { class: "td-lr-leave" }, SAY.leaveBody),
+    el("div", { class: "pr2-sheet-f" }, keep, button("ghost", SAY.leave, true))
+  ));
+  function shut(value) {
+    if (box.open) box.close();
+    box.remove();
+    done(value);
+  }
+  box.addEventListener("close", () => shut(false));
+  host.append(box);
+  box.showModal();
+  keep.focus();
+  return { answer, shut };
+}
+var FOOT_STYLE = `
+.td-lr-foot { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-top:24px; padding-top:20px; border-top:1px solid var(--pr2-line); }
+.td-lr-foot p, .td-lr-top p, .td-lr-fault p { margin:0; }
+.td-lr-told { display:grid; gap:8px; font-size:14px; line-height:1.45; color:var(--pr2-ink-900); overflow-wrap:anywhere; }
+.td-lr-told:empty, .td-lr-top:empty, .td-lr-fault:empty { display:none; }
+.td-lr-told[data-tone] { padding:12px 14px; border-radius:var(--pr2-r-ctl); background:var(--pr2-inset); }
+.td-lr-told[data-tone=bad] { background:var(--pr2-red-bg); color:var(--pr2-red); }
+.td-lr-told[data-tone] .td-lr-first { font-weight:600; }
+.td-lr-told.quiet { font-size:13px; color:var(--pr2-ink-700); }
+.td-lr-foot > .pr2-btn { justify-self:start; }
+.td-lr-send { display:grid; gap:8px; }
+.td-lr-foot .pr2-btn[aria-disabled] { cursor:default; opacity:.6; }
+.td-lr-leave { margin:0; padding:14px 22px 0; font-size:14px; line-height:1.45; }
+.td-lr-top, .td-lr-fault { font-size:14px; line-height:1.45; color:var(--pr2-red); }
+.td-lr-top { padding:12px 14px; border-radius:var(--pr2-r-ctl); background:var(--pr2-red-bg); font-weight:600; }
+.td-lr [aria-invalid=true].pr2-input { border-color:var(--pr2-red); }
+@container (min-width: 641px) { .td-lr-send { display:flex; } }
+@container (min-width: 1025px) { .td-lr-foot { max-width:760px; } }
+`;
+
 // src/tutor-dashboard/lib/reportEntry.js
 var SENT = COPY.reportSent;
-var NOT_SENT = COPY.reportNotSent;
+var NOT_SENT2 = COPY.reportNotSent;
 
 // src/tutor-dashboard/render/schedule.js
 var fmt = (opts) => {
@@ -754,32 +1294,36 @@ function ticked({ cell, id, words, changed }) {
   })) };
 }
 var CONTROL = { text: typed, score: typed, one: picked, many: ticked, pupils: ticked, flag: ticked };
-function reportBody({ view, reply, kept, onRetry, onChange, makePanel = attendancePanel }) {
+function reportBody({ view, reply, kept, onRetry, onChange, onSheet, makePanel = attendancePanel }) {
   const words = { ...(kept || view).words };
   const leaving = createLeaving(view.roster);
-  const made = /* @__PURE__ */ new Map();
+  const made = /* @__PURE__ */ new Map(), namesOf = (keys) => view.roster.filter((s) => keys.includes(s.key)).map((s) => shortName(s.name)).join(", ");
   const once = (key, make) => {
     if (!made.has(key)) made.set(key, make());
     return made.get(key);
   };
   const list = el("div", { class: "td-lr-list" }), aside = el("div", { class: "td-lr-aside", "aria-live": "polite" });
-  const panel = makePanel({ labelledBy: "tdLrWho", onChange: () => changed(), onRetry });
+  const top = el("div", { class: "td-lr-top", "aria-live": "assertive" }), marks = /* @__PURE__ */ new Map();
+  const panel = makePanel({ labelledBy: "tdLrWho", onChange: () => changed("attended"), onRetry });
   const form = reportForm({ view, words, panel, leaving });
   const cellNode = (cell) => {
     const it = once(`cell ${cell.key}`, () => {
       const id = `tdLr${made.size}`;
       const leads = (cell.lead || []).map((say, i) => el("p", { class: "td-lr-lead", id: `${id}L${i}`, "data-tone": say === SAY.danger ? "danger" : null }, say));
       const hint = el("p", { class: "td-note", id: `${id}H` });
-      const { node, input, update } = CONTROL[cell.rule.kind]({ cell, id, words, changed });
+      const { node, input, update } = CONTROL[cell.rule.kind]({ cell, id, words, changed: () => changed(cell.key) });
+      const fault = faultBox(cell.key);
+      node.append(fault);
       node.setAttribute("data-cell", cell.key);
       (node.querySelector("label, legend") || node).after(hint);
-      return { node: leads.length ? el("div", { class: "td-lr-led" }, ...leads, node) : node, hint, input, update, about: leads.map((n) => n.id).concat(hint.id) };
+      return { node: leads.length ? el("div", { class: "td-lr-led" }, ...leads, node) : node, hint, input, update, about: leads.map((n) => n.id).concat(hint.id, fault.id) };
     });
     it.hint.textContent = cell.hint || "";
     it.input.setAttribute("aria-describedby", it.about.concat(cell.pairNote ? pairBox(cell).note.id : []).join(" "));
     if (it.update) it.update(cell);
     return it.node;
   };
+  const faultBox = (spot) => once(`fault ${spot}`, () => el("div", { class: "td-lr-fault", id: `tdLr${made.size}F`, "data-fault": spot, "aria-live": "polite" }));
   const pairBox = (cell) => once(`pair ${cell.group || ""} ${cell.pair}`, () => {
     const inner = el("div", { class: "td-lr-pair" }), note = el("p", { class: "td-note", id: `tdLr${made.size}P` });
     return { node: el("div", {}, inner, note), inner, note };
@@ -788,23 +1332,23 @@ function reportBody({ view, reply, kept, onRetry, onChange, makePanel = attendan
     const inner = el("div", { class: "td-lr-list" });
     if (!cell.pupil) return { node: el("div", { class: "td-lr-card" }, inner), inner };
     const id = `tdLr${made.size}G`;
-    return { node: el("section", { class: "td-lr-card", "data-pupil": cell.group, "aria-labelledby": id }, el("h3", { id }, nameOf(view.roster.find((s) => s.key === cell.group))), inner), inner };
+    return { node: el("section", { class: "td-lr-card", "data-pupil": cell.group, "aria-labelledby": id }, el("h3", { id }, nameOf(view.roster.find((s) => s.key === cell.group))), faultBox(`students.${cell.group}`), inner), inner };
   });
-  const askLeave = (keys) => {
+  const askLeave2 = (keys) => {
     const { box, say } = once("leave", () => {
       const p = el("p", {}), button = (label, act) => {
         const b = el("button", { type: "button", class: "pr2-btn ghost" }, label);
         b.addEventListener("click", () => {
           const asked = leaving.waiting();
           act(asked);
-          changed();
+          changed("attended");
           panel.focus(asked[0]);
         });
         return b;
       };
       return { say: p, box: el("div", { class: "td-att-ask", "data-leave": true }, p, el("div", { class: "td-lr-acts" }, button(SAY.remove, () => leaving.agree()), button(SAY.keep, (asked) => panel.put(panel.attended().concat(asked))))) };
     });
-    say.textContent = SAY.leaving(view.roster.filter((s) => keys.includes(s.key)).map((s) => shortName(s.name)).join(", "));
+    say.textContent = SAY.leaving(namesOf(keys));
     return box;
   };
   function layout() {
@@ -827,24 +1371,144 @@ function reportBody({ view, reply, kept, onRetry, onChange, makePanel = attendan
     kids.forEach((nodes, parent) => place(parent, nodes));
     const nobody = cells.some((c) => c.key === "absentComment") ? [once("nobody", () => line("td-note", SAY.nobody))] : [];
     const waiting = cells.length ? leaving.waiting() : [];
-    place(aside, waiting.length ? nobody.concat(askLeave(waiting)) : nobody);
+    const back = cells.length ? leaving.back() : [];
+    if (back.length) nobody.push(line("td-att-ask", SAY.gone(namesOf(back))));
+    place(aside, waiting.length ? nobody.concat(askLeave2(waiting)) : nobody);
     return cells.length > 0;
   }
-  function changed() {
-    if (layout()) onChange({ attended: leaving.counted(panel.attended()), words });
+  function changed(key) {
+    if (!layout()) return;
+    recheck(key);
+    onChange({ attended: leaving.counted(panel.attended()), words });
   }
+  const now = () => form.read();
+  const spots = (cells) => ["attended", ...cells.map((c) => c.key), ...cells.filter((c) => c.pupil).map((c) => `students.${c.group}`)];
+  const checked = (got) => {
+    const full = nest(got), ask = (form2) => checkReport(form2, { lesson: view.lesson, keys: view.roster.map((s) => s.key) }), { ok, faults: own } = ask(full);
+    const unpicked = full.attended.length > 0 && !Object.hasOwn(full, "examLesson");
+    const faults = Array.from(new Set(own.concat(unpicked ? ask({ ...full, examLesson: "No" }).faults : [])));
+    const seen = faults.filter((path) => got.cells.some((c) => c.key === path));
+    return { ok, at: seen.length || !faults.length ? seen : spotsOf(faults, spots(got.cells)).spots };
+  };
+  const drafted = (got) => draftOf(got, { answer: words.safeguarding, marked: view.startedConcern });
+  const saysAt = (got, spot) => {
+    const cell = got.cells.find((c) => c.key === spot);
+    return cell ? cellSays(cell, got.out[spot], view.canDraft) : [FIX.check];
+  };
+  let counting = false, general = false;
+  function drawMarks() {
+    made.forEach((node, name) => {
+      if (!name.startsWith("fault ")) return;
+      const mark = marks.get(name.slice(6)), says2 = mark ? mark.says : [];
+      if (Array.from(node.children, (n) => n.textContent).join("\n") !== says2.join("\n")) node.replaceChildren(...says2.map((say) => el("p", {}, say)));
+      const input = node.parentNode && node.parentNode.querySelector(":scope > .pr2-input");
+      if (input) {
+        if (mark) input.setAttribute("aria-invalid", "true");
+        else input.removeAttribute("aria-invalid");
+      }
+    });
+    const says = [counting && marks.size ? FIX.count(marks.size) : "", general ? FIX.general : ""].filter(Boolean);
+    if (Array.from(top.children, (n) => n.textContent).join("\n") !== says.join("\n")) top.replaceChildren(...says.map((say) => el("p", {}, say)));
+  }
+  function recheck(key) {
+    if (!marks.size) return;
+    const got = now(), self = checked(got).at, bad = drafted(got).bad, shown = spots(got.cells);
+    Array.from(marks).forEach(([spot, { by }]) => {
+      const still = by === "self" ? self.includes(spot) : by === "draft" ? bad.includes(spot) : key !== spot && !key.startsWith(`${spot}.`);
+      if (!still || !shown.includes(spot)) marks.delete(spot);
+      else if (by !== "theirs") marks.set(spot, { by, says: saysAt(got, spot) });
+    });
+    if (!marks.size) counting = false;
+    drawMarks();
+  }
+  function goToFirst() {
+    const box = Array.from(root.querySelectorAll("[data-fault]")).find((n) => n.childElementCount);
+    if (!box) return;
+    const spot = box.getAttribute("data-fault");
+    const at = (spot === "attended" ? panel.node : box.parentNode).querySelector("input, select, textarea");
+    if (at) at.focus();
+  }
+  const sheet = {
+    view,
+    words,
+    /** 去掉了离班学生的勾、还没答 ⇒ 存与交都停住。 */
+    holding: () => form.cells().length > 0 && leaving.gate() === HOLD,
+    focusAsk() {
+      const b = aside.querySelector("[data-leave] button");
+      if (b) b.focus();
+    },
+    /** 自己核一遍 ⇒ 要交的 { form, concern },有不合的标出来、焦点到第一处,交回 null。 */
+    check() {
+      const got = now();
+      if (!got) return null;
+      const { ok, at: wrong } = checked(got);
+      marks.clear();
+      counting = true;
+      general = !ok && !wrong.length;
+      wrong.forEach((spot) => marks.set(spot, { by: "self", says: saysAt(got, spot) }));
+      drawMarks();
+      if (!ok) {
+        goToFirst();
+        return null;
+      }
+      const full = nest(got);
+      return { form: full, concern: full.safeguarding !== "none" };
+    },
+    /** 此刻要存的草稿;存不得是 null。 */
+    draft() {
+      const got = now();
+      return got && !this.holding() ? drafted(got) : null;
+    },
+    /** 存草稿时没带上的那几格。 */
+    markDraft(bad) {
+      const got = now();
+      marks.forEach((mark, spot) => {
+        if (mark.by === "draft") marks.delete(spot);
+      });
+      if (got) bad.filter((spot) => !marks.has(spot) && drafted(got).bad.includes(spot)).forEach((spot) => marks.set(spot, { by: "draft", says: saysAt(got, spot) }));
+      drawMarks();
+    },
+    /** 后端点到的那几格;count = 顶上写共几处(只有提交写)。 */
+    markTheirs(fields, count) {
+      const got = now(), found = spotsOf(fields, spots(got ? got.cells : []));
+      if (count) marks.clear();
+      counting = count;
+      general = found.general;
+      found.spots.forEach((spot) => marks.set(spot, { by: "theirs", says: [FIX.check] }));
+      drawMarks();
+      if (count) goToFirst();
+    },
+    lock(on) {
+      field.disabled = on || !view.editable;
+    },
+    stored(attended) {
+      leaving.stored(attended);
+      layout();
+    },
+    /** 关切里写了什么没有(还没交的)。 */
+    concernWritten: () => words.safeguarding === "yes" && ((words["safeguarding.concerns"] || []).length > 0 || (words["safeguarding.note"] || "").trim() !== ""),
+    missesDraft: () => {
+      const got = now();
+      return !!got && drafted(got).bad.length > 0;
+    },
+    usable: () => form.cells().length > 0
+  };
   panel.arrive(reply);
   if (kept) panel.put(kept.attended);
   layout();
-  return [el("style", {}, STYLE), el(
+  const field = el("fieldset", { class: "td-lr-form", disabled: !view.editable }, el("h3", { id: "tdLrWho", class: "td-lr-h" }, SAY.whoAttended), panel.node, faultBox("attended"), aside, list);
+  const root = el(
     "div",
     { class: "td-lr" },
     lessonHead(view.lesson),
     ...stateLines(view).map((say) => el("p", { class: "td-lr-state", role: "status" }, say)),
-    el("fieldset", { class: "td-lr-form", disabled: !view.editable }, el("h3", { id: "tdLrWho", class: "td-lr-h" }, SAY.whoAttended), panel.node, aside, list)
-  )];
+    top,
+    field
+  );
+  if (onSheet) onSheet(sheet);
+  return [el("style", {}, STYLE), root];
 }
-var STYLE = `${ATTENDANCE_STYLE}
+var STYLE = `${ATTENDANCE_STYLE}${FOOT_STYLE}
 .td-lr, .td-lr-list { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; }
 .td-lr { padding-top:12px; }
 .td-lr p { margin:0; }
@@ -880,9 +1544,12 @@ var STYLE = `${ATTENDANCE_STYLE}
 
 // src/tutor-dashboard/lib/reportScreen.js
 var copyOf = (form) => JSON.parse(JSON.stringify(form));
-function createReportScreen({ call }) {
+var CONCERN = ["safeguarding", "safeguarding.concerns", "safeguarding.note"];
+function createReportScreen({ call, opened = () => {
+} }) {
   let held = null;
   let at = null;
+  let login = 0;
   const failed = ({ say, retry }) => [
     el("p", { class: "td-empty", role: "alert" }, say),
     retry ? el("button", { type: "button", class: "pr2-btn quiet", "data-act": "retry-report" }, COPY.retry) : null
@@ -900,26 +1567,199 @@ function createReportScreen({ call }) {
       body.replaceChildren(...failed(openRefusal(item && item.ok !== true ? item.error : null)));
       return;
     }
-    const kept = held && held.lessonId === lessonId && held.revision === view.revision ? held : null;
-    body.replaceChildren(...reportBody({
-      view,
-      reply: item.data,
-      kept,
-      onRetry: load,
-      onChange(form) {
-        held = copyOf({ lessonId, revision: view.revision, ...form });
+    opened(view);
+    const kept = held && held.lessonId === lessonId && held.revision === view.revision && (held.unsaved || view.state === "none") ? held : null;
+    start(mine, view, item.data, kept);
+  }
+  function start(mine, first, firstReply, kept) {
+    const { lessonId, body } = mine;
+    let sheet = null, reply = firstReply, holdSays = [];
+    const born = login, seen = (version) => {
+      if (born === login) opened(version);
+    };
+    const show = (view, from) => {
+      reply = from;
+      const nodes = reportBody({
+        view,
+        reply,
+        kept,
+        onRetry: load,
+        onSheet: (s) => {
+          sheet = s;
+        },
+        onChange(form) {
+          keep({ lessonId, revision: view.revision, unsaved: true, ...form });
+          save.edited();
+        }
+      });
+      kept = null;
+      place(body, view.editable && sheet.usable() ? [...nodes, foot.node] : nodes);
+      sync();
+    };
+    const keep = (form) => {
+      held = copyOf(form);
+    };
+    const sync = () => {
+      const { kind, mustLoad } = save.state();
+      sheet.lock(kind === "submit" || kind === "load");
+      foot.draw({ kind, mustLoad, canDraft: sheet.view.canDraft, atLimit: sheet.view.atLimit });
+    };
+    const foot = reportFoot({ onDraft, onSubmit, onLoad: () => save.loadLatest() });
+    const save = createReportSave({ call, lessonId, revision: first.revision, fresh: !!kept, draft: () => sheet.draft(), seen, tell, busy: () => sync() });
+    function onDraft() {
+      if (sheet.holding()) return sheet.focusAsk();
+      return save.state().mustLoad ? foot.told(holdSays, "bad") : save.saveDraft();
+    }
+    function onSubmit() {
+      const { kind, mustLoad } = save.state();
+      if (kind !== "" && kind !== "draft") return void 0;
+      if (mustLoad) return save.submit(null);
+      if (sheet.holding()) return sheet.focusAsk();
+      const payload = sheet.check();
+      if (payload) foot.told([]);
+      return payload ? save.submit(payload) : void 0;
+    }
+    function tell(done) {
+      sync();
+      ({ draft: afterDraft, submit: afterSubmit, look: afterHeld, load: afterLoad })[done.kind](done);
+    }
+    function afterDraft({ result, reply: got, bad, form }) {
+      if (result === DONE) {
+        sheet.stored(form.attended);
+        foot.drafted([TOLD.draftSaved(clock(Date.now()))]);
+        if (held) held.unsaved = mustAsk();
+      } else if (got.error === "TRS_STALE") {
+        holdSays = draftRefusal(got.error);
+        foot.drafted([]);
+        foot.told(holdSays, "bad");
+      } else foot.drafted(draftRefusal(got.error));
+      if (result !== DONE && got.error === "TRS_FORM_BAD") sheet.markTheirs(got.fields, false);
+      else sheet.markDraft(bad);
+    }
+    function afterSubmit(done) {
+      const { result, reply: got, concern, again: again2 } = done;
+      if (result === HELD) return afterHeld(done);
+      foot.drafted([]);
+      if (result !== DONE) {
+        const says = submitRefusal(got, concern);
+        if (save.state().mustLoad) holdSays = says;
+        foot.told(says, says.length ? "bad" : "");
+        if (got.error === "TRS_FORM_BAD") sheet.markTheirs(got.fields, true);
+        return void 0;
       }
-    }));
+      held = null;
+      save.redrawn();
+      if (again2) show(again2.view, again2.reply);
+      else show(...afterwards(done));
+      const own = again2 && concern && again2.form.safeguarding.receiptId;
+      return foot.told([submittedLine(concern, own)], "good");
+    }
+    function afterwards({ revision, sent, concern }) {
+      const { view, words } = sheet, roster = view.roster.filter((s) => !s.left || sent.attended.includes(s.key));
+      return [
+        {
+          ...view,
+          roster,
+          state: "pending",
+          revision,
+          takenOver: false,
+          canDraft: false,
+          startedConcern: false,
+          atLimit: revision === LAST_VERSION,
+          words: { ...words, safeguarding: concern ? null : "no", "safeguarding.concerns": void 0, "safeguarding.note": void 0 }
+        },
+        { ...reply, roster, state: "pending", revision, form: { attended: sent.attended } }
+      ];
+    }
+    function afterHeld({ kind, seen: seen2, concern, read }) {
+      if (seen2) holdSays = unsettledLines(seen2, concern);
+      foot.told(kind === "look" && !read ? holdSays.concat(TOLD.signInAgain) : holdSays, "bad");
+    }
+    function afterLoad({ result, again: again2 }) {
+      if (result !== DONE) return foot.told(holdSays.concat(COPY.readFailed, TOLD.signInAgain), "bad");
+      const { words } = sheet, writing = words.safeguarding === "yes";
+      const kept4 = writing ? Object.fromEntries(CONCERN.map((k) => [k, words[k]])) : {};
+      holdSays = [];
+      held = null;
+      save.redrawn();
+      show({ ...again2.view, words: { ...again2.view.words, ...kept4 }, startedConcern: again2.view.startedConcern && !writing }, again2.reply);
+      foot.told([]);
+      foot.drafted([]);
+      return body.closest("section").querySelector("h2").focus();
+    }
+    const mustAsk = () => {
+      if (!sheet.view.editable || !sheet.usable()) return false;
+      const { kind, mustLoad, revision, edits, unsaved } = save.state();
+      return asksFirst({
+        held: mustLoad,
+        sending: kind === "submit",
+        draft: revision === 0 && unsaved,
+        changes: revision > 0 && edits > 0,
+        missing: revision === 0 && edits > 0 && sheet.missesDraft(),
+        concern: sheet.concernWritten()
+      });
+    };
+    mine.leaving = {
+      mustAsk,
+      flush: () => save.flush(),
+      /* 停在「先载入」时离开:那一屏的字接不上任何一版,不留 */
+      drop() {
+        if (save.state().mustLoad) held = null;
+      },
+      stop() {
+        save.close();
+      }
+    };
+    show(first, firstReply);
+  }
+  const onUnload = (e) => {
+    if (at && at.leaving && at.leaving.mustAsk()) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  };
+  async function askThenLeave(mine) {
+    const { leaving } = mine;
+    await leaving.flush();
+    if (at !== mine) return false;
+    if (!leaving.mustAsk()) return true;
+    mine.asking = askLeave(mine.body);
+    const yes = await mine.asking.answer;
+    mine.asking = null;
+    return yes && at === mine;
   }
   return {
     /** 再按一次「Try again」也是走这里:按钮带 data-act,由元件接。 */
     open(lessonId, body) {
-      at = { lessonId, body };
+      at = { lessonId, body, leaving: null, asking: null };
+      window.addEventListener("beforeunload", onUnload);
       return load();
     },
+    /** 返回课表之前:没有要问的当场是真;否则先存、再问,⇒ 走不走。正问着时再按不算。 */
+    leave() {
+      if (!at || !at.leaving || !at.leaving.mustAsk()) return true;
+      if (!at.going) {
+        const mine = at;
+        mine.going = askThenLeave(mine).finally(() => {
+          mine.going = null;
+        });
+        return mine.going;
+      }
+      return false;
+    },
     close(signedIn) {
+      window.removeEventListener("beforeunload", onUnload);
+      const mine = at;
       at = null;
-      if (!signedIn) held = null;
+      if (mine && mine.leaving) {
+        mine.leaving.drop();
+        mine.leaving.stop();
+      }
+      if (mine && mine.asking) mine.asking.shut(false);
+      if (!signedIn) {
+        held = null;
+        login += 1;
+      }
     }
   };
 }

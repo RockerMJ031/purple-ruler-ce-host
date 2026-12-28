@@ -302,7 +302,13 @@
   function hasStarted(startMs, nowMs) {
     return isLessonTime(startMs) && startMs <= nowMs;
   }
+  var seenSent = /* @__PURE__ */ new Set();
+  function noteOpened(opened) {
+    if (opened.revision > 0 && !opened.takenOver) seenSent.add(opened.lessonId);
+  }
+  var forgetSent = () => seenSent.clear();
   function markOf(lesson) {
+    if (seenSent.has(lesson.lessonId)) return SENT;
     if (lesson.reportSent === true) return SENT;
     if (lesson.reportSent === false) return NOT_SENT;
     return "";
@@ -678,6 +684,7 @@
       this._stu = null;
       this._rep = null;
       if (this._reports) this._reports.close(false);
+      forgetSent();
       this._settleAll();
       this.root.hidden = true;
       this.root.replaceChildren();
@@ -803,7 +810,7 @@
       at.card.querySelector("h2").focus();
       if (!this._reports) {
         body.replaceChildren(...loading());
-        const part = await importPart(this._misses ? `${REPORT_PART}?again=${this._misses}` : REPORT_PART).then((m) => m.createReportScreen({ call: (...a) => this._call(...a) })).catch(() => {
+        const part = await importPart(this._misses ? `${REPORT_PART}?again=${this._misses}` : REPORT_PART).then((m) => m.createReportScreen({ call: (...a) => this._call(...a), opened: (o) => this._sawReport(o) })).catch(() => {
           this._misses = (this._misses || 0) + 1;
         });
         if (this._rep !== at) return;
@@ -812,7 +819,16 @@
       }
       await this._reports.open(at.from.lessonId, body);
     }
-    _closeReport() {
+    /* 离开之后才知道交成了的那一次,课表那一行也当场改过来 */
+    _sawReport(opened) {
+      noteOpened(opened);
+      if (this._open && !this._rep) this._paint();
+    }
+    /* 有没存没交的先存、先问;没有要问的当场就回 */
+    async _closeReport() {
+      const at = this._rep, go = this._reports ? this._reports.leave() : true;
+      if (go !== true && !await go) return;
+      if (this._rep !== at) return;
       const { week, lessonId } = backTo(this._rep.from);
       this._week = week;
       this._live = week.fromMs === weekRange(Date.now(), 0).fromMs;
