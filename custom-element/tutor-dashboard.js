@@ -85,7 +85,11 @@
     unnamed: "Name not available",
     needs: "Learning needs",
     needsEmpty: "Not filled in",
-    needsUnknown: "We could not tell"
+    needsUnknown: "We could not tell",
+    report: "Lesson report",
+    backToLessons: "Back to my lessons",
+    reportSent: "Report submitted",
+    reportNotSent: "Report not submitted"
   });
   var NO_ROOM = "This lesson cannot be opened from here. Please join from your Lark Calendar.";
   var BLOCKED_COPY = Object.freeze({
@@ -165,6 +169,8 @@
       title,
       details: [text(lesson.subject), text(lesson.yearGroup), text(lesson.school)].filter((s, i, all) => s && s !== title && all.indexOf(s) === i),
       zone: text(lesson.zoneLabel),
+      reportSent: lesson.reportSent,
+      // 原样带着,由 reportEntry.js 认
       startMs: timed ? lesson.startMs : null,
       endMs: timed && isMs(lesson.endMs) && lesson.endMs > lesson.startMs ? lesson.endMs : null,
       joinButton: lesson.canJoin === true,
@@ -186,6 +192,7 @@
     return {
       screen: "schedule",
       lessons,
+      reportsOpen: result.reportsOpen,
       dropped: rows.filter((l) => !l).length,
       truncated: result.truncated !== false,
       // 说不清是不是全的,就写「可能不全」
@@ -278,8 +285,38 @@
     n.append(...kids.filter((x) => x !== null && x !== ""));
     return n;
   }
+  function place(parent, nodes) {
+    Array.from(parent.childNodes).forEach((n) => {
+      if (!nodes.includes(n)) n.remove();
+    });
+    nodes.forEach((n, i) => {
+      if (parent.childNodes[i] !== n) parent.insertBefore(n, parent.childNodes[i] || null);
+    });
+  }
   var note = (text2) => el("p", { class: "td-note" }, text2);
   var refusal = (view) => [el("p", { class: "td-empty", role: "alert" }, view.say)];
+
+  // src/tutor-dashboard/lib/reportEntry.js
+  var SENT = COPY.reportSent;
+  var NOT_SENT = COPY.reportNotSent;
+  function hasStarted(startMs, nowMs) {
+    return isLessonTime(startMs) && startMs <= nowMs;
+  }
+  function markOf(lesson) {
+    if (lesson.reportSent === true) return SENT;
+    if (lesson.reportSent === false) return NOT_SENT;
+    return "";
+  }
+  function reportEntry(reply, lesson, nowMs) {
+    const open = reply.reportsOpen === true;
+    return open && hasStarted(lesson.startMs, nowMs) ? { mark: markOf(lesson) } : null;
+  }
+  function nextStart(reply, nowMs) {
+    return Math.min(Infinity, ...reply.lessons.map((l) => l.startMs).filter((ms) => isLessonTime(ms) && ms > nowMs));
+  }
+  function backTo(from) {
+    return { week: from.week, lessonId: from.lessonId };
+  }
 
   // src/tutor-dashboard/render/classes.js
   function whereBar(cls, stu) {
@@ -318,7 +355,7 @@
   var dayYear = (ms) => fmt({ day: "numeric", month: "long", year: "numeric" })(ms);
   var sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
   var weekLabel = (w) => `${dayYear(w.fromMs)} \u2013 ${dayYear(w.lastDayMs)}`;
-  function joinCell(l, join, nowMs) {
+  function joinCell(l, join, nowMs, entry) {
     const cell = el("div", { class: "td-join" });
     const held = !!(join && join.url), busy = !!(join && join.busy);
     const when = `${l.title}, ${l.startMs === null ? COPY.untimed : clock(l.startMs)}`;
@@ -336,9 +373,13 @@
     if (held) cell.append(note2, button("open", COPY.openHere));
     else if (l.joinButton) cell.append(button("join", busy ? COPY.joining : COPY.join), note2);
     else cell.append(note2);
+    if (entry) {
+      if (entry.mark) cell.append(el("p", { class: "td-note", "data-mark": true }, entry.mark));
+      cell.append(el("button", { type: "button", class: "pr2-btn ghost", "data-act": "report", "data-id": l.lessonId, "data-k": `lesson-report:${l.lessonId}`, "aria-label": `${COPY.report}: ${when}` }, COPY.report));
+    }
     return cell;
   }
-  function lessonRow(l, join, nowMs) {
+  function lessonRow(l, join, nowMs, entry) {
     const time = l.startMs === null ? "" : clock(l.startMs) + (l.endMs === null ? "" : ` \u2013 ${clock(l.endMs)}`);
     return el(
       "li",
@@ -351,7 +392,7 @@
         l.details.length ? el("p", { class: "td-sub" }, l.details.join(" \xB7 ")) : null,
         l.zone ? el("p", { class: "td-sub" }, `School time zone: ${l.zone}`) : null
       ),
-      joinCell(l, join, nowMs)
+      joinCell(l, join, nowMs, entry)
     );
   }
   function scheduleBody(view, joins, nowMs) {
@@ -360,7 +401,7 @@
     for (const g of groupByDay(view.lessons)) {
       out.push(
         el("h3", { class: "td-day" }, g.dayMs === null ? COPY.untimed : dayName(g.dayMs)),
-        el("ul", { class: "td-list" }, ...g.lessons.map((l) => lessonRow(l, joins.get(l.lessonId), nowMs)))
+        el("ul", { class: "td-list" }, ...g.lessons.map((l) => lessonRow(l, joins.get(l.lessonId), nowMs, reportEntry(view, l, nowMs))))
       );
     }
     if (view.truncated) out.push(el("p", { class: "td-note" }, COPY.truncated));
@@ -464,6 +505,65 @@
 }
 `;
 
+  // src/shared/loader.js
+  function inlineModule(url) {
+    const P = typeof window !== "undefined" ? window.__PR_INLINE__ : null, M = P && typeof P === "object" ? P.modules : null;
+    if (!M || typeof M !== "object" || Array.isArray(M)) return null;
+    const k = String(url).split(/[?#]/)[0].split("/").pop(), m = Object.prototype.hasOwnProperty.call(M, k) ? M[k] : null;
+    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
+  }
+  function importShared(u) {
+    const m = inlineModule(u);
+    return m ? Promise.resolve(m) : import(
+      /* @vite-ignore */
+      u
+    );
+  }
+  var TOTAL_MS = 8e3;
+  var PARKED = /* @__PURE__ */ new WeakMap();
+  function importWithRetry(host, urls, isDone, onLoad, onFail, attempt, g) {
+    attempt = attempt || 0;
+    const BACKOFF = [400, 1200, 2500];
+    const q = attempt === 0 ? "" : `?retry=${attempt}`;
+    const end = () => {
+      g.dead = true;
+      clearTimeout(g.t);
+      clearTimeout(g.b);
+    };
+    const live = () => !g.dead && (host.isConnected === true || (end(), PARKED.set(host, (PARKED.get(host) || []).concat([[urls, isDone, onLoad, onFail]])), false));
+    if (!g) {
+      g = { dead: false };
+      g.t = setTimeout(() => {
+        if (live()) {
+          end();
+          if (!isDone()) onFail();
+        }
+      }, TOTAL_MS);
+    }
+    const again = (u, m = inlineModule(u)) => m && typeof m.__prRetry === "function" ? m.__prRetry(attempt) : import(
+      /* @vite-ignore */
+      `${u}${q}`
+    );
+    Promise.all(urls.map((u) => attempt === 0 ? importShared(u) : again(u))).then((mods) => {
+      if (!live() || isDone()) return;
+      onLoad(mods);
+      end();
+    }).catch(() => {
+      if (!live() || isDone()) return;
+      if (attempt < BACKOFF.length) {
+        g.b = setTimeout(() => {
+          if (live() && !isDone()) importWithRetry(host, urls, isDone, onLoad, onFail, attempt + 1, g);
+        }, BACKOFF[attempt]);
+        return;
+      }
+      end();
+      onFail();
+    });
+  }
+  function importPart(url) {
+    return new Promise((ok, no) => importWithRetry({ isConnected: true }, [url], () => false, ([m]) => ok(m), () => no(new Error("PART_LOAD"))));
+  }
+
   // src/shared/pages-base.js
   var PAGES_BASE = "https://ce.purpleruler.com/";
   function pagesUrl(p) {
@@ -474,11 +574,14 @@
   // src/tutor-dashboard/index.js
   var SELF = document.currentScript && document.currentScript.src || "";
   var PR_CSS = SELF ? new URL("../assets/pr-design-v2.css", SELF).href : pagesUrl("assets/pr-design-v2.css");
+  var REPORT_PART = SELF ? new URL("../assets/pr-tutor-dashboard-report.v1.js", SELF).href : pagesUrl("assets/pr-tutor-dashboard-report.v1.js");
   var CSS_REVEAL_TIMEOUT_MS = 2500;
   var READ_TIMEOUT_MS = 3e4;
   var JOIN_TIMEOUT_MS = 2e4;
   var TURN_SLACK_MS = 50;
   var TURN_MAX_WAIT_MS = 36e5;
+  var loading = () => [el("p", { class: "td-empty", role: "status" }, COPY.loading)];
+  var failed = (retry) => [el("p", { class: "td-empty", role: "alert" }, COPY.readFailed), el("button", { type: "button", class: "pr2-btn quiet", "data-act": retry, "data-k": retry }, COPY.retry)];
   var TutorDashboard = class extends HTMLElement {
     static get observedAttributes() {
       return ["snapshot", "pr-result"];
@@ -501,6 +604,8 @@
       this._span = null;
       this._cls = null;
       this._stu = null;
+      this._rep = null;
+      this._reports = null;
     }
     connectedCallback() {
       if (!this.sr) this._build();
@@ -571,6 +676,8 @@
       this._span = null;
       this._cls = null;
       this._stu = null;
+      this._rep = null;
+      if (this._reports) this._reports.close(false);
       this._settleAll();
       this.root.hidden = true;
       this.root.replaceChildren();
@@ -587,6 +694,9 @@
       if (act === "retry-reports") return this._loadReports();
       if (act === "more") return this._moreReports();
       if (act === "back") return this._back();
+      if (act === "report") return this._openReport(id);
+      if (act === "retry-report") return this._loadReport();
+      if (act === "close-report") return this._closeReport();
       this._go(act === "today" ? weekRange(Date.now(), 0) : weekRange(this._week.fromMs, act === "next" ? 1 : -1));
     }
     /* 去某一周:首屏那份画得出这一周就直接画,否则取一次 */
@@ -679,15 +789,46 @@
       else this._cls = null;
       this._paint(from);
     }
-    /* 时间走到了会变样的那一刻:重画一次;正看着本周而一周过完了,就换到新的一周 */
+    /* 课报开着时整段顶掉课表那张卡:那张卡只造一次,别处重画也不碰它,正在写的字与焦点都在 */
+    _openReport(lessonId) {
+      const card = this._card("tdReport", COPY.report, "", el("div", { class: "td-where" }, el("button", { type: "button", class: "pr2-btn quiet", "data-act": "close-report", "data-k": "close-report" }, COPY.backToLessons)), {}, "", loading);
+      card.querySelector("h2").setAttribute("tabindex", "-1");
+      this._rep = { from: { week: this._week, lessonId }, card };
+      this._paint();
+      return this._loadReport();
+    }
+    /* 课报那一件头一次打开才取;没取到与读不到是同一句。取失败过的网址浏览器记着、不再发请求 ⇒ 再试换一个网址 */
+    async _loadReport() {
+      const at = this._rep, body = at.card.querySelector(".td-body");
+      at.card.querySelector("h2").focus();
+      if (!this._reports) {
+        body.replaceChildren(...loading());
+        const part = await importPart(this._misses ? `${REPORT_PART}?again=${this._misses}` : REPORT_PART).then((m) => m.createReportScreen({ call: (...a) => this._call(...a) })).catch(() => {
+          this._misses = (this._misses || 0) + 1;
+        });
+        if (this._rep !== at) return;
+        if (!part) return body.replaceChildren(...failed("retry-report"));
+        this._reports = part;
+      }
+      await this._reports.open(at.from.lessonId, body);
+    }
+    _closeReport() {
+      const { week, lessonId } = backTo(this._rep.from);
+      this._week = week;
+      this._live = week.fromMs === weekRange(Date.now(), 0).fromMs;
+      this._rep = null;
+      if (this._reports) this._reports.close(true);
+      this._paint(`lesson-report:${lessonId}`);
+    }
+    /* 时间走到了会变样的那一刻:重画一次;正看着本周而一周过完了,就换到新的一周(课报开着时不换) */
     _tick() {
       const week = weekRange(Date.now(), 0);
-      if (this._live && week.fromMs !== this._week.fromMs) return this._go(week);
+      if (this._live && !this._rep && week.fromMs !== this._week.fromMs) return this._go(week);
       this._paint();
     }
     _arm(turnsAtMs) {
       clearTimeout(this._timer);
-      const at = Math.min(turnsAtMs === null ? Infinity : turnsAtMs, this._live ? this._week.toMs : Infinity);
+      const at = Math.min(turnsAtMs, this._live && !this._rep ? this._week.toMs : Infinity);
       if (at === Infinity || !this.isConnected) return;
       const wait = Math.min(Math.max(0, at - Date.now()) + TURN_SLACK_MS, TURN_MAX_WAIT_MS);
       this._timer = setTimeout(() => Date.now() < at ? this._arm(turnsAtMs) : this._tick(), wait);
@@ -733,10 +874,10 @@
       const focus = focusOn || this.sr.activeElement && this.sr.activeElement.getAttribute("data-k");
       const nav = (act, label) => el("button", { type: "button", class: "pr2-btn", "data-act": act, "data-k": act }, label);
       const now = Date.now();
-      const sched = this._sched && scheduleView(this._sched.result, now, this._sched.within);
+      const sched = !this._rep && this._sched && scheduleView(this._sched.result, now, this._sched.within);
       this.root.hidden = false;
-      this.root.replaceChildren(
-        this._card(
+      place(this.root, [
+        this._rep ? this._rep.card : this._card(
           "tdSchedule",
           COPY.title,
           weekLabel(this._week),
@@ -747,12 +888,12 @@
         ),
         this._classesCard(now),
         this._card("tdMaterials", COPY.materials, "", null, this._mats, "retry-materials", materialsBody)
-      );
+      ]);
       if (focus) {
         const b = Array.from(this.root.querySelectorAll("[data-k]")).find((n) => n.getAttribute("data-k") === focus);
         if (b) b.focus();
       }
-      this._arm(sched && sched.turnsAtMs || null);
+      this._arm(sched && sched.screen === "schedule" ? Math.min(sched.turnsAtMs === null ? Infinity : sched.turnsAtMs, nextStart(sched, now)) : Infinity);
     }
     _classesCard(now) {
       const card = (view, retry, body) => this._card("tdClasses", COPY.classes, "", whereBar(this._cls, this._stu), view, retry, body);
@@ -761,7 +902,7 @@
       return card(this._span && classesView(this._span, now), "retry-classes", classesBody);
     }
     _card(id, title, meta, tools, view, retry, body) {
-      const kids = !view ? [el("p", { class: "td-empty", role: "status" }, COPY.loading)] : view.screen === "error" ? [el("p", { class: "td-empty", role: "alert" }, COPY.readFailed), el("button", { type: "button", class: "pr2-btn quiet", "data-act": retry, "data-k": retry }, COPY.retry)] : body(view);
+      const kids = !view ? loading() : view.screen === "error" ? failed(retry) : body(view);
       return el(
         "section",
         { class: "pr2-card", id, "aria-labelledby": `${id}H`, "aria-busy": view ? null : "true" },
