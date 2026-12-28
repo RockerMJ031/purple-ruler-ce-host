@@ -917,7 +917,7 @@ export function changeBtn(host, code, fn) {
    不出预设、起算日框、结束日输入与 focus areas;开始日与结束日只读(估价回包两日期);价行、条款、补选复用延期那一套(回包压平成延期价行的形状)。
    英文句 MJ 过目(规格 §十 表四);ADDSUP_ALREADY 与学校页运行时件 ADDSUP_CARD_ALREADY 逐字同。 */
 export const ADDSUP_ALREADY = Object.freeze({ welfare: 'A welfare call is already on this pupil’s order.', evolve: 'Evolve is already on this pupil’s order.' });
-export const ADDSUP_IN_PROGRESS_SAY = 'The same support is already being added. Please refresh in a few minutes to see it.';
+export const ADDSUP_IN_PROGRESS_SAY = 'Another update is in progress, so this request wasn’t added. Please close this window and try again in a few minutes.';
 export const ADDSUP_PRICE_CHANGED_SAY = 'The price has changed since you opened this. Please check the new price and confirm again.';
 
 /* ── ESI-CE 四块(补项输入 / 只读配置 / 加购勾选 / 联系人四格)──────────────────────────────────────
