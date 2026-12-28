@@ -505,7 +505,123 @@
   var A001_LEAVES = `<button class="pr2-btn primary" data-goto-url="${ENROL_URL}" aria-label="Enrol pupils \u2014 opens the enrolment page">${ic("i-uplus", 14)}Enrol pupils<span aria-hidden="true" style="margin-left:5px;font-size:.9em">&#8599;</span></button>`;
   var fbPublishable = (q) => !!q && Number.isInteger(q.total) && q.total > 0 && ["enjoyed", "noTechIssues", "needsMet"].every((k) => ((v) => Number.isInteger(v) && v >= 0 && v <= 100)(q[k]));
 
+  // src/shared/date-fmt.js
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DMY = new RegExp("^(\\d{1,2}) (" + MON.join("|") + ") (\\d{4})(?: \xB7 (?:[01]\\d|2[0-3]):[0-5]\\d)?$");
+  var dayOk = (y, mi, d, t = new Date(Date.UTC(y, mi, d))) => t.getUTCMonth() === mi && t.getUTCDate() === d;
+  var YMD = /^(\d{4})[/-](\d{2})[/-](\d{2})(?:[ T]((?:[01]\d|2[0-3]):[0-5]\d)(?::[0-5]\d)?)?$/;
+  function fmtDateStr(v) {
+    if (typeof v !== "string") return null;
+    const s = v.trim();
+    const k = DMY.exec(s);
+    if (k) return dayOk(+k[3], MON.indexOf(k[2]), +k[1]) ? s : null;
+    const m = YMD.exec(s);
+    if (!m || !dayOk(+m[1], +m[2] - 1, +m[3])) return null;
+    return `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}${m[4] ? ` \xB7 ${m[4]}` : ""}`;
+  }
+
+  // src/school-home/common/pupils.js
+  var msNum = (v) => {
+    if (typeof v === "number") return isFinite(v) && v >= 0 ? v : null;
+    if (typeof v === "string" && /^\d{1,15}$/.test(v.trim())) {
+      const n = Number(v.trim());
+      return isFinite(n) ? n : null;
+    }
+    return null;
+  };
+  var msShape = (v) => v == null ? "none" : msDate(v) === "" ? "bad" : "";
+  var START_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
+    none: "No start date recorded for this pupil yet",
+    bad: "We couldn\u2019t read this pupil\u2019s start date \u2014 it arrived in a format we don\u2019t recognise"
+  });
+  var msDate = (ms) => {
+    const n = msNum(ms);
+    if (n === null) return "";
+    const d = new Date(n);
+    if (isNaN(d.getTime())) return "";
+    return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+  };
+  var onboardStateOf = (p) => {
+    const raw = p && p.onboardingStatus != null ? p.onboardingStatus : "";
+    if (typeof raw !== "string") return "unknown";
+    if (raw === "") return "active";
+    if (raw === "pending") return "pending";
+    if (raw === "active") return "active";
+    if (raw === "cancelled") return "cancelled";
+    return "unknown";
+  };
+  var onboardVisible = (st) => st === "pending" || st === "active";
+  var attOfRow = (a, o = !!a && typeof a === "object" && !Array.isArray(a), r = o ? a.ratePct : null) => ({
+    attPct: Number.isInteger(r) && r >= 0 && r <= 100 ? r : null,
+    attPending: o && a.pending === true
+  });
+  var adaptPupil = (p) => {
+    p = p || {};
+    const status = p.status != null ? String(p.status) : "";
+    return Object.assign({}, p, {
+      name: p.name != null ? p.name : p.displayName != null ? p.displayName : "",
+      /* 🔴 SCH-PUP-YEAR(2026-08-14 · #750)· 判空必须 **trim 后判**,`!= null` 与 `!== ''` 都不够。
+         病:后端 `shapers.js:45` 是 `row.yearGroup || ''`,而 Students **没有 yearGroup 列**
+         ⇒ 恒发空串;原判据 `!= null` 为真 ⇒ **`p.grade` 从没被读过**,这一列与唯一真源脱节。
+         gate r1 再补:纯空白同样是缺值(`'   '` 会阻断兜底 / 原样上屏)。
+         ⚠️ 同族对照:`programme` / `startStr` 写的是 `!= null && !== ''` —— 仍不认空白。
+         🔴 判空用 trim,**取值逐字透传**(年级是自由文本,后端刻意不做枚举校验)。
+         ✅ 2026-08-14 20:5x 兑现:MJ 改完 BulkSave 流后 **Students.grade 已全量点亮**
+         (编排者实测非空 6122 = 全表,形状 Year 10 / Grade 5,源 ST0 Year/Grade)⇒ 这一列已有真数据。
+         🔴 当初刻意【不把「恒空」写进实现或用例】,所以数据点亮时**零返工、用例一条没改** ——
+         用例是夹具驱动且两态都覆盖(源有值 / 两源皆空)。判据:**别把「当前的数据现实」写成断言**。 */
+      yearGroup: p.yearGroup != null && String(p.yearGroup).trim() !== "" ? p.yearGroup : p.grade != null && String(p.grade).trim() !== "" ? p.grade : "",
+      statusKey: p.statusKey || pupilStatusKey(status),
+      statusLabel: p.statusLabel || status,
+      subjects: p.subjects != null ? p.subjects : "",
+      startStr: p.startStr != null && p.startStr !== "" ? p.startStr : msDate(p.startDateMs),
+      /* SCH-PUP-START(MJ 批 Q4=a)· 这一格为什么是 `—`,要说得出来。
+         「还没有开始日期」与「开始日期读不出来」原来在屏幕上**逐字节相同**,
+         于是一条整列全空的缝活了三周没人报。富字段 startStr 直通时不标注(那是后端给的成品)。 */
+      startNote: p.startStr != null && p.startStr !== "" ? "" : START_NOTE[msShape(p.startDateMs)] || "",
+      programme: p.programme != null && p.programme !== "" ? p.programme : p.curriculum != null ? p.curriculum : "",
+      /* STU-CREATE:身份阶段在 adapter 里算一次,渲染与过滤读同一个值。
+         两处各算一次是本文件反复吃过亏的形状(msShape/msDate 那条疤)。 */
+      onboard: onboardStateOf(p)
+    }, attOfRow(p.attendance));
+  };
+  var LOGIN_NONE = "Not set up for login yet";
+
+  // src/school-home/common/ov-figures.js
+  function pupilFigures(s) {
+    const p = sliceVis(s, "pupils");
+    return p.connected && p.items ? { active: p.items.map(adaptPupil).filter((x) => x.statusKey === "on").length, total: typeof p.total === "number" ? p.total : p.items.length } : null;
+  }
+  function feedbackFigures(s) {
+    const fb = sliceVis(s, "feedback");
+    return fb.connected && fbPublishable(fb.summary) ? { total: fb.summary.total, enjoyed: fb.summary.enjoyed, needsMet: fb.summary.needsMet } : null;
+  }
+  function ticketFigures(s) {
+    const c = (s && s.school || {}).openTicketCount, n = typeof c === "number" ? c : sliceVis(s, "tickets").openCount;
+    return typeof n === "number" ? { open: n } : null;
+  }
+
+  // src/school-home/sections/overview/att-overview.js
+  var attOvFromPayload = (d) => {
+    const ok = !!d && typeof d.attendedSessions === "number" && typeof d.totalSessions === "number";
+    return ok ? { a: d.attendedSessions, t: d.totalSessions, label: typeof d.academicYear === "string" ? d.academicYear : "", th: d.totalHideBelowPct } : { code: d && typeof d.degradedReason === "string" && d.degradedReason || "attendance_overview_unavailable" };
+  };
+  var attOvRetryBtn = () => '<button type="button" class="pr2-btn quiet" data-attov-retry>Try again</button>';
+  var attOvView = (ao) => {
+    const isNum = !!ao && typeof ao.a === "number" && typeof ao.t === "number" && ao.t > 0;
+    const code = ao && typeof ao.code === "string" ? ao.code : "";
+    return {
+      isNum,
+      code,
+      big: isNum ? ao.a : "\u2014",
+      sub: isNum ? (ao.a * 100 < ((x) => Number.isInteger(x) && x >= 0 && x <= 100 ? x : 45)(ao.th) * ao.t ? "" : "of " + ao.t + " ") + "this academic year" : !ao ? "Loading\u2026" : code === "attendance_overview_no_sessions" ? "No sessions yet this academic year" : "Couldn\u2019t load \u2014 " + esc(code.replace(/^attendance_overview_/, "")),
+      title: isNum ? ao.label ? "Academic year " + ao.label : "" : code
+    };
+  };
+
   // src/school-home/shell/legs.js
+  var PUP_ALT = ["provisions", "pupils"];
+  var FF = { pupils: ["roster", "pupilsPreview", pupilFigures], attendance: ["attendance", "attendanceOverview", (s) => ((v) => v.t > 0 ? v : null)(attOvFromPayload(s.attendanceOverview))], feedback: ["feedback", "feedback", feedbackFigures], tickets: ["tickets", "tickets", ticketFigures] };
   var SEC_MOD = { pupils: ["roster", "pupilsPreview", "Pupils"], groups: ["provisions", "groups", "Groups"], attendance: ["attendance", "attendance", "Attendance"], feedback: ["feedback", "feedback", "Lesson reports"], tickets: ["tickets", "tickets", "Tickets"], credit: ["finance", "finance", "Billing"], safeguarding: ["safeguarding", "safeguarding", "Safeguarding"] };
   var SEC_FN = { pupils: "_secPupils", groups: "_secGroups", attendance: "_secAttendance", feedback: "_secFeedback", tickets: "_secTickets", credit: "_secCredit", safeguarding: "_secSafeguarding" };
   function wrapLegSecs(proto, ms) {
@@ -579,6 +695,7 @@
       }
       this._legsReset();
       const s = this.S.snap;
+      if (this._ff && (snapModeOf(s) !== "thin" || (s.school || {}).schoolId !== this._ff.sid)) this._ff = null;
       if (snapModeOf(s) === "thin") {
         for (const mod of LEG_MODULES) {
           const a = moduleAccessOf(s.moduleAccess, mod);
@@ -620,6 +737,21 @@
       const a = snapModeOf(this.S.snap) === "thin" ? (this._legAccess || {})[mod] : null;
       if (!a || a === "hidden") return null;
       return a === "shape" ? "failed" : this._legRetrying && this._legRetrying.has(mod) && this._legInflight(mod) ? "loading" : this._legViewOf(mod, sub).kind.replace("unloaded", "loading");
+    }
+    _ffOf(g) {
+      const f = this._ff, [mod, sub] = FF[g];
+      if (!f || !f[g]) return null;
+      return this._legKind(mod, sub) === "loading" && this.S.snap.moduleAccess[sub].visible && !(g === "pupils" && this._legKind(...PUP_ALT) === "ok") ? f[g] : null;
+    }
+    _ffKeep(mod) {
+      const st = this._legs[mod], s = this.S.snap || {};
+      if (st.phase === "gate") return void (this._ff = null);
+      if (st.phase !== "ok" && st.phase !== "failed") return;
+      const g = Object.keys(FF).find((x) => FF[x][0] === mod) || (mod === PUP_ALT[0] ? "pupils" : "");
+      if (!g) return;
+      const ok = this._legKind(FF[g][0], FF[g][1]) === "ok" || g === "pupils" && this._legKind(...PUP_ALT) === "ok";
+      if (!ok && mod !== FF[g][0]) return;
+      this._ff = { ...this._ff || { sid: (s.school || {}).schoolId }, [g]: ok ? FF[g][2](s) : null };
     }
     _legKpi(mod, sub, alt) {
       const k = alt && this._legKind(alt[0], alt[1]) === "ok" ? "ok" : this._legKind(mod, sub);
@@ -1088,88 +1220,6 @@
   var PR_PAGE_CSS = SELF ? new URL("../assets/pr-school-home.v1.css", SELF).href : pagesUrl("assets/pr-school-home.v1.css");
   var STYLE_BOOT = ":host { display:flex; flex-direction:column; }\n:host([data-css-pending]) { visibility:hidden; }\n";
   var CSS_REVEAL_TIMEOUT_MS = 2500;
-
-  // src/shared/date-fmt.js
-  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var DMY = new RegExp("^(\\d{1,2}) (" + MON.join("|") + ") (\\d{4})(?: \xB7 (?:[01]\\d|2[0-3]):[0-5]\\d)?$");
-  var dayOk = (y, mi, d, t = new Date(Date.UTC(y, mi, d))) => t.getUTCMonth() === mi && t.getUTCDate() === d;
-  var YMD = /^(\d{4})[/-](\d{2})[/-](\d{2})(?:[ T]((?:[01]\d|2[0-3]):[0-5]\d)(?::[0-5]\d)?)?$/;
-  function fmtDateStr(v) {
-    if (typeof v !== "string") return null;
-    const s = v.trim();
-    const k = DMY.exec(s);
-    if (k) return dayOk(+k[3], MON.indexOf(k[2]), +k[1]) ? s : null;
-    const m = YMD.exec(s);
-    if (!m || !dayOk(+m[1], +m[2] - 1, +m[3])) return null;
-    return `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}${m[4] ? ` \xB7 ${m[4]}` : ""}`;
-  }
-
-  // src/school-home/common/pupils.js
-  var msNum = (v) => {
-    if (typeof v === "number") return isFinite(v) && v >= 0 ? v : null;
-    if (typeof v === "string" && /^\d{1,15}$/.test(v.trim())) {
-      const n = Number(v.trim());
-      return isFinite(n) ? n : null;
-    }
-    return null;
-  };
-  var msShape = (v) => v == null ? "none" : msDate(v) === "" ? "bad" : "";
-  var START_NOTE = Object.assign(/* @__PURE__ */ Object.create(null), {
-    none: "No start date recorded for this pupil yet",
-    bad: "We couldn\u2019t read this pupil\u2019s start date \u2014 it arrived in a format we don\u2019t recognise"
-  });
-  var msDate = (ms) => {
-    const n = msNum(ms);
-    if (n === null) return "";
-    const d = new Date(n);
-    if (isNaN(d.getTime())) return "";
-    return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
-  };
-  var onboardStateOf = (p) => {
-    const raw = p && p.onboardingStatus != null ? p.onboardingStatus : "";
-    if (typeof raw !== "string") return "unknown";
-    if (raw === "") return "active";
-    if (raw === "pending") return "pending";
-    if (raw === "active") return "active";
-    if (raw === "cancelled") return "cancelled";
-    return "unknown";
-  };
-  var onboardVisible = (st) => st === "pending" || st === "active";
-  var attOfRow = (a, o = !!a && typeof a === "object" && !Array.isArray(a), r = o ? a.ratePct : null) => ({
-    attPct: Number.isInteger(r) && r >= 0 && r <= 100 ? r : null,
-    attPending: o && a.pending === true
-  });
-  var adaptPupil = (p) => {
-    p = p || {};
-    const status = p.status != null ? String(p.status) : "";
-    return Object.assign({}, p, {
-      name: p.name != null ? p.name : p.displayName != null ? p.displayName : "",
-      /* 🔴 SCH-PUP-YEAR(2026-08-14 · #750)· 判空必须 **trim 后判**,`!= null` 与 `!== ''` 都不够。
-         病:后端 `shapers.js:45` 是 `row.yearGroup || ''`,而 Students **没有 yearGroup 列**
-         ⇒ 恒发空串;原判据 `!= null` 为真 ⇒ **`p.grade` 从没被读过**,这一列与唯一真源脱节。
-         gate r1 再补:纯空白同样是缺值(`'   '` 会阻断兜底 / 原样上屏)。
-         ⚠️ 同族对照:`programme` / `startStr` 写的是 `!= null && !== ''` —— 仍不认空白。
-         🔴 判空用 trim,**取值逐字透传**(年级是自由文本,后端刻意不做枚举校验)。
-         ✅ 2026-08-14 20:5x 兑现:MJ 改完 BulkSave 流后 **Students.grade 已全量点亮**
-         (编排者实测非空 6122 = 全表,形状 Year 10 / Grade 5,源 ST0 Year/Grade)⇒ 这一列已有真数据。
-         🔴 当初刻意【不把「恒空」写进实现或用例】,所以数据点亮时**零返工、用例一条没改** ——
-         用例是夹具驱动且两态都覆盖(源有值 / 两源皆空)。判据:**别把「当前的数据现实」写成断言**。 */
-      yearGroup: p.yearGroup != null && String(p.yearGroup).trim() !== "" ? p.yearGroup : p.grade != null && String(p.grade).trim() !== "" ? p.grade : "",
-      statusKey: p.statusKey || pupilStatusKey(status),
-      statusLabel: p.statusLabel || status,
-      subjects: p.subjects != null ? p.subjects : "",
-      startStr: p.startStr != null && p.startStr !== "" ? p.startStr : msDate(p.startDateMs),
-      /* SCH-PUP-START(MJ 批 Q4=a)· 这一格为什么是 `—`,要说得出来。
-         「还没有开始日期」与「开始日期读不出来」原来在屏幕上**逐字节相同**,
-         于是一条整列全空的缝活了三周没人报。富字段 startStr 直通时不标注(那是后端给的成品)。 */
-      startNote: p.startStr != null && p.startStr !== "" ? "" : START_NOTE[msShape(p.startDateMs)] || "",
-      programme: p.programme != null && p.programme !== "" ? p.programme : p.curriculum != null ? p.curriculum : "",
-      /* STU-CREATE:身份阶段在 adapter 里算一次,渲染与过滤读同一个值。
-         两处各算一次是本文件反复吃过亏的形状(msShape/msDate 那条疤)。 */
-      onboard: onboardStateOf(p)
-    }, attOfRow(p.attendance));
-  };
-  var LOGIN_NONE = "Not set up for login yet";
 
   // src/school-home/common/tickets.js
   var TICKET_STATUS_BUCKET = {
@@ -1713,24 +1763,6 @@
     }
   });
 
-  // src/school-home/sections/overview/att-overview.js
-  var attOvFromPayload = (d) => {
-    const ok = !!d && typeof d.attendedSessions === "number" && typeof d.totalSessions === "number";
-    return ok ? { a: d.attendedSessions, t: d.totalSessions, label: typeof d.academicYear === "string" ? d.academicYear : "", th: d.totalHideBelowPct } : { code: d && typeof d.degradedReason === "string" && d.degradedReason || "attendance_overview_unavailable" };
-  };
-  var attOvRetryBtn = () => '<button type="button" class="pr2-btn quiet" data-attov-retry>Try again</button>';
-  var attOvView = (ao) => {
-    const isNum = !!ao && typeof ao.a === "number" && typeof ao.t === "number" && ao.t > 0;
-    const code = ao && typeof ao.code === "string" ? ao.code : "";
-    return {
-      isNum,
-      code,
-      big: isNum ? ao.a : "\u2014",
-      sub: isNum ? (ao.a * 100 < ((x) => Number.isInteger(x) && x >= 0 && x <= 100 ? x : 45)(ao.th) * ao.t ? "" : "of " + ao.t + " ") + "this academic year" : !ao ? "Loading\u2026" : code === "attendance_overview_no_sessions" ? "No sessions yet this academic year" : "Couldn\u2019t load \u2014 " + esc(code.replace(/^attendance_overview_/, "")),
-      title: isNum ? ao.label ? "Academic year " + ao.label : "" : code
-    };
-  };
-
   // src/school-home/common/behav.js
   var behavDate = (v) => {
     if (typeof v !== "string") return "";
@@ -1888,14 +1920,13 @@
   // src/school-home/sections/overview/overview-sec.js
   var M_overview_sec = methodsOf(class {
     _secOverview(s) {
-      var _a, _b, _c, _d, _e;
+      var _a, _b, _c;
       const p = sliceVis(s, "pupils"), fb = sliceVis(s, "feedback"), tk = sliceVis(s, "tickets");
-      const total = typeof p.total === "number" ? p.total : p.items ? p.items.length : 0;
-      const fbTotal = fb.connected && fb.summary && typeof fb.summary.total === "number" ? fb.summary.total : null;
-      const fbHas = fb.connected && fbPublishable(fb.summary);
-      const fbSub = fb.connected ? fbHas ? null : "Not enough responses yet" : "Coming soon";
+      const ffP = this._ffOf("pupils"), ffA = this._ffOf("attendance"), ffF = this._ffOf("feedback"), ffT = this._ffOf("tickets"), early = (f) => f ? ` data-kpi="${f.web ? "early" : "held"}"` : "";
+      const fbN = ffF || feedbackFigures(s), fbHas = !!fbN;
+      const fbSub = ffF || fb.connected ? fbHas ? null : "Not enough responses yet" : "Coming soon", fbW = ffF ? null : this._legKpi("feedback", "feedback");
       const pupils = (p.connected && p.items || []).map(adaptPupil);
-      const active = p.connected && p.items ? pupils.filter((x) => x.statusKey === "on").length : null;
+      const roll = ffP || pupilFigures(s);
       const tkF = (k) => !k || k === "ok" || k === "loading" ? "" : loadFail("tickets", legRetryable((this._legAccess || {}).tickets, k) ? '<p><button type="button" class="pr2-btn quiet" data-leg-retry="tickets">Try again</button></p>' : ""), tks = tkF(this._legKind("tickets", "tickets")) || (tk.connected && Array.isArray(tk.recent) ? tk.recent : []).filter((x) => !!x && typeof x === "object").map(adaptTicket).slice(0, 2).map((t) => (
         // SCH-P3 adapter · SNAPSHOT-504 p2b:读快照 recent(≤2 行),全量列表进 Tickets 段才取
         `<div class="tkmini"><div class="tb"><div class="t1">${esc(t.subject)}</div><div class="t2">${esc(t.ref)} \xB7 ${esc(t.ageLabel)}</div></div><span class="pr2-pill" data-st="${esc(t.statusKey)}">${esc(t.statusLabel)}</span></div>`
@@ -1907,9 +1938,8 @@
       const wlCard = low.length ? `<section class="pr2-card"><div class="pr2-card-h"><h2>Worth a look</h2><span class="meta">attendance</span></div>
               <div style="padding:6px var(--pr2-pad) 8px">${low.map((x) => `<div class="tkmini"><div class="tb"><div class="t1">${esc(x.name)}</div><div class="t2">${esc(x.yearGroup)} \xB7 ${esc(x.programme)}</div></div><span class="pr2-att" data-st="${esc(x.attBand)}"><i></i>${esc(x.attendancePct)}%</span></div>`).join("")}</div>
               <div class="pr2-card-f"><a data-goto="pupils">All pupils \u2192</a></div></section>` : "";
-      const ak = this._legKind ? this._legKind("attendance", "attendanceOverview") : null, akBad = ak === "failed" && !this.S.attOv, acc = (this._legAccess || {}).attendance, av = attOvView(ak === "loading" ? null : this.S.attOv || (akBad ? { code: "attendance_overview_" + (acc === "shape" ? "shape" : "unavailable") } : s && s.attendanceOverview ? attOvFromPayload(s.attendanceOverview) : null));
-      const schCtx = s && s.school || {};
-      const tkOpen = typeof schCtx.openTicketCount === "number" ? schCtx.openTicketCount : typeof tk.openCount === "number" ? tk.openCount : null;
+      const ak = this._legKind ? this._legKind("attendance", "attendanceOverview") : null, akBad = ak === "failed" && !this.S.attOv, acc = (this._legAccess || {}).attendance, av = attOvView(ffA || (ak === "loading" ? null : this.S.attOv || (akBad ? { code: "attendance_overview_" + (acc === "shape" ? "shape" : "unavailable") } : s && s.attendanceOverview ? attOvFromPayload(s.attendanceOverview) : null)));
+      const tkOpen = (ticketFigures(s) || { open: null }).open;
       const first = this._viewerName(s).split(/\s+/)[0] || "";
       const who = first || (s.school || {}).name || "";
       const hr = (/* @__PURE__ */ new Date()).getHours();
@@ -1922,12 +1952,12 @@
         (this._newCourseAllowed() ? A001_LEAVES : "") + a002Btn(this._sectionVisible(s, "groups") && !((it) => Array.isArray(it) && !it.length)(sliceVis(s, "groups").items), this._grpAddVis(), this._grpAddWhy())
       ) + `<div class="pr2-stagger">
         <section class="pr2-kpis kpis-row" aria-label="Key figures">
-          <div class="pr2-kpi"><div class="lab">Pupils in provision</div><div class="val"><b>${(_a = this._legKpi("roster", "pupilsPreview", ["provisions", "pupils"])) != null ? _a : active != null ? active : "\u2014"}</b></div><div class="sub">${p.connected ? "activated pupils" : "roll pending"}</div></div>
-          <div class="pr2-kpi"><div class="lab">Attended sessions</div><div class="val"><b${av.isNum ? "" : ' style="color:var(--pr2-ink-400);font:500 15px var(--pr2-mono)"'}>${av.big}</b></div><div class="sub" data-att-ov${av.isNum ? "" : " data-att-none"}${av.title ? ` title="${esc(av.title)}"` : ""}>${av.sub}</div>${(this.S.attOv || akBad) && !av.isNum ? av.code === "attendance_overview_no_sessions" || ak && !legRetryable(acc, ak) ? "" : attOvRetryBtn() : ""}</div>
-          <div class="pr2-kpi"><div class="lab">Enjoyed lessons</div><div class="val"><b>${(_b = this._legKpi("feedback", "feedback")) != null ? _b : fbHas ? fb.summary.enjoyed : "\u2014"}<span style="font:500 15px/1 var(--pr2-mono);color:var(--pr2-ink-400)">${fbHas ? "%" : ""}</span></b></div><div class="sub">${this._legKpi("feedback", "feedback") ? "&nbsp;" : fbSub || fbTotal + " responses"}</div></div>
-          <div class="pr2-kpi"><div class="lab">Learning needs met</div><div class="val"><b>${(_c = this._legKpi("feedback", "feedback")) != null ? _c : fbHas ? fb.summary.needsMet + '<span style="font:500 15px/1 var(--pr2-mono);color:var(--pr2-ink-400)">%</span>' : "\u2014"}</b></div><div class="sub">${this._legKpi("feedback", "feedback") ? "&nbsp;" : fbSub || fbTotal + " responses"}</div></div>
-          <div class="pr2-kpi"><div class="lab">Open tickets</div><div class="val"><b>${(_d = this._legKpi("tickets", "tickets")) != null ? _d : tkOpen != null ? tkOpen : "\u2014"}</b></div><div class="sub">support &amp; requests</div></div>
-          <div class="pr2-kpi"><div class="lab">Active pupils</div><div class="val"><b>${(_e = this._legKpi("roster", "pupilsPreview", ["provisions", "pupils"])) != null ? _e : active != null ? active : "\u2014"}</b></div><div class="sub">${active != null ? "of " + total + " on roll" : "roll pending"}</div></div>
+          <div class="pr2-kpi"><div class="lab">Pupils in provision</div><div class="val"><b${early(ffP)}>${(_a = ffP ? null : this._legKpi("roster", "pupilsPreview", ["provisions", "pupils"])) != null ? _a : roll ? roll.active : "\u2014"}</b></div><div class="sub">${ffP || p.connected ? "activated pupils" : "roll pending"}</div></div>
+          <div class="pr2-kpi"><div class="lab">Attended sessions</div><div class="val"><b${early(ffA)}${av.isNum ? "" : ' style="color:var(--pr2-ink-400);font:500 15px var(--pr2-mono)"'}>${av.big}</b></div><div class="sub" data-att-ov${av.isNum ? "" : " data-att-none"}${av.title ? ` title="${esc(av.title)}"` : ""}>${av.sub}</div>${(this.S.attOv || akBad) && !av.isNum ? av.code === "attendance_overview_no_sessions" || ak && !legRetryable(acc, ak) ? "" : attOvRetryBtn() : ""}</div>
+          <div class="pr2-kpi"><div class="lab">Enjoyed lessons</div><div class="val"><b${early(ffF)}>${fbW != null ? fbW : fbHas ? fbN.enjoyed : "\u2014"}<span style="font:500 15px/1 var(--pr2-mono);color:var(--pr2-ink-400)">${fbHas ? "%" : ""}</span></b></div><div class="sub">${fbW ? "&nbsp;" : fbSub || fbN.total + " responses"}</div></div>
+          <div class="pr2-kpi"><div class="lab">Learning needs met</div><div class="val"><b${early(ffF)}>${fbW != null ? fbW : fbHas ? fbN.needsMet + '<span style="font:500 15px/1 var(--pr2-mono);color:var(--pr2-ink-400)">%</span>' : "\u2014"}</b></div><div class="sub">${fbW ? "&nbsp;" : fbSub || fbN.total + " responses"}</div></div>
+          <div class="pr2-kpi"><div class="lab">Open tickets</div><div class="val"><b${early(ffT)}>${ffT ? ffT.open : (_b = this._legKpi("tickets", "tickets")) != null ? _b : tkOpen != null ? tkOpen : "\u2014"}</b></div><div class="sub">support &amp; requests</div></div>
+          <div class="pr2-kpi"><div class="lab">Active pupils</div><div class="val"><b${early(ffP)}>${(_c = ffP ? null : this._legKpi("roster", "pupilsPreview", ["provisions", "pupils"])) != null ? _c : roll ? roll.active : "\u2014"}</b></div><div class="sub">${roll ? "of " + roll.total + " on roll" : "roll pending"}</div></div>
         </section>
         <div class="duo">
           <div id="ovLeft"${snapModeOf(s) === "thin" && !this._ovShown ? ' data-hold aria-busy="true"' : ""} style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)">
@@ -2086,6 +2116,21 @@
 <symbol id="i-logout" viewBox="0 0 24 24"><path d="M13.5 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h7"/><path d="M10 12h10m-3-3 3 3-3 3"/></symbol>
 </defs></svg>`;
 
+  // src/school-home/common/first-figures.js
+  var plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var int = (v, lo, hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
+  var MAX = Number.MAX_SAFE_INTEGER;
+  function readFirstFigures(cfg) {
+    const f = plain(cfg) ? cfg.firstFigures : null;
+    if (!plain(f) || typeof f.forSchool !== "string" || !f.forSchool.trim()) return null;
+    const { pupils: p, attendance: a, feedback: b, tickets: t } = f, out = { sid: f.forSchool };
+    if (plain(p) && int(p.total, 0, MAX) && int(p.active, 0, p.total)) out.pupils = { active: p.active, total: p.total, web: true };
+    if (plain(a) && int(a.total, 1, MAX) && int(a.attended, 0, a.total) && int(a.hideBelowPct, 0, 100)) out.attendance = { a: a.attended, t: a.total, label: "", th: a.hideBelowPct, web: true };
+    if (plain(b) && int(b.total, 1, MAX) && int(b.enjoyed, 0, 100) && int(b.needsMet, 0, 100)) out.feedback = { total: b.total, enjoyed: b.enjoyed, needsMet: b.needsMet, web: true };
+    if (plain(t) && int(t.open, 0, MAX)) out.tickets = { open: t.open, web: true };
+    return out;
+  }
+
   // src/school-home/shell/lifecycle.js
   var BRIDGE_RESEND = /* @__PURE__ */ new Set(["getSchoolEnrolmentProgress", "getSchoolPricingBootstrap", "getSchoolAttendanceOverview", "getSchoolCalendar", "getSchoolAttendance", "getSchoolTickets", "getSchoolHomeModule", "listPendingLessonLeaves"]);
   var INST = { n: 0 };
@@ -2152,8 +2197,8 @@
         if (this._drillState() !== "off" && method !== "logout") {
           const to = DRILL_READS[method];
           const sid = drillSid(this.S.snap);
-          const plain = args === void 0 || args === null || typeof args === "object" && !Array.isArray(args);
-          if (!to || !sid || !plain) {
+          const plain2 = args === void 0 || args === null || typeof args === "object" && !Array.isArray(args);
+          if (!to || !sid || !plain2) {
             reject(new Error("DRILL_VIEW_SCOPE"));
             return;
           }
@@ -2192,6 +2237,7 @@
         } catch (e) {
         }
       }
+      this._ff = readFirstFigures(this.S.cfg);
       this._loadTimeoutMs = Math.max(0, parseInt(this.getAttribute("loading-timeout-ms"), 10) || 1e4);
       this._wireStatic();
       if (this.S.cfgFed) this._applyCfg();
@@ -3781,6 +3827,7 @@
       if (st.phase === "gate" && !this.S.error) this.S.error = st.code;
       if (mod === "provisions" && st.phase !== "loading" && st.phase !== "idle") this._pupHold = false, clearTimeout(this._pupHoldT);
       if (st.phase === "ok") this._legFold(mod, st.data);
+      this._ffKeep(mod);
       if (mod === "attendance") this.S.attOv = st.phase === "failed" ? { code: "attendance_overview_" + (st.cause === "shape" ? "shape" : "unavailable") } : null;
       this._legMark();
       if (this.sr) this._render();
