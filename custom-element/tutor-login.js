@@ -10,10 +10,13 @@
     error: "We could not sign you in. Please try again.",
     errorHint: "If you started signing in from another browser or app, go back to it. You may already be signed in there. If not, please try again.",
     signedIn: "You are signed in.",
-    signedInAs: "You are signed in as "
+    signedInAs: "You are signed in as ",
+    signOut: "Sign out",
+    signOutFailed: "We could not sign you out. Please try again.",
+    sharedNote: "On a shared computer, also sign out of Lark in this browser."
   });
   function parseSnapshot(raw) {
-    const neutral = { known: false, state: "signed-out", name: "" };
+    const neutral = { known: false, state: "signed-out", name: "", signOutFailed: false, signedOut: false };
     if (typeof raw !== "string") return neutral;
     let v;
     try {
@@ -22,13 +25,21 @@
       return neutral;
     }
     if (!v || !STATES.includes(v.state)) return neutral;
-    return { known: true, state: v.state, name: v.state === "signed-in" && typeof v.name === "string" ? v.name.trim() : "" };
+    return {
+      known: true,
+      state: v.state,
+      name: v.state === "signed-in" && typeof v.name === "string" ? v.name.trim() : "",
+      signOutFailed: v.state === "signed-in" && v.signOutFailed === true,
+      signedOut: v.state === "signed-out" && v.signedOut === true
+    };
   }
-  function viewOf(state, name) {
-    if (state === "signed-in") return { message: name ? COPY.signedInAs + name + "." : COPY.signedIn, hint: "", button: false, busy: false };
-    if (state === "busy") return { message: COPY.busy, hint: "", button: true, busy: true };
-    if (state === "error") return { message: COPY.error, hint: COPY.errorHint, button: true, busy: false };
-    return { message: COPY.signedOut, hint: "", button: true, busy: false };
+  function viewOf(state, snap) {
+    const signOut = state === "signed-in";
+    const out = { signOut, outMsg: signOut && snap.signOutFailed ? COPY.signOutFailed : "", note: state === "signed-out" && snap.signedOut ? COPY.sharedNote : "" };
+    if (state === "signed-in") return { message: snap.name ? COPY.signedInAs + snap.name + "." : COPY.signedIn, hint: "", button: false, busy: false, ...out };
+    if (state === "busy") return { message: COPY.busy, hint: "", button: true, busy: true, ...out };
+    if (state === "error") return { message: COPY.error, hint: COPY.errorHint, button: true, busy: false, ...out };
+    return { message: COPY.signedOut, hint: "", button: true, busy: false, ...out };
   }
 
   // src/tutor-login/styles.js
@@ -40,9 +51,11 @@
 .tl-card h1 { margin:0 0 10px; font:600 clamp(22px,5vw,28px)/1.25 var(--pr2-serif); color:var(--pr2-ink-900); }
 .tl-msg, .tl-hint { margin:0; font-size:15px; line-height:1.55; color:var(--pr2-ink-600); overflow-wrap:anywhere; }
 .tl-hint { margin-top:8px; font-size:13.5px; }
-.tl-card[data-state="error"] .tl-msg { color:var(--pr2-red); }
+.tl-card[data-state="error"] .tl-msg, .tl-bad { color:var(--pr2-red); }
+.tl-who { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 14px; }
+.tl-who > div { min-width:0; }
 .tl-btn.pr2-btn { width:100%; min-height:var(--pr2-tap); margin-top:20px; font-size:15px; }
-.tl-btn[hidden], .tl-hint[hidden] { display:none; }
+.tl-btn[hidden], .tl-hint[hidden], .tl-who > .pr2-btn[hidden] { display:none; }
 `;
 
   // src/shared/pages-base.js
@@ -58,6 +71,7 @@
   var CSS_REVEAL_TIMEOUT_MS = 2500;
   var OPEN_TIMEOUT_MS = 2e4;
   var START_EVENT = "tutor-login-start";
+  var SIGNOUT_EVENT = "tutor-login-signout";
   var TutorLogin = class extends HTMLElement {
     static get observedAttributes() {
       return ["snapshot"];
@@ -97,8 +111,13 @@
 <div class="pr2-base tl-root">
   <section class="pr2-card tl-card" id="tlCard" aria-labelledby="tlTitle">
     <h1 id="tlTitle">${COPY.title}</h1>
-    <div role="status"><p class="tl-msg" id="tlMsg"></p><p class="tl-hint" id="tlHint" hidden></p></div>
+    <div class="tl-who">
+      <div role="status"><p class="tl-msg" id="tlMsg"></p><p class="tl-hint" id="tlHint" hidden></p></div>
+      <button type="button" class="pr2-btn ghost" id="tlOut" hidden>${COPY.signOut}</button>
+    </div>
+    <div role="status"><p class="tl-hint tl-bad" id="tlOutMsg" hidden></p></div>
     <button type="button" class="pr2-btn primary tl-btn" id="tlBtn">${COPY.button}</button>
+    <p class="tl-hint" id="tlNote" hidden></p>
   </section>
 </div>`;
       const reveal = () => this.removeAttribute("data-css-pending");
@@ -108,9 +127,13 @@
       link.href = PR_CSS;
       setTimeout(reveal, CSS_REVEAL_TIMEOUT_MS);
       this.$("tlBtn").addEventListener("click", () => this._onPress());
+      this.$("tlOut").addEventListener("click", () => this._emit(SIGNOUT_EVENT));
     }
     $(id) {
       return this.sr.getElementById(id);
+    }
+    _emit(type) {
+      this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }));
     }
     _state() {
       return this._local || this._snap.state;
@@ -128,7 +151,7 @@
         this._paint();
       }, OPEN_TIMEOUT_MS);
       this._paint();
-      this.dispatchEvent(new CustomEvent(START_EVENT, { bubbles: true, composed: true }));
+      this._emit(START_EVENT);
     }
     _settle(local) {
       clearTimeout(this._timer);
@@ -137,11 +160,14 @@
     _paint() {
       if (!this.sr) return;
       const state = this._state();
-      const v = viewOf(state, this._snap.name);
+      const v = viewOf(state, this._snap);
       this.$("tlCard").setAttribute("data-state", state);
       this.$("tlMsg").textContent = v.message;
-      this.$("tlHint").textContent = v.hint;
-      this.$("tlHint").hidden = !v.hint;
+      for (const [id, text] of [["tlHint", v.hint], ["tlOutMsg", v.outMsg], ["tlNote", v.note]]) {
+        this.$(id).textContent = text;
+        this.$(id).hidden = !text;
+      }
+      this.$("tlOut").hidden = !v.signOut;
       const b = this.$("tlBtn");
       b.hidden = !v.button;
       if (v.busy) b.setAttribute("aria-busy", "true");
