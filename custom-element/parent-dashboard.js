@@ -1614,15 +1614,15 @@ ${ICONS}
         send();
         if (!BRIDGE_RESEND.has(method)) return;
         const slot = this._pending.get(reqId);
-        if (method === "switchChild") {
+        if (method === "switchChild" || method === "listChildLessonLeaves") {
           this._pending.forEach((o) => {
-            if (o.sw) {
-              o.sw = false;
+            if (o.sw === method) {
+              o.sw = "";
               o.dead = true;
               o.flush = null;
             }
           });
-          slot.sw = true;
+          slot.sw = method;
         }
         const armed = !this._hostAlive;
         slot.gen = GEN_READS.has(method);
