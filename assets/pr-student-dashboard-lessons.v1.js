@@ -60,6 +60,28 @@ function mondayOf(d) {
   return m;
 }
 
+// src/student-dashboard/common/lesson-state.js
+var JOIN_EARLY_MS = 30 * 6e4;
+var statusOf = (l) => l && typeof l.status === "string" ? l.status.trim().toLowerCase() : "";
+function lessonRows(list) {
+  return list.filter((l) => statusOf(l) !== "rescheduled").map((l) => statusOf(l) === "cancelled" ? Object.assign({}, l, { status: "cancelled" }) : l);
+}
+function lessonState(l, now) {
+  if (l.status === "cancelled") return "cancelled";
+  const s = startInstant(l), e = endInstant(l);
+  if (!Number.isFinite(s) || !Number.isFinite(e)) return "next";
+  if (l.status === "completed" || now.getTime() > e) return "done";
+  if (now.getTime() >= s - JOIN_EARLY_MS) return "live";
+  return "next";
+}
+function sortKey(l) {
+  if (Number.isFinite(l.startMs)) return l.startMs;
+  const u = Date.parse(l.startUtc || "");
+  if (!isNaN(u)) return u;
+  const s = lessonStart(l);
+  return s ? s.getTime() : 0;
+}
+
 // src/student-dashboard/sections/lessons/week.js
 var M_state_week = methodsOf(class {
   _loadWeek(target) {
@@ -80,7 +102,7 @@ var M_state_week = methodsOf(class {
     this._api.getStudentSchedule({ weekStart: target }).then((res) => {
       const canon = res && typeof res.weekStart === "string" ? res.weekStart : target;
       this._takeClockSample(res);
-      this._weekCache[canon] = res && Array.isArray(res.lessons) ? res.lessons : [];
+      this._weekCache[canon] = res && Array.isArray(res.lessons) ? lessonRows(res.lessons) : [];
       if (this._weekLoading === target) this._weekLoading = null;
       if (this.S.weekStart === target) this.S.weekStart = canon === snap ? null : canon;
       this._renderWeekViews();
@@ -147,24 +169,6 @@ var addDays = (ymd, n) => {
 
 // src/student-dashboard/common/coerce.js
 var numOrNull = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
-
-// src/student-dashboard/common/lesson-state.js
-var JOIN_EARLY_MS = 30 * 6e4;
-function lessonState(l, now) {
-  if (l.status === "cancelled") return "cancelled";
-  const s = startInstant(l), e = endInstant(l);
-  if (!Number.isFinite(s) || !Number.isFinite(e)) return "next";
-  if (l.status === "completed" || now.getTime() > e) return "done";
-  if (now.getTime() >= s - JOIN_EARLY_MS) return "live";
-  return "next";
-}
-function sortKey(l) {
-  if (Number.isFinite(l.startMs)) return l.startMs;
-  const u = Date.parse(l.startUtc || "");
-  if (!isNaN(u)) return u;
-  const s = lessonStart(l);
-  return s ? s.getTime() : 0;
-}
 
 // src/student-dashboard/common/text.js
 var esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");

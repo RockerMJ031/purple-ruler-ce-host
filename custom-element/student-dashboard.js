@@ -103,6 +103,64 @@
   var strOrEmpty = (v) => typeof v === "string" ? v : "";
   var numOrNull = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 
+  // src/student-dashboard/common/time.js
+  var pad2 = (n) => String(n).padStart(2, "0");
+  var dKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  var DAY_MS = 864e5;
+  var WDS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var WDF = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var MMM = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var MMMM = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function parseLocal(dateStr, timeStr) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+    if (!m) return null;
+    const t = /^(\d{1,2}):(\d{2})/.exec(String(timeStr || "00:00")) || [0, 0, 0];
+    return new Date(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]);
+  }
+  function lessonStart(l) {
+    return parseLocal(l.dateStr, l.timeStr);
+  }
+  function lessonEnd(l) {
+    const s = lessonStart(l);
+    if (!s) return null;
+    const e = l.endTimeStr ? parseLocal(l.dateStr, l.endTimeStr) : null;
+    return e && e > s ? e : new Date(s.getTime() + 30 * 6e4);
+  }
+  function startInstant(l) {
+    if (Number.isFinite(l.startMs)) return l.startMs;
+    const s = lessonStart(l);
+    return s ? s.getTime() : NaN;
+  }
+  function endInstant(l) {
+    if (Number.isFinite(l.endMs)) return l.endMs;
+    if (Number.isFinite(l.startMs)) return l.startMs + 30 * 6e4;
+    const e = lessonEnd(l);
+    return e ? e.getTime() : NaN;
+  }
+
+  // src/student-dashboard/common/lesson-state.js
+  var JOIN_EARLY_MS = 30 * 6e4;
+  var statusOf = (l) => l && typeof l.status === "string" ? l.status.trim().toLowerCase() : "";
+  var lessonOff = (l) => statusOf(l) === "cancelled" || statusOf(l) === "rescheduled";
+  function lessonRows(list) {
+    return list.filter((l) => statusOf(l) !== "rescheduled").map((l) => statusOf(l) === "cancelled" ? Object.assign({}, l, { status: "cancelled" }) : l);
+  }
+  function lessonState(l, now) {
+    if (l.status === "cancelled") return "cancelled";
+    const s = startInstant(l), e = endInstant(l);
+    if (!Number.isFinite(s) || !Number.isFinite(e)) return "next";
+    if (l.status === "completed" || now.getTime() > e) return "done";
+    if (now.getTime() >= s - JOIN_EARLY_MS) return "live";
+    return "next";
+  }
+  function sortKey(l) {
+    if (Number.isFinite(l.startMs)) return l.startMs;
+    const u = Date.parse(l.startUtc || "");
+    if (!isNaN(u)) return u;
+    const s = lessonStart(l);
+    return s ? s.getTime() : 0;
+  }
+
   // src/student-dashboard/common/normalize.js
   function normalize(raw) {
     const d = raw && typeof raw === "object" ? raw : {};
@@ -127,13 +185,13 @@
       courses: Array.isArray(d.courses) ? d.courses : [],
       schedule: {
         weekStart: typeof sch.weekStart === "string" ? sch.weekStart : null,
-        lessons: Array.isArray(sch.lessons) ? sch.lessons : [],
+        lessons: Array.isArray(sch.lessons) ? lessonRows(sch.lessons) : [],
         /* SFA-CE(CT-SFA-FEEDBACK-LESSONS v1.0 · C3 第三跳):本周之前、下课可能仍在 7 天内的课。
            只给评价框的课下拉用;周网格 / 今日课 / 提醒条 / 计数一律不读它。
            🔴 不是数组 ⇒ null,**不许**因此把整份快照判成形状不对(同 CT-041 v1.1.1 `tickets: null` 一条);
            null 与 [] 对学生屏上一样(都只剩本周可评的课),分开只为留痕能分清「真没有」与「读挂了」。
            少了这一行,后端发的键会像 enrolmentCutoffIso 那样被白名单静默吃掉(契约 H4)。 */
-        feedbackLessons: Array.isArray(sch.feedbackLessons) ? sch.feedbackLessons : null
+        feedbackLessons: Array.isArray(sch.feedbackLessons) ? lessonRows(sch.feedbackLessons) : null
       },
       resources: Array.isArray(d.resources) ? d.resources : [],
       reports: {
@@ -1764,41 +1822,6 @@ ${ICONS}
        把原型上的壳遮住,所以正常路径根本走不到壳;真走到了,只能是件没挂这个方法,停在这里不转圈。 */
   });
 
-  // src/student-dashboard/common/time.js
-  var pad2 = (n) => String(n).padStart(2, "0");
-  var dKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  var DAY_MS = 864e5;
-  var WDS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var WDF = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  var MMM = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var MMMM = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  function parseLocal(dateStr, timeStr) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
-    if (!m) return null;
-    const t = /^(\d{1,2}):(\d{2})/.exec(String(timeStr || "00:00")) || [0, 0, 0];
-    return new Date(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]);
-  }
-  function lessonStart(l) {
-    return parseLocal(l.dateStr, l.timeStr);
-  }
-  function lessonEnd(l) {
-    const s = lessonStart(l);
-    if (!s) return null;
-    const e = l.endTimeStr ? parseLocal(l.dateStr, l.endTimeStr) : null;
-    return e && e > s ? e : new Date(s.getTime() + 30 * 6e4);
-  }
-  function startInstant(l) {
-    if (Number.isFinite(l.startMs)) return l.startMs;
-    const s = lessonStart(l);
-    return s ? s.getTime() : NaN;
-  }
-  function endInstant(l) {
-    if (Number.isFinite(l.endMs)) return l.endMs;
-    if (Number.isFinite(l.startMs)) return l.startMs + 30 * 6e4;
-    const e = lessonEnd(l);
-    return e ? e.getTime() : NaN;
-  }
-
   // src/student-dashboard/common/dates.js
   function dayShort(dateStr) {
     const d = parseLocal(dateStr, "00:00");
@@ -3293,24 +3316,6 @@ ${ICONS}
     }
   });
 
-  // src/student-dashboard/common/lesson-state.js
-  var JOIN_EARLY_MS = 30 * 6e4;
-  function lessonState(l, now) {
-    if (l.status === "cancelled") return "cancelled";
-    const s = startInstant(l), e = endInstant(l);
-    if (!Number.isFinite(s) || !Number.isFinite(e)) return "next";
-    if (l.status === "completed" || now.getTime() > e) return "done";
-    if (now.getTime() >= s - JOIN_EARLY_MS) return "live";
-    return "next";
-  }
-  function sortKey(l) {
-    if (Number.isFinite(l.startMs)) return l.startMs;
-    const u = Date.parse(l.startUtc || "");
-    if (!isNaN(u)) return u;
-    const s = lessonStart(l);
-    return s ? s.getTime() : 0;
-  }
-
   // src/student-dashboard/shell/chrome.js
   var M_render_chrome = methodsOf(class {
     /* 学生-4 r1(pages#3050):外框与按需段补段眉共用的「这一刻该不该显示身份」判据,条件原文不动(抽自 _renderChrome) */
@@ -3487,7 +3492,7 @@ ${ICONS}
   function nextLessonOf(lessons, nowMs) {
     let best = null;
     for (const l of lessons) {
-      if (!isObj(l) || !Number.isFinite(l.startMs) || !Number.isFinite(l.endMs) || l.startMs > l.endMs || l.endMs - l.startMs > DAY_MS || Math.abs(l.startMs - nowMs) > 366 * DAY_MS || l.endMs < nowMs) continue;
+      if (!isObj(l) || lessonOff(l) || !Number.isFinite(l.startMs) || !Number.isFinite(l.endMs) || l.startMs > l.endMs || l.endMs - l.startMs > DAY_MS || Math.abs(l.startMs - nowMs) > 366 * DAY_MS || l.endMs < nowMs) continue;
       if (best === null || l.startMs < best.startMs) best = l;
     }
     return best;
