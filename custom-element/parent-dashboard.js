@@ -87,8 +87,42 @@
 
   // src/parent-dashboard/shell/bridge.js
   var BRIDGE_RESEND = /* @__PURE__ */ new Set(["switchChild", "getReportDetail", "getParentSchedule", "acknowledgeAdviceUpdate", "listChildLessonLeaves"]);
-  var BRIDGE_RESEND_MS = [400, 1200, 2500];
+  var BRIDGE_RESEND_MS = [8e3, 2e4];
+  var HOST_PROBE = "parentHostProbe";
+  var PROBE_PRE = "hp-";
+  var GEN_READS = /* @__PURE__ */ new Set(["getParentSchedule"]);
+  var AUDITED_WRITES = /* @__PURE__ */ new Set(["acknowledgeAdviceUpdate"]);
   var BRIDGE_ALIVE_FLUSH_MS = 1200;
+  var probeHost = (el, id) => {
+    const reqId = PROBE_PRE + id;
+    el._asked.add(reqId);
+    el.dispatchEvent(new CustomEvent("pr-call", { detail: { reqId, method: HOST_PROBE, args: [{}] }, bubbles: true, composed: true }));
+  };
+  var flushReads = (el, ids) => ids.forEach((id) => {
+    const s = el._pending.get(id), f = s && s.flush;
+    if (f) {
+      s.flush = null;
+      f();
+    }
+  });
+  var hostWrote = (el) => {
+    if (!el._pending) return;
+    el._pending.forEach((s) => {
+      if (s.gen) {
+        s.dead = true;
+        s.flush = null;
+      }
+    });
+    const ids = [...el._pending.keys()].filter((id) => {
+      const s = el._pending.get(id);
+      return s.flush && s.ask;
+    });
+    if (ids.length) {
+      const k = `k${++el._seq}`;
+      el._due.set(k, ids);
+      probeHost(el, k);
+    }
+  };
 
   // src/shared/pages-base.js
   var PAGES_BASE = "https://ce.purpleruler.com/";
@@ -1567,6 +1601,8 @@ ${ICONS}
       this._fitFallback();
       this._pending = /* @__PURE__ */ new Map();
       this._seq = 0;
+      this._asked = /* @__PURE__ */ new Set();
+      this._due = /* @__PURE__ */ new Map();
       const bridgeCall = (method, ...args) => new Promise((resolve, reject) => {
         const reqId = `r${++this._seq}`;
         const timer = setTimeout(() => {
@@ -1589,7 +1625,12 @@ ${ICONS}
           slot.sw = true;
         }
         const armed = !this._hostAlive;
-        if (armed) slot.flush = send;
+        slot.gen = GEN_READS.has(method);
+        slot.ask = !AUDITED_WRITES.has(method);
+        if (armed) {
+          slot.flush = send;
+          if (slot.ask) probeHost(this, reqId);
+        }
         BRIDGE_RESEND_MS.forEach((ms) => setTimeout(() => {
           if (armed && this._pending.has(reqId) && !slot.dead && !this._hostAlive) send();
         }, ms));
@@ -1909,21 +1950,28 @@ ${ICONS}
         const acked = [];
         for (const r of msg.results) {
           if (!r || typeof r !== "object") continue;
+          const hp = this._asked.has(r.reqId) ? r.reqId.slice(PROBE_PRE.length) : "";
+          if (hp) {
+            acked.push(r.reqId);
+            const s = this._pending.get(hp);
+            if (s) s.flush = null;
+            continue;
+          }
           const slot = this._pending.get(r.reqId);
           if (!slot) continue;
           clearTimeout(slot.timer);
           this._pending.delete(r.reqId);
           acked.push(r.reqId);
           if (r.ok) takeClockSample(r.data, Date.now());
-          r.ok ? slot.resolve(r.data) : slot.reject(new Error(r.error && r.error.code || typeof r.error === "string" && r.error || "INTERNAL"));
+          r.ok ? slot.resolve(r.data) : slot.reject(new Error([r.error && r.error.code, r.error].find((c) => c && typeof c === "string") || "INTERNAL"));
         }
-        if (!wasAlive) setTimeout(() => this._pending.forEach((slot) => {
-          const f = slot.flush;
-          if (f) {
-            slot.flush = null;
-            f();
+        if (!wasAlive) setTimeout(() => flushReads(this, [...this._pending.keys()]), BRIDGE_ALIVE_FLUSH_MS);
+        this._due.forEach((ids, k) => {
+          if (acked.includes(PROBE_PRE + k)) {
+            this._due.delete(k);
+            flushReads(this, ids);
           }
-        }), BRIDGE_ALIVE_FLUSH_MS);
+        });
         if (this.sr) this._renderClockNote();
         if (acked.length) this.dispatchEvent(new CustomEvent("pr-ack", { detail: { reqIds: acked }, bubbles: true, composed: true }));
         return;
@@ -1936,7 +1984,8 @@ ${ICONS}
           return;
         }
         takeClockSample(p, Date.now());
-        this.S.snap = normalize(p);
+        const snap = normalize(p);
+        this.S.snap = snap;
         this.S.fed = true;
         this.S.sample = false;
         this.S.switching = false;
@@ -1957,6 +2006,7 @@ ${ICONS}
         this._monthLoading = null;
         this._monthErr = null;
         this._dataGen++;
+        hostWrote(this);
         this.S.lessonPage = 1;
         if (this.S.snap.activeChildId) this.S.childCache[this.S.snap.activeChildId] = this.S.snap.child;
         this.S.advChild = this.S.snap.activeChildId;
