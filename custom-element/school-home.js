@@ -446,17 +446,26 @@
   };
   var rptHasText = (host) => String(host.textContent || "").trim() !== "";
   var degradedState = (title, msg) => `<div class="pr2-empty"><div class="disc">${ic("i-warn")}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p></div>`;
+  var noReplyErr = () => Object.assign(new Error("INTERNAL"), { noReply: true });
   var UNKNOWN_METHOD_RE = /^\s*unknown method\b/i;
   var normalizeErr = (r) => {
     const raw = r && r.code != null ? r.code : r && r.error;
     let code = raw && typeof raw === "object" ? raw.code || raw.message || "INTERNAL" : raw;
-    code = code == null || code === "" ? "INTERNAL" : String(code);
+    const str = (v) => {
+      try {
+        return String(v);
+      } catch (e) {
+        return "INTERNAL";
+      }
+    };
+    code = code == null || code === "" ? "INTERNAL" : str(code);
     if (UNKNOWN_METHOD_RE.test(code)) code = "UNKNOWN_METHOD";
     const detail = r && r.message || raw && typeof raw === "object" && raw.message || "";
     const err = new Error(code);
     err.code = code;
+    err.rawCode = raw && typeof raw === "object" && ("code" in raw || "message" in raw) ? raw.code : raw;
     if (typeof detail === "string" && detail.trim()) err.detail = detail.trim();
-    if (r && r.step) err.step = String(r.step);
+    if (r && r.step) err.step = str(r.step);
     const data = r && r.data || raw && typeof raw === "object" && raw.data;
     const proto = data && typeof data === "object" && !Array.isArray(data) ? Object.getPrototypeOf(data) : void 0;
     if (proto === Object.prototype || proto === null) err.data = data;
@@ -2208,7 +2217,7 @@
         const reqId = `r${this._rid}-${++this._seq}`;
         const timer = setTimeout(() => {
           this._pending.delete(reqId), ent.rs.forEach(clearTimeout);
-          reject(new Error("INTERNAL"));
+          reject(noReplyErr());
         }, 3e4);
         const ent = { resolve, reject, timer, rs: [], m: method }, send = () => this.dispatchEvent(new CustomEvent("pr-call", { detail: { reqId, method, args }, bubbles: true, composed: true }));
         this._pending.set(reqId, ent);
@@ -2333,7 +2342,7 @@
         try {
           if (!Array.isArray((payload = JSON.parse(val)) && payload.results)) throw 0;
         } catch (e) {
-          return void (this._markDegraded("result-parse"), this._pending.forEach((p) => (clearTimeout(p.timer), p.rs.forEach(clearTimeout), p.reject(new Error("INTERNAL")))), this._pending.clear(), this.removeAttribute("pr-result"));
+          return void (this._markDegraded("result-parse"), this._pending.forEach((p) => (clearTimeout(p.timer), p.rs.forEach(clearTimeout), p.reject(noReplyErr()))), this._pending.clear(), this.removeAttribute("pr-result"));
         }
         const acked = [];
         payload.results.forEach((r) => {
@@ -2986,6 +2995,8 @@
       box.textContent = "", (gs || []).forEach((g) => box.appendChild(document.createElement("p")).textContent = LAST_PUPIL_SAY.replace(/\{student\}|\{group\}/g, (k) => k === "{group}" ? g : who || "This pupil")), box.hidden = !box.childElementCount;
     }
     _prepExtendDlg(it, tgt) {
+      const old = this.$("groupExtendDlg")._pxrQ;
+      old && old.shut && old.shut();
       this._extPreset = "6w";
       this.sr.querySelectorAll("#extPreset button").forEach((b) => (b.disabled = false, b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === "6w"))));
       this.$("extCustomWrap").hidden = true;
@@ -3749,7 +3760,14 @@
     }
     _pxrArm(target, it) {
       this._pxrItem = it || null, this._pxrC = { it: it || null, sid: this._pxrSid() }, this._pxrTarget = target, this.$("extGo").disabled = false, this.$("extGo").removeAttribute("aria-disabled");
-      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, pick: true, gbp: ukSchool(this.S.snap), enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: () => this._toast("Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f) }) : null;
+      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, pick: true, gbp: ukSchool(this.S.snap), enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: () => this._toast("Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f), onClosed: (x) => this._pxrClosed(x) }) : null;
+    }
+    _pxrClosed(x) {
+      if (!this._canWrite("reportProvisionExtensionClosed")) return;
+      const d = this.$("extCustomDate"), badDay = !/^\d{4}-\d\d-\d\d$/.test(d.value) || d.value < d.min;
+      const own2 = [["description", !this.$("extDesc").value.trim()], ["endDate", this._extPreset === "custom" && badDay && !x.missing.includes("endDate")]].filter((r) => r[1]).map((r) => r[0]);
+      this._bridgeCall("reportProvisionExtensionClosed", Object.assign({}, x, { missing: x.missing.concat(own2) })).catch(() => {
+      });
     }
     _pxrQuote(preset = this._extPreset || "6w", date = this.$("extCustomDate").value) {
       return this._pxrQ && (preset !== "custom" || date) ? this._pxrQ.quote(preset, preset === "custom" ? date : null) : null;

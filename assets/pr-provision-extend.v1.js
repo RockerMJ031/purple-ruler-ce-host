@@ -130,7 +130,8 @@ const REFUSED = new Set(['NOT_OWNER', 'PROVISION_NOT_FOUND', 'INVALID_END_DATE',
 /* 2026-12-30 EXT-WHY-BLOCKED(决策台 NO.10323;规格 docs/specs/SPEC-SCH-EXT-WHY-BLOCKED-r0.md 2.2 节,英文句 MJ 2026-12-30 定稿,逐字):
    提交钮灰着时按原因各说一句。句子只从 WHY_OF 这一张表取,表外的码、缺失、不是字符串一律 later;Add support 弹窗不走这张表。
    EXT_DATES_OVERLAP(CT-056 v0.1.73)只认按学生续的算价回包 exactRefuse 里逐字恰等的那一个。
-   OVERLAP_WHEN_OPEN:重叠而钮能点时钮旁写不写那一句(规格 2.4 节开关甲),关 = 不写。 */
+   OVERLAP_WHEN_OPEN:重叠而钮能点时钮旁写不写那一句(规格 2.4 节开关甲),关 = 不写。
+   CLOSE_LOG:没提交就关窗时,调不调宿主传进来的 onClosed(开关乙);MJ 2026-12-30 定「留」⇒ 开。宿主没传就什么也不发。 */
 const WHY = Object.freeze({
   later: `We couldn’t work out the price just now. Close this window and open Extend again. If it still doesn’t work, contact ${SUPPORT}.`,
   manual: `We can’t price this extension online. Contact ${SUPPORT} and we’ll arrange it with you.`,
@@ -142,7 +143,16 @@ const WHY = Object.freeze({
   sending: 'Sending your request — please keep this window open.',
   mail: '<n> (check the address)', noPrice: 'Price unavailable',
 });
-const OVERLAP = 'EXT_DATES_OVERLAP', ALREADY_CODE = 'EXT_GROUP_ALREADY_EXTENDED', OVERLAP_WHEN_OPEN = false;
+/* 上报只放行契约 CT-056 v0.1.74 第一、三节写死的值,逐字比(2026-12-31 gate r1,pages#3205:按字形放行会把大写的名字带出去)。
+   拒码:名单外有值 ⇒ other,原文不带;空 / 缺 ⇒ 没有拒码。TIMEOUT 不在这张表里:它只由页面自己判,回包里写着这个字也算名单外。产品:名单外 ⇒ 空串(后端记 other)。 */
+const LOG_REFUSE = new Set(['EXT_QUOTE_FAILED', 'EXT_DATES_OVERLAP', 'EXT_FILL_NEEDED', 'EXT_MANUAL_REVIEW', 'EXT_ENROLLED_ELSEWHERE', 'EXT_INPUT_BAD', 'EXT_ORDER_NOT_FOUND', 'EXT_ORDER_AMBIGUOUS',
+  'EXT_ORDER_UNREADABLE', 'EXT_ORDERS_TRUNCATED', 'EXT_CREDIT_UNREADABLE', 'EXT_LFH_MISSING', 'EXT_ROUTE_MISSING', 'EXT_SUBJECT_HOURS_SHORT', 'EXT_YEAR_GROUP_BAD', 'EXT_PRODUCT_UNRESOLVED',
+  'EXT_PUPILS_UNAVAILABLE', 'EXT_GROUP_ALREADY_EXTENDED', 'EXT_GROUP_ROWS_TRUNCATED', 'NOT_OWNER', 'PROVISION_NOT_FOUND', 'INVALID_END_DATE', 'END_DATE_UNKNOWN', 'INVALID_BREAKS', 'PRICE_MISSING',
+  'HOURS_UNKNOWN', 'CALENDAR_UNAVAILABLE', 'VALIDATION_FAILED', 'FORBIDDEN', 'INTERNAL']);
+const LOG_PRODUCT = new Set(['academy', 'compass', 'blueprint', 'distinction', 'evolve', 'catg']);
+/* 拒包按归一前的原始码 rawCode 判(2026-12-31 gate r2:页桥归一会把数组、空串、缺码都变成字符串码);TIMEOUT 只认页桥打的 noReply 标记;两样都没有又没有 code 的(页面自己抛的错)⇒ other。 */
+const codeName = (c) => (c === undefined || c === null || c === '' ? '' : LOG_REFUSE.has(c) ? c : 'other');
+const OVERLAP = 'EXT_DATES_OVERLAP', ALREADY_CODE = 'EXT_GROUP_ALREADY_EXTENDED', OVERLAP_WHEN_OPEN = false, CLOSE_LOG = true;
 const WHY_OF = new Map([['INVALID_END_DATE', WHY.end], ['END_DATE_UNKNOWN', WHY.noEnd], [OVERLAP, WHY.overlap], [ALREADY_CODE, WHY.already],
   ...['EXT_ORDER_NOT_FOUND', 'EXT_ORDER_AMBIGUOUS', 'EXT_MANUAL_REVIEW', 'EXT_LFH_MISSING', 'EXT_ROUTE_MISSING', 'EXT_INPUT_BAD', 'EXT_ENROLLED_ELSEWHERE',
     'PRICE_MISSING', 'HOURS_UNKNOWN', 'NOT_OWNER', 'VALIDATION_FAILED'].map((c) => [c, WHY.manual])]);
@@ -1185,7 +1195,7 @@ export function makeQuoter(opts) {
   let okT = null;
   const tgt = () => (pk ? pk.target() : o.target), pkBad = () => !!pk && (!pk.sel.size || !(okT && JSON.stringify(okT) === JSON.stringify(tgt())));   // 2026-12-10 gate r3(pages#2814):G 成不成立都要有一次成功报价、且其目标与当下勾选逐字相同(首发挂住 / 被拒 ⇒ 没有 okT ⇒ 灰)
   if (o.dlg && flow.notes) dlgNotes(o.dlg, order, o.enrolHref, pk, () => (pk.sel.size ? (last ? send(last.preset, last.newEndDate) : gate()) : pickNone()));
-  let why = '', heldWhy = '', sending = false;   // EXT-WHY-BLOCKED:本发的拒因 / 组已续那一句 / 提交在途
+  let why = '', heldWhy = '', sending = false, quoteCode = '';   // EXT-WHY-BLOCKED:本发的拒因 / 组已续那一句 / 提交在途 / 最近一次报价的拒码(只给关窗上报,不参与出句)
   let brBad = false, weekBad = false;   // 本发回包带了假期段却画不出 / 课表坏(只读课表或组的课表不合形):都排在拒因之前,每发开头清掉,上一发的坏不许顶替这一发的拒因(pw 留着上一发的,只供提交闸)。订单型在读日历之前就拒的回包本来不带 calendar ⇒ 不算画不出,照拒因说
   let held = false;   // ADDSUP-EVO-C EC6:ORDER_UNCONFIRMED 后锁窗;GROUPNOW-C GN7:组已续 ⇒ 专句、不可确认、不再发(两单共用这一个)
   const academy = o.productId === 'academy';
@@ -1203,7 +1213,11 @@ export function makeQuoter(opts) {
   const partOf = (n, api, key) => getPart(n).then((m) => (partOk(m, api) ? m[key](PART_DEPS) : null), () => null).then((mk) => (typeof mk === 'function' ? mk : null));   // 取不到 / 导出不合形 ⇒ null;只兜取件那一发的拒(导出判形由 partOk 一处管)
   const me = {}, live = () => !o.dlg || o.dlg._pxrQ === me;
   let partSt = null, F = null, A = null;
-  const partMark = (v) => { partSt = v; if (o.dlg) { if (v) o.dlg.setAttribute('data-pxr-part', v); else o.dlg.removeAttribute('data-pxr-part'); } };
+  const seal = () => { if (me.shut) me.shut(); };   // 窗已关而还没记 ⇒ 先记下关窗那一刻的样子,再往下改状态(没关 / 记过了 ⇒ 什么也不做)
+  const partMark = (v) => { seal(); partSt = v; if (o.dlg) { if (v) o.dlg.setAttribute('data-pxr-part', v); else o.dlg.removeAttribute('data-pxr-part'); } };
+  /* 关窗留痕按「这一次真打开」归属(me.at = 弹窗真打开的那一刻,由 openWhenSettled 写):窗开着换报价器 ⇒ 还是同一次开窗,时刻与「提交过没有」(me.sent)都接过来;
+     窗已关而它的 close 事件还没送到 ⇒ 前一只在这里先记,晚到的那个事件轮不到新的一只。 */
+  const prev = o.dlg && o.dlg._pxrQ; if (o.dlg && o.dlg.open) me.at = (prev && prev.at) || Date.now(), me.sent = !!(prev && prev.sent); else if (prev && prev.shut) prev.shut();
   if (o.dlg) o.dlg._pxrQ = me; partMark(null);
   /* GROUPNOW-C(CT-056 v0.1.28;pages docs/SPEC-SCH-GROUPNOW-EXTEND-CE-r0.md GN3–GN7):按组续课现算。补项与联系人四格照学生型;
      不收顶层 startDate(起算日只走补项);group 合形才出价;已续 ⇒ held(专句、不可确认、不再发);没有合形精确价恒不可确认。 */
@@ -1224,7 +1238,7 @@ export function makeQuoter(opts) {
   const fillValues = () => (F ? F.values(fillAsk) : {}), fillLab = (k) => (F && F.label ? F.label(k) : FILL_LABEL[k]);   // fillLab:美国学校的年级格叫 Grade(US-GRADE-ENTRY);补项件是缓存里的旧版 ⇒ 照旧名
   const fillCheck = () => { fillOk = F ? F.check(fillAsk) : new Set(); };
   const onFill = (commit) => {
-    fillCheck();
+    seal(); fillCheck();
     if (commit && !fillOpen() && last && JSON.stringify(fillValues()) !== sentFill) return send(last.preset, last.newEndDate);
     return gate();
   };
@@ -1363,13 +1377,14 @@ export function makeQuoter(opts) {
   }
 
   function send(preset, newEndDate, auto) {
+    seal();
     if (flow.addsup) return A ? A.send() : addsupLoad();   // SPLIT PR-B SP2
     if (held) return Promise.resolve(gate());   // 已续:不再发(GN7)
     if (preset === 'custom' && !endOk(newEndDate)) return Promise.resolve(badEnd());
     if (pk && !pk.sel.size) { last = { preset, newEndDate }; return Promise.resolve(pickNone()); }
     noEnd = false;   // 2026-11-23 nit④:选项合法 ⇒ 撤掉「这一选项还没价」那道灰
     if (F && fillAsk.length && fillOpen()) { last = { preset, newEndDate }; sumEnd(o.dlg, null); return Promise.resolve(gate()); }   // 补项没齐 ⇒ 不发,等补齐;2026-11-24 E-PXR-1:件没到(F 空)不在这里挡 —— 补项输入画不出、永远齐不了;照发不带 fill,回包经 show 重走取件
-    const my = ++gen; why = '', brBad = weekBad = false;
+    const my = ++gen; why = quoteCode = '', brBad = weekBad = false;
     if (!auto) chased = false; else seen = false; wait = true, sumEnd(o.dlg, null); if (priced || flow.grayFirst) gate(); else if (pk || auto || o.dlg.querySelector('.pxr-why')) gate(true); if (pk) ready(false);   // 2026-12-31 gate r2(pages#3199):订单型没价时重报价,在途不重判钮(与改前同),但灰着的钮旁不许还挂着上一发的原因 ⇒ 只把字换成「请稍等」; 2026-12-10 跟主干 #2809(pages#2814 冲突解法):两单各留 —— gate r3(#2814)pick 流程每一发在途都灰(回包前没有与当下勾选相同的 okT);PXR-TC-ROUTE:屏上有精确价时,新一发在途先灰;2026-12-09 EXT-GO-REACT:经 gate 灰(同一个 ok),按钮旁同时出 waitWhy,不再只灰不说;gate r1:学生型 / 组型首发也经 gate,灰时句子有字
     last = { preset, newEndDate };
     const args = Object.assign({ extendTarget: tgt(), preset, newEndDate }, flow.start && start && !fillAsk.includes('startDate') ? { startDate: start } : {},
@@ -1378,10 +1393,10 @@ export function makeQuoter(opts) {
     if (!academy && (cut || old || auto)) args.breaks = offeredIds ? offeredIds.filter((id) => !unchecked.has(id)) : [];
     const bare = !academy && !('breaks' in args);
     return Promise.resolve().then(() => o.call('getProvisionExtensionQuote', args)).then(
-      (data) => { if (my === gen && live()) return (wait = false), (okT = args.extendTarget), (seen = true), took(data, bare ? undefined : args.breaks, bare); },   // PXR-OPEN-FINAL-LAYOUT:回 took 的链(补发对齐那一发 / 取件),开窗等它落定;live():关窗重开后旧报价器的迟到回包不画进新窗
-      (e) => { if (my !== gen || !live()) return; wait = false; const c = e && typeof e.code === 'string' ? e.code : '';   // gate r3:失败支同一代次闸(迟到拒包不删新窗条款、不改新价行);Add support 件的 cur() 同闸
+      (data) => { if (my === gen && live()) return seal(), (wait = false), (okT = args.extendTarget), (seen = true), (quoteCode = codeName(isObj(data) && data.exact === false ? data.exactRefuse : '')), took(data, bare ? undefined : args.breaks, bare); },   // PXR-OPEN-FINAL-LAYOUT:回 took 的链(补发对齐那一发 / 取件),开窗等它落定;live():关窗重开后旧报价器的迟到回包不画进新窗
+      (e) => { if (my !== gen || !live()) return; seal(); wait = false; const c = e && typeof e.code === 'string' ? e.code : '';   // gate r3:失败支同一代次闸(迟到拒包不删新窗条款、不改新价行);Add support 件的 cur() 同闸
         if (bare && c === 'INVALID_BREAKS') { old = true; if (o.dlg) o.dlg.setAttribute('data-degraded', 'pxr:breaks-bare-refused'); return send(last.preset, last.newEndDate); }   // 只退这一次:其后带键,再被拒照今天
-        seen = true; refused(c, e && typeof e.code !== 'string' && typeof e.message === 'string' ? e.message : c); });   // 信托的桥把码放在 e.message:只拿去选钮旁那一句,价行、退回重发、关窗照旧只认 e.code
+        seen = true; quoteCode = !isObj(e) ? 'other' : e.noReply === true ? 'TIMEOUT' : codeName('rawCode' in e ? e.rawCode : 'code' in e ? e.code : e); refused(c, e && typeof e.code !== 'string' && typeof e.message === 'string' ? e.message : c); });   // 信托的桥把码放在 e.message:只拿去选钮旁那一句,价行、退回重发、关窗照旧只认 e.code
       // 2026-12-09 gate r2:兼容补发那一支不算回过包(链还没到终态)
   }
 
@@ -1417,6 +1432,29 @@ export function makeQuoter(opts) {
     return noted(estimateLine(o.dlg, { ok: false, code }));
   }
 
+  /* EXT-WHY-BLOCKED 开关乙(契约 CT-056 v0.1.74 第一至三节;规格勘误 e4):没提交就关 ⇒ 恰调一次 onClosed,键恰为契约那几个。
+     missing 只装契约第二节的项目名,不装填写的内容、名字与班号学生号;描述、自选日空着这两项归宿主补。
+     取样在关窗那一刻(2026-12-31 gate r1,pages#3205):open 属性一撤就记,不等排队的 close 事件;会改状态的各入口(发价、回包、取件、补项)动手前先 seal()。回调当场调,宿主读到的还是旧窗的字段。
+     回调抛错只吞掉,不挡关窗。回调名与旧件的 onUnsent 不同:新页面配到缓存里的旧件 ⇒ 不调,不会发出旧形状。 */
+  if (CLOSE_LOG && o.dlg && !flow.addsup && typeof o.onClosed === 'function' && isObj(o.target) && ['student', 'groupNow', 'order'].includes(o.target.kind)) {
+    let done = false; const noPick = () => !!pk && !pk.sel.size;
+    /* 报价回来了、没有拒码、页面认不出来。假期段画不出时价可能还在屏上(钮照样灰)⇒ 有价没价都算;其余几种只在没价时算,还有补项没填、或填了没发出去 ⇒ 不算(那是缺项)。 */
+    const unread = () => seen && !wait && (!partSt || partSt === 'late') && !quoteCode && !noEnd && !noPick()
+      && (!brOk || (!priced && !(!partSt && fillAsk.length > 0 && (fillOpen() || JSON.stringify(fillValues()) !== sentFill))));
+    me.shut = () => {
+      if (done || !me.at || o.dlg.open) return;
+      done = true; if (me.sent) return;
+      const missing = [...(partSt ? [] : fillAsk.filter((k) => !fillOk.has(k))), ...P.contactsMissing(), ...[['endDate', noEnd], ['groups', noPick()], ['lessonTimes', P.pwOpen()], ['learningPlace', lfhOpen()], ['academyRoute', routeOpen()],
+        ['terms', !!priced && !(tick && tick.checked)], ['priceWait', wait || partSt === 'wait'], ['formPart', partSt === 'fail' || (partSt === 'late' && !!priced)], ['quoteUnreadable', unread()]].filter((r) => r[1]).map((r) => r[0])];
+      const x = Object.assign({ kind: o.target.kind, productId: LOG_PRODUCT.has(o.productId) ? o.productId : '', missing, refuse: quoteCode, priced: !!priced,
+        openSeconds: Math.min(86400, Math.max(0, Math.round((Date.now() - me.at) / 1000))) }, o.target.kind === 'order' ? { orderRequestId: o.target.orderRequestId } : {});
+      new Promise((r) => r(o.onClosed(x))).catch(() => {});   // 只是留痕:回调抛错或回一个拒绝的 Promise 都不影响学校
+    };
+    const onClose = () => { if (live()) me.shut(); if (done || !live()) o.dlg.removeEventListener('close', onClose), ob && ob.disconnect(); };
+    const ob = typeof MutationObserver === 'function' ? new MutationObserver(onClose) : null;
+    o.dlg.addEventListener('close', onClose), ob && ob.observe(o.dlg, { attributes: true, attributeFilter: ['open'] });
+  }
+
   return {
     quote: (preset, newEndDate) => send(preset, newEndDate),
     breaks: () => (academy ? undefined : (offeredIds ? offeredIds.filter((id) => !unchecked.has(id)) : null)),
@@ -1427,7 +1465,7 @@ export function makeQuoter(opts) {
         ? Object.assign({}, base, priced.keys, A ? A.submitExtra() : {}, lfh.length ? { learningFromHome: Object.fromEntries(lfh.map((r) => [r.ref, lfhSel.get(r.ref)])) } : {}, route.length ? { learningRoute: Object.fromEntries(route.map((r) => [r.ref, routeSel.get(r.ref)])) } : {}, startOn ? { startDate: start } : {}, more)
         : Object.assign({}, base, more);
     },
-    placed: placedText, regate: () => { sending = false; gate(); }, judge: () => gate(), sending: () => { sending = true; gate(); }, need, already: () => { heldWhy = WHY.already; gate(); },   // regate 只在提交有了结果时叫(撤「正在提交」那一句);只想重判一次用 judge。already:宿主提交被拒「组已续」并锁钮时出那一句(不改报价与锁法);PXR-TC-ROUTE:宿主提交回包后(失败留窗)按当前报价重算提交钮
+    placed: placedText, regate: () => { sending = false; gate(); }, judge: () => gate(), sending: () => { sending = me.sent = true; gate(); }, need, already: () => { heldWhy = WHY.already; gate(); },   // regate 只在提交有了结果时叫(撤「正在提交」那一句);只想重判一次用 judge。already:宿主提交被拒「组已续」并锁钮时出那一句(不改报价与锁法);PXR-TC-ROUTE:宿主提交回包后(失败留窗)按当前报价重算提交钮
     refused: refusedText,
     hold: () => { held = true; gate(); },   // EC6
     phase,   // TRUST-EXT-GO-REACT(NO.9012 / NO.9047):信托宿主读在途 / 已锁的只读出口
@@ -1623,7 +1661,7 @@ export function openWhenSettled(dlg, start, trigger, capMs = 6000, before) {
   if (rootBusy(dlg, R)) return false;
   const btn = trigger && typeof trigger.setAttribute === 'function' ? trigger : null, was = !!(btn && btn.disabled); let t, capped = false; dlg._pxrOpening = true, (dlg._pxrNoOpen = false), (R._pxrOpening = dlg), (dlg._pxrDlg = true);
   if (btn) btn.disabled = true, btn.setAttribute('aria-busy', 'true'), btn.getAttribute('data-pxr-wait') === 'go' || (btn.style.setProperty('--pxr-cap', capMs + 'ms'), btn.classList.add('pxr-wait'), btn.setAttribute('data-pxr-wait', ''), void btn.offsetWidth, btn.setAttribute('data-pxr-wait', 'go'));
-  const open = () => { dlg._pxrOpening = false; if (R._pxrOpening === dlg) R._pxrOpening = null; if (btn) btn.disabled = was, btn.removeAttribute('aria-busy'), btn.removeAttribute('data-pxr-wait'), btn.classList.remove('pxr-wait'); if (!dlg._pxrNoOpen && !dlg.open && typeof dlg.showModal === 'function') typeof before === 'function' && before(), dlg.showModal(); };
+  const open = () => { dlg._pxrOpening = false; if (R._pxrOpening === dlg) R._pxrOpening = null; if (btn) btn.disabled = was, btn.removeAttribute('aria-busy'), btn.removeAttribute('data-pxr-wait'), btn.classList.remove('pxr-wait'); if (!dlg._pxrNoOpen && !dlg.open && typeof dlg.showModal === 'function') typeof before === 'function' && before(), dlg.showModal(), dlg._pxrQ && (dlg._pxrQ.at = Date.now()); };
   Promise.race([Promise.resolve().then(start).catch(() => null), new Promise((r) => { t = setTimeout(() => r((capped = true)), capMs); })]).then(() => (clearTimeout(t), capped || !btn ? open() : (btn.setAttribute('data-pxr-wait', 'done'), setTimeout(open, 80))));
   return true;
 }
