@@ -155,7 +155,7 @@ const codeName = (c) => (c === undefined || c === null || c === '' ? '' : LOG_RE
 const OVERLAP = 'EXT_DATES_OVERLAP', ALREADY_CODE = 'EXT_GROUP_ALREADY_EXTENDED', OVERLAP_WHEN_OPEN = false, CLOSE_LOG = true;
 const WHY_OF = new Map([['INVALID_END_DATE', WHY.end], ['END_DATE_UNKNOWN', WHY.noEnd], [OVERLAP, WHY.overlap], [ALREADY_CODE, WHY.already],
   ...['EXT_ORDER_NOT_FOUND', 'EXT_ORDER_AMBIGUOUS', 'EXT_MANUAL_REVIEW', 'EXT_LFH_MISSING', 'EXT_ROUTE_MISSING', 'EXT_INPUT_BAD', 'EXT_ENROLLED_ELSEWHERE',
-    'PRICE_MISSING', 'HOURS_UNKNOWN', 'NOT_OWNER', 'VALIDATION_FAILED'].map((c) => [c, WHY.manual])]);
+    'PRICE_MISSING', 'HOURS_UNKNOWN', 'NOT_OWNER', 'PROVISION_NOT_FOUND', 'VALIDATION_FAILED'].map((c) => [c, WHY.manual])]);
 const ACT_LABEL = { provisionExtend: COPY.extend };
 const BANDS = ['amber', 'red', 'ended'];
 const TONE = { amber: 'amber', red: 'red', ended: 'ghost', unknown: 'ghost' };
@@ -1054,7 +1054,7 @@ function finBox(dlg, on, pre) {
 
 /* ── 估价控制器:一个弹窗一只 ──────────────────────────────────────────────────────────────────
    opts:{ dlg, call(method, args) ⇒ Promise<data>(拒包 reject 带 .code), target(extendTarget),
-          productId, noteEl, weekPresets(周数预设钮集合), onRefuse(code), onReady(bool) }
+          productId, noteEl, weekPresets(周数预设钮集合), onRefuse(code, say), onReady(bool) }
    开窗即清掉上一窗留下的估价行与假期区。END_DATE_UNKNOWN ⇒ 禁 weekPresets(自填照可用);
    onRefuse 只在要宿主出 toast 的两个码(NOT_OWNER / PROVISION_NOT_FOUND)上回调;PROVISION_NOT_FOUND 另由本件关窗(CT-056 §五)。
    quote(preset, newEndDate):发 getProvisionExtensionQuote;非 academy 首发 breaks:[] 探出 breaksOffered,
@@ -1427,7 +1427,7 @@ export function makeQuoter(opts) {
     if (code === 'INVALID_END_DATE') say(COPY.badDate);
     else if (code === 'END_DATE_UNKNOWN') { say(COPY.dateUnknown); for (const b of o.weekPresets || []) b.disabled = true; }
     else if (code === 'INVALID_BREAKS') say(COPY.badBreaks);
-    if ((code === 'NOT_OWNER' || code === 'PROVISION_NOT_FOUND') && typeof o.onRefuse === 'function') o.onRefuse(code);
+    if ((code === 'NOT_OWNER' || code === 'PROVISION_NOT_FOUND') && typeof o.onRefuse === 'function') o.onRefuse(code, code === 'PROVISION_NOT_FOUND' ? WHY_OF.get(code) : '');   // EWB-GONE(NO.10323 勘误 e7):找不到这张单再试也没用 ⇒ 句子由本件给,宿主照出
     if (code === 'PROVISION_NOT_FOUND' && o.dlg) { o.dlg._pxrNoOpen = true; if (o.dlg.open) o.dlg.close(); }   // 还没开窗 ⇒ 落定后也不开
     return noted(estimateLine(o.dlg, { ok: false, code }));
   }
