@@ -36,6 +36,8 @@ const ccr = (n) => (n / 100).toFixed(2);
 /* 文案表:CT-056 §6.3 六键逐字 + §五 END_DATE_UNKNOWN 那句逐字;前五键按 v0.1.13 勘误 §四 逐字(tcLabel 待定字,先用契约稿);
    tcWhy 照抄报名页 TC_MUST_ACCEPT(既有灰钮原因句);其余为本件补的界面短语。
    `<n>` / `<id>` 是占位,由 fill() 替换。消费者按常量断言,不抄字面。 */
+/* 2026-12-30 EXT-WHY-BLOCKED:公开支持邮箱只写这一处,各句引用。这一行行尾不挂注释:tests/trust-overview-parity.spec.js 按整行认常量。 */
+const SUPPORT = 'support@purpleruler.com';
 export const COPY = Object.freeze({
   enrolledElsewhere: 'Extend their {X} course instead. To return to Academy, contact us.',   // NO.9689(MJ 12-19 定 B,编排者默认句):改短,只一处 {X}
   estimateNote: EXACT_NOTE,
@@ -48,7 +50,7 @@ export const COPY = Object.freeze({
   tcWhy: 'Please read and accept the terms and conditions before submitting.', resultHanded: 'Extension sent to our team. We couldn\'t confirm the price automatically, so we\'ll confirm it with you by email.', resultOk: 'Extension requested', resultBad: 'Extension not sent', resultClose: 'Close',
   /* PXR-RESULT-TWO-STATE(2026-11-25,MJ 15:3xZ 回「可以」,逐字;<name> / <id> 是变量):只在确定的两态用,其余照上面两句。 */
   outPlacedH: 'Extension request submitted', outPlacedT: 'Your request for <name> has been received. Order reference: <id>. A confirmation email has been sent to you. No further action is needed.',
-  outNoneH: 'Extension request not submitted', outNoneT: 'Nothing has been sent and no order was created. Please try again. If it fails again, contact support@purpleruler.com.',   // EXT-RESULT-BOX(NO.8204;MJ 18:0x):resultHanded = 已转人工那一支结果框正文
+  outNoneH: 'Extension request not submitted', outNoneT: `Nothing has been sent and no order was created. Please try again. If it fails again, contact ${SUPPORT}.`,   // EXT-RESULT-BOX(NO.8204;MJ 18:0x):resultHanded = 已转人工那一支结果框正文
   lfhRequired: 'Select where each pupil will learn',
   lfhPupil: 'Pupil <n>',
   nothingEnding: 'Nothing ending in the next 28 days',
@@ -125,6 +127,25 @@ const ROUTE_MINS = 20;
 /* CT-056 §五 原因码闭集(十个)。闭集内 ⇒ 后端明确拒了 ⇒ 估价行提示形;闭集外(INTERNAL / 超时 / 桥没路由)⇒ 请求失败,红 + 留痕。 */
 const REFUSED = new Set(['NOT_OWNER', 'PROVISION_NOT_FOUND', 'INVALID_END_DATE', 'END_DATE_UNKNOWN', 'INVALID_BREAKS',
   'PRICE_MISSING', 'HOURS_UNKNOWN', 'CALENDAR_UNAVAILABLE', 'VALIDATION_FAILED', 'DUPLICATE_PENDING_REQUEST']);
+/* 2026-12-30 EXT-WHY-BLOCKED(决策台 NO.10323;规格 docs/specs/SPEC-SCH-EXT-WHY-BLOCKED-r0.md 2.2 节,英文句 MJ 2026-12-30 定稿,逐字):
+   提交钮灰着时按原因各说一句。句子只从 WHY_OF 这一张表取,表外的码、缺失、不是字符串一律 later;Add support 弹窗不走这张表。
+   EXT_DATES_OVERLAP(CT-056 v0.1.73)只认按学生续的算价回包 exactRefuse 里逐字恰等的那一个。
+   OVERLAP_WHEN_OPEN:重叠而钮能点时钮旁写不写那一句(规格 2.4 节开关甲),关 = 不写。 */
+const WHY = Object.freeze({
+  later: `We couldn’t work out the price just now. Close this window and open Extend again. If it still doesn’t work, contact ${SUPPORT}.`,
+  manual: `We can’t price this extension online. Contact ${SUPPORT} and we’ll arrange it with you.`,
+  overlap: `These dates overlap this pupil’s current order. Contact ${SUPPORT} and we’ll sort it out with you.`,
+  refill: 'We couldn’t use these details: <n>. Check them and try again.',
+  part: 'Part of this form didn’t load. Close this window and open Extend again.',
+  end: 'Pick an end date after the current one.', noEnd: 'Pick a date — we don’t have an end date on file.',
+  already: 'This group has already been extended, so there’s nothing more to send.',
+  sending: 'Sending your request — please keep this window open.',
+  mail: '<n> (check the address)', noPrice: 'Price unavailable',
+});
+const OVERLAP = 'EXT_DATES_OVERLAP', ALREADY_CODE = 'EXT_GROUP_ALREADY_EXTENDED', OVERLAP_WHEN_OPEN = false;
+const WHY_OF = new Map([['INVALID_END_DATE', WHY.end], ['END_DATE_UNKNOWN', WHY.noEnd], [OVERLAP, WHY.overlap], [ALREADY_CODE, WHY.already],
+  ...['EXT_ORDER_NOT_FOUND', 'EXT_ORDER_AMBIGUOUS', 'EXT_MANUAL_REVIEW', 'EXT_LFH_MISSING', 'EXT_ROUTE_MISSING', 'EXT_INPUT_BAD', 'EXT_ENROLLED_ELSEWHERE',
+    'PRICE_MISSING', 'HOURS_UNKNOWN', 'NOT_OWNER', 'VALIDATION_FAILED'].map((c) => [c, WHY.manual])]);
 const ACT_LABEL = { provisionExtend: COPY.extend };
 const BANDS = ['amber', 'red', 'ended'];
 const TONE = { amber: 'amber', red: 'red', ended: 'ghost', unknown: 'ghost' };
@@ -511,12 +532,13 @@ export const FILL_KINDS = Object.freeze(['yearGroup', 'schedule', 'subject', 'su
 export const FILL_KINDS_GN = Object.freeze([...FILL_KINDS, 'customTiming']);
 /* 回包里的 group(CT-056 v0.1.28 第三节;groupNow 才有):键不在 ⇒ undefined(旧后端:不显示人数);
    恰两键、memberCount 正整数、schedule 为 null 或合形行数组(每行恰 { day, start })⇒ 拷贝;其余 ⇒ null(调用方不出价、退通用句)。 */
+const schedOk = (v) => v === null || (Array.isArray(v) && v.length > 0 && v.every((r) => isObj(r) && Object.keys(r).length === 2 && DAYS.includes(r.day) && typeof r.start === 'string'));
 export function groupOf(q) {
   if (!isObj(q) || !Object.prototype.hasOwnProperty.call(q, 'group')) return undefined;
-  const v = q.group, rowOk = (r) => isObj(r) && Object.keys(r).length === 2 && DAYS.includes(r.day) && typeof r.start === 'string';
+  const v = q.group;
   if (!isObj(v) || Object.keys(v).length !== 2 || !Object.prototype.hasOwnProperty.call(v, 'schedule')) return null;
   if (!(Number.isInteger(v.memberCount) && v.memberCount > 0)) return null;
-  if (v.schedule !== null && !(Array.isArray(v.schedule) && v.schedule.length > 0 && v.schedule.every(rowOk))) return null;
+  if (!schedOk(v.schedule)) return null;
   return { memberCount: v.memberCount, schedule: v.schedule === null ? null : v.schedule.map((r) => ({ day: r.day, start: r.start })) };
 }
 export function fillNeededOf(q) {
@@ -1097,7 +1119,7 @@ const flowOf = (t) => (!isObj(t) ? FLOW_PLAIN : t.kind === 'student' ? FLOW_STU 
 function esiShell(c) {
   let addonOff = null, fin = null, pwT = null;   // pwT:2026-12-04 EXT-PW 只读课表的确认框(没出 ⇒ null)
   const addonSel = new Set();
-  const contactsMissing = () => (fin ? CONTACT_FIELDS.filter((k) => { const v = fin[k].value.trim(), ok = (k) => /Email$/.test(k) ? FIN_EMAIL_RE.test(v) : true; return !(v.length <= 200 && (v ? ok(k) : !CONTACT_REQUIRED.includes(k))); }).map((k) => CONTACT_LABEL[k]) : []);   // 必填照报名链三道门(财务两格 + itEmail),itName 选填
+  const contactsMissing = () => (fin ? CONTACT_FIELDS.filter((k) => { const v = fin[k].value.trim(), ok = (k) => /Email$/.test(k) ? FIN_EMAIL_RE.test(v) : true; return !(v.length <= 200 && (v ? ok(k) : !CONTACT_REQUIRED.includes(k))); }) : []);   // 必填照报名链三道门(财务两格 + itEmail),itName 选填
   return {
     draw: (q, ask, F, onFill, pw) => {
       derivedBox(c.dlg, derivedOf(q), ask, weeklyMinutesOf(q)); pwT = pwBox(c.dlg, pw, c.href, () => c.gate());
@@ -1108,7 +1130,8 @@ function esiShell(c) {
       fin = finBox(c.dlg, c.flow.contacts && isObj(q), financePrefillOf(q)); if (fin) for (const k of CONTACT_FIELDS) fin[k].oninput = () => c.gate();
       esiTidy(c.dlg);
     },
-    contactsMissing, pwOpen: () => !!pwT && !pwT.checked, wait: (on) => { const b = c.dlg && c.dlg.querySelector('.pxr-pw[data-pw="wait"]'); if (on) pwT = pwBox(c.dlg, 'wait'); else if (b) b.remove(), esiTidy(c.dlg); },   // EXT-PW-WAIT:开窗出等待块;回包判出(含被拒 / 失败)即撤
+    contactsMissing, contactLab: (k) => (/Email$/.test(k) && fin && fin[k].value.trim() ? fill(WHY.mail, CONTACT_LABEL[k]) : CONTACT_LABEL[k]),   // EXT-WHY-BLOCKED:填了但格式不对 ⇒ 带 (check the address)
+    pwOpen: () => !!pwT && !pwT.checked, wait: (on) => { const b = c.dlg && c.dlg.querySelector('.pxr-pw[data-pw="wait"]'); if (on) pwT = pwBox(c.dlg, 'wait'); else if (b) b.remove(), esiTidy(c.dlg); },   // EXT-PW-WAIT:开窗出等待块;回包判出(含被拒 / 失败)即撤
     quoteExtra: () => (addonOff ? { addonIds: Array.from(addonSel) } : {}),
     submitExtra: () => Object.assign({}, addonOff ? { addonIds: [...addonSel] } : {}, fin ? Object.fromEntries(CONTACT_FIELDS.map((k) => [k, fin[k].value.trim()])) : {}),
   };
@@ -1162,6 +1185,8 @@ export function makeQuoter(opts) {
   let okT = null;
   const tgt = () => (pk ? pk.target() : o.target), pkBad = () => !!pk && (!pk.sel.size || !(okT && JSON.stringify(okT) === JSON.stringify(tgt())));   // 2026-12-10 gate r3(pages#2814):G 成不成立都要有一次成功报价、且其目标与当下勾选逐字相同(首发挂住 / 被拒 ⇒ 没有 okT ⇒ 灰)
   if (o.dlg && flow.notes) dlgNotes(o.dlg, order, o.enrolHref, pk, () => (pk.sel.size ? (last ? send(last.preset, last.newEndDate) : gate()) : pickNone()));
+  let why = '', heldWhy = '', sending = false;   // EXT-WHY-BLOCKED:本发的拒因 / 组已续那一句 / 提交在途
+  let brBad = false, weekBad = false;   // 本发回包带了假期段却画不出 / 课表坏(只读课表或组的课表不合形):都排在拒因之前,每发开头清掉,上一发的坏不许顶替这一发的拒因(pw 留着上一发的,只供提交闸)。订单型在读日历之前就拒的回包本来不带 calendar ⇒ 不算画不出,照拒因说
   let held = false;   // ADDSUP-EVO-C EC6:ORDER_UNCONFIRMED 后锁窗;GROUPNOW-C GN7:组已续 ⇒ 专句、不可确认、不再发(两单共用这一个)
   const academy = o.productId === 'academy';
   const unchecked = new Set();
@@ -1171,7 +1196,7 @@ export function makeQuoter(opts) {
   let cut = false, old = false; if (o.dlg) o.dlg.removeAttribute('data-degraded');
   let noEnd = false;   // 2026-11-23 #2182 r1 nit④(编排者 12:50Z 裁 A):自选日被 badEnd 判掉、还没选出合法日期 ⇒ 这一选项没有价,钮灰;send 收到合法选项时清
   /* 2026-11-22 SPLIT PR-B(规格 SP1–SP3):补项件 F / Add support 件 A 用到才取。取件函数由宿主注入(包宿主自己的 importWithRetry);没传 / 不是函数 ⇒ 当取不到,壳自己不 import。
-     partSt:'wait' 在途 / 'fail' 取不到、导出不合形或没传取件函数 / null;非 null ⇒ 确认钮不可点、通用句,弹窗 data-pxr-part 记同值(壳内常量,不含个人信息)。
+     partSt:'wait' 在途 / 'fail' 取不到、导出不合形或没传取件函数 / 'late' 过期才到(说真原因,有价就说重开窗)/ null;非 null ⇒ 确认钮不可点、通用句,弹窗 data-pxr-part 记同值(壳内常量,不含个人信息)。
      关窗重开 = 换了一只报价器 ⇒ 旧报价器的件晚到不再碰弹窗(live)。 */
   const loadPart = typeof o.loadPart === 'function' ? o.loadPart : null;
   const getPart = (n) => (loadPart ? parts[n] ?? (parts[n] = Promise.resolve().then(() => loadPart(n))) : Promise.reject(new Error('NO_LOADER')));
@@ -1207,28 +1232,37 @@ export function makeQuoter(opts) {
      原来四类(补项与联系人、课表确认、LfH、条款)句子逐字照旧;补上原来钮灰而句子为空的四类:自选日无效 ⇒ endWhy;报价在途 / 补项件在取 ⇒ waitWhy;
      没有精确价、假期段画不出、补项件取不到、课表坏 ⇒ noPriceWhy。held(组已续 / 订单未确认)有专句,这里不另写。 */
   const endWhy = () => { const c = cust(), m = c && /^\d{4}-\d{2}-\d{2}$/.test(c.min) ? new Date(c.min + 'T00:00:00Z') : null; if (m) m.setUTCDate(m.getUTCDate() - 1); return m ? fill(COPY.endWhy, ymd(m.toISOString().slice(0, 10)), '<d>') : COPY.pickEnd; };
-  const gate = () => {
+  const blockWhy = () => (flow.addsup ? COPY.noPriceWhy : partSt === 'fail' || (partSt === 'late' && priced) ? WHY.part : pk && !pk.sel.size ? COPY.pickNone : brBad ? WHY.later : weekBad ? WHY.manual : why === 'EXT_FILL_NEEDED' && fillAsk.length ? fill(WHY.refill, fillAsk.map(fillLab).join(', ')) : WHY_OF.get(why) || WHY.later);
+  /* 没价时价行两种写法只看钮:能点(转人工)⇒ 原句;灰 ⇒ 不说「会来确认」(这一单发不出去)。 */
+  /* 组已续有两种来法:正常回包锁窗(heldWhy),那一句盖过一切;整发被拒不锁窗、还能补能改 ⇒ 照规格第四节的次序排队(缺项 ⇒ 补填件取不到 ⇒ 查拒因表得这一句)。 */
+  const already = () => !!flow.group && why === ALREADY_CODE;
+  const priceRow = (ok) => { const e = !flow.addsup && o.dlg ? o.dlg.querySelector('.pr2-estimate') : null; if (e && [EXACT_UNAVAILABLE, WHY.noPrice].includes(e.textContent)) e.textContent = ok ? EXACT_UNAVAILABLE : WHY.noPrice; };
+  const noted = (r) => (gate(), r);   // 价行写在 gate 之后的几处:再判一次,让价行跟上钮
+  const gate = (mute) => {   // mute === true:只换钮旁那句、按灰着说,不碰钮与价行(勾选框的 onchange 会把事件传进来 ⇒ 只认严格 true)
     const fm = P.contactsMissing(), ask = lfhOpen() || routeOpen(), need = !!priced && !(tick && tick.checked), open = fillOpen() || fm.length > 0, pwq = P.pwOpen();
-    const miss = (partSt ? [] : fillAsk.filter((k) => !fillOk.has(k)).map(fillLab)).concat(fm).join(', ');   // gate r4:补项件在取 / 取不到 ⇒ 补项输入没画,不点名补项(状态句由下面 waitWhy / noPriceWhy 说)
+    const miss = (partSt ? [] : fillAsk.filter((k) => !fillOk.has(k)).map(fillLab)).concat(fm.map(P.contactLab)).join(', ');   // gate r4:补项件在取 / 取不到 ⇒ 补项输入没画,不点名补项(状态句由下面 waitWhy / noPriceWhy 说)
     const exactGate = flow.needsExact ? !!priced : true;   // 2026-11-22 PR-A:精确价闸由 ready 行的两项拆成具名量(取流程件 needsExact),原注见下一行
     const ok = !partSt && !held && brOk && !need && !ask && !open && exactGate && !(!priced && fillAsk.length > 0) && !(wait && priced) && !(wait && flow.grayFirst && !seen) && !noEnd && !pwq && pw !== 'bad' && !pkBad();   // 2026-12-09 gate r1(pages#2809):学生型 / 组型一次包都没回过、首发在途 ⇒ 灰(原来只靠 grayFirst 那一下撑着,need() 点击重算会放开);回过包后无精确价的重报价在途照旧可点(Q3 人工路,PXR-TCR-NOPRICE-INFLIGHT-OPEN);补项清单在而还没出价(补项未齐,或补齐后那一发被拒 / 失败)⇒ 提交钮灰;EXT-PW-CONFIRM:确认并进这一道门;addSupport / groupNow:没出精确价就不可确认;PXR-TC-ROUTE:屏上是精确价、新一发在途 ⇒ 灰,回包前不许拿旧价提交
-    whyLine(o.dlg, ok || held ? '' : miss ? fill(COPY.fillWhy, miss) : pwq ? COPY.pwWhy : ask ? (lfhOpen() ? COPY.lfhRequired : ROUTE_ASK.why) : need ? COPY.tcWhy : noEnd ? endWhy() : wait || partSt === 'wait' ? COPY.waitWhy : COPY.noPriceWhy);
-    ready(ok);
+    whyLine(o.dlg, sending ? WHY.sending : held || heldWhy ? heldWhy : ok && mute !== true ? (OVERLAP_WHEN_OPEN && why === OVERLAP ? WHY.overlap : '') : miss ? fill(COPY.fillWhy, miss) : pwq ? COPY.pwWhy : ask ? (lfhOpen() ? COPY.lfhRequired : ROUTE_ASK.why) : need ? COPY.tcWhy : noEnd ? endWhy() : wait || partSt === 'wait' ? COPY.waitWhy : blockWhy());
+    if (mute !== true) priceRow(ok), ready(ok);
   };
   /* EXT-GO-REACT:宿主在钮灰(aria-disabled)或自己的两格(描述、自选日)空着时点了提交 ⇒ need({ desc?, end? }) —— 两格传节点表示「空着」。
      缺项按屏上先后列进缺项句(总述 goWhy,红字加粗,role=alert);第一处缺项描红框、滚到视野中间、聚焦;没有可列的项 ⇒ 出 gate 的状态句。有话可说 ⇒ true。 */
   const need = (x) => {
     const e = isObj(x) ? x : {}, d = o.dlg, list = [], add = (label, node, g = 'grpCourse') => node && node.isConnected && list.push({ label, g, node });   // gate r4:只列屏上真有控件的缺项(补项件挂住 / 取不到时补项输入没画,不许要人填不存在的格、也不盖状态句)
     if (!d) return false;
+    if (!heldWhy) {   // 组已续且锁了窗 ⇒ 不列缺项,点了还是那一句
     if (e.desc) add(COPY.missDesc, e.desc);
     if (e.end || noEnd) add(COPY.missEnd, e.end || cust());
     for (const k of fillAsk) if (!fillOk.has(k)) add(fillLab(k), d.querySelector(`[data-fill="${k}"]`));
     const fm = P.contactsMissing();
-    for (const k of CONTACT_FIELDS) if (fm.includes(CONTACT_LABEL[k])) add(CONTACT_LABEL[k], d.querySelector(`[data-fin="${k}"]`), 'grpWho');
+    for (const k of fm) add(P.contactLab(k), d.querySelector(`[data-fin="${k}"]`), 'grpWho');
     if (P.pwOpen()) add(COPY.pwOk, d.querySelector('[data-pw-ok]'));
     if (lfhOpen()) add(COPY.missLfh, [...d.querySelectorAll('.pxr-lfh .pxr-lfhrow')].find((r) => !r.querySelector('input:checked')), 'grpWhere');
     if (routeOpen()) add(COPY.missRoute, [...d.querySelectorAll('.pxr-routerow')].find((r) => !r.querySelector('input:checked')), 'grpWhere');
     if (priced && !(tick && tick.checked)) add(COPY.missTc, tick, 'grpWhere');
+    }
+    if (already() && list.length === 1 && e.desc) list.length = 0;   // 整发被拒的组已续、只差描述 ⇒ 不催学校写描述,还是那一句
     list.sort((a, b) => (!a.node ? 1 : !b.node ? -1 : a.node.compareDocumentPosition(b.node) & 4 ? -1 : 1));   // 4 = b 在 a 之后
     gate();
     const w0 = d.querySelector('.pxr-why'), text = list.length ? fill(COPY.goWhy, list.map((r) => r.label).join(', ')) : (w0 ? w0.textContent : '');
@@ -1253,7 +1287,7 @@ export function makeQuoter(opts) {
     if (!isObj(q)) return; face = q;   // null(被拒 / 失败)与非对象回包一律不重画,已填的留着(#2137 r1 nit)
     const want = fillNeededOf(q);
     subOpts = subOptionsOf(q);
-    const kinds = flow.kinds; pw = pwStateOf(q);
+    const kinds = flow.kinds; pw = pwStateOf(q), weekBad = weekBad || pw === 'bad';
     const bad = pw === 'bad' || want === null || (Array.isArray(want) && (!want.every((k) => kinds.includes(k)) || (want.includes('subCategory') && !subOpts.length)));
     if (bad) fillAsk = [];
     else if (Array.isArray(want) && want.length) fillAsk = want.slice();
@@ -1283,11 +1317,12 @@ export function makeQuoter(opts) {
      报价在途一律置灰(订单型也是),组已锁时点钮出锁句。'held' 已锁 / 'wait' 报价或补项件在途 / '' 其余。不画、不改任何状态。 */
   const phase = () => (held ? 'held' : wait || partSt === 'wait' ? 'wait' : '');
   const show = (data) => {
+    why = isObj(data) && data.exact === false && (data.exactRefuse !== OVERLAP || flow === FLOW_STU) ? data.exactRefuse : '';
     if (!F && wantsFill(data)) return fillLoad(data);   // SPLIT PR-B SP1:要补项(或 groupNow)而补项件还没到 ⇒ 先取件
     if (flow.group) {
-      grp = groupOf(data);
-      if (isObj(data) && data.exact === false && data.exactRefuse === 'EXT_GROUP_ALREADY_EXTENDED') return hold(GROUP_ALREADY);   // v0.1.29.2 第二节
-      if (grp === null) { terms(null); return note(o.dlg, EXACT_UNAVAILABLE); }   // group 不合形 ⇒ 不出价(v0.1.28 第八节)
+      grp = groupOf(data), weekBad = isObj(data) && isObj(data.group) && !schedOk(data.group.schedule);
+      if (isObj(data) && data.exact === false && data.exactRefuse === ALREADY_CODE) return (heldWhy = WHY.already), hold(GROUP_ALREADY);   // v0.1.29.2 第二节
+      if (grp === null) { terms(null); return noted(note(o.dlg, EXACT_UNAVAILABLE)); }   // group 不合形 ⇒ 不出价(v0.1.28 第八节)
     }
     const r = pwStateOf(data) === 'bad' ? estimateFailed(o.dlg) : estimateLine(o.dlg, { ok: true, data }, flow.kinds, o.productId); terms(data); if (order && isObj(data) && typeof data.endDiffers === 'boolean') diffLine(o.dlg, data.endDiffers, o.enrolHref); return r; };
   if (o.dlg) o.dlg.classList.toggle('pxr-lay', o.dlg.hasAttribute('data-pxr-lay') && flow === FLOW_STU), o.dlg.querySelectorAll('.pxr-sum, .pxr-tags, .pr2-estimate, .pxr-breaks, .pxr-tcw, .pxr-why, .pxr-lfh, .pxr-route, .pxr-start, .pxr-asdates, .pxr-esi').forEach((n) => n.remove()), flow.start && o.productId === 'compass' && P.wait(true);   // EXT-PW-WAIT 只在 Compass 学生型(规格第一节)
@@ -1301,12 +1336,15 @@ export function makeQuoter(opts) {
   const badEnd = () => { ++gen; wait = false, priced = null, (tick = tcBox(o.dlg, null)), note(o.dlg, ''), sumEnd(o.dlg, null); noEnd = true; if (cust() && cust().getRootNode().activeElement !== cust()) cust().value = '';   /* EXT-GO-REACT:框有焦点(学校正在手输)不清,否则年份第一位(0002-…)就把整格吃掉 */ last = { preset: 'custom', newEndDate: '' }; say(COPY.pickEnd); gate(); };
   /* SPLIT PR-B SP1 / SP3:在途 / 取不到 ⇒ 派生、加购、联系人照画(esi),补项输入不画、不出价、不可确认;件到了按当下回包重走 show。 */
   const wantsFill = (q) => flow.group ? true : isObj(q) && Array.isArray(q.fillNeeded) && q.fillNeeded.length > 0;
-  const partHold = (v, data) => { partMark(v); esi(data); terms(null); sumEnd(o.dlg, null); return note(o.dlg, v === 'fail' ? EXACT_UNAVAILABLE : ''); };   // 在途只清价行(还没判出取不到,不说「价格不可用」);失败才写通用句
+  const partHold = (v, data) => { partMark(v); esi(data); terms(null); sumEnd(o.dlg, null); return noted(note(o.dlg, v === 'fail' ? EXACT_UNAVAILABLE : '')); };   // 在途只清价行(还没判出取不到,不说「价格不可用」);失败才写通用句
   const fillLoad = (data) => {
     const my = gen;
     partHold('wait', data);
     return partOf(FILL_FILE, FILL_API, 'fillPartOf').then((mk) => {
-      if (my !== gen || !live()) return;
+      if (my !== gen || !live()) {   // 2026-12-30 EXT-WHY-BLOCKED:取件途中又重报价而那一发整发被拒 ⇒ 没人再来收这次取件;只撤「请稍等」换成真原因,不重画、不出价。标 'late' 不清成 null:过期的件不改能不能提交(清掉就把坏清单、有价的那几种放开了),钮照旧灰
+        if (live() && partSt === 'wait') partMark(mk ? 'late' : 'fail'), gate();
+        return;
+      }
       if (!mk) return partHold('fail', data);
       F = mk({ dlg: o.dlg, flow, ask: () => fillAsk, grp: () => grp, subOpts: () => subOpts });
       return partMark(null), show(data);
@@ -1331,8 +1369,8 @@ export function makeQuoter(opts) {
     if (pk && !pk.sel.size) { last = { preset, newEndDate }; return Promise.resolve(pickNone()); }
     noEnd = false;   // 2026-11-23 nit④:选项合法 ⇒ 撤掉「这一选项还没价」那道灰
     if (F && fillAsk.length && fillOpen()) { last = { preset, newEndDate }; sumEnd(o.dlg, null); return Promise.resolve(gate()); }   // 补项没齐 ⇒ 不发,等补齐;2026-11-24 E-PXR-1:件没到(F 空)不在这里挡 —— 补项输入画不出、永远齐不了;照发不带 fill,回包经 show 重走取件
-    const my = ++gen;
-    if (!auto) chased = false; else seen = false; wait = true, sumEnd(o.dlg, null); if (priced || flow.grayFirst) gate(); if (pk) ready(false);   // 2026-12-10 跟主干 #2809(pages#2814 冲突解法):两单各留 —— gate r3(#2814)pick 流程每一发在途都灰(回包前没有与当下勾选相同的 okT);PXR-TC-ROUTE:屏上有精确价时,新一发在途先灰;2026-12-09 EXT-GO-REACT:经 gate 灰(同一个 ok),按钮旁同时出 waitWhy,不再只灰不说;gate r1:学生型 / 组型首发也经 gate,灰时句子有字
+    const my = ++gen; why = '', brBad = weekBad = false;
+    if (!auto) chased = false; else seen = false; wait = true, sumEnd(o.dlg, null); if (priced || flow.grayFirst) gate(); else if (pk || auto || o.dlg.querySelector('.pxr-why')) gate(true); if (pk) ready(false);   // 2026-12-31 gate r2(pages#3199):订单型没价时重报价,在途不重判钮(与改前同),但灰着的钮旁不许还挂着上一发的原因 ⇒ 只把字换成「请稍等」; 2026-12-10 跟主干 #2809(pages#2814 冲突解法):两单各留 —— gate r3(#2814)pick 流程每一发在途都灰(回包前没有与当下勾选相同的 okT);PXR-TC-ROUTE:屏上有精确价时,新一发在途先灰;2026-12-09 EXT-GO-REACT:经 gate 灰(同一个 ok),按钮旁同时出 waitWhy,不再只灰不说;gate r1:学生型 / 组型首发也经 gate,灰时句子有字
     last = { preset, newEndDate };
     const args = Object.assign({ extendTarget: tgt(), preset, newEndDate }, flow.start && start && !fillAsk.includes('startDate') ? { startDate: start } : {},
       fillAsk.length && F ? { fill: fillValues() } : {}, P.quoteExtra());
@@ -1343,7 +1381,8 @@ export function makeQuoter(opts) {
       (data) => { if (my === gen && live()) return (wait = false), (okT = args.extendTarget), (seen = true), took(data, bare ? undefined : args.breaks, bare); },   // PXR-OPEN-FINAL-LAYOUT:回 took 的链(补发对齐那一发 / 取件),开窗等它落定;live():关窗重开后旧报价器的迟到回包不画进新窗
       (e) => { if (my !== gen || !live()) return; wait = false; const c = e && typeof e.code === 'string' ? e.code : '';   // gate r3:失败支同一代次闸(迟到拒包不删新窗条款、不改新价行);Add support 件的 cur() 同闸
         if (bare && c === 'INVALID_BREAKS') { old = true; if (o.dlg) o.dlg.setAttribute('data-degraded', 'pxr:breaks-bare-refused'); return send(last.preset, last.newEndDate); }   // 只退这一次:其后带键,再被拒照今天
-        seen = true; refused(c); });   // 2026-12-09 gate r2:兼容补发那一支不算回过包(链还没到终态)
+        seen = true; refused(c, e && typeof e.code !== 'string' && typeof e.message === 'string' ? e.message : c); });   // 信托的桥把码放在 e.message:只拿去选钮旁那一句,价行、退回重发、关窗照旧只认 e.code
+      // 2026-12-09 gate r2:兼容补发那一支不算回过包(链还没到终态)
   }
 
   function took(data, sent, bare) {
@@ -1352,7 +1391,7 @@ export function makeQuoter(opts) {
     const shown = cal && win ? breaksInWindow(cal.breaksOffered, win) : null;   // 窗口算不出 ⇒ 与 breaksOffered 非数组同路(D17)
     const drawn = breaksPanel(o.dlg, { productId: o.productId, offered: shown, unchecked,
       onChange: (ids) => { for (const id of offeredIds || []) { if (ids.includes(id)) unchecked.delete(id); else unchecked.add(id); } cut = cut || unchecked.size > 0; send(last.preset, last.newEndDate); } });
-    brOk = drawn, ready(drawn && !priced);
+    brOk = drawn, brBad = !drawn && isObj(data) && Object.prototype.hasOwnProperty.call(data, 'calendar'), ready(drawn && !priced);
     if (!drawn) return show(data);
     offeredIds = shown.map((b) => b.id);
     if (!academy) {
@@ -1361,21 +1400,21 @@ export function makeQuoter(opts) {
       const gs = Array.isArray(got) ? new Set(got) : null, ws = new Set(want);   // 2026-12-07 #2777 r1:按集合比(重复成员 ['A','A'] 与 ['A'] 相同),不按长度
       const same = !!gs && gs.size === ws.size && want.every((id) => gs.has(id));
       if (!same && !chased) { chased = true; ready(false); return send(last.preset, last.newEndDate, true); }   // 首发探区间 / 换了窗口:金额以对齐那一发为准
-      if (!same) { brOk = false; terms(null); return estimateFailed(o.dlg); }
+      if (!same) { brOk = false; terms(null); return noted(estimateFailed(o.dlg)); }
     }
     say('');
     return show(data);
   }
 
-  function refused(code) {
-    brOk = true, terms(null);
-    if (!REFUSED.has(code)) return estimateFailed(o.dlg);
+  function refused(code, cause) {
+    brOk = true, (why = cause === OVERLAP ? '' : cause), terms(null);
+    if (!REFUSED.has(code)) return noted(estimateFailed(o.dlg));
     if (code === 'INVALID_END_DATE') say(COPY.badDate);
     else if (code === 'END_DATE_UNKNOWN') { say(COPY.dateUnknown); for (const b of o.weekPresets || []) b.disabled = true; }
     else if (code === 'INVALID_BREAKS') say(COPY.badBreaks);
     if ((code === 'NOT_OWNER' || code === 'PROVISION_NOT_FOUND') && typeof o.onRefuse === 'function') o.onRefuse(code);
     if (code === 'PROVISION_NOT_FOUND' && o.dlg) { o.dlg._pxrNoOpen = true; if (o.dlg.open) o.dlg.close(); }   // 还没开窗 ⇒ 落定后也不开
-    return estimateLine(o.dlg, { ok: false, code });
+    return noted(estimateLine(o.dlg, { ok: false, code }));
   }
 
   return {
@@ -1388,7 +1427,7 @@ export function makeQuoter(opts) {
         ? Object.assign({}, base, priced.keys, A ? A.submitExtra() : {}, lfh.length ? { learningFromHome: Object.fromEntries(lfh.map((r) => [r.ref, lfhSel.get(r.ref)])) } : {}, route.length ? { learningRoute: Object.fromEntries(route.map((r) => [r.ref, routeSel.get(r.ref)])) } : {}, startOn ? { startDate: start } : {}, more)
         : Object.assign({}, base, more);
     },
-    placed: placedText, regate: () => gate(), need,   // PXR-TC-ROUTE:宿主提交回包后(失败留窗)按当前报价重算提交钮
+    placed: placedText, regate: () => { sending = false; gate(); }, judge: () => gate(), sending: () => { sending = true; gate(); }, need, already: () => { heldWhy = WHY.already; gate(); },   // regate 只在提交有了结果时叫(撤「正在提交」那一句);只想重判一次用 judge。already:宿主提交被拒「组已续」并锁钮时出那一句(不改报价与锁法);PXR-TC-ROUTE:宿主提交回包后(失败留窗)按当前报价重算提交钮
     refused: refusedText,
     hold: () => { held = true; gate(); },   // EC6
     phase,   // TRUST-EXT-GO-REACT(NO.9012 / NO.9047):信托宿主读在途 / 已锁的只读出口
@@ -1442,15 +1481,15 @@ const goEndWhy = (dlg) => {   // 「after <下限前一天>」:下限 = 明天(�
 const goPhase = (dlg) => { const st = dlg._pxr; return st && st.q && typeof st.q.phase === 'function' ? st.q.phase() : ''; };
 const goReady = (dlg) => !!dlg._pxrGoOk && !goEnd(dlg) && goPhase(dlg) !== 'wait';
 /* 信托这支发报价后当场让报价器重判一次(gate r2,NO.9012):订单型首发与撤价后那一发在途时报价器的 send 不重判,屏上会留着上一句(如 endWhy)。 */
-const goQuote = (dlg) => { const r = extQuote(dlg); if (goOn(dlg) && dlg._pxr && dlg._pxr.q) dlg._pxr.q.regate(); return r; };
+const goQuote = (dlg) => { const r = extQuote(dlg); if (goOn(dlg) && dlg._pxr && dlg._pxr.q) dlg._pxr.q.judge(); return r; };
 /* 报价器每次重判(onReady)与宿主自己的自选日变动都走这里:b = 报价器判的能否确认;再叠信托那两条。
-   b 为假时那句由报价器 gate 写好了;b 为真而信托这支还不行(自选日没敲完 / 报价在途)⇒ 本段补那一句。 */
+   b 为假时那句由报价器 gate 写好了;b 为真而信托这支还不行(自选日没敲完 / 报价在途)⇒ 本段补那一句;提交在途(busy)不补,留着「正在提交」。 */
 function goPaint(dlg, b) {
   const go = dlg.querySelector('#extGo'), st = dlg._pxr;
   dlg._pxrGoOk = !!b;
   const ok = goReady(dlg);
   go.disabled = !!(st && st.busy), go.setAttribute('aria-disabled', String(!ok));
-  if (b && !ok) whyLine(dlg, goEnd(dlg) ? goEndWhy(dlg) : COPY.waitWhy);
+  if (b && !ok && !(st && st.busy)) whyLine(dlg, goEnd(dlg) ? goEndWhy(dlg) : COPY.waitWhy);
 }
 function goDate(dlg, typing) {
   const st = dlg._pxr, c = dlg.querySelector('#extCustomDate'), v = c.value;
@@ -1536,11 +1575,12 @@ function extSubmit(dlg) {
   const [method, payload] = st.o.submitOf(st.target, form);
   const done = (d) => { if (typeof st.o.onDone === 'function') st.o.onDone(d); };
   if (typeof st.o.submit === 'function') {
-    st.busy = true, (dlg.querySelector('#extGo').disabled = true); Promise.resolve(st.o.submit(method, payload, st.q.placed)).then((r) => { st.busy = false, st.q.regate(); if (r && r.ok) { if (dlg.open) dlg.close(); done(r.data); } },
+    if (!asup) st.q.sending(); st.busy = true, (dlg.querySelector('#extGo').disabled = true); Promise.resolve(st.o.submit(method, payload, st.q.placed)).then((r) => { st.busy = false, st.q.regate(); if (r && r.ok) { if (dlg.open) dlg.close(); done(r.data); } },
       () => { st.busy = false, st.q.regate(), (dlg.querySelector('#extNote').textContent = EXT_FAILED); });   // PXR-TC-ROUTE:防连点,回包前不许再点。2026-11-23 #2182 r1 nit③:宿主 submit reject ⇒ 解 busy、重判钮、出通用失败句,不许永久卡灰
     return;
   }
   const go = dlg.querySelector('#extGo');
+  if (!asup) st.q.sending();   // EXT-WHY-BLOCKED 第 10 句:先出句再锁钮(sending 会重判一次钮)
   st.busy = true, (go.disabled = true);
   Promise.resolve().then(() => st.o.call(method, payload)).then((d) => {
     if (dlg._pxr !== st) return;
@@ -1550,7 +1590,7 @@ function extSubmit(dlg) {
       go.disabled = false, (note.textContent = EXT_FAILED);
       return void note.setAttribute('data-trace', 'addsup:submit-bad');
     }
-    st.busy = false; if (dlg.open) dlg.close(); resultBox(dlg.getRootNode(), true, placedText(d) || EXT_DONE, { name: nameOf(st.o.item), orderId: isObj(d) ? d.orderRequestId : undefined }), done(d);   // EXT-RESULT-BOX:成功 ⇒ 关续课窗、结果框、宿主刷新列表
+    st.busy = false, st.q.regate(); if (dlg.open) dlg.close(); resultBox(dlg.getRootNode(), true, placedText(d) || EXT_DONE, { name: nameOf(st.o.item), orderId: isObj(d) ? d.orderRequestId : undefined }), done(d);   // EXT-RESULT-BOX:成功 ⇒ 关续课窗、结果框、宿主刷新列表
   }, (e) => {
     if (dlg._pxr !== st) return;
     // EXTEND-NO-TICKET EN4:码在 e.code(字符串)或 e.message(信托看板的 _bridgeCall 拒 new Error(<码>))⇒ 三个订单码之一出专句并留痕,别的照旧
