@@ -2704,13 +2704,14 @@
       });
       if (!row && this._dormantEnter) this._dormantEnter(sec);
     }
-    _toast(msg, isErr) {
+    _toast(msg, isErr, keep) {
       const host = this.$("toastHost");
       const t = document.createElement("div");
       t.className = "pr2-toast " + (isErr ? "err" : "ok");
-      t.innerHTML = ic(isErr ? "i-x" : "i-check") + esc(msg);
+      t.innerHTML = ic(keep ? "i-warn" : isErr ? "i-x" : "i-check") + esc(msg) + (keep ? `<button type="button" class="x" aria-label="Close">${ic("i-x")}</button>` : "");
+      if (keep) host.querySelectorAll(".x").forEach((b) => b.parentNode.remove()), t.lastChild.onclick = () => t.remove();
       host.appendChild(t);
-      setTimeout(() => t.remove(), 4e3);
+      keep || setTimeout(() => t.remove(), 4e3);
     }
     /* 学校-6 接缝(共享段口 src/shared/lazy-section.js 要的三样,NO.9773):取件函数 _lazyTake(本页 _lazyPart 查 PARTS,机器痕 <键>:load-failed 留在这里);
        段壳 _lazySecFrame(头与 legs 段壳同源 SEC_TITLE);只重画本段 _lazySecRepaint(重画后若还在本段,按登记表进段)。 */
@@ -3760,7 +3761,7 @@
     }
     _pxrArm(target, it) {
       this._pxrItem = it || null, this._pxrC = { it: it || null, sid: this._pxrSid() }, this._pxrTarget = target, this.$("extGo").disabled = false, this.$("extGo").removeAttribute("aria-disabled");
-      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, pick: true, gbp: ukSchool(this.S.snap), enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: (code, say) => this._toast(say || "Could not complete \u2014 please try again", true), loadPart: (f) => this._pxrLoad(f), onClosed: (x) => this._pxrClosed(x) }) : null;
+      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, pick: true, gbp: ukSchool(this.S.snap), enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: (code, say) => this._toast(say || "Could not complete \u2014 please try again", true, !!say), loadPart: (f) => this._pxrLoad(f), onClosed: (x) => this._pxrClosed(x) }) : null;
     }
     _pxrClosed(x) {
       if (!this._canWrite("reportProvisionExtensionClosed")) return;
