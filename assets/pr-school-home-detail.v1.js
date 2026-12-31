@@ -159,7 +159,13 @@ var WF_SUBJECT = "welfare call";
 var WF_RECENT_MAX = 10;
 var subjOf = (it) => it && typeof it.subject === "string" ? it.subject.trim().toLowerCase() : "";
 var isWelfareRow = (it) => subjOf(it) === WF_SUBJECT;
-var calSubjHtml = (x) => (isWelfareRow(x) ? `<span class="s prc-wcall">${ic("i-phone").replace("pr2-icon", "pr2-icon wci")}Welfare call` : `<span class="s pr2-subj ${esc(subjDept(x.subject))}">${esc(x.subject || "\u2014")}`) + `${ygBadge(x.yearGroup)}</span>`;
+var calSubjHtml = (x, cxl) => {
+  const wf = isWelfareRow(x);
+  const icon = wf ? ic("i-phone").replace("pr2-icon", "pr2-icon wci") : "";
+  const name = wf ? "Welfare call" : esc(x.subject || "\u2014");
+  const cls = cxl ? "prc-cxl" : wf ? "prc-wcall" : `pr2-subj ${esc(subjDept(x.subject))}`;
+  return `<span class="s ${cls}">${icon}${cxl ? `<span class="prc-x">${name}</span> Cancelled` : name}${ygBadge(x.yearGroup)}</span>`;
+};
 var wfRecentOf = (att) => {
   if (!att || att.visible !== true) return null;
   const r = att.recentWelfareCalls;
@@ -213,7 +219,10 @@ var M_wire_detail = methodsOf(class {
     const b = this.$("calDayBody");
     if (b) {
       this._dropDegraded(["cal-teachers:shape"]);
-      b.innerHTML = items.map((x, i) => `<div class="clrow"><span class="tm">${esc(x.timeStr || "\u2014")}</span>${calSubjHtml(x)}${x && x.teachers !== void 0 ? `<b class="cllbl">${CAL_LBL.tch}</b><span class="cltch" data-i="${i}"></span>` : ""}${this._drillState() === "off" && calNamesOf(x).length ? `<span class="clpup"><b class="cllbl">${CAL_LBL.pup}</b><span class="clnames">${esc(calNamesOf(x).join(", "))}</span></span>` : ""}</div>`).join("");
+      b.innerHTML = items.map((x, i) => {
+        var _a, _b;
+        return `<div class="clrow"><span class="tm">${esc(x.timeStr || "\u2014")}</span>${calSubjHtml(x, ((_b = (_a = this._calMod) == null ? void 0 : _a.isCancelled) == null ? void 0 : _b.call(_a, x)) === true)}${x && x.teachers !== void 0 ? `<b class="cllbl">${CAL_LBL.tch}</b><span class="cltch" data-i="${i}"></span>` : ""}${this._drillState() === "off" && calNamesOf(x).length ? `<span class="clpup"><b class="cllbl">${CAL_LBL.pup}</b><span class="clnames">${esc(calNamesOf(x).join(", "))}</span></span>` : ""}</div>`;
+      }).join("");
       b.querySelectorAll(".cltch").forEach((e) => e.textContent = calTeacherText(items[+e.getAttribute("data-i")].teachers, () => this._markDegraded("cal-teachers:shape")));
     }
     const d = this.$("calDayDlg");

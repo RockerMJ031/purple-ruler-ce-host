@@ -83,6 +83,13 @@ const CSS = `
 .prc-wcall{background:var(--pr2-card);color:var(--pr2-ink-800);border:1px solid var(--pr2-line);border-left:3px solid var(--pr2-amber)}
 .clrow .s.prc-wcall{padding:2px 8px;border-radius:6px}
 .prc-wcall .wci{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-2px;color:var(--pr2-amber)}
+/* 取消的课(NO.10366):白底灰虚线框、不用科目色;划线只套科目那一段,后面的 Cancelled 不划。学校页当日弹窗那一行同吃这几条。 */
+.prc-grid .ev.prc-cxl,.clrow .s.prc-cxl{background:var(--pr2-card);color:var(--pr2-ink-500);border:1px dashed var(--pr2-ink-300)}
+.clrow .s.prc-cxl{padding:2px 8px;border-radius:6px}
+.prc-cxl .wci{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-2px}
+.prc-cxl .prc-x{text-decoration:line-through}
+/* 超长无空格的科目名要在取消块里断行,否则 Cancelled 被推出格外;只套取消块,正常课原样。 */
+.prc-cxl{min-width:0;overflow-wrap:anywhere}
 /* 🔴 视图切换【不用 @media】—— media 读 window 宽度,而 CE 嵌在 Wix 里 window ≠ 组件容器。
    两个终态由 JS 按容器宽度打 data-view,CSS 只负责显隐。见文件头「断点」段。 */
 .prc[data-view="grid"] .prc-list{display:none}
@@ -289,15 +296,15 @@ function viewOf(mount) {
    ⇒ 学生数永不显示,且与「这节课没人」在屏幕上逐字同形。
    非有限数(含 null / '3' / -1)⇒ 只显科目,**绝不编一个数字出来**。 */
 function eventNode(x) {
-  const n = el('span', 'ev ' + subjCls(x.subject));
+  const n = el('span', 'ev ' + boxCls(x)), cxl = isCancelled(x);
   n.setAttribute('data-subject', String(x.subject || ''));
   n.setAttribute('data-yg', ygSetOf(x.yearGroup).join('|'));
   n.appendChild(el('span', 'tm', x.timeStr || '—'));
-  subjText(n, x.subject);
+  subjText(n, x.subject, cxl);
   const badge = ygBadge(x.yearGroup);
   if (badge) n.appendChild(badge);
   const c = x.studentCount;
-  if (typeof c === 'number' && Number.isFinite(c) && c > 0) {
+  if (!cxl && typeof c === 'number' && Number.isFinite(c) && c > 0) {
     n.appendChild(document.createTextNode(' · ' + c));
   }
   return n;
@@ -337,13 +344,25 @@ function navArrow(flip) {
 const PHONE_D = 'M7.6 4.5c.6 0 1.4 1.5 1.8 2.7.3 1-.4 1.7-1.1 2.3.8 2 2.3 3.6 4.2 4.5.6-.7 1.3-1.4 2.2-1.1 1.2.4 2.8 1.2 2.8 1.8 0 1.6-1.4 2.9-3 2.8C10 17.1 6.9 14 6.5 9.5c-.1-1.6.1-5 1.1-5Z';
 const isWelfare = (v) => typeof v === 'string' && v.trim().toLowerCase() === 'welfare call';
 const subjCls = (v) => (isWelfare(v) ? 'prc-wcall' : 'pr2-subj ' + subjDept(v));
-function subjText(n, v) {
-  if (!isWelfare(v)) { n.appendChild(document.createTextNode(v || '—')); return n; }
-  const svg = navArrow(), path = svg.firstChild;
-  svg.setAttribute('class', 'pr2-icon wci'), svg.removeAttribute('style'), path.setAttribute('d', PHONE_D);
-  n.append(svg, document.createTextNode('Welfare call'));
+function subjText(n, v, cxl) {
+  const name = isWelfare(v) ? 'Welfare call' : v || '—';
+  if (isWelfare(v)) {
+    const svg = navArrow(), path = svg.firstChild;
+    svg.setAttribute('class', 'pr2-icon wci'), svg.removeAttribute('style'), path.setAttribute('d', PHONE_D);
+    n.appendChild(svg);
+  }
+  if (cxl) n.append(el('span', 'prc-x', name), document.createTextNode(' Cancelled'));
+  else n.appendChild(document.createTextNode(name));
   return n;
 }
+
+/* 取消的课只认布尔 true(缺键、非布尔一律照正常课画)。朗读标签只数要上的课,取消的另写一段。 */
+export const isCancelled = (x) => !!x && x.cancelled === true;
+const boxCls = (x) => (isCancelled(x) ? 'prc-cxl' : subjCls(x.subject));
+const countLabel = (items) => {
+  const gone = items.filter(isCancelled).length, on = items.length - gone;
+  return [on ? `${on} lesson${on > 1 ? 's' : ''}` : '', gone ? `${gone} cancelled` : ''].filter(Boolean).join(', ');
+};
 
 function buildBar(sessions, fYg, fSubj, o) {
   const bar = el('div', 'prc-bar');
@@ -438,7 +457,7 @@ function buildGrid(y, mo, month, curKey, now, byDay, o) {
       cell.setAttribute('data-calday', String(d));
       cell.setAttribute('role', 'button');
       cell.setAttribute('tabindex', '0');
-      cell.setAttribute('aria-label', `${d} ${monthName}, ${items.length} lesson${items.length > 1 ? 's' : ''}`);
+      cell.setAttribute('aria-label', `${d} ${monthName}, ${countLabel(items)}`);
       if (typeof o.onDayOpen === 'function') {
         cell.addEventListener('click', () => o.onDayOpen(d, items));
         cell.addEventListener('keydown', (e) => {
@@ -470,7 +489,7 @@ function buildList(y, mo, byDay, now, month, curKey, o) {
     byDay[d].forEach((x) => {
       const row = el('div', 'clrow');
       row.appendChild(el('span', 'tm', x.timeStr || '—'));
-      row.appendChild(subjText(el('span', 's ' + subjCls(x.subject)), x.subject));
+      row.appendChild(subjText(el('span', 's ' + boxCls(x)), x.subject, isCancelled(x)));
       day.appendChild(row);
     });
     if (typeof o.onDayOpen === 'function') {
@@ -479,7 +498,7 @@ function buildList(y, mo, byDay, now, month, curKey, o) {
       day.setAttribute('data-calday', String(d));
       day.setAttribute('role', 'button');
       day.setAttribute('tabindex', '0');
-      day.setAttribute('aria-label', `${label}, ${byDay[d].length} lesson${byDay[d].length > 1 ? 's' : ''}`);
+      day.setAttribute('aria-label', `${label}, ${countLabel(byDay[d])}`);
       day.addEventListener('click', () => o.onDayOpen(d, byDay[d]));
       day.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onDayOpen(d, byDay[d]); }
