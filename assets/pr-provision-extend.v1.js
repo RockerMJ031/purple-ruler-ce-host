@@ -106,6 +106,9 @@ export const COPY = Object.freeze({
   /* GROUPNOW-C(CT-056 v0.1.28 第七节 / v0.1.29.1 第三节;pages docs/SPEC-SCH-GROUPNOW-EXTEND-CE-r0.md):以下英文为草拟,随实施 PR 交 MJ 过目。 */
   groupCount: 'This extension covers the <n> pupils currently in this group.',   // 2026-12-10 MJ 待办 200 定甲:组型按组按小时计价、不乘人数,旧句「Priced for …」像按人头收(NO.9135)
   /* 2026-12-10 GLC(CT-056 v0.1.60;规格 docs/specs/SPEC-SCH-EXT-LESSON-COUNT-CE-r0.md 第十节,MJ 待办 204 定乙):价格框金额之后的节数句与银行假日句逐字。 */
+  /* 2027-01-01 SCH-EXT-OTHER-GROUPS(规格 docs/specs/SPEC-SCH-EXT-OTHER-GROUPS-r0.md 2.3 节,MJ 2027-01-01 定稿,逐字)。 */
+  ogTitle: 'Other groups ending soon', ogGroup: 'Some pupils in this group are also in the groups below. Each group is extended separately, so please check whether these need extending too.',
+  ogOrder: 'Some pupils on this order are also in the groups below. Each group is extended separately, so please check whether these need extending too.', ogPupil: 'This pupil is also in the groups below. Each group is extended separately, so please check whether these need extending too.',
   lessonsSay: 'Covers <n> lessons.', lessonsOne: 'Covers 1 lesson.', bankHolSay: 'Not included (bank holiday): <d>.',
   ctYes: 'Yes', ctNo: 'No',   // 2026-12-10 CT-056 v0.1.59:组续不再问隔周,隔周五句随输入删(规格 docs/specs/SPEC-SCH-GROUPNOW-PASTWEEK-CE-r0.md)
 });
@@ -197,6 +200,7 @@ const STYLE = '.pr2-why.pxr-why{font-size:13.5px;line-height:1.45;color:var(--pr
   + '.pxr-oh{margin:10px 0 0;font-size:12px;font-weight:600;color:var(--pr2-ink-700)}.pxr-why2{flex-basis:100%;font-size:12px;color:var(--pr2-ink-500)}.pxr-olist{margin:0 0 4px;padding-left:18px;font-size:12.5px;color:var(--pr2-ink-700);overflow-wrap:anywhere}'
   + '.pxr-gpick{list-style:none;margin:0 0 4px;padding:0}.pxr-gpick label{display:flex;align-items:center;gap:8px;min-height:var(--pr2-tap,44px);margin:0;font-size:12.5px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--pr2-ink-700);min-width:0;overflow-wrap:anywhere}.pxr-gpick input{flex:none;margin:0}.pxr-gx{margin-left:auto;flex:none;font-size:11.5px;color:var(--pr2-ink-500)}'
   + '.pxr-say{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:var(--pr2-ink-700);flex-basis:100%}.pxr-enrol{color:var(--pr2-brand);text-decoration:underline;cursor:pointer}.pxr-enrol:focus-visible{outline:2px solid var(--pr2-brand);outline-offset:2px}'
+  + '.pxr-og{grid-column:1/-1;margin:6px 0 0;padding:10px 12px;border:1px solid var(--pr2-line);border-left:3px solid var(--pr2-amber);border-radius:8px;font-size:13px;line-height:1.5;color:var(--pr2-ink-700);overflow-wrap:anywhere}.pxr-og b{display:block;font-weight:600;color:var(--pr2-ink-900)}.pxr-og p{margin:2px 0 0}.pxr-og ul{margin:4px 0 0;padding-left:18px}.pxr-og li{color:var(--pr2-ink-900)}.pxr-lay .pxr-og{order:-3;margin:0}'
   + '.pr2-sheet-b>.pxr-esi,.pr2-sheet-b>.pxr-tutor{grid-column:1/-1}.pxr-esi{display:flex;flex-direction:column;gap:10px;margin-top:10px}.pxr-esi .pr2-field input,.pxr-esi .pr2-field select,.pxr-esi .pr2-field button{min-height:var(--pr2-tap)}'
   + '.pxr-fill{display:flex;flex-direction:column;gap:8px}.pxr-fill-sched { max-width: 100%; display:flex;flex-direction:column;gap:6px}.pxr-srow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pxr-srow select,.pxr-srow input{flex:1 1 110px;min-width:0}.pxr-fill-sched>[data-sched-add]{align-self:flex-start}'
   + '.pxr-drow{display:grid;grid-template-columns:8em minmax(0,1fr);gap:10px;font-size:13px;color:var(--pr2-ink-700)}.pxr-drow .v{color:var(--pr2-ink-900);font-weight:500;overflow-wrap:anywhere}'
@@ -1097,6 +1101,34 @@ function pickList(pk, onPick) {
   }
   return ul;
 }
+/* 2027-01-01 SCH-EXT-OTHER-GROUPS(决策台 NO.10481;规格 docs/specs/SPEC-SCH-EXT-OTHER-GROUPS-r0.md):这些学生还在上、也快到期、没续过的本校别的组。
+   src = 宿主的首页快照,只读 provisions(groupLinks / thresholds.amber)与 groups(组名、时段)两片;宿主没给(信托看板)⇒ 空。
+   只提示,不碰价格、钮与入参。方向只有一个:判不出就不列。同一个班号先在原列表里数(坏的那项也算一次),出现两次就两项都不列,然后才剔不合形的项;一项只读那五个键,另有不认识的键不读它、也不因此丢掉这一项。人只按学生号对,不按姓名;续没续过只认 groupLinks 的 extended 恰为空串,不看组卡 extendState(它不认按订单续)。
+   快到期 = 剩余天数 ≤ amber,或不晚于正在续的那个之后 6 天(按上课日分的几组同一周里先后结束)。后一条要正在续的结束日读得出:订单行、学生行的来源是 unknown 或日期不合形 ⇒ 只用前一条,哪怕行上还留着天数。 */
+const OG_WEEK = 6, filled = (v) => typeof v === 'string' && v.trim() !== '';
+const dmyMs = (v) => { const m = /^(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/.exec(typeof v === 'string' ? v : ''), i = m ? MON.indexOf(m[2]) : -1, t = i < 0 ? NaN : Date.UTC(+m[3], i, +m[1]); return new Date(t).getUTCDate() === (m ? +m[1] : 0) ? t : null; };
+const linkOk = (x) => isObj(x) && filled(x.classId) && Array.isArray(x.studentIds) && Array.from(x.studentIds).every(filled) && new Set(x.studentIds).size === x.studentIds.length
+  && dmyMs(x.endDateStr) !== null && Number.isInteger(x.daysLeft) && x.daysLeft >= 0 && ['', 'extended', 'unknown'].includes(x.extended);
+const slotText = (g, s = g.weeklySlots) => (Array.isArray(s) && s.length > 0 && s.every((x) => isObj(x) && DAYS.includes(x.weekday) && typeof x.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))
+  ? s.map((x) => `${x.weekday} ${x.time}`).join(', ') + (filled(g.zoneLabel) ? ` ${g.zoneLabel.trim()}` : '') : '');
+export function otherGroupsOf(src, target, it) {
+  const on = (x) => isObj(x) && x.visible === true && x.connected === true, P = isObj(src) ? src.provisions : null, G = isObj(src) ? src.groups : null, t = isObj(target) ? target : {}, row = isObj(it) ? it : {};
+  const amber = on(P) && isObj(P.thresholds) ? P.thresholds.amber : null;
+  if (!on(P) || !on(G) || !Array.isArray(P.groupLinks) || !Array.isArray(G.items) || !Number.isInteger(amber) || amber < 1) return [];
+  const once = (list, key, v) => list.filter((x) => isObj(x) && x[key] === v).length === 1, links = P.groupLinks.filter((x) => linkOk(x) && once(P.groupLinks, 'classId', x.classId));
+  const mine = t.kind === 'groupNow' ? [t.classId] : t.kind === 'order' && Array.isArray(row.subjects) ? row.subjects.map((s) => (isObj(s) ? s.classId : '')).filter(filled) : [], own = links.filter((x) => mine.includes(x.classId));
+  const pupils = new Set(t.kind === 'student' ? [row.studentId].filter(filled) : own.flatMap((x) => x.studentIds)), end = t.kind === 'groupNow' ? (own[0] || {}).daysLeft : row.endSource !== 'unknown' && dmyMs(row.endDateStr) !== null ? row.daysLeft : null, last = Number.isSafeInteger(end) ? Math.max(amber, end + OG_WEEK) : amber;
+  return links.filter((x) => !mine.includes(x.classId) && x.extended === '' && x.daysLeft <= last && x.studentIds.some((id) => pupils.has(id)) && once(G.items, 'groupId', x.classId))
+    .map((x) => ({ x, g: G.items.find((g) => isObj(g) && g.groupId === x.classId) })).filter(({ g }) => filled(g.name) && !g.shared)
+    .map(({ x, g }) => ({ classId: x.classId, at: dmyMs(x.endDateStr), name: g.name.trim(), text: [g.name.trim(), slotText(g), `Ends ${x.endDateStr.replace(/ \d{4}$/, '')}`].filter(Boolean).join(' · ') })).sort((a, b) => a.at - b.at || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}
+function ogBox(dlg, rows, kind) {
+  const tutor = dlg.querySelector('.pxr-tutor'), box = el('div', 'pxr-og'), ul = el('ul');
+  if (!tutor || !rows.length) return;
+  rows.forEach((r) => ul.appendChild(el('li', null, r.text)));
+  box.append(el('b', null, COPY.ogTitle), el('p', null, { groupNow: COPY.ogGroup, order: COPY.ogOrder, student: COPY.ogPupil }[kind]), ul);
+  tutor.after(box);
+}
 function dlgNotes(dlg, order, href, pk, onPick) {
   dlg.querySelectorAll('.pxr-ordbox, .pxr-tutor, .pxr-diff').forEach((n) => n.remove());
   const at = dlg.querySelector('.pr2-sheet-b');
@@ -1194,7 +1226,8 @@ export function makeQuoter(opts) {
   const pk = order && o.pick === true && isObj(o.target) ? pickOf(order, o.target.orderRequestId) : null;
   let okT = null;
   const tgt = () => (pk ? pk.target() : o.target), pkBad = () => !!pk && (!pk.sel.size || !(okT && JSON.stringify(okT) === JSON.stringify(tgt())));   // 2026-12-10 gate r3(pages#2814):G 成不成立都要有一次成功报价、且其目标与当下勾选逐字相同(首发挂住 / 被拒 ⇒ 没有 okT ⇒ 灰)
-  if (o.dlg && flow.notes) dlgNotes(o.dlg, order, o.enrolHref, pk, () => (pk.sel.size ? (last ? send(last.preset, last.newEndDate) : gate()) : pickNone()));
+  if (o.dlg) o.dlg.querySelectorAll('.pxr-og').forEach((n) => n.remove());
+  if (o.dlg && flow.notes) dlgNotes(o.dlg, order, o.enrolHref, pk, () => (pk.sel.size ? (last ? send(last.preset, last.newEndDate) : gate()) : pickNone())), ogBox(o.dlg, otherGroupsOf(o.others, o.target, o.order), isObj(o.target) ? o.target.kind : '');
   let why = '', heldWhy = '', sending = false, quoteCode = '';   // EXT-WHY-BLOCKED:本发的拒因 / 组已续那一句 / 提交在途 / 最近一次报价的拒码(只给关窗上报,不参与出句)
   let brBad = false, weekBad = false;   // 本发回包带了假期段却画不出 / 课表坏(只读课表或组的课表不合形):都排在拒因之前,每发开头清掉,上一发的坏不许顶替这一发的拒因(pw 留着上一发的,只供提交闸)。订单型在读日历之前就拒的回包本来不带 calendar ⇒ 不算画不出,照拒因说
   let held = false;   // ADDSUP-EVO-C EC6:ORDER_UNCONFIRMED 后锁窗;GROUPNOW-C GN7:组已续 ⇒ 专句、不可确认、不再发(两单共用这一个)

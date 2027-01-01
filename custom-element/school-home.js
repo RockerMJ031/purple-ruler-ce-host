@@ -3782,7 +3782,7 @@
     }
     _pxrArm(target, it) {
       this._pxrItem = it || null, this._pxrC = { it: it || null, sid: this._pxrSid() }, this._pxrTarget = target, this.$("extGo").disabled = false, this.$("extGo").removeAttribute("aria-disabled");
-      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, pick: true, gbp: ukSchool(this.S.snap), enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: (code, say) => this._toast(say || "Could not complete \u2014 please try again", true, !!say), loadPart: (f) => this._pxrLoad(f), onClosed: (x) => this._pxrClosed(x) }) : null;
+      this._pxrQ = this._pxrMod ? this._pxrMod.makeQuoter({ dlg: this.$("groupExtendDlg"), call: this._bridgeCall, target, productId: it && it.productId, order: it, pick: true, others: this.S.snap, gbp: ukSchool(this.S.snap), enrolHref: ENROL_URL, noteEl: this.$("extNote"), weekPresets: this.sr.querySelectorAll('#extPreset [data-preset$="w"]'), onReady: (b) => this.$("extGo").setAttribute("aria-disabled", String(!b)), onRefuse: (code, say) => this._toast(say || "Could not complete \u2014 please try again", true, !!say), loadPart: (f) => this._pxrLoad(f), onClosed: (x) => this._pxrClosed(x) }) : null;
     }
     _pxrClosed(x) {
       if (!this._canWrite("reportProvisionExtensionClosed")) return;
