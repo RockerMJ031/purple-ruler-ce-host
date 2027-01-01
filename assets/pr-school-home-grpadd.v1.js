@@ -62,6 +62,9 @@ var yearLabel = (us) => us ? "Grade" : "Year group";
 var yearMissing = (year, us) => yearOptions(us).indexOf(year) < 0;
 
 // src/school-home/sections/groups/grpadd-reenrol.js
+var ADULTS = "Adults";
+var grpYearMissing = (y, us) => y !== ADULTS && yearMissing(y, us);
+var grpYearOptions = (us) => [...yearOptions(us), ADULTS];
 var REENROL_REJECT_MSG = "Please choose a valid year group and an end date no later than the group end date";
 var reenrolFieldsHtml = () => `<div class="pr2-field" hidden data-reenrol-f><label for="groupAddReYg">Year group</label><select class="pr2-input" name="reYearGroup" id="groupAddReYg" style="min-height:var(--pr2-tap)"></select></div><div class="pr2-field" hidden data-reenrol-f><label for="groupAddReEnd">End date <span class="opt">(optional)</span></label><input class="pr2-input" type="date" name="reEndDate" id="groupAddReEnd" style="min-height:var(--pr2-tap)" autocomplete="off"><span class="pr2-mono" id="groupAddReEndHint" style="font-size:11px;display:block;margin-top:5px;overflow-wrap:anywhere"></span></div>`;
 var MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -351,12 +354,12 @@ var M_grpadd_own = methodsOf(class {
     return isUsSchool(this.S.snap ? this.S.snap.usClient : void 0);
   }
   _grpYgSync() {
-    const us = this._grpUs(), html = `<option value="">Select\u2026</option>${yearOptions(us).map((y) => `<option>${y}</option>`).join("")}`;
+    const us = this._grpUs(), html = `<option value="">Select\u2026</option>${grpYearOptions(us).map((y) => `<option>${y}</option>`).join("")}`;
     ["groupAddYg", "groupAddReYg"].forEach((id) => {
       const i = this.$(id);
       if (!i) return;
       i.innerHTML = html;
-      i.closest(".pr2-field").querySelector("label").firstChild.data = yearLabel(us) + (id === "groupAddYg" ? " " : "");
+      i.closest(".pr2-field").querySelector("label").firstChild.data = yearLabel(us);
     });
   }
   /* parentOn:家长三格显示与否(ADD-PUPIL-PARENT-CONTACT §3.5:New pupil 与已有学生显示,停用学生不显示);缺省跟新学生四栏同态。 */
@@ -364,7 +367,10 @@ var M_grpadd_own = methodsOf(class {
     NEW_IDS.forEach((id) => {
       const i = this.$(id);
       const f = i && i.closest(".pr2-field");
-      if (f) f.hidden = !on;
+      if (f) {
+        f.hidden = !on;
+        i.removeAttribute("aria-invalid");
+      }
     });
     PARENT_FIELDS.forEach((p) => {
       const i = this.$(p.id);
@@ -499,7 +505,7 @@ var M_grpadd_own = methodsOf(class {
         this._grpAddShowNew(e.target.value === NEW_PUPIL_VAL, parentShownFor(e.target.value, DEACT_VAL));
         this._grpReClear();
       }
-      if (e.target && /^re(YearGroup|EndDate)$/.test(e.target.name)) e.target.removeAttribute("aria-invalid");
+      if (e.target && /^(yearGroup|reYearGroup|reEndDate)$/.test(e.target.name)) e.target.removeAttribute("aria-invalid");
       const pf2 = e.target && PARENT_FIELDS.find((f) => f.id === e.target.id);
       if (pf2 && e.target.getAttribute("aria-invalid")) {
         const keep = {};
@@ -554,30 +560,39 @@ var M_grpadd_own = methodsOf(class {
       note.textContent = t;
       return null;
     };
+    const pv = parentShownFor(v, DEACT_VAL) ? this._grpParentVals() : null, pBad = pv ? parentProblems(pv) : {};
+    const many = isNew && gs.length > 1 && !GRP_ADD_NEW_MULTI;
+    const bad = !isNew ? "" : first.length > NAME_MAX ? `First name must be ${NAME_MAX} characters or fewer.` : last.length > NAME_MAX ? `Last name must be ${NAME_MAX} characters or fewer.` : enrolEmailProblem(email);
+    const us = this._grpUs(), ygAsk = `a ${yearLabel(us).toLowerCase()}`, ygOf = (id2) => {
+      const i = this.$(id2);
+      return { i, v: i ? i.value : "" };
+    }, ygMark = (i, focus) => {
+      if (i) {
+        i.setAttribute("aria-invalid", "true");
+        if (focus) i.focus();
+      }
+    };
+    const ny = ygOf("groupAddYg");
+    if (isNew && grpYearMissing(ny.v, us)) {
+      ygMark(ny.i, !miss.length && !many && !bad && !Object.keys(pBad).length);
+      miss.push(ygAsk);
+    }
     if (miss.length) return say(`Still need ${miss.join(", ")}.`);
     const groups = gs.map((x) => ({ gid: x.key, gname: x.name }));
-    if (isNew && groups.length > 1 && !GRP_ADD_NEW_MULTI) return say("For now a new pupil can be added to one group at a time.");
-    const pv = parentShownFor(v, DEACT_VAL) ? this._grpParentVals() : null;
-    const pBad = pv ? parentProblems(pv) : {};
+    if (many) return say("For now a new pupil can be added to one group at a time.");
     const pFirst = this._grpParentMark(pBad);
-    if (isNew) {
-      if (first.length > NAME_MAX) return say(`First name must be ${NAME_MAX} characters or fewer.`);
-      if (last.length > NAME_MAX) return say(`Last name must be ${NAME_MAX} characters or fewer.`);
-      const bad = enrolEmailProblem(email);
-      if (bad) return say(bad);
-    }
+    if (bad) return say(bad);
     if (pFirst) {
       pFirst.focus();
       return say("");
     }
     const parent = pv ? parentPayload(pv) : {};
     if (isNew) {
-      const yi = this.$("groupAddYg"), yv = yi && !yearMissing(yi.value, this._grpUs()) ? yi.value : "";
       return {
         groups,
         key: this._grpWhoKey(),
         name: `${first} ${last}`,
-        pupil: { newPupil: { ...newPupilOf(first, last, email, yv), ...parent } }
+        pupil: { newPupil: { ...newPupilOf(first, last, email, ny.v), ...parent } }
       };
     }
     if (v.indexOf(DEACT_VAL) === 0) {
@@ -587,13 +602,10 @@ var M_grpadd_own = methodsOf(class {
         const i = this.$(id2);
         if (i) i.removeAttribute("aria-invalid");
       });
-      const ygEl = this.$("groupAddReYg"), yg = ygEl ? ygEl.value : "";
-      if (yearMissing(yg, this._grpUs())) {
-        if (ygEl) {
-          ygEl.setAttribute("aria-invalid", "true");
-          ygEl.focus();
-        }
-        return say(`Still need a ${yearLabel(this._grpUs()).toLowerCase()}.`);
+      const { i: ygEl, v: yg } = ygOf("groupAddReYg");
+      if (grpYearMissing(yg, us)) {
+        ygMark(ygEl, true);
+        return say(`Still need ${ygAsk}.`);
       }
       const dopt = sel.selectedOptions && sel.selectedOptions[0];
       return { groups, key: this._grpWhoKey(), name: dopt && dopt.getAttribute("data-name") || "Pupil", reEnrol: true, pupil: reenrolPupil(dk, yg, val("groupAddReEnd")) };
