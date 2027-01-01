@@ -2147,6 +2147,7 @@
   var M_shell_lifecycle = methodsOf(class {
     connectedCallback() {
       resumeLoads(this);
+      if (this._wired) this._toastLift();
       if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? (this._loadAttOverview(), this._lvKick()) : 0, this.S.sec === "tickets" && lazySecReady(this, SECTION_BY_ID.tickets) ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0, this.S.sec === "team" && lazySecReady(this, SECTION_BY_ID.team) && sliceVis(this.S.snap, "team").connected === true ? (this._loadTeam(), this._loadAdmins()) : 0);
       this._wired = true;
       this._fitFallback();
@@ -2302,6 +2303,7 @@
         clearTimeout(this._cssTimer);
         this._cssTimer = null;
       }
+      if (this._ckFit) this._ckFit();
     }
     /* 共享壳 loader（标准片段 · 全 6 页逐字节一致 · 单一真源 tests/arch/pr-shell-loader.canonical.txt）
            —— 一次 import() 在真机上会因瞬时网络/CDN 抖动失败，白白掉到内联兜底（能用但少了 30s 自愈 tick
@@ -2711,7 +2713,26 @@
       t.innerHTML = ic(keep ? "i-warn" : isErr ? "i-x" : "i-check") + esc(msg) + (keep ? `<button type="button" class="x" aria-label="Close">${ic("i-x")}</button>` : "");
       if (keep) host.querySelectorAll(".x").forEach((b) => b.parentNode.remove()), t.lastChild.onclick = () => t.remove();
       host.appendChild(t);
+      this._toastLift();
       keep || setTimeout(() => t.remove(), 4e3);
+    }
+    /* 网站的 Cookie 条固定在页底、层级顶满(NO.10323,QE 2026-12-31 线上点验):没答过时盖住提示和关闭钮 ⇒ 提示抬到条的上面,条答掉(量到 0 高)回原位。 */
+    /* 只要页角还有提示就一直跟着「现在这条」:条晚到、换成新节点、撤掉都重找重量;提示全没了,监听一起收(pages#3224 第 1 轮:原来只在出提示那一下找一次,晚到的条照样盖住)。 */
+    /* 组件从页面上卸下也当场收,接回来时提示还在就再起(pages#3224 第 2 轮:常驻提示没有超时,不收就一直听着整张页面);卸下、接回两处在 lifecycle.js。 */
+    _toastLift() {
+      if (this._ckFit) return;
+      const host = this.$("toastHost");
+      let bar;
+      const fit = this._ckFit = () => {
+        const on = this.isConnected && host.childElementCount, b = on ? document.querySelector('[data-hook="consent-banner-root"]') : null;
+        if (b !== bar) ro.disconnect(), (bar = b) && ro.observe(b);
+        host.style.bottom = b && b.offsetHeight ? b.offsetHeight + 24 + "px" : "";
+        if (!on) mo.disconnect(), this._ckFit = null;
+      };
+      const ro = new ResizeObserver(fit), mo = new MutationObserver(fit);
+      mo.observe(host, { childList: true });
+      mo.observe(document.documentElement, { childList: true, subtree: true, attributeFilter: ["data-hook"] });
+      fit();
     }
     /* 学校-6 接缝(共享段口 src/shared/lazy-section.js 要的三样,NO.9773):取件函数 _lazyTake(本页 _lazyPart 查 PARTS,机器痕 <键>:load-failed 留在这里);
        段壳 _lazySecFrame(头与 legs 段壳同源 SEC_TITLE);只重画本段 _lazySecRepaint(重画后若还在本段,按登记表进段)。 */
