@@ -51,7 +51,7 @@ function outcomePart({ esc, statusLabel, GENERIC_ERROR, WEEKEND_COPY, OUTCOME_CO
         clearTimeout(this._quoteTimeoutTimer);
         clearTimeout(this._statusTimer);
         clearTimeout(this._pollTimer);
-        this._latestQuoteReqId = null;
+        this._latestQuoteReqId = this._paintedSig = null;
         this._latestStatusReqId = null;
         this._quotePending = this._quoteRequoting = false;
         const first = this._products[0];
