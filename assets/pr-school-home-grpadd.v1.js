@@ -372,6 +372,25 @@ var M_grpadd_own = methodsOf(class {
       if (f) f.hidden = !parentOn;
     });
   }
+  /* 弹窗此刻选着的是谁的键。没选、行键认不出 ⇒ 空串;停用键形不对 ⇒ 只剩 dk:;新学生邮箱空 ⇒ 只剩 new: —— 这几样提交前都拦下。 */
+  _grpWhoKey() {
+    const s = this.sr.querySelector('#groupAddCands select[name="pupil"]'), v = s ? s.value : "";
+    if (v === NEW_PUPIL_VAL) {
+      const m = this.$("groupAddEmail");
+      return "new:" + (m ? m.value.trim().toLowerCase() : "");
+    }
+    if (v.indexOf(DEACT_VAL) === 0) return DEACT_VAL + deactKeyOfVal(v);
+    const id = candIdentity(v).studentId;
+    return id ? "sid:" + id : "";
+  }
+  /* 眼前这位是谁(归属与锁都认它):键之外,新学生再加名、姓两格 —— 同一邮箱改了名就算另一位。没选或认不出(下拉不在、行键)⇒ 空串;停用键形不对、邮箱还空着 ⇒ 不是空串,由提交前的检查拦。 */
+  _grpWho() {
+    const k = this._grpWhoKey(), v = (id) => {
+      const i = this.$(id);
+      return i ? i.value.trim() : "";
+    };
+    return k.indexOf("new:") === 0 ? JSON.stringify([k, v("groupAddFirst"), v("groupAddLast")]) : k;
+  }
   /* 页头 Enrol pupils(新学生入口)进来的:候选渲染后直接选中 New pupil 并展开四栏(只此入口;其余入口不预选)。 */
   _grpPickNew() {
     const s = this._grpNewFirst && this.sr.querySelector('#groupAddCands select[name="pupil"]');
@@ -406,8 +425,11 @@ var M_grpadd_own = methodsOf(class {
     });
     return first;
   }
+  _grpBox(gid) {
+    return this.sr.querySelector(`#groupAddGrps input[name="grp"][value="${CSS.escape(String(gid))}"]`) || {};
+  }
   _grpAddRetryOff() {
-    this._grpAddRetry = null;
+    this._grpAddRetry = false;
     this._grpGoSync();
   }
   /* GROUPS-ADD-DEACTIVATED G4:提交钮文案与灰标只看下拉当前选中项 —— 选中停用学生 ⇒「Re-enrol & add」+ 下拉下方灰标;
@@ -466,7 +488,7 @@ var M_grpadd_own = methodsOf(class {
     const s = say === REENROL_GO && this.sr.querySelector('#groupAddCands select[name="pupil"]');
     if (s) s.insertAdjacentHTML("afterend", `<div data-deact-tag style="margin-top:6px"><span class="pr2-pill ghost">${DEACT_TAG}</span></div>`);
   }
-  /* 弹窗内任何选择 / 输入变了 ⇒ 重发态作废(重发的是「同一个请求」,改了就不是了)。 */
+  /* 弹窗内任何选择 / 输入变了 ⇒ 重发态作废(钮上的 Try again 换回平常那句)。 */
   _wireGrpAdd() {
     const d = this.$("groupAddDlg");
     if (!d || this._grpAddWired) return;
@@ -487,7 +509,7 @@ var M_grpadd_own = methodsOf(class {
         });
         this._grpParentMark(keep);
       }
-      if (e.target && e.target.name !== "grp") this._grpAddUnlock();
+      this._grpAddUnlock();
       if (this._grpAddRetry) this._grpAddRetryOff();
       if (e.target && e.target.name === "pupil") this._grpPruneGroups(), this._grpGoSync();
     };
@@ -553,7 +575,7 @@ var M_grpadd_own = methodsOf(class {
       const yi = this.$("groupAddYg"), yv = yi && !yearMissing(yi.value, this._grpUs()) ? yi.value : "";
       return {
         groups,
-        key: "new:" + email.toLowerCase(),
+        key: this._grpWhoKey(),
         name: `${first} ${last}`,
         pupil: { newPupil: { ...newPupilOf(first, last, email, yv), ...parent } }
       };
@@ -561,6 +583,10 @@ var M_grpadd_own = methodsOf(class {
     if (v.indexOf(DEACT_VAL) === 0) {
       const dk = deactKeyOfVal(v);
       if (!dk) return say(DEACT_GONE_SAY);
+      ["groupAddReYg", "groupAddReEnd"].forEach((id2) => {
+        const i = this.$(id2);
+        if (i) i.removeAttribute("aria-invalid");
+      });
       const ygEl = this.$("groupAddReYg"), yg = ygEl ? ygEl.value : "";
       if (yearMissing(yg, this._grpUs())) {
         if (ygEl) {
@@ -570,14 +596,14 @@ var M_grpadd_own = methodsOf(class {
         return say(`Still need a ${yearLabel(this._grpUs()).toLowerCase()}.`);
       }
       const dopt = sel.selectedOptions && sel.selectedOptions[0];
-      return { groups, key: "dk:" + dk, name: dopt && dopt.getAttribute("data-name") || "Pupil", reEnrol: true, pupil: reenrolPupil(dk, yg, val("groupAddReEnd")) };
+      return { groups, key: this._grpWhoKey(), name: dopt && dopt.getAttribute("data-name") || "Pupil", reEnrol: true, pupil: reenrolPupil(dk, yg, val("groupAddReEnd")) };
     }
     const id = candIdentity(v);
     if (!id.studentId) return say("This pupil can\u2019t be added yet \u2014 their enrolment is still being set up.");
     const opt = sel.selectedOptions && sel.selectedOptions[0];
     return {
       groups,
-      key: "sid:" + id.studentId,
+      key: this._grpWhoKey(),
       name: opt && opt.textContent.trim() || "Pupil",
       pupil: { studentId: id.studentId, ...parent }
     };
@@ -585,24 +611,35 @@ var M_grpadd_own = methodsOf(class {
   _submitGrpAdd() {
     if (this._grpAddBusy) return;
     const note = this.$("groupAddNote");
-    const req = this._grpAddRetry || this._grpAddRequest();
+    this._grpAddUnlock();
+    const req = this._grpAddRequest();
     if (!req) return;
+    req.who = this._grpWho();
+    req.sent = JSON.stringify(req.pupil);
+    let held = req.groups.map((g) => {
+      var _a;
+      return { g, e: (_a = this._grpBox(g.gid)._no) == null ? void 0 : _a.get(req.sent) };
+    }).filter((h) => h.e);
+    if (held.length === req.groups.length) held = [];
+    const all = req.groups.map((g) => g.gid);
+    req.groups = req.groups.filter((g) => !held.some((h) => h.g.gid === g.gid));
     note.textContent = "";
     const go = this.$("groupAddGo");
     this._grpAddBusy = true;
     if (go) go.disabled = true;
-    const box = this.$("groupAddGrps");
-    if (box) box.inert = true;
+    const lock = (on) => this.sr.querySelectorAll("#groupAddDlg .pr2-field").forEach((f) => {
+      f.inert = on;
+    });
+    lock(true);
     const done = () => {
       this._grpAddBusy = false;
       const b = this.$("groupAddGo");
       if (b) b.disabled = false;
-      if (box) box.inert = false;
       this._grpAddProg(null);
     };
-    const n = req.groups.length, res = [];
+    const n = req.groups.length, res = held;
     const step = (k) => k >= n ? Promise.resolve() : (this._grpAddProg(k, n), this._bridgeCall("submitGroupPupilAdd", { group: req.groups[k].gid, pupil: req.pupil }).then(() => res.push({ g: req.groups[k] }), (e) => res.push({ g: req.groups[k], e })).then(() => step(k + 1)));
-    step(0).then(() => this._grpAddFinish(req, res)).then(done, done);
+    step(0).finally(() => lock(false)).then(() => this._grpAddFinish(req, res.sort((a, b) => all.indexOf(a.g.gid) - all.indexOf(b.g.gid)))).then(done, done);
   }
   /* 进度块(spec §3 A″):k = 已完成组数,n = 总组数;k == null ⇒ 收起。每组一段:已完成实色,当前那段约 2 秒走到 90% 并脉动(只用 transform / opacity;减少动效时全局关掉,直接停在 90%)。
      文本只有固定句与数字,一律 textContent。 */
@@ -633,60 +670,74 @@ var M_grpadd_own = methodsOf(class {
     bar.setAttribute("aria-valuenow", String(k));
     bar.setAttribute("aria-valuetext", t.textContent);
   }
+  /* 按眼前这位重画「已加」的锁:每个组自己记着这次开窗里加成过谁(勾选框上的 _by),有他 ⇒ 锁上,没他 ⇒ 放开。
+     ⇒ 同一位改别的格,锁不动;换走放开,换回来又锁上。还没选人(换组后名单重取)⇒ 不动,等选了再判。 */
   _grpAddUnlock() {
-    this.sr.querySelectorAll("#groupAddGrps input[data-done]").forEach((b) => {
-      const t = b.parentNode.lastChild;
-      t.textContent = t.dataset.base;
-      delete b.dataset.done;
-      b.disabled = false;
+    const who = this._grpWho();
+    if (who) this.sr.querySelectorAll('#groupAddGrps input[name="grp"]').forEach((b) => {
+      const on = !!b._by && b._by.has(who), t = b.parentNode.lastChild;
+      if (on === (b.dataset.done === "1")) return;
+      if (on) {
+        t.dataset.base = t.dataset.base || t.textContent;
+        t.textContent = t.dataset.base + " \u2014 Added";
+        b.checked = true;
+        b.disabled = true;
+        b.dataset.done = "1";
+      } else {
+        t.textContent = t.dataset.base;
+        delete b.dataset.done;
+        b.disabled = false;
+      }
     });
   }
   /* 逐组结果归三类(ok / 已加但同步失败 / 没成),见 spec §3-C。单组时文案与 #1318 逐字相同。 */
   _grpAddFinish(req, res) {
     const note = this.$("groupAddNote"), go = this.$("groupAddGo");
     const codeOf = (e) => e && e.code || String(e && e.message || "");
-    const lines = [], bad = [], retry = [];
+    const lines = [], bad = [];
+    let retry = 0;
     let pRej = null;
     let reRej = false;
+    const mine = this._grpWho() === req.who;
     res.forEach(({ g, e }) => {
       const code = e ? codeOf(e) : "";
-      const pk = e && parentRejectKeys(code, e.detail);
-      if (pk) {
+      const pk = e && !req.reEnrol && parentRejectKeys(code, e.detail), b = this._grpBox(g.gid);
+      const ra1 = !!e && req.reEnrol && code === "VALIDATION_FAILED" && e.detail === REENROL_REJECT_MSG;
+      if (pk || ra1) (b._no = b._no || /* @__PURE__ */ new Map()).set(req.sent, e);
+      else if (b._no) b._no.delete(req.sent);
+      if (pk && mine) {
         pRej = pRej || {};
         pk.forEach((k) => {
           pRej[k] = PARENT_FIELDS.find((f) => f.key === k).bad;
         });
-        return;
       }
+      if (pk && mine && res.length === 1) return;
       if (!e) {
         this._grpAddedPut(g.gid, { key: req.key, name: req.name, failed: false });
-        const b = this.sr.querySelector(`#groupAddGrps input[name="grp"][value="${CSS.escape(String(g.gid))}"]`);
-        if (b) {
-          const t = b.parentNode.lastChild;
-          t.dataset.base = t.dataset.base || t.textContent;
-          t.textContent = t.dataset.base + " \u2014 Added";
-          b.checked = true;
-          b.disabled = true;
-          b.dataset.done = "1";
-        }
+        (b._by = b._by || /* @__PURE__ */ new Set()).add(req.who);
       }
       if (!e) return;
-      const why = grpRetryable(code) ? "We couldn't add this pupil just now. Please try again in a minute." : code === "ALREADY_IN_GROUP" ? `${req.name} is already in this group.` : code === "DEACTIVATED_NOT_FOUND" ? DEACT_GONE_SAY : code === "ALREADY_REQUESTED" ? ALREADY_REQ_SAY : code === "VALIDATION_FAILED" && !e.detail ? GRP_VF_SAY : code === "VALIDATION_FAILED" && grpFullRe.test(e.detail) ? `${e.detail}. ${GRP_FULL_WAY}` : failMsg(e, "This isn\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team.").msg;
-      lines.push(req.groups.length > 1 ? `${g.gname}: ${why}` : why);
+      const said = failMsg(e, "This isn\u2019t switched on for your school yet \u2014 please contact the Purple Ruler team.").msg;
+      const why = grpRetryable(code) ? "We couldn't add this pupil just now. Please try again in a minute." : code === "ALREADY_IN_GROUP" ? `${req.name} is already in this group.` : code === "DEACTIVATED_NOT_FOUND" ? DEACT_GONE_SAY : code === "ALREADY_REQUESTED" ? ALREADY_REQ_SAY : code === "VALIDATION_FAILED" && !e.detail ? GRP_VF_SAY : said === e.detail && grpFullRe.test(said) ? `${said}. ${GRP_FULL_WAY}` : said;
+      lines.push(res.length > 1 ? `${g.gname}: ${why}` : why);
       bad.push(`${g.gname} (${why})`);
-      if (req.reEnrol && code === "VALIDATION_FAILED" && e.detail === REENROL_REJECT_MSG) {
+      if (ra1) {
         reRej = true;
         return;
       }
-      if (grpRetryable(code)) retry.push(g);
-      else {
-        const u = this.sr.querySelector(`#groupAddGrps input[name="grp"][value="${CSS.escape(String(g.gid))}"]`);
-        if (u) u.checked = false;
-      }
+      if (pk && mine) return;
+      if (grpRetryable(code)) retry++;
+      else if (mine) b.checked = false;
     });
+    if (mine) this._grpAddUnlock();
     this._render(), this._grpLiveArm();
     const okN = res.filter((r) => !r.e).map((r) => r.g.gname);
     const sum = () => [okN.length ? `Added to ${okN.join(", ")}.` : "", bad.length ? `Not added to ${bad.join(", ")}.` : ""].filter(Boolean).join(" ");
+    if (!mine) {
+      this._grpAddRetryOff();
+      this._toast(bad.length ? sum() : addOkSay(req.name, okN.join(", ")), !!bad.length);
+      return;
+    }
     if (pRej) {
       const f = this._grpParentMark(pRej);
       if (f) f.focus();
@@ -712,9 +763,9 @@ var M_grpadd_own = methodsOf(class {
       const yg = this.$("groupAddReYg");
       if (yg) yg.focus();
     }
-    this._grpAddRetry = retry.length ? { ...req, groups: retry } : null;
-    if (go) go.textContent = retry.length ? "Try again" : this._grpGoSay();
-    if (req.groups.length > 1) this._toast(sum(), true);
+    this._grpAddRetry = retry > 0;
+    if (go) go.textContent = retry ? "Try again" : this._grpGoSay();
+    if (res.length > 1) this._toast(sum(), true);
   }
 });
 var M_wire_grpadd = { ...M_grpadd_own, ...M_wire_grpadd_cands };

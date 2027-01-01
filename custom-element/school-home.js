@@ -449,8 +449,8 @@
   var noReplyErr = () => Object.assign(new Error("INTERNAL"), { noReply: true });
   var UNKNOWN_METHOD_RE = /^\s*unknown method\b/i;
   var normalizeErr = (r) => {
-    const raw = r && r.code != null ? r.code : r && r.error;
-    let code = raw && typeof raw === "object" ? raw.code || raw.message || "INTERNAL" : raw;
+    const raw = r && r.code != null ? r.code : r && r.error, firstOf = (...vs) => vs.find((v) => v != null && v !== "");
+    let code = raw && typeof raw === "object" ? firstOf(raw.code, raw.message, "INTERNAL") : raw;
     const str = (v) => {
       try {
         return String(v);
@@ -460,7 +460,7 @@
     };
     code = code == null || code === "" ? "INTERNAL" : str(code);
     if (UNKNOWN_METHOD_RE.test(code)) code = "UNKNOWN_METHOD";
-    const detail = r && r.message || raw && typeof raw === "object" && raw.message || "";
+    const detail = firstOf(r && r.message, raw && typeof raw === "object" ? raw.message : "");
     const err = new Error(code);
     err.code = code;
     err.rawCode = raw && typeof raw === "object" && ("code" in raw || "message" in raw) ? raw.code : raw;
