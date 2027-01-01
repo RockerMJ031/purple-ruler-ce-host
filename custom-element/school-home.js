@@ -1714,7 +1714,7 @@
       const tkDlg = this.$("ticketDlg");
       if (tkDlg && tkDlg.open) this._tkRenderTriage();
       this._wireSticky(this.$("content"));
-      this._shPaint = (this._shPaint || 0) + 1, this._paintSticky();
+      this._shPaint = (this._shPaint || 0) + 1, this._paintSticky(), ((may) => !this._tkAsked && !this._lazyWant && may() && (this._tkAsked = true, this._openLazy("tkraise", () => (this._tkAsked = may()) && (this._prepTicketDlg(), this._tkShowForm(), this.$("ticketDlg").showModal(), ((u) => (u.search = u.search.slice(1).split("&").filter((p) => !new URLSearchParams("?" + p).has("open")).join("&"), history.replaceState(history.state, "", u)))(new URL(location.href))))))(() => this.isConnected && !this.$("app").hidden && this._canWrite("submitSchoolTicket") && new URLSearchParams(location.search).getAll("open").join() === "ticket");
     }
     /* SCH-GREET(MJ 2026-08-05 截图):登录人的名字。
        🔴 **根因不是"后端没发",是键名不对**:
