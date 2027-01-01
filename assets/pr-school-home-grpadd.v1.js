@@ -65,6 +65,8 @@ var yearMissing = (year, us) => yearOptions(us).indexOf(year) < 0;
 var ADULTS = "Adults";
 var grpYearMissing = (y, us) => y !== ADULTS && yearMissing(y, us);
 var grpYearOptions = (us) => [...yearOptions(us), ADULTS];
+var YEAR_ASK_MSGS = ["Please choose a year group for this pupil", "Please choose a grade for this pupil"];
+var grpYearAsked = (e) => !!e && e.rawCode === "VALIDATION_FAILED" && YEAR_ASK_MSGS.includes(e.rawDetail);
 var REENROL_REJECT_MSG = "Please choose a valid year group and an end date no later than the group end date";
 var reenrolFieldsHtml = () => `<div class="pr2-field" hidden data-reenrol-f><label for="groupAddReYg">Year group</label><select class="pr2-input" name="reYearGroup" id="groupAddReYg" style="min-height:var(--pr2-tap)"></select></div><div class="pr2-field" hidden data-reenrol-f><label for="groupAddReEnd">End date <span class="opt">(optional)</span></label><input class="pr2-input" type="date" name="reEndDate" id="groupAddReEnd" style="min-height:var(--pr2-tap)" autocomplete="off"><span class="pr2-mono" id="groupAddReEndHint" style="font-size:11px;display:block;margin-top:5px;overflow-wrap:anywhere"></span></div>`;
 var MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -335,6 +337,7 @@ var M_grpadd_own = methodsOf(class {
   /* 每次开弹窗:新学生四栏清空收起、重发态作废、钮文案复位。 */
   _prepGrpAddNew() {
     this._grpYgSync();
+    this._grpYgNeed = /* @__PURE__ */ new Set();
     NEW_IDS.forEach((id) => {
       const i = this.$(id);
       if (i) i.value = "";
@@ -377,6 +380,22 @@ var M_grpadd_own = methodsOf(class {
       const f = i && i.closest(".pr2-field");
       if (f) f.hidden = !parentOn;
     });
+    this._grpYgShow(parentOn ? this._grpWhoKey() : "");
+  }
+  /* NO.10428 · 年级那一格替谁露着:后端说过缺年级的已有学生(_grpYgNeed,这次开窗里记着,换走又换回来也还要选)⇒ 露出。
+     露着的换成了别人 ⇒ 替上一位选的年级清空、撤标,不带过去。 */
+  _grpYgShow(k) {
+    var _a;
+    const y = this.$("groupAddYg"), ask = ((_a = this._grpYgNeed) == null ? void 0 : _a.has(k)) ? k : "";
+    if (!y) return;
+    const f = y.closest(".pr2-field");
+    if (ask !== (this._grpYgFor || "")) {
+      y.value = "";
+      y.removeAttribute("aria-invalid");
+      f.hidden = k.indexOf("new:") !== 0;
+    }
+    if (ask) f.hidden = false;
+    this._grpYgFor = ask;
   }
   /* 弹窗此刻选着的是谁的键。没选、行键认不出 ⇒ 空串;停用键形不对 ⇒ 只剩 dk:;新学生邮箱空 ⇒ 只剩 new: —— 这几样提交前都拦下。 */
   _grpWhoKey() {
@@ -388,6 +407,9 @@ var M_grpadd_own = methodsOf(class {
     if (v.indexOf(DEACT_VAL) === 0) return DEACT_VAL + deactKeyOfVal(v);
     const id = candIdentity(v).studentId;
     return id ? "sid:" + id : "";
+  }
+  _grpYgWord() {
+    return `a ${yearLabel(this._grpUs()).toLowerCase()}`;
   }
   /* 眼前这位是谁(归属与锁都认它):键之外,新学生再加名、姓两格 —— 同一邮箱改了名就算另一位。没选或认不出(下拉不在、行键)⇒ 空串;停用键形不对、邮箱还空着 ⇒ 不是空串,由提交前的检查拦。 */
   _grpWho() {
@@ -540,6 +562,7 @@ var M_grpadd_own = methodsOf(class {
   }
   /* 组装一次请求;不合格 ⇒ 在 note 里说哪一栏,返回 null(不发注定被拒的调用)。 */
   _grpAddRequest() {
+    var _a;
     const note = this.$("groupAddNote");
     const gs = this._grpSelected("groupAdd"), g = gs[0] || null;
     const sel = this.sr.querySelector('#groupAddCands select[name="pupil"]');
@@ -563,7 +586,7 @@ var M_grpadd_own = methodsOf(class {
     const pv = parentShownFor(v, DEACT_VAL) ? this._grpParentVals() : null, pBad = pv ? parentProblems(pv) : {};
     const many = isNew && gs.length > 1 && !GRP_ADD_NEW_MULTI;
     const bad = !isNew ? "" : first.length > NAME_MAX ? `First name must be ${NAME_MAX} characters or fewer.` : last.length > NAME_MAX ? `Last name must be ${NAME_MAX} characters or fewer.` : enrolEmailProblem(email);
-    const us = this._grpUs(), ygAsk = `a ${yearLabel(us).toLowerCase()}`, ygOf = (id2) => {
+    const us = this._grpUs(), ygAsk = this._grpYgWord(), ygOf = (id2) => {
       const i = this.$(id2);
       return { i, v: i ? i.value : "" };
     }, ygMark = (i, focus) => {
@@ -572,8 +595,9 @@ var M_grpadd_own = methodsOf(class {
         if (focus) i.focus();
       }
     };
-    const ny = ygOf("groupAddYg");
-    if (isNew && grpYearMissing(ny.v, us)) {
+    const ask = !!((_a = this._grpYgNeed) == null ? void 0 : _a.has(this._grpWhoKey())), ny = ygOf("groupAddYg");
+    if (ny.i) ny.i.removeAttribute("aria-invalid");
+    if ((isNew || ask) && grpYearMissing(ny.v, us)) {
       ygMark(ny.i, !miss.length && !many && !bad && !Object.keys(pBad).length);
       miss.push(ygAsk);
     }
@@ -617,13 +641,14 @@ var M_grpadd_own = methodsOf(class {
       groups,
       key: this._grpWhoKey(),
       name: opt && opt.textContent.trim() || "Pupil",
-      pupil: { studentId: id.studentId, ...parent }
+      pupil: { studentId: id.studentId, ...ask ? { yearGroup: ny.v } : {}, ...parent }
     };
   }
   _submitGrpAdd() {
     if (this._grpAddBusy) return;
     const note = this.$("groupAddNote");
     this._grpAddUnlock();
+    this._grpYgShow(this._grpWhoKey());
     const req = this._grpAddRequest();
     if (!req) return;
     req.who = this._grpWho();
@@ -709,12 +734,17 @@ var M_grpadd_own = methodsOf(class {
     const lines = [], bad = [];
     let retry = 0;
     let pRej = null;
-    let reRej = false;
+    let reRej = false, ygRej = false;
     const mine = this._grpWho() === req.who;
     res.forEach(({ g, e }) => {
       const code = e ? codeOf(e) : "";
       const pk = e && !req.reEnrol && parentRejectKeys(code, e.detail), b = this._grpBox(g.gid);
       const ra1 = !!e && req.reEnrol && code === "VALIDATION_FAILED" && e.detail === REENROL_REJECT_MSG;
+      const yr = !!e && !!req.pupil.studentId && grpYearAsked(e);
+      if (yr) {
+        this._grpYgNeed.add(req.key);
+        ygRej = true;
+      }
       if (pk || ra1) (b._no = b._no || /* @__PURE__ */ new Map()).set(req.sent, e);
       else if (b._no) b._no.delete(req.sent);
       if (pk && mine) {
@@ -723,7 +753,7 @@ var M_grpadd_own = methodsOf(class {
           pRej[k] = PARENT_FIELDS.find((f) => f.key === k).bad;
         });
       }
-      if (pk && mine && res.length === 1) return;
+      if ((pk || yr) && mine && res.length === 1) return;
       if (!e) {
         this._grpAddedPut(g.gid, { key: req.key, name: req.name, failed: false });
         (b._by = b._by || /* @__PURE__ */ new Set()).add(req.who);
@@ -737,7 +767,7 @@ var M_grpadd_own = methodsOf(class {
         reRej = true;
         return;
       }
-      if (pk && mine) return;
+      if ((pk || yr) && mine) return;
       if (grpRetryable(code)) retry++;
       else if (mine) b.checked = false;
     });
@@ -754,8 +784,17 @@ var M_grpadd_own = methodsOf(class {
       const f = this._grpParentMark(pRej);
       if (f) f.focus();
     }
-    if (!lines.length && pRej) {
-      note.textContent = "";
+    if (ygRej) {
+      this._grpYgShow(req.key);
+      const y = this.$("groupAddYg");
+      if (y) {
+        y.value = "";
+        y.setAttribute("aria-invalid", "true");
+        y.focus();
+      }
+    }
+    if (!lines.length && (pRej || ygRej)) {
+      note.textContent = ygRej ? `Still need ${this._grpYgWord()}.` : "";
       this._grpAddRetryOff();
       return;
     }
@@ -775,8 +814,8 @@ var M_grpadd_own = methodsOf(class {
       const yg = this.$("groupAddReYg");
       if (yg) yg.focus();
     }
-    this._grpAddRetry = retry > 0;
-    if (go) go.textContent = retry ? "Try again" : this._grpGoSay();
+    this._grpAddRetry = retry > 0 && !ygRej;
+    if (go) go.textContent = this._grpAddRetry ? "Try again" : this._grpGoSay();
     if (res.length > 1) this._toast(sum(), true);
   }
 });

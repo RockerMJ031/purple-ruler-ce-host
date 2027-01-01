@@ -463,7 +463,7 @@
     const detail = firstOf(r && r.message, raw && typeof raw === "object" ? raw.message : "");
     const err = new Error(code);
     err.code = code;
-    err.rawCode = raw && typeof raw === "object" && ("code" in raw || "message" in raw) ? raw.code : raw;
+    err.rawCode = raw && typeof raw === "object" && ("code" in raw || "message" in raw) ? raw.code : raw, err.rawDetail = r && r.code && typeof r.code === "object" ? void 0 : detail;
     if (typeof detail === "string" && detail.trim()) err.detail = detail.trim();
     if (r && r.step) err.step = str(r.step);
     const data = r && r.data || raw && typeof raw === "object" && raw.data;
