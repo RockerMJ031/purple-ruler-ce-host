@@ -293,6 +293,7 @@ var PARENT_REJECT = {
 var parentRejectKeys = (code, detail) => code === "VALIDATION_FAILED" && typeof detail === "string" && Object.prototype.hasOwnProperty.call(PARENT_REJECT, detail) ? PARENT_REJECT[detail] : null;
 
 // src/school-home/sections/groups/grpadd.js
+var grpReEach = (el, fn) => ["groupAddReYg", "groupAddReEnd"].map((id) => el.$(id)).filter(Boolean).forEach(fn);
 var GRP_FULL_WAY = "Choose another group, or contact us to open a new one.";
 var GRP_VF_SAY = "We couldn\u2019t add this pupil \u2014 this group may be full. " + GRP_FULL_WAY;
 var grpFullRe = /^This group is full\b/;
@@ -468,13 +469,7 @@ var M_grpadd_own = methodsOf(class {
   }
   /* GROUP-REENROL-AUTO B · CE:年级 / 结课日两格清空(开弹窗、换了人时;年级是这个人的,不带到下一个人身上)。 */
   _grpReClear() {
-    ["groupAddReYg", "groupAddReEnd"].forEach((id) => {
-      const i = this.$(id);
-      if (i) {
-        i.value = "";
-        i.removeAttribute("aria-invalid");
-      }
-    });
+    grpReEach(this, (i) => (i.value = "", i.removeAttribute("aria-invalid")));
   }
   /* NO.8343(MJ 2026-11-23 18:3xZ「如果已经在组里面应该从list里面删除」):选中一名已有学生 ⇒ 勾着的组里,候选名单没有他的那些(他已在组里)
      取消勾选并从列表拿掉;换人 ⇒ 先全部放回(恢复勾选,那些组本是学校勾的)再判。只用本次各组候选回包(不多发请求);不是任何一组候选里的 studentId(新学生、停用项)⇒ 不剪。
@@ -539,21 +534,20 @@ var M_grpadd_own = methodsOf(class {
       }
       this._grpAddUnlock();
       if (this._grpAddRetry) this._grpAddRetryOff();
-      if (e.target && e.target.name === "pupil") this._grpPruneGroups(), this._grpGoSync();
+      if (e.target && e.target.name === "grp") delete e.target._off;
+      if (e.target && e.target.name === "pupil") this._grpPruneGroups();
+      this._grpAddOff();
     };
     const pf = this.$("groupAddCands"), pfield = pf && pf.closest(".pr2-field");
     if (pfield) pfield.insertAdjacentHTML("afterend", reenrolFieldsHtml());
     d.addEventListener("change", changed);
     d.addEventListener("input", changed);
-    d.querySelector("form").addEventListener("submit", (e) => {
+    const hold = (e) => {
       if (this._grpAddHeld()) e.preventDefault();
-    });
-    d.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && this._grpAddHeld()) e.preventDefault();
-    });
-    d.addEventListener("cancel", (e) => {
-      if (this._grpAddHeld()) e.preventDefault();
-    });
+    };
+    d.querySelector("form").addEventListener("submit", hold);
+    d.addEventListener("keydown", (e) => e.key === "Escape" && hold(e));
+    d.addEventListener("cancel", hold);
     d.addEventListener("close", () => {
       if (this._grpAddHeld()) d.showModal();
     });
@@ -622,10 +616,7 @@ var M_grpadd_own = methodsOf(class {
     if (v.indexOf(DEACT_VAL) === 0) {
       const dk = deactKeyOfVal(v);
       if (!dk) return say(DEACT_GONE_SAY);
-      ["groupAddReYg", "groupAddReEnd"].forEach((id2) => {
-        const i = this.$(id2);
-        if (i) i.removeAttribute("aria-invalid");
-      });
+      grpReEach(this, (i) => i.removeAttribute("aria-invalid"));
       const { i: ygEl, v: yg } = ygOf("groupAddReYg");
       if (grpYearMissing(yg, us)) {
         ygMark(ygEl, true);
@@ -648,6 +639,7 @@ var M_grpadd_own = methodsOf(class {
     if (this._grpAddBusy) return;
     const note = this.$("groupAddNote");
     this._grpAddUnlock();
+    this._grpAddOff();
     this._grpYgShow(this._grpWhoKey());
     const req = this._grpAddRequest();
     if (!req) return;
@@ -727,6 +719,14 @@ var M_grpadd_own = methodsOf(class {
       }
     });
   }
+  /* 途中换了人、晚到的「加不了」记在那组的勾选框上(_off,记是谁的):当时不动眼前这位的勾选,换回原来那位才取消勾选,恰一次 ⇒ 学校重新勾上照发。
+     排在 _grpPruneGroups 之后:它放回藏起的组时连勾选一起放回(pages#3229 第 3 轮)。
+     末尾必重画:结课日上限与提示只认此刻还勾着、没锁上的组 ⇒ 排在放锁、剪组、取消勾选全做完之后(pages#3231 第 1 轮)。 */
+  _grpAddOff() {
+    const who = this._grpWho();
+    if (who) this.sr.querySelectorAll('#groupAddGrps input[name="grp"]').forEach((b) => b._off && b._off.delete(who) && (b.checked = false));
+    this._grpGoSync();
+  }
   /* 逐组结果归三类(ok / 已加但同步失败 / 没成),见 spec §3-C。单组时文案与 #1318 逐字相同。 */
   _grpAddFinish(req, res) {
     const note = this.$("groupAddNote"), go = this.$("groupAddGo");
@@ -770,8 +770,9 @@ var M_grpadd_own = methodsOf(class {
       if ((pk || yr) && mine) return;
       if (grpRetryable(code)) retry++;
       else if (mine) b.checked = false;
+      else if (!pk && !yr) (b._off = b._off || /* @__PURE__ */ new Set()).add(req.who);
     });
-    if (mine) this._grpAddUnlock();
+    if (mine) this._grpAddUnlock(), this._grpAddOff();
     this._render(), this._grpLiveArm();
     const okN = res.filter((r) => !r.e).map((r) => r.g.gname);
     const sum = () => [okN.length ? `Added to ${okN.join(", ")}.` : "", bad.length ? `Not added to ${bad.join(", ")}.` : ""].filter(Boolean).join(" ");
@@ -807,10 +808,7 @@ var M_grpadd_own = methodsOf(class {
     }
     note.textContent = lines.join(" ");
     if (reRej) {
-      ["groupAddReYg", "groupAddReEnd"].forEach((id) => {
-        const i = this.$(id);
-        if (i) i.setAttribute("aria-invalid", "true");
-      });
+      grpReEach(this, (i) => i.setAttribute("aria-invalid", "true"));
       const yg = this.$("groupAddReYg");
       if (yg) yg.focus();
     }
