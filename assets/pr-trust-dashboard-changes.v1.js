@@ -25,7 +25,7 @@ var isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 var isText = (v) => typeof v === "string" && !!v.trim();
 var isTs = (v) => Number.isSafeInteger(v) && v >= 1e12 && v < 1e13;
 var hasKeys = (o, keys) => isObj(o) && Object.keys(o).length === keys.length && keys.every((k) => Object.prototype.hasOwnProperty.call(o, k));
-var isCount = (v, min) => Number.isInteger(v) && v >= min && v <= READ_CAP;
+var isCount = (v, min, max = READ_CAP) => Number.isInteger(v) && v >= min && v <= max;
 var DATA_KEYS = ["sinceTs", "timezone", "entries", "total", "truncated"];
 var ENTRY_KEYS = ["kind", "changedTs", "subject", "yearGroup", "lessonCount", "lessons"];
 var TRUST_ENTRY_KEYS = ENTRY_KEYS.concat("schoolName");
@@ -77,8 +77,8 @@ function entryOf(e, face, clock, sinceTs) {
 function viewOf(data, face) {
   if (!hasKeys(data, DATA_KEYS) || !Array.isArray(data.entries) || typeof data.truncated !== "boolean") return null;
   if (face === "trust" ? data.timezone !== "Europe/London" : !isText(data.timezone)) return null;
-  const n = data.entries.length;
-  if (!isCount(data.total, 0) || n !== Math.min(data.total, MAX_ENTRIES) || data.total > n && !data.truncated) return null;
+  const n = data.entries.length, cap = face === "trust" ? Number.MAX_SAFE_INTEGER : READ_CAP;
+  if (!isCount(data.total, 0, cap) || n !== Math.min(data.total, MAX_ENTRIES) || data.total > n && !data.truncated) return null;
   if (!(data.sinceTs === null ? !data.total && !data.truncated : isTs(data.sinceTs))) return null;
   let fmt;
   try {
@@ -96,7 +96,7 @@ function viewOf(data, face) {
   const entries = data.entries.map((e) => entryOf(e, face, clock, data.sinceTs));
   if (entries.some((e) => !e)) return null;
   if (data.entries.some((e, i) => i && e.changedTs > data.entries[i - 1].changedTs)) return null;
-  if (data.entries.reduce((sum, e) => sum + e.lessonCount, data.total - n) > READ_CAP) return null;
+  if (data.entries.reduce((sum, e) => sum + e.lessonCount, data.total - n) > cap) return null;
   const since = data.sinceTs === null ? null : clock(data.sinceTs);
   return { entries, truncated: data.truncated, since: since && `${since.day} ${LONG[since.month]}` };
 }
