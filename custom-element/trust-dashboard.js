@@ -106,7 +106,7 @@
 .roles{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
 .roles .r{font:500 10.5px var(--pr2-sans);color:var(--pr2-ink-500);border:1px solid var(--pr2-line);
   border-radius:999px;padding:2px 8px;background:var(--pr2-card);white-space:nowrap}
-@media (max-width:640px){ .roles{display:none} }
+@media (max-width:640px){ .roles{display:none} } .pr2-top .rm-slot{flex:none} .pr2-top .pr2-school .trust{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere} @media (max-width:420px){ .pr2-app .pr2-top{flex-wrap:wrap;height:auto;min-height:56px;padding:6px 14px} .pr2-top .sp{display:none} .pr2-top .pr2-school{flex:1 1 0} .pr2-top .rm-slot:not(:empty){order:1;flex-basis:100%;display:flex;justify-content:flex-end} }
 
 .pr2-pc .r2 .lbl { flex:none; width:64px; font-size:10px; font-weight:500; letter-spacing:.07em;
   text-transform:uppercase; color:var(--pr2-ink-400); }
