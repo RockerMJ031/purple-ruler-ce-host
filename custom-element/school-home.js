@@ -863,6 +863,7 @@
     rmvreason: { url: pagesUrl("assets/pr-school-home-rmvreason.v1.js"), exp: "M_wire_rmvreason", need: ["_rrParts", "_rrOpen", "_rrArgs", "_rrSync"] },
     login: { url: pagesUrl("assets/pr-school-home-login.v1.js"), exp: "M_wire_login", need: ["_loginOpen", "_loginRead", "_loginSend", "_loginLine", "_loginSay"] },
     leave: { url: pagesUrl("assets/pr-school-home-leave.v1.js"), exp: "M_wire_leave", need: ["_lvStart", "_lvHere", "_lvAsk", "_lvLoad", "_lvMark", "_lvPaint", "_lvOpen", "_lvSend"] },
+    changes: { url: pagesUrl("assets/pr-school-home-changes.v1.js"), exp: "M_wire_changes", need: ["_lcPaint"] },
     pupilpick: { url: pagesUrl("assets/pr-school-home-pupilpick.v1.js"), exp: "M_wire_pupilpick", need: ["_ppSync"] },
     lessonreports: {
       url: pagesUrl("assets/pr-school-home-lessonreports.v1.js"),
@@ -1970,7 +1971,7 @@
         </section>
         <div class="duo">
           <div id="ovLeft"${snapModeOf(s) === "thin" && !this._ovShown ? ' data-hold aria-busy="true"' : ""} style="display:grid;gap:16px;grid-template-columns:minmax(0,1fr)">
-            <section class="pr2-card" id="ovLeave" hidden></section><section class="pr2-card" id="enrProg" hidden><div class="pr2-card-h"><h2>Enrolment progress</h2></div><div id="enrProgBody" style="padding:8px var(--pr2-pad) 14px;min-width:0"></div></section><section class="pr2-card" id="famTt" hidden></section><section class="pr2-card" id="ovEnding" hidden></section>
+            <section class="pr2-card" id="ovLeave" hidden></section><section class="pr2-card" id="enrProg" hidden><div class="pr2-card-h"><h2>Enrolment progress</h2></div><div id="enrProgBody" style="padding:8px var(--pr2-pad) 14px;min-width:0"></div></section><section class="pr2-card" id="ovChanges" hidden></section><section class="pr2-card" id="famTt" hidden></section><section class="pr2-card" id="ovEnding" hidden></section>
             ${lrCard}
           </div>
           <div class="rail">
@@ -2141,14 +2142,14 @@
   }
 
   // src/school-home/shell/lifecycle.js
-  var BRIDGE_RESEND = /* @__PURE__ */ new Set(["getSchoolEnrolmentProgress", "getSchoolPricingBootstrap", "getSchoolAttendanceOverview", "getSchoolCalendar", "getSchoolAttendance", "getSchoolTickets", "getSchoolHomeModule", "listPendingLessonLeaves"]);
+  var BRIDGE_RESEND = /* @__PURE__ */ new Set(["getSchoolEnrolmentProgress", "getSchoolPricingBootstrap", "getSchoolAttendanceOverview", "getSchoolCalendar", "getSchoolAttendance", "getSchoolTickets", "getSchoolHomeModule", "listPendingLessonLeaves", "getSchoolRecentChanges"]);
   var INST = { n: 0 };
   var BRIDGE_RESEND_MS = [1500, 3e3, 4500, 8e3, 2e4];
   var M_shell_lifecycle = methodsOf(class {
     connectedCallback() {
       resumeLoads(this);
       if (this._wired) this._toastLift();
-      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? (this._loadAttOverview(), this._lvKick()) : 0, this.S.sec === "tickets" && lazySecReady(this, SECTION_BY_ID.tickets) ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0, this.S.sec === "team" && lazySecReady(this, SECTION_BY_ID.team) && sliceVis(this.S.snap, "team").connected === true ? (this._loadTeam(), this._loadAdmins()) : 0);
+      if (this._wired) return void (this._legs ? this._legsStart() : 0, this._loadEnrProg(), this._hasSnapshot() ? this._loadPricing() : 0, this.S.sec === "overview" ? (this._loadAttOverview(), this._lvKick(), this._lcKick()) : 0, this.S.sec === "tickets" && lazySecReady(this, SECTION_BY_ID.tickets) ? this._loadTickets() : 0, this.S.sec === "feedback" ? this._lrResume() : 0, this.S.sec === "team" && lazySecReady(this, SECTION_BY_ID.team) && sliceVis(this.S.snap, "team").connected === true ? (this._loadTeam(), this._loadAdmins()) : 0);
       this._wired = true;
       this._fitFallback();
       this._seq = 0, this._calGen = 0, this._rid = `${++INST.n}.${Math.random().toString(36).slice(2, 8)}`;
@@ -2286,7 +2287,7 @@
       this._clearLoadTimer();
       this._clearPricingTimer();
       this._pending.forEach((p) => (clearTimeout(p.timer), p.rs.forEach(clearTimeout)));
-      this._pending.clear(), this._legs ? this._legsReset() : 0, clearTimeout(this._grpLiveT), this._grpLiveT = 0, this._grpLiveGen = (this._grpLiveGen || 0) + 1, this._hostAlive = false, this._eppAsked = false, this._lv = null, this._pricingDone ? 0 : this._pricingNewRound(), this.S.attOv ? 0 : this._attOvReset();
+      this._pending.clear(), this._legs ? this._legsReset() : 0, clearTimeout(this._grpLiveT), this._grpLiveT = 0, this._grpLiveGen = (this._grpLiveGen || 0) + 1, this._hostAlive = false, this._eppAsked = false, this._lv = null, this._lcWant === 1 ? this._lc = this._lcWant = 0 : 0, this._pricingDone ? 0 : this._pricingNewRound(), this.S.attOv ? 0 : this._attOvReset();
       if (this._acctReqInFlight) this._acctReqDrop();
       if (this.S.tk && this.S.tk.loading) this._resetTickets();
       this._lsnLoading = false;
@@ -2934,6 +2935,7 @@
       this._loadAttOverview();
       this._renderPoPrompt();
       this._loadEnrProg();
+      this._lcKick();
       this._pxrPaint();
     }
     /* 学校-5(NO.9764):#content 整页 click 委托里本版块的分支,原样按原次序搬来;外壳按登记表 on.click 先交给这里,命中返回 true。 */
@@ -3574,6 +3576,19 @@
     }
   });
 
+  // src/school-home/sections/overview/lcgate.js
+  var FAIL = '<div class="pr2-card-h"><h2>Recent changes</h2></div><div style="padding:8px var(--pr2-pad) 16px">We couldn\u2019t load recent changes. Please refresh the page to try again.</div>';
+  var M_overview_lcgate = methodsOf(class {
+    _lcKick() {
+      const box = this.$("ovChanges"), sid = drillSid(this.S.snap), n = (this._lazyGot || {}).changes;
+      if (!box) return;
+      if (!sid || this._drillState() !== "off") return void (box.hidden = true);
+      if (n === true) return void this._lcPaint(box, sid);
+      if (n) return void (box.hidden = false, box.innerHTML = FAIL, this._markDegraded("changes:load-failed"));
+      if (!this._lcWant) this._lcWant = this._lazyPart("changes").then(() => void (this._lcWant = 0, this.isConnected && this.S.sec === "overview" && (this._lcKick(), this._ovRelease())));
+    }
+  });
+
   // src/school-home/shell/acctcard.js
   var PR_ACCT_URL = SELF ? new URL("../assets/pr-account-card.v1.js", SELF).href : pagesUrl("assets/pr-account-card.v1.js");
   var ACCT_OPTS = {};
@@ -3919,7 +3934,7 @@
       const box = this.$("ovLeft");
       if (!box || !box.hasAttribute("data-hold") || this.S.sec !== "overview") return;
       const busy = (m) => this._legKind(m, m) === "loading", pv = (this.S.snap || {}).provisions, env = this._eppEnv;
-      const wait = ["finance", "familyTimetables", "provisions", "feedback"].some(busy) || !env || this._poOn() && !this._poMod && !this._poModFailed || !!env && !!this._eppWant(env) && !this._eppMod && !this._eppModFailed || !!pv && pv.visible === true && !this._pxrMod && !this._pxrModFailed || !!this._lvWant || !!this._lv && !this._lv.list && this._lv.fail === null;
+      const wait = ["finance", "familyTimetables", "provisions", "feedback"].some(busy) || !env || this._poOn() && !this._poMod && !this._poModFailed || !!env && !!this._eppWant(env) && !this._eppMod && !this._eppModFailed || !!pv && pv.visible === true && !this._pxrMod && !this._pxrModFailed || !!this._lvWant || !!this._lv && !this._lv.list && this._lv.fail === null || !!this._lcWant;
       if (wait && this._ovT !== 0) {
         this._ovT = this._ovT || setTimeout(() => {
           this._ovT = 0;
@@ -4451,7 +4466,7 @@
       return ["snapshot", "pr-config", "pr-result", "pr-denied", "pr-error", "sh-open", "tk-open", "pr-ce-ping"];
     }
   };
-  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_wire_ushide, M_wire_logout, M_shell_scrgate, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_shell_pupilacts, M_shell_reports, M_shell_calgen, M_shell_grpacts, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs, M_wire_legsrecv);
+  Object.assign(SchoolHome.prototype, M_wire_acctreq, M_wire_lazyparts, M_shared_lazysec, M_wire_leavegate, M_overview_lcgate, M_wire_ushide, M_wire_logout, M_shell_scrgate, M_wire_stickynote, M_shell_lifecycle, M_shell_boot, M_shell_ui, M_shell_pricing, M_overview_state, M_shell_pupilacts, M_shell_reports, M_shell_calgen, M_shell_grpacts, M_state_degraded, M_state_helpers_grp, M_shell_html, M_shell_render, M_overview_sec, M_wire_actions__wireStatic, M_wire_actions__wireClick, M_wire_attoverview, M_shell_tkreset, M_wire_grpadd_core, M_wire_po, M_wire_enrprog, M_wire_acctcard, M_wire_famtt, M_wire_provisions, M_wire_lrx, M_wire_legs, M_wire_legsrecv);
   installLazySecs(SchoolHome.prototype, REGISTRY);
   installLegs(SchoolHome.prototype);
   if (!customElements.get("school-home")) {
