@@ -760,7 +760,7 @@ function growthPart({ esc, REQ_TIMEOUT, HPW }) {
     }
     _grwFoot() {
       const f = this.$("foot"), st = this.state.step, g = this._g, busy = this._grwBusy();
-      if (!f) return;
+      if (!f || st === 1) return;
       f.style.display = st === "done" ? "none" : "";
       if (st === "done") return;
       const why = { 2: () => this._grwWhy2(), 3: () => this._grwWhy3(), 4: () => g.payPath ? "" : " ", 5: () => this._grwWhy5() }[st]();
